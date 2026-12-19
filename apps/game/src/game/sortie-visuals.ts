@@ -28,21 +28,8 @@ export interface SortieVisuals {
   dispose(): void;
 }
 
-interface TurretView {
-  id: string;
-  root: TransformNode;
-  swivel: TransformNode;
-  beam: Mesh;
-  coil: Mesh;
-  armoredParts: readonly Mesh[];
-  x: number;
-  z: number;
-  groundY: number;
-  destroyed: boolean;
-  damageFlashSeconds: number;
-}
-
-interface ScoutView {
+interface ThreatView {
+  kind: 'turret' | 'scout';
   id: string;
   root: TransformNode;
   swivel: TransformNode;
@@ -128,8 +115,7 @@ export function createSortieVisuals(
 ): SortieVisuals {
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
-  const turrets = new Map<string, TurretView>();
-  const scouts = new Map<string, ScoutView>();
+  const threats = new Map<string, ThreatView>();
   const supplies = new Map<string, SupplyView>();
   const objectives = new Map<string, ObjectiveView>();
   const projectiles = new Map<string, ProjectileView>();
@@ -171,12 +157,12 @@ export function createSortieVisuals(
         heading,
       );
       for (const mesh of view.armoredParts) registerShadow(mesh);
-      scouts.set(threat.id, view);
+      threats.set(threat.id, view);
       continue;
     }
     const view = createTurret(scene, materials, threat.id, threat.position.x, groundY, threat.position.z);
     for (const mesh of view.armoredParts) registerShadow(mesh);
-    turrets.set(threat.id, view);
+    threats.set(threat.id, view);
   }
 
   for (const supply of generated.combat.supplies ?? []) {
@@ -246,19 +232,12 @@ export function createSortieVisuals(
       const delta = Number.isFinite(frameSeconds) ? Math.min(Math.max(frameSeconds, 0), 0.1) : 0;
       if (snapshot.status === 'succeeded') sortieComplete = true;
       const threatSnapshots = new Map(snapshot.combat.threats.map((threat) => [threat.id, threat]));
-      for (const view of turrets.values()) {
+      for (const view of threats.values()) {
         const threat = threatSnapshots.get(view.id);
         if (!threat || destroyedActors.has(view.id) || threat.armor === 0) {
-          setTurretDestroyed(view, materials);
+          setThreatDestroyed(view, materials);
         }
-        updateTurret(view, threat, materials, generated, delta, timeSeconds);
-      }
-      for (const view of scouts.values()) {
-        const threat = threatSnapshots.get(view.id);
-        if (!threat || destroyedActors.has(view.id) || threat.armor === 0) {
-          setScoutDestroyed(view, materials);
-        }
-        updateScout(view, threat, materials, generated, delta, timeSeconds);
+        updateThreat(view, threat, materials, generated, delta, timeSeconds);
       }
 
       const supplySnapshots = new Map(snapshot.combat.supplies.map((supply) => [supply.id, supply]));
@@ -330,25 +309,19 @@ export function createSortieVisuals(
           case 'impact':
             activateImpact(event.position);
             if (event.targetId) {
-              const turret = turrets.get(event.targetId);
-              if (turret) turret.damageFlashSeconds = 0.18;
-              const scout = scouts.get(event.targetId);
-              if (scout) scout.damageFlashSeconds = 0.18;
+              const threat = threats.get(event.targetId);
+              if (threat) threat.damageFlashSeconds = 0.18;
             }
             break;
           case 'damage-applied': {
-            const turret = turrets.get(event.targetId);
-            if (turret) turret.damageFlashSeconds = 0.18;
-            const scout = scouts.get(event.targetId);
-            if (scout) scout.damageFlashSeconds = 0.18;
+            const threat = threats.get(event.targetId);
+            if (threat) threat.damageFlashSeconds = 0.18;
             break;
           }
           case 'actor-destroyed': {
             destroyedActors.add(event.targetId);
-            const turret = turrets.get(event.targetId);
-            if (turret) setTurretDestroyed(turret, materials);
-            const scout = scouts.get(event.targetId);
-            if (scout) setScoutDestroyed(scout, materials);
+            const threat = threats.get(event.targetId);
+            if (threat) setThreatDestroyed(threat, materials);
             break;
           }
           case 'supply-collected':
@@ -370,11 +343,7 @@ export function createSortieVisuals(
       if (disposed) return;
       disposed = true;
       for (const mesh of shadowMeshes) shadows.removeShadowCaster(mesh);
-      for (const view of turrets.values()) {
-        view.beam.dispose();
-        view.root.dispose(false);
-      }
-      for (const view of scouts.values()) {
+      for (const view of threats.values()) {
         view.beam.dispose();
         view.root.dispose(false);
       }
@@ -385,8 +354,7 @@ export function createSortieVisuals(
       for (const slot of tracers) slot.mesh.dispose();
       for (const slot of impacts) slot.mesh.dispose();
       for (const material of Object.values(materials)) material.dispose();
-      turrets.clear();
-      scouts.clear();
+      threats.clear();
       supplies.clear();
       objectives.clear();
       projectiles.clear();
@@ -402,7 +370,7 @@ function createTurret(
   x: number,
   groundY: number,
   z: number,
-): TurretView {
+): ThreatView {
   const root = new TransformNode(`turret-${id}`, scene);
   root.position.set(x, groundY, z);
   const armoredParts: Mesh[] = [];
@@ -457,6 +425,7 @@ function createTurret(
   beam.setEnabled(false);
 
   return {
+    kind: 'turret',
     id,
     root,
     swivel,
@@ -471,48 +440,6 @@ function createTurret(
   };
 }
 
-function updateTurret(
-  view: TurretView,
-  snapshot: ThreatSnapshot | undefined,
-  materials: VisualMaterials,
-  generated: SortiePresentation,
-  delta: number,
-  timeSeconds: number,
-): void {
-  view.groundY = queryGround(generated, view.x, view.z, view.groundY);
-  view.root.position.y = view.groundY;
-  view.damageFlashSeconds = Math.max(0, view.damageFlashSeconds - delta);
-  if (view.destroyed) {
-    view.beam.setEnabled(false);
-    view.coil.setEnabled(false);
-    return;
-  }
-
-  const target = snapshot?.aimingAt;
-  if (target) {
-    const deltaX = target.x - view.x;
-    const deltaZ = target.z - view.z;
-    view.swivel.rotation.y = Math.atan2(deltaX, deltaZ);
-    setSegment(view.beam, { x: view.x, y: view.groundY + 1.05, z: view.z }, target);
-  }
-  const windingUp = Boolean(target && snapshot && snapshot.windupTicksRemaining > 0);
-  view.beam.setEnabled(windingUp);
-  view.coil.setEnabled(windingUp || view.damageFlashSeconds > 0);
-  const pulse = 1 + Math.sin(timeSeconds * (windingUp ? 13 : 20)) * 0.18;
-  view.coil.scaling.setAll(view.damageFlashSeconds > 0 ? 1.35 : pulse);
-  view.coil.material = view.damageFlashSeconds > 0 ? materials.impact : materials.hostile;
-}
-
-function setTurretDestroyed(view: TurretView, materials: VisualMaterials): void {
-  if (view.destroyed) return;
-  view.destroyed = true;
-  view.beam.setEnabled(false);
-  view.coil.setEnabled(false);
-  view.swivel.rotation.z = 0.3;
-  view.swivel.position.y = 0.48;
-  for (const mesh of view.armoredParts) mesh.material = materials.burned;
-}
-
 function createScout(
   scene: Scene,
   materials: VisualMaterials,
@@ -521,7 +448,7 @@ function createScout(
   groundY: number,
   z: number,
   heading: number,
-): ScoutView {
+): ThreatView {
   const root = new TransformNode(`scout-${id}`, scene);
   root.position.set(x, groundY, z);
   root.rotation.y = heading;
@@ -597,6 +524,7 @@ function createScout(
   beam.setEnabled(false);
 
   return {
+    kind: 'scout',
     id,
     root,
     swivel,
@@ -611,15 +539,15 @@ function createScout(
   };
 }
 
-function updateScout(
-  view: ScoutView,
+function updateThreat(
+  view: ThreatView,
   snapshot: ThreatSnapshot | undefined,
   materials: VisualMaterials,
   generated: SortiePresentation,
   delta: number,
   timeSeconds: number,
 ): void {
-  if (snapshot) {
+  if (view.kind === 'scout' && snapshot) {
     const movementX = snapshot.position.x - view.x;
     const movementZ = snapshot.position.z - view.z;
     if (Math.hypot(movementX, movementZ) > 0.0001) {
@@ -628,8 +556,9 @@ function updateScout(
     view.x = snapshot.position.x;
     view.z = snapshot.position.z;
   }
-  view.groundY = queryGround(generated, view.x, view.z, 0);
-  view.root.position.set(view.x, view.groundY, view.z);
+  view.groundY = queryGround(generated, view.x, view.z, view.kind === 'scout' ? 0 : view.groundY);
+  if (view.kind === 'scout') view.root.position.set(view.x, view.groundY, view.z);
+  else view.root.position.y = view.groundY;
   view.damageFlashSeconds = Math.max(0, view.damageFlashSeconds - delta);
   if (view.destroyed) {
     view.beam.setEnabled(false);
@@ -641,8 +570,9 @@ function updateScout(
   if (target) {
     const deltaX = target.x - view.x;
     const deltaZ = target.z - view.z;
-    view.swivel.rotation.y = Math.atan2(deltaX, deltaZ) - view.root.rotation.y;
-    setSegment(view.beam, { x: view.x, y: view.groundY + 1.6, z: view.z }, target);
+    view.swivel.rotation.y = Math.atan2(deltaX, deltaZ) - (view.kind === 'scout' ? view.root.rotation.y : 0);
+    const beamHeight = view.kind === 'scout' ? 1.6 : 1.05;
+    setSegment(view.beam, { x: view.x, y: view.groundY + beamHeight, z: view.z }, target);
   }
   const windingUp = Boolean(target && snapshot && snapshot.windupTicksRemaining > 0);
   view.beam.setEnabled(windingUp);
@@ -652,13 +582,18 @@ function updateScout(
   view.coil.material = view.damageFlashSeconds > 0 ? materials.impact : materials.hostile;
 }
 
-function setScoutDestroyed(view: ScoutView, materials: VisualMaterials): void {
+function setThreatDestroyed(view: ThreatView, materials: VisualMaterials): void {
   if (view.destroyed) return;
   view.destroyed = true;
   view.beam.setEnabled(false);
   view.coil.setEnabled(false);
-  view.root.rotation.z = 0.16;
-  view.swivel.rotation.z = 0.28;
+  if (view.kind === 'scout') {
+    view.root.rotation.z = 0.16;
+    view.swivel.rotation.z = 0.28;
+  } else {
+    view.swivel.rotation.z = 0.3;
+    view.swivel.position.y = 0.48;
+  }
   for (const mesh of view.armoredParts) mesh.material = materials.burned;
 }
 

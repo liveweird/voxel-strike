@@ -3,7 +3,12 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scene } from '@babylonjs/core/scene.js';
-import { CONTRACT_FORMAT_VERSION, type SortieSnapshot } from '@voxel-strike/contracts';
+import {
+  CONTRACT_FORMAT_VERSION,
+  type SortieEvent,
+  type SortieSnapshot,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
 import { generateSortie } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
@@ -50,12 +55,96 @@ describe('mobile scout presentation', () => {
       engine.dispose();
     }
   });
+
+  it('shares windup, damage feedback, destruction and disposal across turret and scout views', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+    const shadows = new ShadowGenerator(32, light);
+    const generated = generateSortie(42, '1.2.0');
+    const scout = generated.combat.threats?.find(({ patrol }) => patrol?.kind === 'scout-loop');
+    const turret = generated.combat.threats?.find(({ patrol }) => patrol === undefined);
+    if (!scout || !turret) throw new Error('Generator 1.2 did not create both hostile models');
+    const visuals = createSortieVisuals(scene, shadows, generated);
+    const target = generated.combat.flightSpawn.position;
+
+    try {
+      visuals.update(createSnapshot(generated, scout.position, scout.armor, target, 8), 1 / 60, 1);
+      for (const [prefix, id] of [
+        ['turret', turret.id],
+        ['scout', scout.id],
+      ] as const) {
+        expect(scene.getMeshByName(`${prefix}-aim-${id}`)?.isEnabled()).toBe(true);
+        expect(scene.getMeshByName(`${prefix}-windup-${id}`)?.isEnabled()).toBe(true);
+      }
+      const turretRoot = scene.getTransformNodeByName(`turret-${turret.id}`)!;
+      const turretSwivel = scene.getTransformNodeByName(`turret-swivel-${turret.id}`)!;
+      const turretBeam = scene.getMeshByName(`turret-aim-${turret.id}`)!;
+      const scoutRoot = scene.getTransformNodeByName(`scout-${scout.id}`)!;
+      const scoutSwivel = scene.getTransformNodeByName(`scout-swivel-${scout.id}`)!;
+      const scoutBeam = scene.getMeshByName(`scout-aim-${scout.id}`)!;
+      expect(turretSwivel.rotation.y).toBeCloseTo(
+        Math.atan2(target.x - turret.position.x, target.z - turret.position.z),
+      );
+      expect(scoutSwivel.rotation.y).toBeCloseTo(
+        Math.atan2(target.x - scout.position.x, target.z - scout.position.z) - scoutRoot.rotation.y,
+      );
+      expect(turretBeam.position.y).toBeCloseTo((turretRoot.position.y + 1.05 + target.y) / 2);
+      expect(scoutBeam.position.y).toBeCloseTo((scoutRoot.position.y + 1.6 + target.y) / 2);
+
+      const common = { formatVersion: CONTRACT_FORMAT_VERSION, tick: 1, sequence: 0 } as const;
+      const damageEvents: SortieEvent[] = [turret.id, scout.id].map((targetId, index) => ({
+        ...common,
+        eventId: `damage-${targetId}`,
+        sequence: index,
+        type: 'damage-applied',
+        targetId,
+        amount: 1,
+        armorRemaining: 1,
+      }));
+      visuals.consumeEvents(damageEvents);
+      visuals.update(createSnapshot(generated, scout.position, scout.armor, target, 8), 0, 1);
+      expect(scene.getMeshByName(`turret-windup-${turret.id}`)?.material?.name).toBe('sortie-impact');
+      expect(scene.getMeshByName(`scout-windup-${scout.id}`)?.material?.name).toBe('sortie-impact');
+      expect(scene.getMeshByName(`turret-windup-${turret.id}`)?.scaling.x).toBeCloseTo(1.35);
+      expect(scene.getMeshByName(`scout-windup-${scout.id}`)?.scaling.x).toBeCloseTo(1.35);
+
+      const destroyedEvents: SortieEvent[] = [turret.id, scout.id].map((targetId, index) => ({
+        ...common,
+        eventId: `destroyed-${targetId}`,
+        sequence: index,
+        type: 'actor-destroyed',
+        targetId,
+      }));
+      visuals.consumeEvents(destroyedEvents);
+      expect(scene.getMeshByName(`turret-aim-${turret.id}`)?.isEnabled()).toBe(false);
+      expect(scene.getMeshByName(`scout-aim-${scout.id}`)?.isEnabled()).toBe(false);
+      expect(scene.getMeshByName(`turret-housing-${turret.id}`)?.material?.name).toBe('sortie-burned');
+      expect(scene.getMeshByName(`scout-hull-${scout.id}`)?.material?.name).toBe('sortie-burned');
+      expect(turretSwivel.rotation.z).toBeCloseTo(0.3);
+      expect(turretSwivel.position.y).toBeCloseTo(0.48);
+      expect(scoutRoot.rotation.z).toBeCloseTo(0.16);
+      expect(scoutSwivel.rotation.z).toBeCloseTo(0.28);
+
+      visuals.dispose();
+      expect(scene.getTransformNodeByName(`turret-${turret.id}`)).toBeNull();
+      expect(scene.getTransformNodeByName(`scout-${scout.id}`)).toBeNull();
+      expect(scene.getMeshByName(`turret-aim-${turret.id}`)).toBeNull();
+      expect(scene.getMeshByName(`scout-aim-${scout.id}`)).toBeNull();
+    } finally {
+      visuals.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
 });
 
 function createSnapshot(
   generated: ReturnType<typeof generateSortie>,
   scoutPosition: { x: number; y: number; z: number },
   scoutArmor: number,
+  aimingAt: WorldVector3 | null = null,
+  windupTicksRemaining = 0,
 ): SortieSnapshot {
   const flightSpawn = generated.combat.flightSpawn;
   return {
@@ -80,8 +169,8 @@ function createSnapshot(
         position: threat.id === 'patrol-scout' ? { ...scoutPosition } : { ...threat.position },
         radius: threat.radius,
         armor: threat.id === 'patrol-scout' ? scoutArmor : threat.armor,
-        aimingAt: null,
-        windupTicksRemaining: 0,
+        aimingAt,
+        windupTicksRemaining,
       })),
       projectiles: [],
       supplies: (generated.combat.supplies ?? []).map((supply) => ({
