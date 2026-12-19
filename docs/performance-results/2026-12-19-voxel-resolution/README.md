@@ -19,3 +19,7 @@ The visual comparison shows smaller terrain steps in both fine resolutions, with
 | Classic | [Start](classic-start.png) | [Crater](classic-crater.png) | [JSON](classic.json) |
 | Fine | [Start](fine-start.png) | [Crater](fine-crater.png) | [JSON](fine.json) |
 | Extra fine | [Start](extra-fine-start.png) | [Crater](extra-fine-crater.png) | [JSON](extra-fine.json) |
+
+## Lighting pass
+
+The checked lighting candidate retains the same physical cell and collision geometry, replaces rectangle-dependent pseudo-grain with normal-based tint, reduces sky fill, warms and strengthens the directional sun, and deepens filtered shadows. The Fine and Extra fine ordinary-control scenes both passed, including destruction, reload, restart, and Extra-to-Fine deployment. Inspect [Fine start](fine-lighting-start.png), [Fine crater](fine-lighting-crater.png), [Extra fine start](extra-fine-lighting-start.png), and [Extra fine crater](extra-fine-lighting-crater.png). The long rectangle streaks visible in the initial comparison are gone; terrain detail and impact holes remain readable. The lighting visual run overlapped a background regression run, so its frame timings are excluded from the resolution comparison.

@@ -7,11 +7,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Fine and Extra fine terrain detail choices for new sorties, with 0.5- and 0.25-unit destructible cells in generator versions 1.4 and 1.5. The world footprint and mission coordinates retain their original physical scale.
-- Matched terrain-resolution browser scenes with destruction, save restoration and geometry/performance diagnostics.
+- Matched terrain-resolution browser scenes with destruction, save restoration and geometry/performance diagnostics. Immutable fine-generator signatures and edited-world replay continuation fixtures pin both new versions.
 
 ### Changed
 
 - Newly deployed sorties use Fine terrain (generator 1.4), with smaller sand relief, finer blast cuts and scale-matched physical fragments. Dense chunks use material-preserving greedy meshes and matching occupancy-derived collision. Published generator identities and saves remain supported.
+- Warm directional lighting, cooler sky fill, stronger soft shadows and matte terrain surfaces improve the diorama presentation. Normal-based tint removes grain streaks on long greedy faces; the mission HUD names the active terrain detail.
 
 ## [0.16.1] - 2026-12-19
 

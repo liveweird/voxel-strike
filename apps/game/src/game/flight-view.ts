@@ -28,14 +28,14 @@ export type SurfaceHeightQuery = (x: number, z: number) => number | undefined;
 
 export function configureDesertScene(scene: Scene): void {
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(0.69, 0.63, 0.5, 1);
-  scene.ambientColor = Color3.FromHexString('#766b55');
+  scene.clearColor = new Color4(0.71, 0.64, 0.48, 1);
+  scene.ambientColor = Color3.FromHexString('#51493f');
   scene.fogMode = Scene.FOGMODE_LINEAR;
-  scene.fogColor = Color3.FromHexString('#b4a47f');
+  scene.fogColor = Color3.FromHexString('#b5a378');
   scene.fogStart = 72;
   scene.fogEnd = 145;
-  scene.imageProcessingConfiguration.contrast = 1.12;
-  scene.imageProcessingConfiguration.exposure = 1.04;
+  scene.imageProcessingConfiguration.contrast = 1.18;
+  scene.imageProcessingConfiguration.exposure = 1;
 }
 
 export function createFlightCamera(scene: Scene, spawn: WorldVector3): ArcRotateCamera {
@@ -93,28 +93,31 @@ export function resizeFlightCamera(engine: Engine, camera: ArcRotateCamera, view
 
 export function createDesertLights(scene: Scene): ShadowGenerator {
   const sky = new HemisphericLight('desert-sky', new Vector3(0.25, 1, -0.18), scene);
-  sky.intensity = 0.95;
-  sky.diffuse = Color3.FromHexString('#f5e8d5');
-  sky.groundColor = Color3.FromHexString('#94836c');
+  sky.intensity = 0.68;
+  sky.diffuse = Color3.FromHexString('#fff0dd');
+  sky.groundColor = Color3.FromHexString('#665f5a');
 
-  const sun = new DirectionalLight('desert-sun', new Vector3(-0.75, -1.35, 0.55), scene);
+  const sun = new DirectionalLight('desert-sun', new Vector3(-0.72, -1.2, 0.48), scene);
   sun.position.set(45, 80, 16);
-  sun.intensity = 1.15;
-  sun.diffuse = Color3.FromHexString('#ffe1bc');
+  sun.intensity = 1.42;
+  sun.diffuse = Color3.FromHexString('#ffd39a');
+  sun.specular = Color3.FromHexString('#ffe8c8');
 
   const shadows = new ShadowGenerator(2048, sun);
   shadows.usePercentageCloserFiltering = true;
-  shadows.bias = 0.0015;
-  shadows.normalBias = 0.02;
-  shadows.setDarkness(0.35);
+  shadows.bias = 0.001;
+  shadows.normalBias = 0.015;
+  // Babylon defines 0 as the strongest shadow and 1 as no shadow.
+  shadows.setDarkness(0.22);
   return shadows;
 }
 
 export function createTerrainMaterial(scene: Scene): StandardMaterial {
   const material = new StandardMaterial('desert-voxel-material', scene);
   material.diffuseColor = Color3.White();
-  material.specularColor = Color3.FromHexString('#292517');
-  material.ambientColor = Color3.FromHexString('#9c8058');
+  material.specularColor = Color3.FromHexString('#17140e');
+  material.specularPower = 64;
+  material.ambientColor = Color3.FromHexString('#6b5438');
   return material;
 }
 

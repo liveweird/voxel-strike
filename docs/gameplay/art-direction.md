@@ -17,7 +17,7 @@ New sorties use half-unit voxel edges by default, with quarter-unit Extra fine t
 | Supply | Teal ring and crate silhouette |
 | Extraction | Green feedback with a distinct helipad marker |
 
-The directional sun supplies readable shadows and a warm color cast. A softer sky light maintains detail in shadowed terrain. The game uses a ground footprint shadow to retain helicopter position and height readability during low hover.
+The directional sun supplies warm sunlight and filtering-softened shadows. Reduced, cooler sky fill and a matte terrain material increase the separation between illuminated faces and shade. Coplanar terrain faces share a normal-based tint regardless of greedy mesh partition; this avoids streaks across long merged rectangles. The game uses a ground footprint shadow to retain helicopter position and height readability during low hover.
 
 ## Presentation rules
 
@@ -47,3 +47,7 @@ The exact v0.11.0 production build (`f1de73b91d35a7b8265eeed731e2621bc51697b1`) 
 The pointer reticle identifies the camera-ray selection with a pale dashed circle (empty), an amber square (terrain) or a coral diamond (live hostile). A dark outline supports contrast against terrain. The cue uses the same fixed-tick target selection as the actual input; projectile range and cover still resolve through the ordinary weapon rules. Active right-stick aim hides the mouse reticle. Production Chromium screenshots of all three cue states and live hostile targeting were visually reviewed, with browser regression checks for terrain, moving scout, dead-target rejection, gamepad suppression and lifecycle reset.
 
 The tactical map's amber outer ring marks the currently selected mission waypoint, progressing from defenses to retrieval or rescue and then extraction. A filled coral circle identifies a live stationary defense, a coral diamond identifies the scout, an amber outline circle marks the field objective, a teal outline square marks available supplies, and a green diamond marks extraction. The compact legend pairs color and shape with each meaning. The cannon-specific cue appears next to the hostile pointer reticle using the current committed line geometry, with edge-aware placement.
+
+## Finer terrain and lighting comparison
+
+The current Fine and Extra fine worlds preserve the original map and mission scale, with smaller natural terrain height steps and finer physical craters. [Matched pre- and post-lighting screenshots](../performance-results/2026-12-19-voxel-resolution/README.md) show the smaller contours and removal of greedy-rectangle grain streaks. Both fine modes passed the checked production destruction and save lifecycle tests. Ambient/contact occlusion and additional continuous surface refinement remain in the backlog pending a measured visual and performance comparison.

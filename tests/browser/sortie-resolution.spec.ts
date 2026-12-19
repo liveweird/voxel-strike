@@ -67,6 +67,18 @@ for (const [generator, size] of [
     await page.getByRole('button', { name: 'Restart', exact: true }).click();
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', String(size));
     await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
+    if (size === 0.25) {
+      const selector = page.getByLabel('Terrain detail');
+      await expect(selector).toHaveValue('1.5.0');
+      await selector.selectOption('1.4.0');
+      await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', '0.25');
+      await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+      await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', '0.5', {
+        timeout: 90_000,
+      });
+      await expect(page.locator('#mission-mode')).toContainText('Fine terrain');
+      await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
+    }
     expect(errors).toEqual([]);
   });
 }

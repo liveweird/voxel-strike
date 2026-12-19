@@ -274,8 +274,14 @@ function installRuntime(next: SortieRuntime): void {
       : HALF_RESOLUTION_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+  const terrainName =
+    generated.world.voxelSize === 1
+      ? 'Classic terrain'
+      : generated.world.voxelSize === 0.5
+        ? 'Fine terrain'
+        : 'Extra fine terrain';
   getElement('mission-mode').textContent =
-    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : 'Desert operations'}`;
+    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName}`;
   const statusElement = getElement('sortie-status');
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;
