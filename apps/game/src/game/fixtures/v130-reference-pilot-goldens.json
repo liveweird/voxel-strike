@@ -1,0 +1,129 @@
+{
+  "provenance": {
+    "sourceCommit": "fd876a078a7d4eed815026a8ed5e130652ac5beb",
+    "generatorVersion": "1.3.0",
+    "rulesVersion": "1.2.0"
+  },
+  "metrics": [
+    {
+      "seed": 8,
+      "difficulty": "relaxed",
+      "completionTick": 1001,
+      "armorRemaining": 100,
+      "fuelRemaining": 20599,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 0,
+      "difficulty": "standard",
+      "completionTick": 988,
+      "armorRemaining": 100,
+      "fuelRemaining": 20612,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 14,
+      "difficulty": "veteran",
+      "completionTick": 973,
+      "armorRemaining": 100,
+      "fuelRemaining": 20627,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 11,
+      "difficulty": "veteran",
+      "completionTick": 1142,
+      "armorRemaining": 100,
+      "fuelRemaining": 20458,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 4,
+      "difficulty": "relaxed",
+      "completionTick": 1168,
+      "armorRemaining": 100,
+      "fuelRemaining": 20432,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 3,
+      "difficulty": "standard",
+      "completionTick": 1061,
+      "armorRemaining": 100,
+      "fuelRemaining": 20539,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 5,
+      "difficulty": "standard",
+      "completionTick": 1068,
+      "armorRemaining": 100,
+      "fuelRemaining": 20532,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 1,
+      "difficulty": "veteran",
+      "completionTick": 921,
+      "armorRemaining": 100,
+      "fuelRemaining": 20679,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 13,
+      "difficulty": "relaxed",
+      "completionTick": 832,
+      "armorRemaining": 100,
+      "fuelRemaining": 20768,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 43,
+      "difficulty": "relaxed",
+      "completionTick": 1178,
+      "armorRemaining": 100,
+      "fuelRemaining": 20422,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 20,
+      "difficulty": "standard",
+      "completionTick": 1185,
+      "armorRemaining": 100,
+      "fuelRemaining": 20415,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    },
+    {
+      "seed": 2,
+      "difficulty": "veteran",
+      "completionTick": 1106,
+      "armorRemaining": 100,
+      "fuelRemaining": 20494,
+      "cannonRemaining": 484,
+      "rocketsRemaining": 13,
+      "collectedSupplies": []
+    }
+  ]
+}

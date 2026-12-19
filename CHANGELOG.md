@@ -6,11 +6,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Added
 
-- Generator 1.3 introduces a fourth southeast-entry ridge-outpost desert layout with a destructible stepped rock ridge, wide gap, distinct scout loop and existing objective types.
+- Generator 1.3 introduces a fourth southeast-entry ridge-outpost desert layout with a destructible stepped rock ridge, wide gap, distinct scout loop and existing objective types. Two independent 357-case broad sweeps pass with identical digests, and the historical 1.2 sweep reproduces its exact established result digest.
 
 ### Changed
 
 - New deployments select generator 1.3 with existing rules 1.2 and save format 2.0. Named generator identities and the expanded compatibility matrix preserve all published historical worlds and partial links. The seed diagnostic accepts explicit 1.2 or 1.3 generation.
+- Isolate browser-test artifact directories by container to preserve Playwright traces across concurrent local runs.
 
 ## [0.12.0] - 2026-12-19
 

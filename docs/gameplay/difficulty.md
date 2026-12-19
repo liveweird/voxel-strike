@@ -68,3 +68,25 @@ docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
 ```
 
 Use `--seeds 42,99 --difficulties standard,veteran` for a smaller reproduction. This optional diagnostic stays outside the ordinary fast test gate; targeted generator, reference pilot and replay regression tests remain part of `pnpm check`.
+
+## Generator 1.3 ridge outpost
+
+Generator 1.3 extends the same desert biome to four layouts and 12 layout/required-target combinations. The southeast-entry ridge-outpost has a stepped, destructible rock formation separated by a broad gap, a distinct scout loop and the existing objectives and supplies. Combat rules stay at 1.2.0. [ADR 0007](../adr/0007-versioned-ridge-outpost-generation.md) records the version matrix and content boundary.
+
+The authoritative core at `fd876a078a7d4eed815026a8ed5e130652ac5beb` was measured with the same 119-seed, three-preset workload. Two independent generator 1.3 sweeps completed all 357 cases each in 47.7 and 44.3 seconds, with identical timing-independent result digest `44ef17d364b4474a66c96562f249e29cfeae4ab5da4ecf22ba4b1902185638c1`. A separate explicit generator 1.2 sweep reproduced the previous 357-case digest `a5a3078e7e51f7d99efbb7159ac4a7fcc5627216e185cc9d991560c240a5a4ca` after the shared assembly/versioning change.
+
+| Preset | Successful cases | Completion tick range | Armor remaining | Fuel ticks remaining | Cannon remaining | Rockets remaining |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Relaxed | 119/119 | 760–1,558 | 100 | 20,042–20,840 | 445–484 | 6–13 |
+| Standard | 119/119 | 760–1,558 | 88–100 | 20,042–20,840 | 445–484 | 6–13 |
+| Veteran | 119/119 | 760–1,558 | 84–100 | 20,042–20,840 | 445–484 | 6–13 |
+
+Every reference route disabled the four threats, removed 75–312 voxels and required no resupply. Seed 333,028,350 caused the reference pilot to lose 12 armor in Standard and 16 in Veteran while Relaxed retained 100. The fourth-layout branch seeds 43, 20 and 2 completed at 1,178, 1,185 and 1,106 ticks across all presets. The wider layout set includes longer routes and measurable hostile exposure for a deterministic pilot, while all sampled missions remained completable. Human resource and session calibration remains necessary.
+
+Raw evidence: [historical 1.2 compatibility repeat](balance-results/2026-12-19-v130-v120-compat.json), [1.3 sweep](balance-results/2026-12-19-v130-seed-sweep.json), [1.3 repeat](balance-results/2026-12-19-v130-seed-sweep-repeat.json). Reproduce the current workload:
+
+```sh
+mkdir -p artifacts/performance
+docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
+  pnpm --filter @voxel-strike/game sweep:sorties -- --generator 1.3.0 --output /output/v130-sorties.json
+```
