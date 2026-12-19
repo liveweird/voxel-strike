@@ -1,0 +1,34 @@
+{
+  "formatVersion": "1.0.0",
+  "id": "first-sortie",
+  "source": {
+    "type": "seeded",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "0.1.0"
+  },
+  "seed": 2147483647,
+  "biome": "desert",
+  "worldSize": { "x": 192, "y": 64, "z": 192 },
+  "spawnPosition": { "x": 16.5, "y": 12, "z": 16.5 },
+  "extractionPosition": { "x": 18.5, "y": 12, "z": 18.5 },
+  "objectives": [
+    {
+      "id": "disable-radar",
+      "type": "destroy",
+      "targetIds": ["radar-north", "radar-south"],
+      "requiredCount": 2
+    },
+    {
+      "id": "rescue-scout",
+      "type": "rescue",
+      "personId": "scout-one",
+      "pickupPosition": { "x": 96.5, "y": 8, "z": 72.5 }
+    },
+    {
+      "id": "retrieve-intel",
+      "type": "retrieve",
+      "itemId": "intel-case",
+      "pickupPosition": { "x": 132.5, "y": 9, "z": 118.5 }
+    }
+  ]
+}

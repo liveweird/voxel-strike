@@ -1,0 +1,9 @@
+{
+  "formatVersion": "1.0.0",
+  "type": "objective-completed",
+  "eventId": "objective-event-421",
+  "tick": 421,
+  "sequence": 0,
+  "missionId": "first-sortie",
+  "objectiveId": "disable-radar"
+}

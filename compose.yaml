@@ -7,13 +7,28 @@ services:
       target: tooling
     init: true
     ports:
-      - "127.0.0.1:5173:5173"
+      - '127.0.0.1:5173:5173'
     volumes:
       - .:/workspace
       - dependencies:/workspace/node_modules
       - game-dependencies:/workspace/apps/game/node_modules
-    command: ["sh", "-c", "pnpm install --frozen-lockfile && pnpm dev"]
+      - contracts-dependencies:/workspace/packages/contracts/node_modules
+    command: ['pnpm', 'dev']
+
+  e2e:
+    build:
+      context: .
+      target: browser-tests
+    init: true
+    ipc: host
+    profiles: ['test']
+    volumes:
+      - e2e-report:/workspace/playwright-report
+      - e2e-results:/workspace/test-results
 
 volumes:
   dependencies:
   game-dependencies:
+  contracts-dependencies:
+  e2e-report:
+  e2e-results:

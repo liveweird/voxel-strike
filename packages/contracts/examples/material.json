@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0.0",
+  "id": 1,
+  "key": "desert-sand",
+  "solid": true,
+  "blastResistance": 0.18,
+  "color": { "r": 0.72, "g": 0.48, "b": 0.24, "a": 1 }
+}

@@ -1,0 +1,64 @@
+# Voxel Strike contracts
+
+This package is the contract boundary between input, deterministic game rules, voxel state,
+and engine adapters. `schema/contracts.schema.json` is the canonical source. TypeScript types
+are generated from it, and Ajv validates untrusted data when it enters the game domain.
+Internal code should use the narrowed TypeScript types without repeatedly validating them.
+
+## Public contracts
+
+- `FlightInput` contains horizontal `move` and independent `aim` vectors plus hover, weapon,
+  and interaction buttons. Components are limited to `[-1, 1]`. Consumers normalize a vector
+  whose length exceeds one. A zero move vector means no requested movement; a zero aim vector
+  retains the previous non-zero aim heading.
+- `FlightCommand` adds `formatVersion`, the target simulation `tick`, and stable `playerId` to
+  a `FlightInput`.
+- `FlightSnapshot` contains `formatVersion`, `tick`, `playerId`, world `position`, world
+  `velocity`, `yawRadians`, independent `aimRadians`, and `hoverActive`.
+- `MaterialDefinition` assigns voxel IDs `1..255`; ID `0` is reserved for empty space. It also
+  defines solidity, normalized blast resistance, and a linear RGBA fallback color.
+- `MissionDefinition` describes a deterministic authored or seeded desert sortie, its voxel
+  dimensions, spawn and extraction positions, and destroy, rescue, or retrieve objectives. A
+  seeded source identifies the exact generator and semantic version; an authored source
+  identifies immutable content and its semantic version. Together with `seed`, that identity
+  selects everything needed to reconstruct the sortie. Changes to generator-dependent content
+  that affect reconstruction require a new generator version.
+- `GameEvent` currently discriminates `VoxelChunkChanged` and `ObjectiveCompleted`. New event
+  variants can be added without coupling the simulation to a transport framework. Events are
+  ordered first by `tick`, then by `sequence`; the producer assigns a unique sequence within each
+  tick.
+
+`validateContract(name, value)` is a type predicate. `assertContract(name, value)` throws a
+`ContractValidationError` with path-based issues. Use either only at an untrusted boundary such
+as a loaded mission, replay command stream, worker message, or network payload.
+
+## Simulation conventions
+
+- The world is right-handed and Y-up. Positions and velocities use world units; one voxel edge
+  is one world unit.
+- Integer voxel `(x, y, z)` occupies `[x,x+1) x [y,y+1) x [z,z+1)`. Voxel and chunk-grid
+  coordinates may be negative but must remain safe JavaScript integers.
+- Heading zero points along `+Z`; positive yaw rotates toward `+X` about `+Y`. Serialized angles
+  are normalized to `[-pi, pi)`.
+- Simulation is fixed at 60 ticks per second. Tick zero is valid, and commands identify the tick
+  on which they are applied.
+- IDs are stable lowercase kebab-case identities, not display labels. They remain unchanged for
+  a saved sortie and deterministic replay.
+- JSON numbers must be finite. Ajv is configured with strict numeric validation, so runtime
+  `NaN` and infinities are rejected even though valid JSON cannot encode them.
+
+Mission validation also enforces rules that JSON Schema cannot express directly: objective IDs
+are unique within a sortie, a destroy objective cannot require more targets than it declares, and
+spawn, extraction, rescue, and retrieval positions lie within the half-open world bounds
+`[0,size.x) x [0,size.y) x [0,size.z)`.
+
+## Versioning and generation
+
+The package follows repository SemVer. Serialized payloads separately carry `formatVersion`.
+Version `1.0.0` is accepted exactly: adding, changing, or removing a serialized field requires a
+new format and an explicit migration because strict validators reject unknown fields. Compatible
+package implementation fixes do not change the serialized format.
+
+After changing the schema, run `pnpm generate` in the package through Docker Compose and commit
+`src/types.generated.ts`. CI runs `pnpm generate:check` and fails when generated types drift
+from the schema. Examples in `examples/` are executable fixtures validated by the test suite.

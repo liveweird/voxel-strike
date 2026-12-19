@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest';
+
+import flightCommand from '../examples/flight-command.json';
+import flightInput from '../examples/flight-input.json';
+import flightSnapshot from '../examples/flight-snapshot.json';
+import material from '../examples/material.json';
+import mission from '../examples/mission.json';
+import objectiveCompleted from '../examples/objective-completed.json';
+import voxelChunkChanged from '../examples/voxel-chunk-changed.json';
+import { ContractValidationError, assertContract, validateContract } from '../src/validation.js';
+
+describe('contract examples', () => {
+  it.each([
+    ['FlightInput', flightInput],
+    ['FlightCommand', flightCommand],
+    ['FlightSnapshot', flightSnapshot],
+    ['MaterialDefinition', material],
+    ['MissionDefinition', mission],
+    ['GameEvent', voxelChunkChanged],
+    ['GameEvent', objectiveCompleted],
+  ] as const)('accepts the %s example', (contract, example) => {
+    expect(validateContract(contract, example)).toBe(true);
+  });
+});
+
+describe('contract boundary validation', () => {
+  it('rejects unknown fields instead of silently accepting drift', () => {
+    expect(validateContract('FlightInput', { ...flightInput, boost: true })).toBe(false);
+  });
+
+  it('rejects input vector components outside the normalized range', () => {
+    expect(
+      validateContract('FlightInput', {
+        ...flightInput,
+        move: { x: 1.01, z: 0 },
+      }),
+    ).toBe(false);
+  });
+
+  it('rejects non-finite runtime numbers', () => {
+    expect(
+      validateContract('FlightSnapshot', {
+        ...flightSnapshot,
+        velocity: { x: Number.POSITIVE_INFINITY, y: 0, z: 0 },
+      }),
+    ).toBe(false);
+  });
+
+  it('rejects unsupported serialized contract versions', () => {
+    expect(
+      validateContract('FlightCommand', {
+        ...flightCommand,
+        formatVersion: '2.0.0',
+      }),
+    ).toBe(false);
+  });
+
+  it('rejects material identifiers reserved for empty voxels', () => {
+    expect(validateContract('MaterialDefinition', { ...material, id: 0 })).toBe(false);
+  });
+
+  it('rejects malformed mission objective variants', () => {
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [{ id: 'unknown-task', type: 'escort', targetId: 'convoy' }],
+      }),
+    ).toBe(false);
+  });
+
+  it('rejects missions without an authored or seeded source', () => {
+    const missionWithoutSource: Partial<typeof mission> = { ...mission };
+    delete missionWithoutSource.source;
+
+    expect(validateContract('MissionDefinition', missionWithoutSource)).toBe(false);
+  });
+
+  it('requires a stable generator identity and version for a seeded mission', () => {
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        source: { type: 'seeded', generatorId: 'desert-sortie-generator' },
+      }),
+    ).toBe(false);
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        source: {
+          type: 'seeded',
+          generatorId: 'desert-sortie-generator',
+          generatorVersion: '1.0.0-rc.01',
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it('accepts a SemVer prerelease and build identifier for a seeded mission', () => {
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        source: {
+          type: 'seeded',
+          generatorId: 'desert-sortie-generator',
+          generatorVersion: '1.0.0-rc.1+build.5',
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it('accepts a versioned authored mission source', () => {
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        source: { type: 'authored', contentId: 'first-sortie', contentVersion: '1.0.0' },
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects a destroy objective requiring more targets than it declares', () => {
+    const impossibleMission = {
+      ...mission,
+      objectives: [{ id: 'destroy-radar', type: 'destroy', targetIds: ['radar-north'], requiredCount: 2 }],
+    };
+
+    expect(validateContract('MissionDefinition', impossibleMission)).toBe(false);
+    expect(() => assertContract('MissionDefinition', impossibleMission)).toThrow(/requiredCount/);
+  });
+
+  it('rejects duplicate objective identities in the same sortie', () => {
+    const duplicateMission = { ...mission, objectives: [...mission.objectives, mission.objectives[0]] };
+
+    expect(validateContract('MissionDefinition', duplicateMission)).toBe(false);
+    expect(() => assertContract('MissionDefinition', duplicateMission)).toThrow(/duplicate objective/);
+  });
+
+  it.each([
+    ['spawn', { ...mission, spawnPosition: { x: -0.5, y: 12, z: 16 } }],
+    ['extraction', { ...mission, extractionPosition: { x: 16, y: 64, z: 16 } }],
+    [
+      'rescue pickup',
+      {
+        ...mission,
+        objectives: [
+          {
+            id: 'rescue-scout',
+            type: 'rescue',
+            personId: 'scout-one',
+            pickupPosition: { x: 192, y: 5, z: 48 },
+          },
+        ],
+      },
+    ],
+    [
+      'retrieve pickup',
+      {
+        ...mission,
+        objectives: [
+          {
+            id: 'retrieve-intel',
+            type: 'retrieve',
+            itemId: 'intel-case',
+            pickupPosition: { x: 48, y: 5, z: -1 },
+          },
+        ],
+      },
+    ],
+  ])('rejects an out-of-bounds %s position', (_label, invalidMission) => {
+    expect(validateContract('MissionDefinition', invalidMission)).toBe(false);
+    expect(() => assertContract('MissionDefinition', invalidMission)).toThrow(/outside world bounds/);
+  });
+
+  it('rejects event variants missing their required payload', () => {
+    const incompleteEvent: Partial<typeof objectiveCompleted> = { ...objectiveCompleted };
+    delete incompleteEvent.objectiveId;
+
+    expect(validateContract('GameEvent', incompleteEvent)).toBe(false);
+  });
+
+  it('requires a nonnegative integer sequence on every event', () => {
+    const eventWithoutSequence: Partial<typeof objectiveCompleted> = { ...objectiveCompleted };
+    delete eventWithoutSequence.sequence;
+
+    expect(validateContract('GameEvent', eventWithoutSequence)).toBe(false);
+    expect(validateContract('GameEvent', { ...objectiveCompleted, sequence: -1 })).toBe(false);
+    expect(validateContract('GameEvent', { ...voxelChunkChanged, sequence: 0.5 })).toBe(false);
+  });
+
+  it('rejects unsafe integer voxel and chunk coordinates', () => {
+    expect(
+      validateContract('GameEvent', {
+        ...voxelChunkChanged,
+        chunk: { ...voxelChunkChanged.chunk, x: Number.MAX_SAFE_INTEGER + 1 },
+      }),
+    ).toBe(false);
+  });
+
+  it('throws a stable boundary error with actionable issues', () => {
+    expect(() => assertContract('FlightInput', { ...flightInput, hover: 'yes' })).toThrow(
+      ContractValidationError,
+    );
+
+    try {
+      assertContract('FlightInput', { ...flightInput, hover: 'yes' });
+    } catch (error) {
+      expect(error).toMatchObject({ contractName: 'FlightInput' });
+      expect((error as ContractValidationError).issues.length).toBeGreaterThan(0);
+    }
+  });
+});

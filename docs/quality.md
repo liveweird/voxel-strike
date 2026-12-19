@@ -1,0 +1,42 @@
+# Engineering quality and verification
+
+All development tooling runs through the pinned Docker images. The project keeps the Node version, pnpm version and dependency lockfile under version control. The development entrypoint installs frozen workspace dependencies in isolated volumes before executing any normal command, including checks from a fresh checkout. Explicit `pnpm install` updates the lockfile when maintainers change package manifests.
+
+## Local checks
+
+From the repository root:
+
+```bash
+docker compose run --rm game pnpm check
+docker compose run --rm game pnpm format
+docker compose run --rm game pnpm lint
+docker compose run --rm game pnpm contracts:check
+docker compose run --rm game pnpm typecheck
+docker compose run --rm game pnpm test
+docker compose run --rm game pnpm run security:audit
+docker compose run --build --rm e2e
+```
+
+The combined check validates formatting, ESLint, generated schema types, strict TypeScript (including tooling), unit tests and the production build. Production dependency audits fail on high-severity findings. The browser-test service uses a pinned Playwright image with Chromium and the same Node/pnpm versions as the development container. Its tests launch a production build and exercise the real page controls and exported benchmark results. Screenshots, traces and videos are retained on test failure; CI uploads those artifacts.
+
+## Test pyramid
+
+| Layer | Current coverage |
+| --- | --- |
+| Unit | Voxel geometry, blast edits, bounded inputs, workload scheduling and release-version guard |
+| Contract | Schema examples, error cases, semantic mission validation and schema-generated type drift |
+| Integration | Real benchmark workload, exported timing and memory data, and normal browser lifecycle |
+| End-to-end | Chromium smoke tests against the production game build, including run completion and reset |
+| Performance | Repeatable reference and representative profiles; host GPU measurements and container smoke tests have distinct purposes |
+
+As gameplay is implemented, add engine-independent simulation unit/property tests and targeted integration scenarios for state changes and mission outcomes. Keep browser coverage focused on the critical user entry points. Compare real-GPU performance using documented hardware and repeatable workloads.
+
+## CI and release
+
+The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit and Playwright smoke tests on pull requests and pushes to `master`. Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
+
+The current compiler is pinned to TypeScript 6.0.3 to stay inside the supported peer range of typescript-eslint 8.76.0. Review compiler and lint-tool compatibility together when upgrading.
+
+## Foundation verification
+
+The initial expanded foundation passed the full check in newly created Compose dependency volumes, the independent multi-stage quality build, and the production dependency audit. Chromium passed the production-build end-to-end test for the representative and reference benchmark profiles, including all scripted burst results, reset, local JSON download and browser error capture. The hosted GitHub Actions workflow is verified separately on its first pushed commit.

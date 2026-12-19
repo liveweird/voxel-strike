@@ -1,0 +1,9 @@
+{
+  "formatVersion": "1.0.0",
+  "type": "voxel-chunk-changed",
+  "eventId": "chunk-event-420",
+  "tick": 420,
+  "sequence": 0,
+  "chunk": { "x": 3, "y": 0, "z": 4 },
+  "revision": 2
+}

@@ -17,10 +17,12 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **0.2 Quality gates and repository conventions**
   - Add strict type checks, formatting/lint, initial test runner, GitHub Actions, browser smoke tests and `README.md`/`AGENTS.md`/architecture documentation.
   - Acceptance: CI and local container commands run equivalent checks; deliberate failing checks cause a failed pipeline; built artifacts are verified.
+  - Progress: full `pnpm check` passed against fresh Compose dependency volumes, the same multi-stage Docker build used by CI passed, production dependency audit found no known vulnerabilities, and containerized Chromium verified both production-build benchmark profiles and downloaded result integrity. Static reviews and deliberately failing lint/contract regression checks were resolved. First hosted CI run remains pending publication.
   - Dependencies: 0.1a. Scope: medium. Paths: root, `.github/`, `docs/`, `tests/`.
-- [ ] **0.3 Initial public contracts**
+- [x] **0.3 Initial public contracts**
   - Specify coordinates, ticks, input commands, material and mission definitions, simulation snapshots and events. Set up schema validation and generated types.
   - Acceptance: valid sample content passes, malformed data is rejected, generated types are checked for drift, unit and ordering conventions are documented.
+  - Evidence: schema-derived package in `packages/contracts`, 27 validation tests passed, TypeScript and generated-type drift checks passed; semantic rejection tests cover impossible objective counts, duplicate IDs, out-of-bounds positions, invalid source version identities, unsafe coordinates and event sequence requirements. Independent review findings resolved.
   - Dependencies: 0.1a. Scope: medium. Paths: `packages/contracts/`, `docs/`.
 
 **Checkpoint:** The performance workload and stack decision are documented. Fresh-checkout container workflow, production build and automated checks pass. The first architecture decisions and contracts are recorded.

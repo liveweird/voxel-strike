@@ -7,10 +7,19 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Expanded representative desert benchmark, simultaneous blast stages, detailed physics and mesh/collider timing, tracked buffer memory and local JSON result export.
+- Contract-first JSON Schema and generated TypeScript package for flight, mission, material and game event boundaries, including runtime shape and semantic mission validation.
+- Containerized formatting, lint, workspace tests, production dependency audit and Playwright browser checks with a GitHub Actions quality workflow.
+- Architecture decision records and the flight prototype design.
+
+### Changed
+
+- Pinned TypeScript 6.0.3 for compatibility with the current TypeScript ESLint ecosystem.
+- Release-version checks now cover all workspace packages and include regression tests.
 
 ### Fixed
 
 - Benchmark completion waits for every scripted burst and render measurement, with run-local frame sampling and frozen measurement exports.
+- Fresh container checks initialize locked dependencies through the project entrypoint, and browser tests share the pinned Node runtime.
 
 ## [0.1.0] - 2026-12-19
 

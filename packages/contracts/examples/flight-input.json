@@ -1,0 +1,8 @@
+{
+  "move": { "x": 0.5, "z": -0.75 },
+  "aim": { "x": 1, "z": 0 },
+  "hover": false,
+  "firePrimary": true,
+  "fireSecondary": false,
+  "interact": false
+}

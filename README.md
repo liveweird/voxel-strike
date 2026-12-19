@@ -24,6 +24,9 @@ Other project commands:
 docker compose run --rm game pnpm test
 docker compose run --rm game pnpm typecheck
 docker compose run --rm game pnpm build
+docker compose run --rm game pnpm format
+docker compose run --rm game pnpm lint
+docker compose run --build --rm e2e
 docker compose logs -f game
 docker compose down
 ```
@@ -42,5 +45,10 @@ docker compose run --rm game pnpm install
 - [Persistent backlog](BACKLOG.md)
 - [Changelog](CHANGELOG.md)
 - [Repository and release workflow](AGENTS.md)
+- [Engineering quality and CI](docs/quality.md)
+- [Rendering stack decision](docs/adr/0001-browser-rendering-stack.md)
+- [Simulation and contract decision](docs/adr/0002-simulation-authority-and-contracts.md)
+- [Public contract package](packages/contracts/README.md)
+- [Flight design](docs/gameplay/flight.md)
 
 The performance prototype will determine the production stack. Its test scene and workload are designed for repeatable comparison on the same hardware/browser configuration.

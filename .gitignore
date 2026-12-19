@@ -2,6 +2,8 @@
 **/dist/
 **/coverage/
 **/.vite/
+playwright-report/
+test-results/
 **/.DS_Store
 *.tsbuildinfo
 .env

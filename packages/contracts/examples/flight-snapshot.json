@@ -1,0 +1,10 @@
+{
+  "formatVersion": "1.0.0",
+  "tick": 420,
+  "playerId": "local-pilot",
+  "position": { "x": 32.25, "y": 14.5, "z": 41.75 },
+  "velocity": { "x": 5.2, "y": 0, "z": -1.4 },
+  "yawRadians": 1.25,
+  "aimRadians": 0,
+  "hoverActive": false
+}
