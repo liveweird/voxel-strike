@@ -16,7 +16,9 @@ for (const [generator, size] of [
       if (message.type() === 'error') errors.push(message.text());
     });
     const started = Date.now();
-    await page.goto(`/?seed=42&difficulty=relaxed&generator=${generator}&rules=1.2.0&perf=1`);
+    const ao = process.env.VOXEL_STRIKE_AO;
+    const aoParameter = ao === '0' || ao === '1' ? `&ao=${ao}` : '';
+    await page.goto(`/?seed=42&difficulty=relaxed&generator=${generator}&rules=1.2.0&perf=1${aoParameter}`);
     await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', String(size));
@@ -50,6 +52,7 @@ for (const [generator, size] of [
       .click();
     const performance = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
     expect(performance.descriptor.generatorVersion).toBe(generator);
+    expect(performance.ambientOcclusion.mode).toBe(ao === '0' ? 'off' : 'on');
     expect(performance.terrain.voxelSize).toBe(size);
     expect(performance.terrain.dimensions).toEqual({ x: 128 / size, y: 32 / size, z: 128 / size });
     expect(performance.terrain.renderTriangles).toBeGreaterThan(0);

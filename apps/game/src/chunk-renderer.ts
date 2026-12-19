@@ -7,7 +7,7 @@ import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugi
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { MergedSurfaceMesh } from '@voxel-strike/voxels';
-import { geometryByteLength, shadeVoxelColors } from './chunk-geometry';
+import { geometryByteLength, projectWorldSpaceTextureCoordinates, shadeVoxelColors } from './chunk-geometry';
 import type { ChunkMesh } from './voxel-world';
 
 export type ColliderTopology = 'full' | 'merged';
@@ -49,6 +49,8 @@ export interface ChunkRendererOptions {
   physicsColliders?: boolean;
   colliderTopology?: ColliderTopology;
   shadeVoxelColors?: boolean;
+  /** Enables world-space UVs, expressed as physical world units per texture repeat. */
+  terrainTextureWorldScale?: number;
 }
 
 /** Synchronous presentation adapter. Geometry and optional colliders change together. */
@@ -110,6 +112,14 @@ export class ChunkRenderer {
       useRightHandedSystem: this.scene.useRightHandedSystem,
     });
     const colors = this.options.shadeVoxelColors ? shadeVoxelColors(geometry, normals) : geometry.colors;
+    const textureCoordinates =
+      this.options.terrainTextureWorldScale !== undefined
+        ? projectWorldSpaceTextureCoordinates(
+            geometry.positions,
+            normals,
+            this.options.terrainTextureWorldScale,
+          )
+        : undefined;
     meshGenerationMs += performance.now() - normalsStartedAt;
 
     const updateStartedAt = performance.now();
@@ -121,6 +131,7 @@ export class ChunkRenderer {
     vertexData.indices = geometry.indices;
     vertexData.colors = colors;
     vertexData.normals = normals;
+    if (textureCoordinates) vertexData.uvs = textureCoordinates;
     vertexData.applyToMesh(mesh, false);
     mesh.material = this.material;
     mesh.receiveShadows = true;
@@ -166,7 +177,7 @@ export class ChunkRenderer {
       mesh,
       collider,
       collisionMesh,
-      geometryBytes: geometryByteLength(geometry, normals),
+      geometryBytes: geometryByteLength(geometry, normals, textureCoordinates),
       renderVertices: geometry.positions.length / 3,
       renderTriangles: geometry.indices.length / 3,
       colliderVertices,

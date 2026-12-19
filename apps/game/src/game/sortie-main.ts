@@ -53,6 +53,8 @@ import {
   type CameraFraming,
 } from './camera-framing';
 import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
+import { TERRAIN_TEXTURE_WORLD_SCALE } from './terrain-material';
+import { AMBIENT_OCCLUSION_CONFIG, connectAmbientOcclusion } from './ambient-occlusion';
 import { createRotorWash } from './rotor-wash';
 import { getElement, SortieHud } from './sortie-hud';
 import { selectResourceAdvisory } from './resource-guidance';
@@ -107,6 +109,7 @@ const reticle = getElement('aim-reticle');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
 const cameraFramingSelect = getElement<HTMLSelectElement>('camera-framing');
 const renderScaleSelect = getElement<HTMLSelectElement>('render-scale');
+const ambientOcclusionControl = getElement<HTMLInputElement>('ambient-occlusion');
 const abort = new AbortController();
 const hud = new SortieHud();
 const map = new TacticalMap(getElement<HTMLCanvasElement>('map'));
@@ -129,11 +132,19 @@ if (instrumentation) {
   if (!instrumentation.capturePhysicsTime) throw new Error('Physics timing is unavailable.');
 }
 const camera = createFlightCamera(scene, { x: 20, y: 12, z: 20 });
+const ambientOcclusion = connectAmbientOcclusion(
+  scene,
+  camera,
+  ambientOcclusionControl,
+  canvas,
+  abort.signal,
+);
 const shadows = createDesertLights(scene);
 const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), shadows, {
   physicsColliders: true,
   colliderTopology: 'merged',
   shadeVoxelColors: true,
+  terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
 });
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
@@ -607,6 +618,11 @@ function exportPerformance(): void {
       schemaVersion: 1,
       capturedAt: new Date().toISOString(),
       runtime: getRuntimeMetadata(engine),
+      ambientOcclusion: {
+        requested: ambientOcclusion.requested,
+        mode: ambientOcclusion.mode,
+        ...AMBIENT_OCCLUSION_CONFIG,
+      },
       descriptor: runtime.descriptor,
       startTick: telemetryStartTick,
       endTick: current.combat.tick,
@@ -1076,6 +1092,7 @@ function dispose(): void {
   chunkRenderer.dispose();
   helicopter.dispose();
   instrumentation?.dispose();
+  ambientOcclusion.dispose();
   scene.dispose();
   engine.dispose();
 }

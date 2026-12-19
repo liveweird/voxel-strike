@@ -53,6 +53,12 @@ This ordering keeps newly edited occupancy, gameplay queries, visible geometry a
 
 The voxel store, chunk keys, structure ownership and removed-cell coordinates use integer grid indices. `VoxelWorld.voxelSize` determines the physical edge length. `getColumnSurfaceHeight` returns grid height; `surfaceHeight`, segment hits, explosions, visible/collision positions, and mission coordinates use world units. The flight environment exposes terrain cell width for its conservative swept footprint. Tactical maps normalize by `mission.worldSize` and convert material samples back into grid coordinates. See [ADR 0008](adr/0008-versioned-voxel-resolution.md).
 
+## Diorama presentation
+
+The flight and sortie adapters assign a single repeatable 64² grayscale texture to terrain. UVs are projected by face normal from absolute physical world coordinates, so a merged rectangle, chunk seam or voxel resolution cannot change the texture scale. The visible geometry's UV bytes count toward tracked buffers; collision geometry keeps only position and index buffers. Babylon screen-space ambient occlusion uses scene depth and normals and is owned by the gameplay scene, independent of fixed-tick terrain and physics. The optional pause preference can release the postprocess and its owned prepass. The technical performance range retains its reference rendering path.
+
+New generator 1.6/1.7 details remain ordinary occupied structure cells; old generator versions retain their original world signatures. See [ADR 0009](adr/0009-diorama-surface-and-structure-detail.md).
+
 ## Saves, replay and compatibility
 
 A save stores a versioned sortie descriptor and canonical run-length encoded `SortieInput` values. It does not store meshes, colliders, particles, cosmetic debris, camera or audio. Restore validates the record, selects an exact supported descriptor, regenerates the initial world and replays commands through the normal authoritative entry point. The live runtime is replaced only after reconstruction succeeds.
@@ -61,7 +67,7 @@ A save stores a versioned sortie descriptor and canonical run-length encoded `So
 | --- | --- | --- | --- |
 | `1.0.0` | `1.0.0` | `1.0.0` | Implicit Standard |
 | `2.0.0` | `1.0.0`, `1.1.0` | `1.1.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.2.0`, `1.3.0`, `1.4.0`, `1.5.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
+| `2.0.0` | `1.2.0`–`1.7.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
 
 The current application emits format `2.0.0` for new sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
 

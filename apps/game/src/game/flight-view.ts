@@ -13,6 +13,7 @@ import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot, WorldVector2, WorldVector3 } from '@voxel-strike/contracts';
+import { createTerrainGrainTexture } from './terrain-material';
 
 export interface FlightCameraBasis {
   right: WorldVector2;
@@ -115,8 +116,9 @@ export function createDesertLights(scene: Scene): ShadowGenerator {
 export function createTerrainMaterial(scene: Scene): StandardMaterial {
   const material = new StandardMaterial('desert-voxel-material', scene);
   material.diffuseColor = Color3.White();
+  material.diffuseTexture = createTerrainGrainTexture(scene);
   material.specularColor = Color3.FromHexString('#17140e');
-  material.specularPower = 64;
+  material.specularPower = 24;
   material.ambientColor = Color3.FromHexString('#6b5438');
   return material;
 }

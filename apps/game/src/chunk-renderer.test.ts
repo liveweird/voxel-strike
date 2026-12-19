@@ -43,6 +43,7 @@ describe('ChunkRenderer', () => {
       expect(Array.from(mesh.getVerticesData(VertexBuffer.ColorKind) ?? [])).toEqual(
         Array.from(topFace.colors),
       );
+      expect(mesh.getVerticesData(VertexBuffer.UVKind)).toBeNull();
       expect(timing.collisionGeometryMs).toBe(0);
       expect(renderer.getGeometryStats()).toEqual({
         renderVertices: 4,
@@ -95,6 +96,32 @@ describe('ChunkRenderer', () => {
       expect(collisionRequests).toBe(0);
       expect(timing.collisionGeometryMs).toBe(0);
       expect(scene.meshes).toHaveLength(1);
+    } finally {
+      renderer.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('uploads opt-in world-space texture coordinates and accounts for their storage', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+    const shadows = new ShadowGenerator(32, light);
+    const material = new StandardMaterial('terrain', scene);
+    const renderer = new ChunkRenderer(scene, material, shadows, {
+      terrainTextureWorldScale: 2,
+    });
+    const source: ChunkGeometrySource = { getChunks: () => ['0,0,0'], meshChunk: () => topFace };
+    try {
+      renderer.rebuildChunk(source, '0,0,0');
+      const mesh = scene.getMeshByName('voxel-chunk-0,0,0');
+      expect(mesh).toBeInstanceOf(Mesh);
+      expect(Array.from(mesh?.getVerticesData(VertexBuffer.UVKind) ?? [])).toEqual([
+        0, 0.5, 0.5, 0.5, 0.5, 0, 0, 0,
+      ]);
+      expect(renderer.trackedGeometryBytes).toBe(216);
     } finally {
       renderer.dispose();
       scene.dispose();

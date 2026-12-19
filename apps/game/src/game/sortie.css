@@ -974,3 +974,18 @@ kbd {
     transition: none;
   }
 }
+
+.ambient-setting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 12px;
+  color: #b6b5a3;
+  font-size: 12px;
+}
+.ambient-setting input {
+  width: 18px;
+  height: 18px;
+  accent-color: #e6a14c;
+}

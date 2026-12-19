@@ -48,6 +48,8 @@ import {
   type CameraFraming,
 } from './camera-framing';
 import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
+import { TERRAIN_TEXTURE_WORLD_SCALE } from './terrain-material';
+import { connectAmbientOcclusion } from './ambient-occlusion';
 
 const FIXED_STEP_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
 const MAX_FRAME_SECONDS = 0.2;
@@ -72,6 +74,7 @@ const restartButton = getElement<HTMLButtonElement>('restart-button');
 const resumeButton = getElement<HTMLButtonElement>('resume-button');
 const cameraFramingSelect = getElement<HTMLSelectElement>('camera-framing');
 const renderScaleSelect = getElement<HTMLSelectElement>('render-scale');
+const ambientOcclusionControl = getElement<HTMLInputElement>('ambient-occlusion');
 const pauseOverlay = getElement<HTMLDialogElement>('pause-overlay');
 const statusElement = getElement<HTMLElement>('flight-status');
 const speedElement = getElement<HTMLElement>('speed');
@@ -104,11 +107,19 @@ const pickupPosition = { x: world.size * 0.76, z: world.size * 0.72 };
 const pickupSurface = world.surfaceHeight(pickupPosition.x, pickupPosition.z) ?? 0;
 
 const camera = createFlightCamera(scene, { x: SPAWN_POSITION.x, y: 8, z: SPAWN_POSITION.z });
+const ambientOcclusion = connectAmbientOcclusion(
+  scene,
+  camera,
+  ambientOcclusionControl,
+  canvas,
+  abortController.signal,
+);
 const shadowGenerator = createDesertLights(scene);
 const terrainMaterial = createTerrainMaterial(scene);
 const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator, {
   physicsColliders: false,
   shadeVoxelColors: true,
+  terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
 });
 chunkRenderer.rebuildAll(world);
 
@@ -449,6 +460,7 @@ function dispose(): void {
   engine.stopRenderLoop();
   helicopter.dispose();
   chunkRenderer.dispose();
+  ambientOcclusion.dispose();
   scene.dispose();
   engine.dispose();
 }
