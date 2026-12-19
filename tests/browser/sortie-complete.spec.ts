@@ -1,111 +1,159 @@
 import { expect, test } from '@playwright/test';
 
-import { movementKeys, parsePosition, updateKeys } from './flight-driver';
+import {
+  isCanvasPoint,
+  movementKeys,
+  parsePosition,
+  readThreatMarkers,
+  updateKeys,
+  type Position,
+} from './flight-driver';
 
-test('completes a generated sortie through visible controls and reaches the success debrief', async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(240_000);
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
+for (const seed of [42, 43] as const) {
+  test(`completes seed ${seed} through visible controls and restores the success debrief`, async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    });
 
-  // Control browser time so the same input sequence can run on slow software renderers.
-  // Every clock advance runs the ordinary render loop and its bounded fixed-tick catch-up.
-  await page.clock.install();
-  await page.goto('/?seed=42');
-  await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
-    timeout: 45_000,
-  });
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-
-  const held = new Set<string>();
-  let primary = false;
-  let secondary = false;
-  try {
-    for (let frame = 0; frame < 520; frame += 1) {
-      const status = await page.locator('#sortie-status').getAttribute('data-sortie-status');
-      if (status !== 'active') break;
-      const position = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
-      const waypoint = parsePosition(
-        await page.locator('#waypoint-name').getAttribute('data-waypoint-position'),
-      );
-      const waypointId = await page.locator('#waypoint-name').getAttribute('data-waypoint-id');
-      const target = page.locator(`.target-indicator[data-threat-id="${waypointId}"]`);
-      const distance = Math.hypot(waypoint.x - position.x, waypoint.z - position.z);
-      const fighting = (await target.count()) > 0;
-      let desired: string[] = [];
-      let firePrimary = false;
-      let fireSecondary = false;
-      if (fighting) {
-        if (distance > 26) desired = movementKeys(position, waypoint);
-        else if (distance < 12) desired = movementKeys(waypoint, position);
-        const box = await target.boundingBox();
-        if (box && distance < 55) {
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-          firePrimary = true;
-          fireSecondary = distance > 12 && Number(await target.getAttribute('data-armor')) >= 50;
-        } else if (distance > 12) {
-          desired = movementKeys(position, waypoint);
-        }
-      } else {
-        const hover = distance < 14;
-        if (distance > 3) desired = movementKeys(position, waypoint);
-        if (hover) desired.push('Space', 'e');
-      }
-      await updateKeys(page, held, desired);
-      if (firePrimary !== primary) {
-        if (firePrimary) await page.mouse.down({ button: 'left' });
-        else await page.mouse.up({ button: 'left' });
-        primary = firePrimary;
-      }
-      if (fireSecondary !== secondary) {
-        if (fireSecondary) await page.mouse.down({ button: 'right' });
-        else await page.mouse.up({ button: 'right' });
-        secondary = fireSecondary;
-      }
-      await page.clock.fastForward(140);
+    // Control browser time so the same input sequence can run on slow software renderers.
+    // Every clock advance runs the ordinary render loop and its bounded fixed-tick catch-up.
+    await page.clock.install();
+    await page.goto(`/?seed=${seed}`);
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
+      timeout: 45_000,
+    });
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.3.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
+    if (seed === 43) {
+      const spawn = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
+      expect(spawn.x).toBeGreaterThan(90);
+      expect(spawn.z).toBeGreaterThan(80);
+      await page.screenshot({ path: testInfo.outputPath('ridge-outpost-start.png') });
     }
-  } finally {
-    await updateKeys(page, held, []);
-    if (primary) await page.mouse.up({ button: 'left' });
-    if (secondary) await page.mouse.up({ button: 'right' });
-    await page.clock.resume();
-  }
-  await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'succeeded');
-  await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
-  await expect(page.locator('#debrief-summary')).toContainText('Seed 42 · Standard');
-  await expect(page.locator('#debrief-armor')).toHaveText(
-    (await page.locator('#armor').getAttribute('data-resource-armor'))!,
-  );
-  await expect(page.locator('#debrief-cannon')).toHaveText(
-    (await page.locator('#cannon-ammo').getAttribute('data-resource-cannon'))!,
-  );
-  await expect(page.locator('#debrief-terrain')).toHaveText(
-    (await page.locator('#terrain-edits').getAttribute('data-removed-voxels'))!,
-  );
-  await expect(page.locator('#debrief-scout-row')).toBeVisible();
-  const debriefScout = await page.locator('#debrief-scout').textContent();
-  await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
-  await page.screenshot({ path: testInfo.outputPath('sortie-complete.png') });
-  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
-  const terminalTick = await page.locator('#save-state').getAttribute('data-saved-tick');
-  await page.reload();
-  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
-  await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
-  await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
-  await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
-  await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
-  await page.getByRole('button', { name: 'Restart sortie' }).click();
-  await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
-  await expect(page.locator('#sortie-status')).toHaveAttribute('data-seed', '42');
-  await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '100');
-  await page.getByRole('button', { name: 'Random sortie seed' }).click();
-  await expect(page.locator('#sortie-status')).not.toHaveAttribute('data-seed', '42');
-  expect(errors, errors.join('\n')).toEqual([]);
-});
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+
+    const held = new Set<string>();
+    let primary = false;
+    let secondary = false;
+    let ridgePhotographed = false;
+    try {
+      for (let frame = 0; frame < 520; frame += 1) {
+        const status = await page.locator('#sortie-status').getAttribute('data-sortie-status');
+        if (status !== 'active') break;
+        const position = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
+        if (seed === 43 && !ridgePhotographed && Math.hypot(position.x - 65, position.z - 52) < 24) {
+          await page.screenshot({ path: testInfo.outputPath('ridge-outpost-approach.png') });
+          ridgePhotographed = true;
+        }
+        const threats = (await readThreatMarkers(page))
+          .filter(({ armor }) => armor > 0)
+          .sort((left, right) => distance(position, left.position) - distance(position, right.position));
+        const threat = threats[0];
+        let desired: string[] = [];
+        let firePrimary = false;
+        let fireSecondary = false;
+        let aimPoint: { x: number; y: number } | undefined;
+        if (threat) {
+          const threatDistance = distance(position, threat.position);
+          desired = engagementKeys(position, threat.position, threatDistance);
+          if (threat.box && threatDistance < 60) {
+            const candidate = {
+              x: threat.box.x + threat.box.width / 2,
+              y: threat.box.y + threat.box.height / 2,
+            };
+            if (await isCanvasPoint(page, candidate)) aimPoint = candidate;
+          }
+        } else {
+          const waypoint = parsePosition(
+            await page.locator('#waypoint-name').getAttribute('data-waypoint-position'),
+          );
+          const waypointDistance = distance(position, waypoint);
+          const hover = waypointDistance < 14;
+          if (waypointDistance > 3) desired = movementKeys(position, waypoint);
+          if (hover) desired.push('Space', 'e');
+        }
+        await updateKeys(page, held, desired);
+        if (aimPoint) {
+          await page.mouse.move(aimPoint.x, aimPoint.y);
+          // Let the normal render/simulation boundary consume the pointer before deciding to fire.
+          await page.clock.fastForward(20);
+          const aimTarget = await page.locator('#aim-reticle').getAttribute('data-aim-target');
+          firePrimary = aimTarget === 'hostile';
+          fireSecondary = aimTarget === 'terrain' || (aimTarget === 'hostile' && (threat?.armor ?? 0) >= 50);
+        }
+        if (firePrimary !== primary) {
+          if (firePrimary) await page.mouse.down({ button: 'left' });
+          else await page.mouse.up({ button: 'left' });
+          primary = firePrimary;
+        }
+        if (fireSecondary !== secondary) {
+          if (fireSecondary) await page.mouse.down({ button: 'right' });
+          else await page.mouse.up({ button: 'right' });
+          secondary = fireSecondary;
+        }
+        await page.clock.fastForward(aimPoint ? 120 : 140);
+      }
+    } finally {
+      await updateKeys(page, held, []);
+      if (primary) await page.mouse.up({ button: 'left' });
+      if (secondary) await page.mouse.up({ button: 'right' });
+      await page.clock.resume();
+    }
+    if (seed === 43) expect(ridgePhotographed).toBe(true);
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'succeeded');
+    await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
+    await expect(page.locator('#debrief-summary')).toContainText(`Seed ${seed} · Standard`);
+    await expect(page.locator('#debrief-armor')).toHaveText(
+      (await page.locator('#armor').getAttribute('data-resource-armor'))!,
+    );
+    await expect(page.locator('#debrief-cannon')).toHaveText(
+      (await page.locator('#cannon-ammo').getAttribute('data-resource-cannon'))!,
+    );
+    await expect(page.locator('#debrief-terrain')).toHaveText(
+      (await page.locator('#terrain-edits').getAttribute('data-removed-voxels'))!,
+    );
+    await expect(page.locator('#debrief-scout-row')).toBeVisible();
+    await expect(page.locator('#debrief-threats')).toHaveText('4/4');
+    await expect(page.locator('#debrief-scout')).toHaveText('Disabled');
+    const debriefScout = await page.locator('#debrief-scout').textContent();
+    await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
+    await page.screenshot({ path: testInfo.outputPath('sortie-complete.png') });
+    await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+    const terminalTick = await page.locator('#save-state').getAttribute('data-saved-tick');
+    await page.reload();
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+    await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
+    await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.3.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
+    await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
+    await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
+    await page.getByRole('button', { name: 'Restart sortie' }).click();
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-seed', String(seed));
+    await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '100');
+    await page.getByRole('button', { name: 'Random sortie seed' }).click();
+    await expect(page.locator('#sortie-status')).not.toHaveAttribute('data-seed', String(seed));
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
+function distance(from: Position, to: Position): number {
+  return Math.hypot(to.x - from.x, to.z - from.z);
+}
+
+function engagementKeys(from: Position, target: Position, targetDistance: number): string[] {
+  if (targetDistance > 34) return movementKeys(from, target);
+  if (targetDistance < 17) return movementKeys(target, from);
+  const deltaX = target.x - from.x;
+  const deltaZ = target.z - from.z;
+  return movementKeys(from, { x: from.x - deltaZ, y: from.y, z: from.z + deltaX });
+}
 
 test('enemy fire can end a sortie and the failed debrief offers a fresh attempt', async ({
   page,

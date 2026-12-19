@@ -7,6 +7,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Generator 1.3 introduces a fourth southeast-entry ridge-outpost desert layout with a destructible stepped rock ridge, wide gap, distinct scout loop and existing objective types. Two independent 357-case broad sweeps pass with identical digests, and the historical 1.2 sweep reproduces its exact established result digest.
+- Frozen compatibility fixtures cover all twelve layout/required-target combinations and ordinary rocket damage to ridge rock. Chromium completes both seed 42 and ridge seed 43, restores successful debriefs and restarts through the ordinary controls.
 
 ### Changed
 

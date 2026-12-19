@@ -83,6 +83,8 @@ The authoritative core at `fd876a078a7d4eed815026a8ed5e130652ac5beb` was measure
 
 Every reference route disabled the four threats, removed 75–312 voxels and required no resupply. Seed 333,028,350 caused the reference pilot to lose 12 armor in Standard and 16 in Veteran while Relaxed retained 100. The fourth-layout branch seeds 43, 20 and 2 completed at 1,178, 1,185 and 1,106 ticks across all presets. The wider layout set includes longer routes and measurable hostile exposure for a deterministic pilot, while all sampled missions remained completable. Human resource and session calibration remains necessary.
 
+Production Chromium also completed seeds 42 and 43 using the ordinary keyboard and pointer controls. The browser pilot engages nearby live threats, maintains a useful combat distance and uses the visible aiming cue before firing, then follows the mission waypoint for retrieval and extraction. Ridge seed 43 completed with full armor, all four threats disabled and one voxel removed. Both successful debriefs were restored from local saves and restarted. A separate frozen replay records ordinary rocket damage to ridge rock and an exact continuation.
+
 Raw evidence: [historical 1.2 compatibility repeat](balance-results/2026-12-19-v130-v120-compat.json), [1.3 sweep](balance-results/2026-12-19-v130-seed-sweep.json), [1.3 repeat](balance-results/2026-12-19-v130-seed-sweep-repeat.json). Reproduce the current workload:
 
 ```sh
