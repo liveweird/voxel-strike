@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - Expanded representative desert benchmark, simultaneous blast stages, detailed physics and mesh/collider timing, tracked buffer memory and local JSON result export.
@@ -33,5 +35,6 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.1.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.2.0...master
+[0.2.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.2.0
 [0.1.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.1.0

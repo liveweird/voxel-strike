@@ -39,4 +39,4 @@ The current compiler is pinned to TypeScript 6.0.3 to stay inside the supported 
 
 ## Foundation verification
 
-The initial expanded foundation passed the full check in newly created Compose dependency volumes, the independent multi-stage quality build, and the production dependency audit. Chromium passed the production-build end-to-end test for the representative and reference benchmark profiles, including all scripted burst results, reset, local JSON download and browser error capture. The hosted GitHub Actions workflow is verified separately on its first pushed commit.
+The initial expanded foundation passed the full check in newly created Compose dependency volumes, the independent multi-stage quality build, and the production dependency audit. Chromium passed the production-build end-to-end test for the representative and reference benchmark profiles, including all scripted burst results, reset, local JSON download and browser error capture. Both jobs passed in the [first hosted Quality workflow](https://github.com/liveweird/voxel-strike/actions/runs/50420451888).
