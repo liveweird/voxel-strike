@@ -22,9 +22,9 @@ Run the checked production build locally with `docker compose --profile producti
 
 Choose **Terrain detail** before deploying a new sortie. Fine uses 0.5-unit cells (generator 1.6), Extra fine uses 0.25-unit cells (generator 1.7). Both feature detailed destructible military structures. Both retain the 128×32×128 physical world. Restart and saved records retain their original detail. Compare seed 42 in [Classic](http://localhost:5173/?seed=42&generator=1.3.0), [Fine](http://localhost:5173/?seed=42&generator=1.6.0) and [Extra fine](http://localhost:5173/?seed=42&generator=1.7.0). See the [matched terrain and lighting screenshots](docs/performance-results/2026-12-19-voxel-resolution/README.md) for the visual comparison and measurements.
 
-- **WASD** — camera-relative flight and automatic terrain clearance.
+- **WASD** — camera-relative flight and automatic terrain clearance. New sorties use inertial steering, with longer coasting and drift when changing direction.
 - **Pointer** — independent aiming against terrain and ground threats. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. The cannon cue reports the current line of fire and range. **Left click** fires the cannon, **right click** launches a rocket.
-- **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
+- **Space** — brake into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
 - A standard-layout gamepad uses the left stick for movement, right stick for aim, right trigger or south face button for cannon, left trigger or east face button for rockets, and left bumper for low hover. Hold the west face button while hovering for interactions. **Start** pauses or resumes.
@@ -32,6 +32,8 @@ Choose **Terrain detail** before deploying a new sortie. Fine uses 0.5-unit cell
 - Open **Controls** in either pause menu for a quick keyboard, pointer and gamepad reference. If resources become low and a compatible cache remains, follow the supply arrow and distance or the highlighted cache on the tactical map. The advisory reports when eligible supplies are exhausted.
 
 Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. New sorties use four desert layouts, including the ridge outpost (try seed 43). The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint, highlighted by an amber outer ring on the tactical map. An optional mobile ground scout is marked with a coral diamond. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
+
+New Fine and Extra fine deployments select rules 1.3. The mission panel displays Inertial steering or Classic steering for the active sortie. Previous rules remain available through their saved or shared identity, including [generator 1.6 with classic steering](http://localhost:5173/?seed=42&generator=1.6.0&rules=1.2.0). See the [fixed-tick flight calibration](docs/gameplay/flight-feel.md).
 
 ## Gameplay diagnostics
 

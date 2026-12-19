@@ -45,6 +45,7 @@ for (const entry of [
     await expect(controls).toContainText('Keyboard & pointer');
     await expect(controls).toContainText('Standard gamepad');
     await expect(controls).toContainText('Menu / Start');
+    await expect(controls).toContainText('Brake / hover');
     if (entry.weapon) {
       await expect(controls).toContainText('Cannon');
       await expect(controls).toContainText('Interact / rescue');

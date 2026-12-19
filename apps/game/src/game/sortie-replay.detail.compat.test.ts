@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import goldens from './fixtures/v160-v170-detail-replay.json';
 import { normalizedSignature, replaySignature } from './replay-signature.test-helper';
-import { createLatestSortieRuntime, restoreSortie, type SortieRuntime } from './sortie-replay';
+import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay';
+import { latestSortieDescriptor } from './sortie-rules';
 
 const AIM_POINT = { x: 112.25, y: 11.75, z: 80.75 } as const;
 const FIRE_AT_SHELTER_POST: SortieCommand['input'] = {
@@ -51,7 +52,10 @@ describe.each(CASES)('detailed replay generator $version', ({ version, voxelSize
       y: Math.floor(AIM_POINT.y / voxelSize),
       z: Math.floor(AIM_POINT.z / voxelSize),
     }).toEqual(target);
-    const runtime = createLatestSortieRuntime(43, 'standard', version);
+    const runtime = createSortieRuntimeFromDescriptor({
+      ...latestSortieDescriptor(43, 'standard', version),
+      rulesVersion: '1.2.0',
+    });
     expect(runtime.generated.world.voxelSize).toBe(voxelSize);
     expect(runtime.generated.world.getVoxel(target.x, target.y, target.z)).toBe(4);
 

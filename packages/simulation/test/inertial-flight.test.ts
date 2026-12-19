@@ -104,6 +104,25 @@ describe('inertial flight tuning', () => {
     expect(inertial.snapshot.position.x).toBeCloseTo(11.9, 8);
   });
 
+  it.each([30, 60])('gains coast distance even after an equal %s-tick movement pulse', (ticks) => {
+    const previousConfig = {
+      ...INERTIAL_FLIGHT_CONFIG,
+      horizontalAcceleration: DEFAULT_FLIGHT_CONFIG.horizontalAcceleration,
+      horizontalBraking: DEFAULT_FLIGHT_CONFIG.horizontalBraking,
+    };
+    const command = input({ move: { x: 1, z: 0 } });
+    const previous = advance(movingSnapshot(0), command, ticks, previousConfig);
+    const inertial = advance(movingSnapshot(0), command, ticks, INERTIAL_FLIGHT_CONFIG);
+    const previousStop = brakeToStop(previous, previousConfig);
+    const inertialStop = brakeToStop(inertial, INERTIAL_FLIGHT_CONFIG);
+
+    expect(inertial.velocity.x).toBeLessThan(previous.velocity.x);
+    expect(inertialStop.snapshot.position.x - inertial.position.x).toBeGreaterThan(
+      previousStop.snapshot.position.x - previous.position.x,
+    );
+    expect(inertialStop.ticks).toBeGreaterThan(previousStop.ticks);
+  });
+
   it('carries more lateral velocity through a one-second 90-degree turn and reversal', () => {
     const previousConfig = {
       ...INERTIAL_FLIGHT_CONFIG,

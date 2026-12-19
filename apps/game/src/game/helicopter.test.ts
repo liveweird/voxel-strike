@@ -56,4 +56,92 @@ describe('helicopter view', () => {
       engine.dispose();
     }
   });
+
+  it('shows pronounced lateral drift and forward momentum without moving the authoritative root', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const view = createHelicopter(scene);
+    try {
+      const attitude = scene.getTransformNodeByName('helicopter-attitude');
+      expect(attitude).not.toBeNull();
+
+      const drifting = {
+        ...snapshot,
+        velocity: { x: 10, y: 0, z: 0 },
+        yawRadians: 0,
+      } satisfies FlightSnapshot;
+      for (let frame = 0; frame < 60; frame += 1) view.update(drifting, 1 / 60);
+
+      expect(attitude?.rotation.z).toBeLessThan(-0.22);
+      expect(view.root.rotation.z).toBe(0);
+
+      const advancing = {
+        ...drifting,
+        tick: 2,
+        velocity: { x: 0, y: 0, z: 10 },
+      } satisfies FlightSnapshot;
+      for (let frame = 0; frame < 60; frame += 1) view.update(advancing, 1 / 60);
+
+      expect(attitude?.rotation.x).toBeGreaterThan(0.15);
+      expect(view.root.position.asArray()).toEqual([12, 9, 18]);
+    } finally {
+      view.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('responds consistently across frame rates and explicitly resets same-tick presentation state', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const sixtyFps = createHelicopter(scene);
+    const thirtyFps = createHelicopter(scene);
+    try {
+      const drifting = {
+        ...snapshot,
+        tick: 120,
+        velocity: { x: 0, y: 0, z: 10 },
+        yawRadians: 0.75,
+      } satisfies FlightSnapshot;
+      const resting = {
+        ...drifting,
+        tick: 119,
+        velocity: { x: 0, y: 0, z: 0 },
+        yawRadians: 0,
+      } satisfies FlightSnapshot;
+      sixtyFps.update(resting, 0);
+      thirtyFps.update(resting, 0);
+      for (let frame = 0; frame < 60; frame += 1) sixtyFps.update(drifting, 1 / 60);
+      for (let frame = 0; frame < 30; frame += 1) thirtyFps.update(drifting, 1 / 30);
+
+      const sixtyAttitude = sixtyFps.root
+        .getChildTransformNodes()
+        .find(({ name }) => name === 'helicopter-attitude');
+      const thirtyAttitude = thirtyFps.root
+        .getChildTransformNodes()
+        .find(({ name }) => name === 'helicopter-attitude');
+      expect(sixtyAttitude?.rotation.z).toBeCloseTo(thirtyAttitude?.rotation.z ?? Number.NaN, 5);
+      expect(sixtyAttitude?.rotation.x).toBeCloseTo(thirtyAttitude?.rotation.x ?? Number.NaN, 5);
+      expect(Math.abs(sixtyAttitude?.rotation.z ?? 0)).toBeGreaterThan(0.22);
+
+      const frozenBank = sixtyAttitude?.rotation.z;
+      const resetSnapshot = {
+        ...drifting,
+        velocity: { x: 0, y: 0, z: 0 },
+        yawRadians: 0,
+      } satisfies FlightSnapshot;
+      sixtyFps.update(resetSnapshot, 0);
+      expect(sixtyAttitude?.rotation.z).toBe(frozenBank);
+
+      sixtyFps.reset(resetSnapshot);
+      expect(sixtyAttitude?.rotation.x).toBeCloseTo(0, 10);
+      expect(sixtyAttitude?.rotation.z).toBeCloseTo(0, 10);
+      expect(sixtyFps.root.position.asArray()).toEqual([12, 9, 18]);
+    } finally {
+      sixtyFps.dispose();
+      thirtyFps.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
 });

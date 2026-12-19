@@ -17,11 +17,15 @@ import {
 
 import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
-import { createLatestSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
+import { createSortieRuntimeFromDescriptor, type SortieRuntime } from './game/sortie-replay.js';
 import {
   CURRENT_SAVE_FORMAT_VERSION,
   DIFFICULTIES,
   LATEST_SORTIE_RULES_VERSION,
+  PATROL_SORTIE_RULES_VERSION,
+  latestSortieDescriptor,
+  resolveSortieRules,
+  type SortieRulesVersion,
 } from './game/sortie-rules.js';
 
 const WORKLOAD_ID = 'sortie-reference-pilot-seed-sweep-v2';
@@ -62,6 +66,7 @@ interface Options {
   readonly seeds: readonly number[];
   readonly difficulties: readonly Difficulty[];
   readonly generatorVersion: SweepGeneratorVersion;
+  readonly rulesVersion: SortieRulesVersion;
 }
 
 type SweepGeneratorVersion =
@@ -84,7 +89,10 @@ for (const seed of options.seeds) {
     const startedAt = performance.now();
     try {
       const { runtime, metrics } = flyReferenceSortie(
-        createLatestSortieRuntime(seed, difficulty, options.generatorVersion),
+        createSortieRuntimeFromDescriptor({
+          ...latestSortieDescriptor(seed, difficulty, options.generatorVersion),
+          rulesVersion: options.rulesVersion,
+        }),
       );
       const snapshot = runtime.snapshot;
       const result: SweepCaseResult = {
@@ -143,7 +151,7 @@ const report = {
     saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
     generatorId: GENERATOR_ID,
     generatorVersion: options.generatorVersion,
-    rulesVersion: LATEST_SORTIE_RULES_VERSION,
+    rulesVersion: options.rulesVersion,
   },
   summary: {
     succeeded: runCount - failures.length,
@@ -183,21 +191,29 @@ function parseOptions(arguments_: readonly string[]): Options {
     values.set(option, value);
   }
   for (const option of values.keys()) {
-    if (!['--output', '--seeds', '--difficulties', '--generator'].includes(option)) {
+    if (!['--output', '--seeds', '--difficulties', '--generator', '--rules'].includes(option)) {
       throw new Error(`Unknown option ${option}.`);
     }
   }
   const output = values.get('--output') ?? DEFAULT_OUTPUT;
   if (!isAbsolute(output)) throw new Error('--output must be an absolute container path.');
+  const generatorVersion = values.has('--generator')
+    ? parseGeneratorVersion(values.get('--generator')!)
+    : LATEST_GENERATOR_VERSION;
+  const base = latestSortieDescriptor(0, 'standard', generatorVersion);
+  const rulesVersion = values.get('--rules') ?? base.rulesVersion;
+  if (rulesVersion !== PATROL_SORTIE_RULES_VERSION && rulesVersion !== LATEST_SORTIE_RULES_VERSION) {
+    throw new Error('--rules must be 1.2.0 or 1.3.0.');
+  }
+  resolveSortieRules({ ...base, rulesVersion });
   return {
     output,
     seeds: values.has('--seeds') ? parseSeeds(values.get('--seeds')!) : defaultSeeds(),
     difficulties: values.has('--difficulties')
       ? parseDifficulties(values.get('--difficulties')!)
       : [...DIFFICULTIES],
-    generatorVersion: values.has('--generator')
-      ? parseGeneratorVersion(values.get('--generator')!)
-      : LATEST_GENERATOR_VERSION,
+    generatorVersion,
+    rulesVersion,
   };
 }
 
@@ -266,7 +282,7 @@ function validateCompletedResult(
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
     descriptor.generatorId !== GENERATOR_ID ||
     descriptor.generatorVersion !== options.generatorVersion ||
-    descriptor.rulesVersion !== LATEST_SORTIE_RULES_VERSION ||
+    descriptor.rulesVersion !== options.rulesVersion ||
     descriptor.seed !== result.seed ||
     descriptor.difficulty !== result.difficulty ||
     generated.mission.seed !== result.seed ||
@@ -303,7 +319,7 @@ function failure(
       'mkdir -p artifacts/performance && docker compose run --rm ' +
       '-v "$PWD/artifacts/performance:/output" game ' +
       'pnpm --filter @voxel-strike/game sweep:sorties -- ' +
-      `--generator ${generatorVersion} --seeds ${seed} --difficulties ${difficulty} ` +
+      `--generator ${generatorVersion} --rules ${options.rulesVersion} --seeds ${seed} --difficulties ${difficulty} ` +
       '--output /output/reproduction.json',
   };
 }

@@ -142,9 +142,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Player feedback: v0.17 and v0.18 look much better. Steering inertia and turning drift are scheduled in VS-019.
   - Evidence: matched visual screenshots, eight destruction/restoration runs, four native AO comparisons and four native 192² physics runs are recorded in the [diorama comparison](../docs/performance-results/2026-12-19-diorama-detail/README.md). Versioned generator and edited-world replay goldens pin actual detailed-cell destruction. The eight Standard reference-pilot runs completed with all threats disabled and full armor. Further full-size live gameplay performance remains VS-007.
 
-- [ ] **6.5 Helicopter flight feel (v0.19)**
+- [x] **6.5 Helicopter flight feel (v0.19)**
   - Increase horizontal momentum, coast distance and lateral drift on changing direction; provide distinct low-hover handling and visual pitch/banking cues.
   - Acceptance: fixed-tick coast-down and turn trajectories quantify the change, explicit hover and rotor clearance remain safe, and the same new flight tuning is usable in training and a fresh sortie. Version the gameplay rules, preserve exact prior replay identities, verify deterministic mission completion and ordinary keyboard/pointer/gamepad scenarios.
+  - Evidence: [flight calibration](../docs/gameplay/flight-feel.md) records measured coast and turn trajectories, 24 successful rules-1.3 reference-pilot runs, both new exact replay continuation fixtures and browser training screenshots. Production Chromium verified the training pickup, paired old/new steering tests, normal controls completing two sorties, failure/restart, synthetic gamepad and historical replay protections. A compact pause-control label was shortened after an initial layout failure, and both compact menus passed the follow-up browser test. Human calibration remains VS-008.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 

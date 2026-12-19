@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- New sorties and training use a more inertial flight model with slower cruise acceleration, longer passive coast-down, more drift through turns and slower heading changes. Explicit Space-hover braking remains responsive. The mission panel identifies the active steering profile; new rules 1.3 coexist with published versions and replay identities.
+- The helicopter's visual pitch and bank respond more strongly to heading-relative momentum with bounded, frame-rate-independent easing and an explicit reset lifecycle.
+
 ## [0.18.0] - 2026-12-19
 
 ### Added

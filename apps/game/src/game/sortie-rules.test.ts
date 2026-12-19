@@ -48,7 +48,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new deployments to 1.6/1.2', () => {
+  it('keeps published generators on their rules family and defaults new fine deployments to 1.6/1.3', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -58,20 +58,40 @@ describe('versioned sortie rules', () => {
         rulesVersion: VARIED_SORTIE_RULES_VERSION,
       });
     }
-    for (const generatorVersion of ['1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0'] as const) {
+    for (const generatorVersion of ['1.2.0', '1.3.0', '1.4.0', '1.5.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
       ).toMatchObject({
         saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
         generatorVersion,
-        rulesVersion: LATEST_SORTIE_RULES_VERSION,
+        rulesVersion: '1.2.0',
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
       generatorVersion: '1.6.0',
-      rulesVersion: LATEST_SORTIE_RULES_VERSION,
+      rulesVersion: '1.3.0',
     });
+    expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.3.0');
   });
+
+  it.each(['1.6.0', '1.7.0'] as const)(
+    'pins the previous rules and selects the inertial tuning for %s',
+    (generatorVersion) => {
+      const descriptor = latestSortieDescriptor(42, 'standard', generatorVersion);
+      const previous = resolveSortieRules({ ...descriptor, rulesVersion: '1.2.0' });
+      const current = resolveSortieRules(descriptor);
+      expect(previous.combat).toEqual(legacyRules.combat);
+      expect(previous.mission).toEqual(current.mission);
+      expect(current.combat.flight.horizontalBraking).toBeLessThan(previous.combat.flight.horizontalBraking);
+      expect(current.combat.flight.horizontalAcceleration).toBeLessThan(
+        previous.combat.flight.horizontalAcceleration,
+      );
+      expect(current.combat.flight.normalClearance).toBe(previous.combat.flight.normalClearance);
+      expect(current.combat.flight.footprintRadius).toBe(previous.combat.flight.footprintRadius);
+      expect(current.combat).toEqual({ ...previous.combat, flight: current.combat.flight });
+      expectRecursivelyFrozen(current);
+    },
+  );
 
   it('rejects every cross-generation rules identity before runtime construction', () => {
     const legacy = legacySortieDescriptor(1);

@@ -11,8 +11,11 @@ import {
   DEFAULT_DIFFICULTY,
   LEGACY_SORTIE_RULES_VERSION,
   LATEST_SORTIE_RULES_VERSION,
+  PATROL_SORTIE_RULES_VERSION,
   VARIED_SORTIE_RULES_VERSION,
   isDifficulty,
+  isSortieRulesVersion,
+  defaultRulesForGenerator,
   latestSortieDescriptor,
   legacySortieDescriptor,
   resolveSortieRules,
@@ -42,14 +45,7 @@ export function parseSortieLink(search: string): SortieLink {
   const difficulty = difficultyText !== null && isDifficulty(difficultyText) ? difficultyText : undefined;
   const generatorVersion =
     generatorText !== null && isSortieGeneratorVersion(generatorText) ? generatorText : undefined;
-  const rulesVersion: SortieRulesVersion | undefined =
-    rulesText === LEGACY_SORTIE_RULES_VERSION
-      ? LEGACY_SORTIE_RULES_VERSION
-      : rulesText === VARIED_SORTIE_RULES_VERSION
-        ? VARIED_SORTIE_RULES_VERSION
-        : rulesText === LATEST_SORTIE_RULES_VERSION
-          ? LATEST_SORTIE_RULES_VERSION
-          : undefined;
+  const rulesVersion = rulesText !== null && isSortieRulesVersion(rulesText) ? rulesText : undefined;
   const selection: SortieLink = { seed, difficulty, generatorVersion, rulesVersion };
   if (seedText !== null && seed === undefined) {
     return { ...selection, issue: 'The sortie link contains an invalid seed.' };
@@ -111,8 +107,9 @@ function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
       return GENERATOR_VERSION;
     case VARIED_SORTIE_RULES_VERSION:
       return VARIED_GENERATOR_VERSION;
-    case LATEST_SORTIE_RULES_VERSION:
+    case PATROL_SORTIE_RULES_VERSION:
       return PATROL_GENERATOR_VERSION;
+    case LATEST_SORTIE_RULES_VERSION:
     case undefined:
       return LATEST_GENERATOR_VERSION;
   }
@@ -120,9 +117,7 @@ function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
 
 function rulesForPartialLink(link: SortieLink): SortieRulesVersion {
   if (link.rulesVersion !== undefined) return link.rulesVersion;
-  return link.generatorVersion === GENERATOR_VERSION || link.generatorVersion === VARIED_GENERATOR_VERSION
-    ? VARIED_SORTIE_RULES_VERSION
-    : LATEST_SORTIE_RULES_VERSION;
+  return defaultRulesForGenerator(link.generatorVersion ?? LATEST_GENERATOR_VERSION);
 }
 
 export function writeSortieLink(url: URL, descriptor: SortieRuntimeDescriptor): URL {

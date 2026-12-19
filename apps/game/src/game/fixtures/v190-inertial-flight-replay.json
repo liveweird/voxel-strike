@@ -1,0 +1,160 @@
+{
+  "provenance": {
+    "baselineRelease": "v0.19.0",
+    "seed": 43,
+    "rulesVersion": "1.3.0",
+    "saveTick": 75,
+    "continuationTick": 180,
+    "aimPoint": { "x": 112.25, "y": 11.75, "z": 80.75 }
+  },
+  "beforeSaveRuns": [
+    {
+      "count": 30,
+      "input": {
+        "flight": {
+          "move": { "x": 0, "z": -1 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": false,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    },
+    {
+      "count": 20,
+      "input": {
+        "flight": {
+          "move": { "x": 0, "z": 0 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": false,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    },
+    {
+      "count": 25,
+      "input": {
+        "flight": {
+          "move": { "x": 1, "z": 0 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": false,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    }
+  ],
+  "continuationRuns": [
+    {
+      "count": 20,
+      "input": {
+        "flight": {
+          "move": { "x": 1, "z": 0 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": false,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    },
+    {
+      "count": 25,
+      "input": {
+        "flight": {
+          "move": { "x": 0, "z": 0 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": true,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    },
+    {
+      "count": 1,
+      "input": {
+        "flight": {
+          "move": { "x": 0, "z": 0 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": true,
+          "firePrimary": false,
+          "fireSecondary": true,
+          "interact": false
+        },
+        "aimPoint": { "x": 112.25, "y": 11.75, "z": 80.75 }
+      }
+    },
+    {
+      "count": 59,
+      "input": {
+        "flight": {
+          "move": { "x": 0, "z": 0 },
+          "aim": { "x": 0.2, "z": -0.98 },
+          "hover": true,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    }
+  ],
+  "cases": [
+    {
+      "generatorVersion": "1.6.0",
+      "voxelSize": 0.5,
+      "target": { "x": 224, "y": 23, "z": 161 },
+      "save": {
+        "digest": "7c4152bb926e62f4c8f1a89be9d73773b80cbe31e22aa342643d31ccb4b31f66",
+        "tick": 75,
+        "position": { "x": 107.737322, "y": 18, "z": 102.882776 },
+        "velocity": { "x": 5.710719, "y": 0, "z": -3.810267 },
+        "removedVoxels": 0,
+        "occupiedVoxels": 786970,
+        "worldHash": 78375617
+      },
+      "continued": {
+        "digest": "b1c5d125c65fbfac3095008ab295f745a49532077db97a1aae90f17d0bd66860",
+        "tick": 180,
+        "position": { "x": 112.183523, "y": 12.25, "z": 101.294518 },
+        "velocity": { "x": 0, "y": 0, "z": 0 },
+        "removedVoxels": 16,
+        "occupiedVoxels": 786954,
+        "worldHash": 4116851145
+      }
+    },
+    {
+      "generatorVersion": "1.7.0",
+      "voxelSize": 0.25,
+      "target": { "x": 449, "y": 47, "z": 323 },
+      "save": {
+        "digest": "81a4750b6fa75414d20fe9484347902a8aa3746222678b3206c5f73fe7a1eb9c",
+        "tick": 75,
+        "position": { "x": 107.737322, "y": 18, "z": 102.882776 },
+        "velocity": { "x": 5.710719, "y": 0, "z": -3.810267 },
+        "removedVoxels": 0,
+        "occupiedVoxels": 6296195,
+        "worldHash": 2568136679
+      },
+      "continued": {
+        "digest": "dcc672e7621547f550c3380385fe20da61d485a894607a36075ddcdb3aedaff1",
+        "tick": 180,
+        "position": { "x": 112.183523, "y": 12.25, "z": 101.294518 },
+        "velocity": { "x": 0, "y": 0, "z": 0 },
+        "removedVoxels": 164,
+        "occupiedVoxels": 6296031,
+        "worldHash": 4150835727
+      }
+    }
+  ]
+}

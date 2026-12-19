@@ -74,6 +74,7 @@ import {
   isDifficulty,
   latestSortieDescriptor,
   LEGACY_SORTIE_RULES_VERSION,
+  LATEST_SORTIE_RULES_VERSION,
   resolveSortieRules,
   type SortieRuntimeDescriptor,
 } from './sortie-rules';
@@ -289,7 +290,7 @@ function installRuntime(next: SortieRuntime): void {
         ? 'Fine terrain'
         : 'Extra fine terrain';
   getElement('mission-mode').textContent =
-    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName}`;
+    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName} · ${rulesVersion === LATEST_SORTIE_RULES_VERSION ? 'Inertial steering' : 'Classic steering'}`;
   const statusElement = getElement('sortie-status');
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;
@@ -305,7 +306,7 @@ function installRuntime(next: SortieRuntime): void {
   map.reset();
   hud.reset(generated);
   targetIndicators.reset(generated);
-  helicopter.update(current.combat.flight, 0);
+  helicopter.reset(current.combat.flight);
   snapCameraTo(camera, current.combat.flight);
   updateGroundShadow(groundShadow, current.combat.flight, (x, z) => terrain.surfaceHeight(x, z));
   visuals.update(current, 0, presentationTimeSeconds);

@@ -11,12 +11,16 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot } from '@voxel-strike/contracts';
 
-const MAX_BANK_RADIANS = 0.2;
-const MAX_PITCH_RADIANS = 0.12;
+const MAX_BANK_RADIANS = 0.3;
+const MAX_PITCH_RADIANS = 0.18;
+const BANK_PER_LATERAL_SPEED = 0.04;
+const PITCH_PER_FORWARD_SPEED = 0.02;
+const ATTITUDE_RESPONSE_PER_SECOND = 4.5;
 
 export interface HelicopterView {
   root: TransformNode;
   shadowMeshes: readonly AbstractMesh[];
+  reset(snapshot: FlightSnapshot): void;
   update(snapshot: FlightSnapshot, deltaSeconds: number): void;
   dispose(): void;
 }
@@ -236,21 +240,33 @@ export function createHelicopter(scene: Scene): HelicopterView {
   return {
     root,
     shadowMeshes,
+    reset(snapshot: FlightSnapshot): void {
+      if (disposed) return;
+      root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
+      root.rotation.y = snapshot.yawRadians;
+      const target = targetAttitude(snapshot);
+      visualBank = target.bank;
+      visualPitch = target.pitch;
+      attitude.rotation.z = visualBank;
+      attitude.rotation.x = visualPitch;
+      turret.rotation.y = normalizeAngle(snapshot.aimRadians - snapshot.yawRadians);
+      rotorPhase = 0;
+      tailRotorPhase = 0;
+      mainRotor.rotation.y = 0;
+      tailRotor.rotation.x = 0;
+    },
     update(snapshot: FlightSnapshot, deltaSeconds: number): void {
       if (disposed) return;
       const delta = Number.isFinite(deltaSeconds) ? Math.min(Math.max(deltaSeconds, 0), 0.1) : 0;
       root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
       root.rotation.y = snapshot.yawRadians;
 
-      const sinYaw = Math.sin(snapshot.yawRadians);
-      const cosYaw = Math.cos(snapshot.yawRadians);
-      const localLateral = snapshot.velocity.x * cosYaw - snapshot.velocity.z * sinYaw;
-      const localForward = snapshot.velocity.x * sinYaw + snapshot.velocity.z * cosYaw;
-      const targetBank = clamp(-localLateral * 0.028, -MAX_BANK_RADIANS, MAX_BANK_RADIANS);
-      const targetPitch = clamp(localForward * 0.016, -MAX_PITCH_RADIANS, MAX_PITCH_RADIANS);
-      const easing = 1 - Math.exp(-delta * 7);
-      visualBank += (targetBank - visualBank) * easing;
-      visualPitch += (targetPitch - visualPitch) * easing;
+      const target = targetAttitude(snapshot);
+      if (delta > 0) {
+        const easing = 1 - Math.exp(-delta * ATTITUDE_RESPONSE_PER_SECOND);
+        visualBank += (target.bank - visualBank) * easing;
+        visualPitch += (target.pitch - visualPitch) * easing;
+      }
       attitude.rotation.z = visualBank;
       attitude.rotation.x = visualPitch;
 
@@ -266,6 +282,17 @@ export function createHelicopter(scene: Scene): HelicopterView {
       root.dispose(false);
       for (const material of Object.values(materials)) material.dispose();
     },
+  };
+}
+
+function targetAttitude(snapshot: FlightSnapshot): { bank: number; pitch: number } {
+  const sinYaw = Math.sin(snapshot.yawRadians);
+  const cosYaw = Math.cos(snapshot.yawRadians);
+  const localLateral = snapshot.velocity.x * cosYaw - snapshot.velocity.z * sinYaw;
+  const localForward = snapshot.velocity.x * sinYaw + snapshot.velocity.z * cosYaw;
+  return {
+    bank: clamp(-localLateral * BANK_PER_LATERAL_SPEED, -MAX_BANK_RADIANS, MAX_BANK_RADIANS),
+    pitch: clamp(localForward * PITCH_PER_FORWARD_SPEED, -MAX_PITCH_RADIANS, MAX_PITCH_RADIANS),
   };
 }
 

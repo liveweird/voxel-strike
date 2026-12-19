@@ -44,6 +44,12 @@ clearances, lookahead and boundary margin; a bounded speed/lookahead probe dista
 `hoverClearance <= normalClearance`. The default configuration is frozen; pass a complete
 replacement to tune a scenario.
 
+`INERTIAL_FLIGHT_CONFIG` is the frozen v0.19 gameplay profile shared by the training and new
+sortie rules. It uses 14 world units/s² horizontal acceleration and 6 units/s² passive braking,
+with a 30 units/s² explicit hover acceleration. Its configured clearance and footprint match the
+published gameplay profile. The fixed-tick controller and `FlightInput`/`FlightSnapshot` shapes
+are identical for both profiles. Select the profile using the authoritative rules identity.
+
 Angles follow the contract convention: heading zero is +Z, positive rotation points toward +X,
 and snapshots normalize angles to `[-pi, pi)`. A zero aim vector retains the prior aim. Horizontal
 movement normalizes input magnitude above one, accelerates toward requested velocity, and brakes

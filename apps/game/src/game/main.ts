@@ -18,7 +18,7 @@ import {
   type WorldVector2,
 } from '@voxel-strike/contracts';
 import {
-  DEFAULT_FLIGHT_CONFIG,
+  INERTIAL_FLIGHT_CONFIG,
   createFlightSnapshot,
   getFlightClearance,
   stepFlight,
@@ -60,13 +60,7 @@ const PICKUP_MAX_SPEED = 1.6;
 const PICKUP_SETTLE_SECONDS = 1.25;
 const CAMERA_VIEW_HEIGHT = 38;
 const SPAWN_POSITION = { x: 32, z: 32 };
-const FLIGHT_CONFIG = Object.freeze({
-  ...DEFAULT_FLIGHT_CONFIG,
-  normalClearance: 9,
-  hoverClearance: 3.25,
-  footprintRadius: 3.75,
-  boundaryMargin: 1,
-});
+const FLIGHT_CONFIG = INERTIAL_FLIGHT_CONFIG;
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
@@ -169,7 +163,7 @@ cameraFraming = connectCameraFramingControl(
 );
 
 resize();
-helicopter.update(currentSnapshot, 0);
+helicopter.reset(currentSnapshot);
 snapCameraTo(camera, currentSnapshot);
 updateHud(currentSnapshot);
 canvas.focus({ preventScroll: true });
@@ -184,8 +178,9 @@ engine.runRenderLoop(() => {
 
   const interpolation = paused ? 1 : accumulatorSeconds / FIXED_STEP_SECONDS;
   renderedSnapshot = interpolateFlightSnapshot(previousSnapshot, currentSnapshot, interpolation);
-  helicopter.update(renderedSnapshot, frameSeconds);
-  updateFollowCamera(camera, renderedSnapshot, frameSeconds);
+  const visualDelta = paused ? 0 : frameSeconds;
+  helicopter.update(renderedSnapshot, visualDelta);
+  updateFollowCamera(camera, renderedSnapshot, visualDelta);
   updateGroundShadow(groundShadow, renderedSnapshot, environment.surfaceHeight);
   pickupMarker.update(now / 1_000, pickupComplete);
   updateAimReticle();
@@ -235,7 +230,7 @@ function restart(): void {
   pickupComplete = false;
   successElement.hidden = true;
   if (paused) setPaused(false);
-  helicopter.update(currentSnapshot, 0);
+  helicopter.reset(currentSnapshot);
   snapCameraTo(camera, currentSnapshot);
   updateHud(currentSnapshot);
   canvas.focus({ preventScroll: true });
