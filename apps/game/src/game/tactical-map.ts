@@ -2,6 +2,7 @@ import type { SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { selectWaypoint } from './waypoint-presentation';
+import type { ResourceAdvisory } from './resource-guidance';
 
 const GRID_SIZE = 32;
 
@@ -29,7 +30,12 @@ export class TacticalMap {
     this.#terrainDirty = true;
   }
 
-  draw(generated: SortiePresentation, snapshot: SortieSnapshot, nowMs: number): void {
+  draw(
+    generated: SortiePresentation,
+    snapshot: SortieSnapshot,
+    nowMs: number,
+    resourceAdvisory: ResourceAdvisory | undefined,
+  ): void {
     if (this.#terrainDirty && (this.#lastRebuild === 0 || nowMs - this.#lastRebuild > 500)) {
       this.#drawTerrain(generated);
       this.#terrainDirty = false;
@@ -102,7 +108,9 @@ export class TacticalMap {
       else circle(threat.position, 3.2, color, active);
     }
     for (const supply of snapshot.combat.supplies) {
-      if (!supply.collected) square(supply.position, 3.1, '#93d2c2');
+      if (supply.collected) continue;
+      square(supply.position, 3.1, '#93d2c2');
+      if (supply.id === resourceAdvisory?.supply?.id) square(supply.position, 6, '#b8fff0');
     }
     for (const objective of generated.mission.objectives) {
       if (

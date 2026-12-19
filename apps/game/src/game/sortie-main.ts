@@ -1,4 +1,5 @@
 import './sortie.css';
+import './pause-controls.css';
 
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
@@ -53,6 +54,7 @@ import {
 import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
 import { createRotorWash } from './rotor-wash';
 import { getElement, SortieHud } from './sortie-hud';
+import { selectResourceAdvisory } from './resource-guidance';
 import { createSortieAudio } from './sortie-audio';
 import { connectAudioControls } from './sortie-audio-controls';
 import { descriptorForSortieLink, matchesSortieLink, parseSortieLink, writeSortieLink } from './sortie-link';
@@ -408,6 +410,12 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
 }
 
 function updateHud(nowMs: number): void {
+  const resourceAdvisory = selectResourceAdvisory(generated.combat, {
+    status: current.status,
+    flightPosition: current.combat.flight.position,
+    resources: current.combat.resources,
+    supplies: current.combat.supplies,
+  });
   hud.update(
     generated,
     current,
@@ -415,8 +423,9 @@ function updateHud(nowMs: number): void {
     getCameraBasis(camera),
     paused,
     runtime.removedVoxels,
+    resourceAdvisory,
   );
-  map.draw(generated, current, nowMs);
+  map.draw(generated, current, nowMs, resourceAdvisory);
   lastHudAt = nowMs;
 }
 
@@ -710,6 +719,8 @@ function finishSortie(): void {
   getElement('debrief-threats').textContent =
     `${threats.filter(({ armor }) => armor === 0).length}/${threats.length}`;
   getElement('debrief-terrain').textContent = String(runtime.removedVoxels);
+  getElement('debrief-supplies').textContent =
+    `${current.combat.supplies.filter(({ collected }) => collected).length}/${current.combat.supplies.length}`;
   const scoutId = generated.combat.threats?.find((threat) => threat.patrol?.kind === 'scout-loop')?.id;
   const scout = threats.find(({ id }) => id === scoutId);
   getElement('debrief-scout-row').hidden = scout === undefined;

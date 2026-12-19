@@ -117,10 +117,12 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#debrief-terrain')).toHaveText(
       (await page.locator('#terrain-edits').getAttribute('data-removed-voxels'))!,
     );
+    await expect(page.locator('#debrief-supplies')).toHaveText('0/2');
     await expect(page.locator('#debrief-scout-row')).toBeVisible();
     await expect(page.locator('#debrief-threats')).toHaveText('4/4');
     await expect(page.locator('#debrief-scout')).toHaveText('Disabled');
     const debriefScout = await page.locator('#debrief-scout').textContent();
+    const debriefSupplies = await page.locator('#debrief-supplies').textContent();
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
     await page.screenshot({ path: testInfo.outputPath('sortie-complete.png') });
     await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -129,6 +131,7 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
     await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
     await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
+    await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.3.0');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
@@ -167,6 +170,7 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const held = new Set<string>();
   let sawDamageFeedback = false;
+  let sawLowResourceAdvisory = false;
   try {
     for (let frame = 0; frame < 360; frame += 1) {
       if ((await page.locator('#sortie-status').getAttribute('data-sortie-status')) !== 'active') break;
@@ -178,6 +182,43 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
       // Enter the defense perimeter and hold position without firing back.
       await updateKeys(page, held, distance > 12 ? movementKeys(position, waypoint) : []);
       await page.clock.fastForward(140);
+      const armor = Number(await page.locator('#armor').getAttribute('data-resource-armor'));
+      if (!sawLowResourceAdvisory && armor > 0 && armor <= 30) {
+        await page.setViewportSize({ width: 760, height: 600 });
+        // Let the ordinary render loop refresh the resized canvas before visual observation.
+        await page.clock.fastForward(20);
+        const advisory = page.locator('#resource-advisory');
+        await expect(advisory).toBeVisible();
+        await expect(advisory).toHaveAttribute('data-resource', 'armor');
+        await expect(advisory).toContainText('Low armor');
+        await expect(page.locator('#resource-advisory-live')).toHaveText('Low armor · Supply');
+        await expect(advisory).toHaveAttribute('data-supply-id', /supply-/);
+        await expect(page.locator('#resource-advisory-arrow')).toHaveAttribute('style', /rotate\(.+rad\)/);
+        await expect(page.locator('#resource-advisory-arrow')).toHaveAttribute(
+          'aria-label',
+          /^Supply direction (forward(-right|-left)?|right|back(-right|-left)?|left)$/,
+        );
+        await expect(page.locator('#resource-advisory-distance')).toHaveText(/^\d+ m$/);
+        const compactLayout = await page.evaluate(() => {
+          const resources = document.querySelector('.resources')?.getBoundingClientRect();
+          const mission = document.querySelector('.mission-panel')?.getBoundingClientRect();
+          if (!resources || !mission) throw new Error('Missing compact HUD panels');
+          return {
+            resourcesContained:
+              resources.left >= 0 &&
+              resources.right <= window.innerWidth &&
+              resources.top >= 0 &&
+              resources.bottom <= window.innerHeight,
+            panelsSeparated:
+              resources.top >= mission.bottom ||
+              resources.left >= mission.right ||
+              mission.left >= resources.right,
+          };
+        });
+        expect(compactLayout).toEqual({ resourcesContained: true, panelsSeparated: true });
+        await page.screenshot({ path: testInfo.outputPath('sortie-low-armor-advisory.png') });
+        sawLowResourceAdvisory = true;
+      }
       if (
         !sawDamageFeedback &&
         Number(
@@ -195,14 +236,19 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'failed');
   await expect(page.getByRole('dialog', { name: 'Aircraft destroyed' })).toBeVisible();
   await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '0');
+  await expect(page.locator('#resource-advisory')).toBeHidden();
+  await expect(page.locator('#resource-advisory-live')).toHaveText('');
   await expect(page.locator('#debrief-armor')).toHaveText('0');
+  await expect(page.locator('#debrief-supplies')).toHaveText('0/2');
   expect(sawDamageFeedback).toBe(true);
+  expect(sawLowResourceAdvisory).toBe(true);
   expect(
     Number(await page.locator('#damage-feedback').evaluate((element: HTMLElement) => element.style.opacity)),
   ).toBe(0);
   await page.getByRole('button', { name: 'Restart sortie' }).click();
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
   await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '100');
+  await expect(page.locator('#resource-advisory')).toBeHidden();
   expect(
     Number(await page.locator('#damage-feedback').evaluate((element: HTMLElement) => element.style.opacity)),
   ).toBe(0);

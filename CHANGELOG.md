@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Contextual low-resource guidance points to the nearest available cache that replenishes the priority resource, with a directional arrow, distance and tactical-map emphasis.
+- Pause-menu Controls disclosures in both entries explain the actual keyboard, pointer and standard-gamepad bindings. Supply usage appears in terminal debriefs.
+
 ## [0.14.0] - 2026-12-19
 
 ### Added

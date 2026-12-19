@@ -81,7 +81,7 @@
       </p>
 
       <dialog id="pause-overlay" class="pause-overlay" aria-labelledby="pause-title">
-        <div>
+        <div class="pause-card">
           <p>Sortie suspended</p>
           <h2 id="pause-title">Paused</h2>
           <label class="render-scale-setting" for="render-scale">
@@ -100,6 +100,39 @@
               <option value="wide">Wide · Awareness</option>
             </select>
           </label>
+          <details class="pause-controls">
+            <summary>Controls</summary>
+            <div class="pause-control-groups">
+              <section aria-labelledby="training-keyboard-controls">
+                <h3 id="training-keyboard-controls">Keyboard &amp; pointer</h3>
+                <dl>
+                  <dt><kbd>WASD</kbd></dt>
+                  <dd>Fly</dd>
+                  <dt><kbd>Pointer</kbd></dt>
+                  <dd>Aim</dd>
+                  <dt><kbd>Space</kbd></dt>
+                  <dd>Low hover</dd>
+                  <dt><kbd>Esc / P</kbd></dt>
+                  <dd>Pause / resume</dd>
+                  <dt><kbd>R</kbd></dt>
+                  <dd>Restart</dd>
+                </dl>
+              </section>
+              <section aria-labelledby="training-gamepad-controls">
+                <h3 id="training-gamepad-controls">Standard gamepad</h3>
+                <dl>
+                  <dt>Left stick</dt>
+                  <dd>Fly</dd>
+                  <dt>Right stick</dt>
+                  <dd>Aim</dd>
+                  <dt>LB</dt>
+                  <dd>Low hover</dd>
+                  <dt>Menu / Start</dt>
+                  <dd>Pause / resume</dd>
+                </dl>
+              </section>
+            </div>
+          </details>
           <button id="resume-button" type="button">Resume flight</button>
         </div>
       </dialog>

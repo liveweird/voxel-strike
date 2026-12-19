@@ -110,6 +110,14 @@
             <dd id="speed" data-flight-speed="0">—</dd>
           </div>
         </dl>
+        <span id="resource-advisory-live" role="status" aria-live="polite" class="visually-hidden"></span>
+        <div id="resource-advisory" hidden>
+          <span id="resource-advisory-status" aria-hidden="true"></span>
+          <span id="resource-advisory-navigation"
+            ><span id="resource-advisory-arrow" role="img" aria-label="Supply direction">↑</span
+            ><strong id="resource-advisory-distance"></strong
+          ></span>
+        </div>
         <div class="instrument-footer">
           <span id="flight-mode">Cruise</span><span id="position" data-flight-position="0,0,0">—</span
           ><span id="terrain-edits" data-removed-voxels="0">0 voxels removed</span>
@@ -197,7 +205,7 @@
       <div id="target-indicators" class="target-indicators" aria-hidden="true"></div>
       <div id="loading" class="loading" role="status">Preparing desert operation…</div>
       <dialog id="pause-dialog" class="overlay" aria-labelledby="pause-title">
-        <div class="dialog-card">
+        <div class="dialog-card pause-card">
           <p>Sortie suspended</p>
           <h2 id="pause-title">Paused</h2>
           <label class="volume-setting" for="sound-volume"
@@ -219,6 +227,51 @@
               <option value="wide">Wide · Awareness</option>
             </select>
           </label>
+          <details class="pause-controls">
+            <summary>Controls</summary>
+            <div class="pause-control-groups">
+              <section aria-labelledby="sortie-keyboard-controls">
+                <h3 id="sortie-keyboard-controls">Keyboard &amp; pointer</h3>
+                <dl>
+                  <dt><kbd>WASD</kbd></dt>
+                  <dd>Fly</dd>
+                  <dt><kbd>Pointer</kbd></dt>
+                  <dd>Aim</dd>
+                  <dt><kbd>LMB</kbd></dt>
+                  <dd>Cannon</dd>
+                  <dt><kbd>RMB</kbd></dt>
+                  <dd>Rockets</dd>
+                  <dt><kbd>Space</kbd></dt>
+                  <dd>Low hover</dd>
+                  <dt><kbd>Space + E</kbd></dt>
+                  <dd>Interact / rescue</dd>
+                  <dt><kbd>Esc / P</kbd></dt>
+                  <dd>Pause / resume</dd>
+                  <dt><kbd>R</kbd></dt>
+                  <dd>Restart</dd>
+                </dl>
+              </section>
+              <section aria-labelledby="sortie-gamepad-controls">
+                <h3 id="sortie-gamepad-controls">Standard gamepad</h3>
+                <dl>
+                  <dt>Left stick</dt>
+                  <dd>Fly</dd>
+                  <dt>Right stick</dt>
+                  <dd>Aim</dd>
+                  <dt>RT / south</dt>
+                  <dd>Cannon</dd>
+                  <dt>LT / east</dt>
+                  <dd>Rockets</dd>
+                  <dt>LB</dt>
+                  <dd>Low hover</dd>
+                  <dt>LB + west</dt>
+                  <dd>Interact / rescue</dd>
+                  <dt>Menu / Start</dt>
+                  <dd>Pause / resume</dd>
+                </dl>
+              </section>
+            </div>
+          </details>
           <button id="resume-button" type="button">Resume flight</button>
           <button type="button" data-export-performance hidden>Export performance JSON</button>
         </div>
@@ -252,6 +305,10 @@
             <div>
               <dt>Voxels removed</dt>
               <dd id="debrief-terrain">—</dd>
+            </div>
+            <div>
+              <dt>Supply caches used</dt>
+              <dd id="debrief-supplies">—</dd>
             </div>
             <div id="debrief-scout-row" hidden>
               <dt>Mobile scout</dt>

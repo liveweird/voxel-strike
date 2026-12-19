@@ -2,6 +2,10 @@
 
 An isometric tactical helicopter game in a fully destructible voxel world. Fly seeded desert sorties, disable air defenses, rescue or retrieve a field objective, and extract while managing fuel, armor and ammunition. Explosions edit real voxels and unsupported structures can collapse.
 
+![Seed 42 in Voxel Strike, with a rocket-damaged structure, physical fragments, helicopter and tactical map](docs/gameplay/screenshots/v0140-destruction.png)
+
+Actual [v0.14.0 preview](https://github.com/liveweird/voxel-strike/releases/tag/v0.14.0), captured during its production Chromium destruction test.
+
 ## Development
 
 Requirements are an existing Docker-compatible container runtime with Docker Compose and a desktop browser. The Node.js toolchain, dependencies, tests and builds run in containers.
@@ -21,8 +25,9 @@ Run the checked production build locally with `docker compose --profile producti
 - **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
-- A standard-layout gamepad uses the left stick for movement, right stick for aim, right trigger for cannon, left trigger for rockets, left bumper for low hover and the west face button for interaction. **Start** pauses or resumes.
+- A standard-layout gamepad uses the left stick for movement, right stick for aim, right trigger or south face button for cannon, left trigger or east face button for rockets, and left bumper for low hover. Hold the west face button while hovering for interactions. **Start** pauses or resumes.
 - In the pause menu, choose Close, Standard or Wide camera framing and 100%, 75% or 50% render resolution. Both preferences apply to the training and sortie entries.
+- Open **Controls** in either pause menu for a quick keyboard, pointer and gamepad reference. If resources become low, follow the teal supply arrow and distance or the highlighted cache on the tactical map.
 
 Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. New sorties use four desert layouts, including the ridge outpost (try seed 43). The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint, highlighted by an amber outer ring on the tactical map. An optional mobile ground scout is marked with a coral diamond. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 

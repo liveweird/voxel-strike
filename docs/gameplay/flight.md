@@ -8,6 +8,8 @@ The default control scheme uses camera-relative movement on WASD and pointer aim
 
 Camera framing is a local presentation preference shared by the training and sortie entries. Close, Standard and Wide use 0.8×, 1× and 1.25× the entry's default vertical view height of 38 or 44 world units. Select a framing from the pause menu. The orthographic angle and camera-relative movement basis stay consistent, and pointer picking uses the active projection and CSS coordinates at every render resolution. Saved commands retain their actual aim points independently of the current framing preference.
 
+The collapsed Controls disclosure in each pause dialog lists the bindings that apply to that entry. It can be expanded from the keyboard, including at the compact desktop layout where the bottom flight hint is hidden. Resume returns focus to the flight canvas.
+
 ## Simulation rules
 
 Use the [public flight contracts](../../packages/contracts/README.md) at the input and state boundaries. Apply one input sample during each 60 Hz simulation tick. Positions use world units, velocities use world units per second, and accelerations use world units per second squared. Heading zero is +Z, with positive rotation toward +X.

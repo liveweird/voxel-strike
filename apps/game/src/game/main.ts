@@ -1,4 +1,5 @@
 import './styles.css';
+import './pause-controls.css';
 
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';

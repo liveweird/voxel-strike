@@ -3,6 +3,18 @@ import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
 import { selectWaypoint } from './waypoint-presentation';
+import type { ResourceAdvisory } from './resource-guidance';
+
+const CAMERA_DIRECTIONS = [
+  'forward',
+  'forward-right',
+  'right',
+  'back-right',
+  'back',
+  'back-left',
+  'left',
+  'forward-left',
+] as const;
 
 export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -34,6 +46,12 @@ export class SortieHud {
   readonly #armorBar = getElement('armor-bar');
   readonly #fuelBar = getElement('fuel-bar');
   readonly #flightMode = getElement('flight-mode');
+  readonly #resourceAdvisory = getElement('resource-advisory');
+  readonly #resourceAdvisoryLive = getElement('resource-advisory-live');
+  readonly #resourceAdvisoryStatus = getElement('resource-advisory-status');
+  readonly #resourceAdvisoryNavigation = getElement('resource-advisory-navigation');
+  readonly #resourceAdvisoryArrow = getElement('resource-advisory-arrow');
+  readonly #resourceAdvisoryDistance = getElement('resource-advisory-distance');
 
   reset(generated: SortiePresentation): void {
     this.#rows.clear();
@@ -55,6 +73,7 @@ export class SortieHud {
     }
     this.#addRow('extraction', 'Extract safely');
     this.#status.dataset.seed = String(generated.mission.seed);
+    this.#setResourceAdvisory(undefined);
   }
 
   update(
@@ -64,6 +83,7 @@ export class SortieHud {
     basis: FlightCameraBasis,
     paused: boolean,
     removedVoxels: number,
+    resourceAdvisory: ResourceAdvisory | undefined,
   ): void {
     const { flight, resources } = snapshot.combat;
     const caps = generated.combat.resourceCapacities;
@@ -99,6 +119,7 @@ export class SortieHud {
     this.#flightMode.textContent = flight.hoverActive ? 'Low hover' : 'Cruise';
     this.#removed.textContent = `${removedVoxels} voxels removed`;
     this.#removed.dataset.removedVoxels = String(removedVoxels);
+    this.#setResourceAdvisory(resourceAdvisory, flight.position, basis);
 
     for (const objective of snapshot.objectives) {
       const progress =
@@ -197,5 +218,38 @@ export class SortieHud {
     view.row.dataset.objectiveStatus = status;
     view.icon.textContent = status === 'complete' ? '✓' : status === 'locked' ? '·' : '';
     view.progress.textContent = progress;
+  }
+
+  #setResourceAdvisory(
+    advisory: ResourceAdvisory | undefined,
+    flightPosition?: Readonly<{ x: number; z: number }>,
+    basis?: FlightCameraBasis,
+  ): void {
+    const text = advisory?.message ?? '';
+    // Avoid re-announcing an unchanged advisory on the throttled HUD refresh.
+    this.#resourceAdvisory.hidden = advisory === undefined;
+    if (this.#resourceAdvisoryStatus.textContent !== text) this.#resourceAdvisoryStatus.textContent = text;
+    if (this.#resourceAdvisoryLive.textContent !== text) this.#resourceAdvisoryLive.textContent = text;
+    this.#resourceAdvisory.dataset.resource = advisory?.resource ?? '';
+    this.#resourceAdvisory.dataset.supplyId = advisory?.supply?.id ?? '';
+    const supply = advisory?.supply;
+    this.#resourceAdvisoryNavigation.hidden = supply === undefined;
+    if (supply === undefined || flightPosition === undefined || basis === undefined) {
+      this.#resourceAdvisoryDistance.textContent = '';
+      return;
+    }
+    const dx = supply.position.x - flightPosition.x;
+    const dz = supply.position.z - flightPosition.z;
+    const right = dx * basis.right.x + dz * basis.right.z;
+    const forward = dx * basis.forward.x + dz * basis.forward.z;
+    const angle = Math.atan2(right, forward);
+    this.#resourceAdvisoryArrow.style.transform = `rotate(${angle}rad)`;
+    const direction = CAMERA_DIRECTIONS[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
+    const directionLabel = `Supply direction ${direction}`;
+    if (this.#resourceAdvisoryArrow.getAttribute('aria-label') !== directionLabel)
+      this.#resourceAdvisoryArrow.setAttribute('aria-label', directionLabel);
+    const distance = `${supply.distance.toFixed(0)} m`;
+    if (this.#resourceAdvisoryDistance.textContent !== distance)
+      this.#resourceAdvisoryDistance.textContent = distance;
   }
 }
