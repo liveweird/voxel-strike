@@ -14,6 +14,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-008 | Waiting for desktop playtest | Flight feel, audible audio and physical gamepad validation | Keyboard and pointer flight, pickup and audio activation/preferences passed container browser checks. Calibrate movement, camera framing, HUD at alternate viewport sizes, audible balance and actual controller handling with the desktop browser available. |
 | VS-009 | Parked | Worker-based replay or authoritative save checkpoints | Bounded asynchronous replay preserves the authoritative simulation. Revisit when long-sortie restoration measurements show loading latency or responsiveness needs improvement. |
 | VS-010 | Parked | Mobile ground patrol archetype | Introduce bounded deterministic ground traversal and versioned actor contracts after difficulty, varied layouts and legacy replay compatibility are established. Validate crater obstruction, support loss, moving targets and presentation before enabling patrols in generated missions. |
+| VS-011 | In progress | Reduce static collider reconstruction cost | The v0.8 16-run container sweep identifies collider rebuild as the largest synchronous terrain-update phase. Evaluate an exact merged collision surface against the full exposed-face collider, retaining visible voxel grain and actual Havok ray/contact regression checks. Adopt only with repeatable net improvement. |
 
 ## Next active work
 

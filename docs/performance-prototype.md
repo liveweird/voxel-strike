@@ -158,3 +158,22 @@ docker compose run --build --rm \
 ```
 
 The runner validates the exported workload order, browser metadata and sample integrity before writing the JSON. It uses the container's Chromium renderer, so its frame times are software-rendering observations. Burst CPU timings can support controlled comparisons on the same container host. Real-hardware frame-time acceptance still uses the desktop browser, the same workload identities, and recorded renderer conditions.
+
+### v0.8 representative-profile container sweep
+
+The profiling runner completed two repetitions for each of the four body targets and both chunk edges using the exact v0.8.0 candidate, commit `4ffa64fc33850d289b72caa236ef82617ad227b0`. The pinned Headless Chromium 160.0.8195.19 container reported WebGL 2, ANGLE/SwiftShader with Vulkan, and a 1920×1080 render buffer. All 16 runs completed the same four stages and removed `[218, 528, 240, 442]` voxels. Each reached its full configured moving-body target. The [native JSON export](performance-results/2026-12-19-v080-representative.json) preserves the raw results, including exact workload IDs and browser renderer metadata.
+
+The table reports the range across the two repetitions. The collider and burst columns use each run's highest measured synchronous stage cost. Frame intervals reflect the container software renderer. Desktop GPU targets require separate hardware measurements.
+
+| Bodies | Chunk edge | Frame p95 (ms) | Physics p95 (ms) | Peak collider rebuild (ms) | Peak total burst (ms) | Tracked peak (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 16 | 140.6–144.8 | 0.9–2.3 | 5.5–15.1 | 12.6–20.4 | 16.7 |
+| 100 | 32 | 136.9–137.7 | 0.6–0.8 | 13.7–13.9 | 16.7–16.9 | 17.3 |
+| 300 | 16 | 145.5–151.1 | 1.6–1.7 | 5.8–5.9 | 9.6–13.3 | 16.8 |
+| 300 | 32 | 144.6–146.6 | 1.6–1.7 | 15.5–17.5 | 18.1–20.6 | 17.3 |
+| 500 | 16 | 153.0–154.6 | 2.7–2.8 | 6.1–8.3 | 10.8–12.8 | 16.8 |
+| 500 | 32 | 154.3–156.7 | 3.3–4.4 | 13.8–14.6 | 16.5–18.2 | 17.3 |
+| 1,000 | 16 | 167.7–170.1 | 6.0–6.2 | 5.5–5.9 | 16.5–17.0 | 16.8 |
+| 1,000 | 32 | 164.8–170.9 | 5.5–5.9 | 14.0–14.1 | 18.4–18.5 | 17.3 |
+
+Summing the four stages for the 300-body runs, mean collider rebuild cost was 16.95 ms with 16³ chunks and 45.35 ms with 32³ chunks. The corresponding summed visible mesh generation and installation costs were 2.75 ms and 5.35 ms. This keeps 16³ as the provisional gameplay default and identifies static collision-mesh construction as the next CPU optimization candidate. Evaluate a separate merged collider surface against the original per-voxel collider while preserving the visible geometry, exact authoritative occupancy, body launch schedule and destructive edits. Actual Havok raycast and fragment-contact integration tests establish the baseline for that comparison.

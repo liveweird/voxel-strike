@@ -1,0 +1,2677 @@
+{
+  "benchmark": "voxel-strike-stack-validation",
+  "results": [
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:46:24.688Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 100,
+      "durationMs": 8045.300000000745,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-100-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 100,
+        "movingBodies": 11,
+        "peakMovingBodies": 100,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 109.69999999925494,
+        "p95": 144.79999999701977,
+        "p99": 230.39999999850988,
+        "samples": 68
+      },
+      "physicsMs": {
+        "p50": 0.30000000074505806,
+        "p95": 2.300000000745058,
+        "p99": 3.800000000745058,
+        "samples": 69
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 263.8999999985099,
+          "voxelEditMs": 0.6000000014901161,
+          "meshGenerationMs": 0.5000000037252903,
+          "meshUpdateMs": 0.5999999977648258,
+          "colliderRebuildMs": 5.5,
+          "totalMs": 12.600000001490116,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 19.699999999254942
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1396.3999999985099,
+          "voxelEditMs": 0.6999999992549419,
+          "meshGenerationMs": 0.30000000074505806,
+          "meshUpdateMs": 0.5000000037252903,
+          "colliderRebuildMs": 3.899999998509884,
+          "totalMs": 6.800000000745058,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 9.100000001490116
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2559.89999999851,
+          "voxelEditMs": 0.4000000022351742,
+          "meshGenerationMs": 0.3999999985098839,
+          "meshUpdateMs": 0.09999999776482582,
+          "colliderRebuildMs": 2.8000000044703484,
+          "totalMs": 4.300000000745058,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 5.800000000745058
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3564.300000000745,
+          "voxelEditMs": 2.300000000745058,
+          "meshGenerationMs": 0.5,
+          "meshUpdateMs": 0.5000000037252903,
+          "colliderRebuildMs": 5.0999999940395355,
+          "totalMs": 11.399999998509884,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 13.099999997764826
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 6400,
+          "totalTrackedBytes": 17555472
+        },
+        "peakTotalTrackedBytes": 17555472
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:46:36.505Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 100,
+      "durationMs": 8032.5,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-100-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 100,
+        "movingBodies": 13,
+        "peakMovingBodies": 100,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 110.5,
+        "p95": 140.60000000149012,
+        "p99": 151,
+        "samples": 69
+      },
+      "physicsMs": {
+        "p50": 0.29999999701976776,
+        "p95": 0.9000000022351742,
+        "p99": 1.5,
+        "samples": 70
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 347,
+          "voxelEditMs": 1,
+          "meshGenerationMs": 0.6000000052154064,
+          "meshUpdateMs": 0.5,
+          "colliderRebuildMs": 15.099999994039536,
+          "totalMs": 20.399999998509884,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 22.100000001490116
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1385.8999999985099,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.29999999701976776,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 4.200000002980232,
+          "totalMs": 7,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 10.199999999254942
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2456.699999999255,
+          "voxelEditMs": 0.3999999985098839,
+          "meshGenerationMs": 0.19999999925494194,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 1.9000000022351742,
+          "totalMs": 3.800000000745058,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 5.199999999254942
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3554.300000000745,
+          "voxelEditMs": 0.6999999992549419,
+          "meshGenerationMs": 0.4999999962747097,
+          "meshUpdateMs": 0.5000000037252903,
+          "colliderRebuildMs": 6,
+          "totalMs": 10.399999998509884,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 12.5
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 6400,
+          "totalTrackedBytes": 17555472
+        },
+        "peakTotalTrackedBytes": 17555472
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:46:47.890Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 100,
+      "durationMs": 8063.20000000298,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-100-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 100,
+        "movingBodies": 17,
+        "peakMovingBodies": 100,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 103.59999999776483,
+        "p95": 137.69999999925494,
+        "p99": 146.89999999850988,
+        "samples": 73
+      },
+      "physicsMs": {
+        "p50": 0.20000000298023224,
+        "p95": 0.8000000007450581,
+        "p99": 1.699999999254942,
+        "samples": 74
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 305.80000000074506,
+          "voxelEditMs": 0.9000000022351742,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 7.099999997764826,
+          "totalMs": 12.199999999254942,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 13.199999999254942
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1350.9000000022352,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.8999999985098839,
+          "meshUpdateMs": 0.29999999701976776,
+          "colliderRebuildMs": 11.200000002980232,
+          "totalMs": 15,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 15.800000000745058
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2574.60000000149,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.4999999962747097,
+          "meshUpdateMs": 0.20000000298023224,
+          "colliderRebuildMs": 7.100000001490116,
+          "totalMs": 8.699999999254942,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 9.5
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3618.300000000745,
+          "voxelEditMs": 0.4000000022351742,
+          "meshGenerationMs": 1.2999999970197678,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 13.699999999254942,
+          "totalMs": 16.900000002235174,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 17.900000002235174
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 6400,
+          "totalTrackedBytes": 18116624
+        },
+        "peakTotalTrackedBytes": 18116624
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:47:00.145Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 100,
+      "durationMs": 8075.300000000745,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-100-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 100,
+        "movingBodies": 10,
+        "peakMovingBodies": 100,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 104.80000000074506,
+        "p95": 136.89999999850988,
+        "p99": 147.59999999776483,
+        "samples": 73
+      },
+      "physicsMs": {
+        "p50": 0.20000000298023224,
+        "p95": 0.6000000014901161,
+        "p99": 0.8000000007450581,
+        "samples": 74
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 315.5,
+          "voxelEditMs": 0.6999999992549419,
+          "meshGenerationMs": 0.4000000022351742,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 6.5,
+          "totalMs": 9,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 9.899999998509884
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1456.5,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 2.899999998509884,
+          "meshUpdateMs": 0.29999999701976776,
+          "colliderRebuildMs": 11.900000002235174,
+          "totalMs": 16.199999999254942,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 17.5
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2572.60000000149,
+          "voxelEditMs": 0.29999999701976776,
+          "meshGenerationMs": 0.5000000037252903,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 7.199999999254942,
+          "totalMs": 8.699999999254942,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 9.599999997764826
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3567.800000000745,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 1.300000000745058,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 13.900000002235174,
+          "totalMs": 16.700000002980232,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 17.600000001490116
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 6400,
+          "totalTrackedBytes": 18116624
+        },
+        "peakTotalTrackedBytes": 18116624
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:47:11.970Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 300,
+      "durationMs": 8046.300000000745,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-300-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 300,
+        "movingBodies": 144,
+        "peakMovingBodies": 300,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 120.80000000074506,
+        "p95": 145.5,
+        "p99": 160.40000000223517,
+        "samples": 65
+      },
+      "physicsMs": {
+        "p50": 0.5,
+        "p95": 1.7000000029802322,
+        "p99": 5.300000000745058,
+        "samples": 66
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 324.1000000014901,
+          "voxelEditMs": 0.6000000014901161,
+          "meshGenerationMs": 0.3999999947845936,
+          "meshUpdateMs": 0.5000000037252903,
+          "colliderRebuildMs": 5.899999998509884,
+          "totalMs": 13.300000000745058,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 15.100000001490116
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1386.4000000022352,
+          "voxelEditMs": 1,
+          "meshGenerationMs": 0.5999999977648258,
+          "meshUpdateMs": 0,
+          "colliderRebuildMs": 4.00000000372529,
+          "totalMs": 8.5,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 10.900000002235174
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2452.800000000745,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.09999999776482582,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 2.0000000037252903,
+          "totalMs": 3.599999997764826,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 5.5
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3633.10000000149,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.5999999977648258,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 5.100000001490116,
+          "totalMs": 7.5,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 9.199999999254942
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 19200,
+          "totalTrackedBytes": 17568272
+        },
+        "peakTotalTrackedBytes": 17568272
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:47:24.119Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 300,
+      "durationMs": 8013,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-300-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 300,
+        "movingBodies": 137,
+        "peakMovingBodies": 300,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 116.80000000074506,
+        "p95": 151.10000000149012,
+        "p99": 160.79999999701977,
+        "samples": 65
+      },
+      "physicsMs": {
+        "p50": 0.5,
+        "p95": 1.6000000014901161,
+        "p99": 3.5,
+        "samples": 66
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 322.19999999925494,
+          "voxelEditMs": 0.20000000298023224,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 5.299999997019768,
+          "totalMs": 9.600000001490116,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 11.5
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1367.1000000014901,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.3999999985098839,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 3.800000000745058,
+          "totalMs": 7.899999998509884,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 9.5
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2591.60000000149,
+          "voxelEditMs": 1.3999999985098839,
+          "meshGenerationMs": 0.20000000298023224,
+          "meshUpdateMs": 0.10000000149011612,
+          "colliderRebuildMs": 1.9999999962747097,
+          "totalMs": 4.399999998509884,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 6.099999997764826
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3650.800000000745,
+          "voxelEditMs": 1.5999999977648258,
+          "meshGenerationMs": 0.4000000022351742,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 5.799999997019768,
+          "totalMs": 9.199999999254942,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 10.899999998509884
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 19200,
+          "totalTrackedBytes": 17568272
+        },
+        "peakTotalTrackedBytes": 17568272
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:47:35.860Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 300,
+      "durationMs": 8098.699999999255,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-300-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 300,
+        "movingBodies": 61,
+        "peakMovingBodies": 300,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 110.40000000223517,
+        "p95": 144.59999999776483,
+        "p99": 149.5,
+        "samples": 70
+      },
+      "physicsMs": {
+        "p50": 0.5,
+        "p95": 1.5999999977648258,
+        "p99": 2.899999998509884,
+        "samples": 71
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 305.69999999925494,
+          "voxelEditMs": 4.300000000745058,
+          "meshGenerationMs": 0.3999999985098839,
+          "meshUpdateMs": 0.20000000298023224,
+          "colliderRebuildMs": 8.299999997019768,
+          "totalMs": 16.199999999254942,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 17.800000000745058
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1400.300000000745,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 1.0999999977648258,
+          "meshUpdateMs": 0.5000000037252903,
+          "colliderRebuildMs": 17.5,
+          "totalMs": 20.600000001490116,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 23.200000002980232
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2512.300000000745,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.29999999701976776,
+          "colliderRebuildMs": 7.200000002980232,
+          "totalMs": 9,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 10.399999998509884
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3672.39999999851,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 3.100000001490116,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 14.199999999254942,
+          "totalMs": 18.799999997019768,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 20.099999997764826
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 19200,
+          "totalTrackedBytes": 18129424
+        },
+        "peakTotalTrackedBytes": 18129424
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:47:47.998Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 300,
+      "durationMs": 8019.400000002235,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-300-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 300,
+        "movingBodies": 87,
+        "peakMovingBodies": 300,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 111.19999999925494,
+        "p95": 146.60000000149012,
+        "p99": 153.79999999701977,
+        "samples": 68
+      },
+      "physicsMs": {
+        "p50": 0.5,
+        "p95": 1.7000000029802322,
+        "p99": 2.900000002235174,
+        "samples": 69
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 322.80000000074506,
+          "voxelEditMs": 0.6999999992549419,
+          "meshGenerationMs": 0.5,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 8.099999997764826,
+          "totalMs": 14.099999997764826,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 15.699999999254942
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1421.800000000745,
+          "voxelEditMs": 0.6999999992549419,
+          "meshGenerationMs": 0.8999999985098839,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 12.600000001490116,
+          "totalMs": 15.899999998509884,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 17.5
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2462.2000000029802,
+          "voxelEditMs": 0.10000000149011612,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 7.299999997019768,
+          "totalMs": 8.900000002235174,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 10.400000002235174
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3622.400000002235,
+          "voxelEditMs": 0.3999999985098839,
+          "meshGenerationMs": 0.9000000022351742,
+          "meshUpdateMs": 0.29999999701976776,
+          "colliderRebuildMs": 15.5,
+          "totalMs": 18.099999997764826,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 19.300000000745058
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 19200,
+          "totalTrackedBytes": 18129424
+        },
+        "peakTotalTrackedBytes": 18129424
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:47:59.821Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 500,
+      "durationMs": 8042.300000000745,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-500-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 500,
+        "movingBodies": 236,
+        "peakMovingBodies": 500,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 120.60000000149012,
+        "p95": 153,
+        "p99": 157,
+        "samples": 64
+      },
+      "physicsMs": {
+        "p50": 0.8999999985098839,
+        "p95": 2.699999999254942,
+        "p99": 4.199999999254942,
+        "samples": 65
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 317.80000000074506,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.3999999985098839,
+          "meshUpdateMs": 0.30000000447034836,
+          "colliderRebuildMs": 6.099999997764826,
+          "totalMs": 10.800000000745058,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 13.400000002235174
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1397.300000000745,
+          "voxelEditMs": 0.6000000014901161,
+          "meshGenerationMs": 0.3999999985098839,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 3.900000002235174,
+          "totalMs": 7.200000002980232,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 9.5
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2537.60000000149,
+          "voxelEditMs": 0.20000000298023224,
+          "meshGenerationMs": 0.3999999985098839,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 2.300000000745058,
+          "totalMs": 4.200000002980232,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 6.700000002980232
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3566.199999999255,
+          "voxelEditMs": 0.3999999985098839,
+          "meshGenerationMs": 0.4000000059604645,
+          "meshUpdateMs": 0.4000000022351742,
+          "colliderRebuildMs": 5.0999999940395355,
+          "totalMs": 7.399999998509884,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 9.899999998509884
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 32000,
+          "totalTrackedBytes": 17581072
+        },
+        "peakTotalTrackedBytes": 17581072
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:48:11.819Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 500,
+      "durationMs": 8073.300000000745,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-500-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 500,
+        "movingBodies": 229,
+        "peakMovingBodies": 500,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 122.59999999776483,
+        "p95": 154.60000000149012,
+        "p99": 164,
+        "samples": 63
+      },
+      "physicsMs": {
+        "p50": 1,
+        "p95": 2.7999999970197678,
+        "p99": 5.800000000745058,
+        "samples": 64
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 355.80000000074506,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 0.5999999977648258,
+          "meshUpdateMs": 0,
+          "colliderRebuildMs": 6.00000000372529,
+          "totalMs": 10.100000001490116,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 13.400000002235174
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1471.699999999255,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.5,
+          "meshUpdateMs": 0.20000000298023224,
+          "colliderRebuildMs": 3.699999999254942,
+          "totalMs": 6.5,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 8.699999999254942
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2459.699999999255,
+          "voxelEditMs": 0.29999999701976776,
+          "meshGenerationMs": 0.20000000298023224,
+          "meshUpdateMs": 0.09999999776482582,
+          "colliderRebuildMs": 2,
+          "totalMs": 6.299999997019768,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 9
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3558.800000000745,
+          "voxelEditMs": 1.0999999977648258,
+          "meshGenerationMs": 0.7000000029802322,
+          "meshUpdateMs": 0.4999999962747097,
+          "colliderRebuildMs": 8.300000000745058,
+          "totalMs": 12.800000000745058,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 14.899999998509884
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 32000,
+          "totalTrackedBytes": 17581072
+        },
+        "peakTotalTrackedBytes": 17581072
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:48:23.677Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 500,
+      "durationMs": 8040.20000000298,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-500-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 500,
+        "movingBodies": 173,
+        "peakMovingBodies": 500,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 116.30000000074506,
+        "p95": 156.69999999925494,
+        "p99": 169.20000000298023,
+        "samples": 65
+      },
+      "physicsMs": {
+        "p50": 0.9000000022351742,
+        "p95": 3.300000000745058,
+        "p99": 3.599999997764826,
+        "samples": 66
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 304.6000000014901,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.5999999977648258,
+          "meshUpdateMs": 0.20000000298023224,
+          "colliderRebuildMs": 6.5,
+          "totalMs": 12.199999999254942,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 14.300000000745058
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1469.1000000014901,
+          "voxelEditMs": 1,
+          "meshGenerationMs": 1,
+          "meshUpdateMs": 0.19999999552965164,
+          "colliderRebuildMs": 11.800000004470348,
+          "totalMs": 15.300000000745058,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 17.399999998509884
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2557.7000000029802,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 3.5000000037252903,
+          "meshUpdateMs": 0.6999999992549419,
+          "colliderRebuildMs": 11.599999997764826,
+          "totalMs": 17,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 19.5
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3561.10000000149,
+          "voxelEditMs": 0.3999999985098839,
+          "meshGenerationMs": 1.3999999985098839,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 14.600000001490116,
+          "totalMs": 18.199999999254942,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 20.5
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 32000,
+          "totalTrackedBytes": 18142224
+        },
+        "peakTotalTrackedBytes": 18142224
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:48:35.423Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 500,
+      "durationMs": 8022.20000000298,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-500-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 500,
+        "movingBodies": 233,
+        "peakMovingBodies": 500,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 117.59999999776483,
+        "p95": 154.30000000074506,
+        "p99": 162.59999999776483,
+        "samples": 65
+      },
+      "physicsMs": {
+        "p50": 0.7999999970197678,
+        "p95": 4.399999998509884,
+        "p99": 5.699999999254942,
+        "samples": 66
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 304.30000000074506,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.5,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 6.699999999254942,
+          "totalMs": 11.900000002235174,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 14.199999999254942
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1449.300000000745,
+          "voxelEditMs": 0.9000000022351742,
+          "meshGenerationMs": 0.8000000007450581,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 11,
+          "totalMs": 14.100000001490116,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 16.300000000745058
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2514.900000002235,
+          "voxelEditMs": 0.10000000149011612,
+          "meshGenerationMs": 0.5999999977648258,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 7.600000001490116,
+          "totalMs": 9.300000000745058,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 11.300000000745058
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3566.900000002235,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.9000000059604645,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 13.799999997019768,
+          "totalMs": 16.5,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 18.400000002235174
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 32000,
+          "totalTrackedBytes": 18142224
+        },
+        "peakTotalTrackedBytes": 18142224
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:48:47.600Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 1000,
+      "durationMs": 8040.300000000745,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-1000-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 1000,
+        "movingBodies": 863,
+        "peakMovingBodies": 1000,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 136.70000000298023,
+        "p95": 170.10000000149012,
+        "p99": 177.60000000149012,
+        "samples": 57
+      },
+      "physicsMs": {
+        "p50": 1.8999999985098839,
+        "p95": 6,
+        "p99": 7.5,
+        "samples": 58
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 330.19999999925494,
+          "voxelEditMs": 0.6999999992549419,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.5000000037252903,
+          "colliderRebuildMs": 5.799999997019768,
+          "totalMs": 16.5,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 21.5
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1420.300000000745,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.4000000059604645,
+          "meshUpdateMs": 0.29999999701976776,
+          "colliderRebuildMs": 4.099999997764826,
+          "totalMs": 6.899999998509884,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 11.800000000745058
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2487.599999997765,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 0.19999999925494194,
+          "meshUpdateMs": 0.5999999977648258,
+          "colliderRebuildMs": 2.100000001490116,
+          "totalMs": 4.199999999254942,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 9.299999997019768
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3583.199999999255,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 5.899999998509884,
+          "totalMs": 8.699999999254942,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 12.699999999254942
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 64000,
+          "totalTrackedBytes": 17613072
+        },
+        "peakTotalTrackedBytes": 17613072
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:49:00.102Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 1000,
+      "durationMs": 8031.39999999851,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-1000-chunk-16",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 1000,
+        "movingBodies": 887,
+        "peakMovingBodies": 1000,
+        "chunkEdgeVoxels": 16,
+        "voxelsPerChunk": 4096
+      },
+      "frameMs": {
+        "p50": 133.20000000298023,
+        "p95": 167.69999999925494,
+        "p99": 173.59999999776483,
+        "samples": 58
+      },
+      "physicsMs": {
+        "p50": 1.699999999254942,
+        "p95": 6.200000002980232,
+        "p99": 7.100000001490116,
+        "samples": 59
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 321.69999999925494,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.7999999970197678,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 5.5,
+          "totalMs": 17,
+          "removedVoxels": 218,
+          "dirtyChunks": 4,
+          "visibleLatencyMs": 21.899999998509884
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1397.7999999970198,
+          "voxelEditMs": 0.5,
+          "meshGenerationMs": 0.30000000074505806,
+          "meshUpdateMs": 0.3999999985098839,
+          "colliderRebuildMs": 3.7000000029802322,
+          "totalMs": 10.600000001490116,
+          "removedVoxels": 528,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 15.800000000745058
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2599.7999999970198,
+          "voxelEditMs": 0.7999999970197678,
+          "meshGenerationMs": 0.20000000298023224,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 2,
+          "totalMs": 4.599999997764826,
+          "removedVoxels": 240,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 9
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3628.5,
+          "voxelEditMs": 0.3999999985098839,
+          "meshGenerationMs": 0.7000000029802322,
+          "meshUpdateMs": 0.29999999701976776,
+          "colliderRebuildMs": 5.100000001490116,
+          "totalMs": 8.199999999254942,
+          "removedVoxels": 442,
+          "dirtyChunks": 3,
+          "visibleLatencyMs": 12.800000000745058
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 618496,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 64000,
+          "totalTrackedBytes": 17613072
+        },
+        "peakTotalTrackedBytes": 17613072
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:49:11.943Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 1000,
+      "durationMs": 8013.400000002235,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-1000-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 1000,
+        "movingBodies": 790,
+        "peakMovingBodies": 1000,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 130.59999999776483,
+        "p95": 170.89999999850988,
+        "p99": 178.89999999850988,
+        "samples": 59
+      },
+      "physicsMs": {
+        "p50": 1.8999999985098839,
+        "p95": 5.5,
+        "p99": 7.100000001490116,
+        "samples": 60
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 297.6000000014901,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.10000000149011612,
+          "colliderRebuildMs": 10.799999997019768,
+          "totalMs": 17.800000000745058,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 21.800000000745058
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1477.7000000029802,
+          "voxelEditMs": 0.5999999977648258,
+          "meshGenerationMs": 0.9000000022351742,
+          "meshUpdateMs": 0.4000000022351742,
+          "colliderRebuildMs": 11.099999997764826,
+          "totalMs": 18.099999997764826,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 22.5
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2557.300000000745,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 0.6999999955296516,
+          "meshUpdateMs": 0.30000000447034836,
+          "colliderRebuildMs": 7.799999997019768,
+          "totalMs": 10.599999997764826,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 14.699999999254942
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3560.10000000149,
+          "voxelEditMs": 1.6000000014901161,
+          "meshGenerationMs": 1.1000000014901161,
+          "meshUpdateMs": 0.30000000074505806,
+          "colliderRebuildMs": 14.099999997764826,
+          "totalMs": 18.400000002235174,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 22
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 64000,
+          "totalTrackedBytes": 18174224
+        },
+        "peakTotalTrackedBytes": 18174224
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T03:49:24.149Z",
+      "runtime": {
+        "gameVersion": "0.8.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1920,
+          "height": 1080
+        }
+      },
+      "profile": "representative",
+      "bodyTarget": 1000,
+      "durationMs": 8057.900000002235,
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "workload": {
+        "id": "fixture-v1-workload-r2-representative-bodies-1000-chunk-32",
+        "fixtureVersion": 1,
+        "workloadRevision": 2,
+        "fragmentEdgeVoxels": 0.72,
+        "stages": [
+          {
+            "atMs": 250,
+            "centers": [
+              {
+                "x": 48,
+                "y": 10,
+                "z": 48
+              }
+            ]
+          },
+          {
+            "atMs": 1350,
+            "centers": [
+              {
+                "x": 91,
+                "y": 12,
+                "z": 91
+              },
+              {
+                "x": 102,
+                "y": 12,
+                "z": 101
+              }
+            ]
+          },
+          {
+            "atMs": 2450,
+            "centers": [
+              {
+                "x": 148,
+                "y": 12,
+                "z": 40
+              }
+            ]
+          },
+          {
+            "atMs": 3550,
+            "centers": [
+              {
+                "x": 44,
+                "y": 11,
+                "z": 149
+              },
+              {
+                "x": 148,
+                "y": 11,
+                "z": 147
+              }
+            ]
+          }
+        ],
+        "blastRadius": 4.25,
+        "allocatedBodies": 1000,
+        "movingBodies": 815,
+        "peakMovingBodies": 1000,
+        "chunkEdgeVoxels": 32,
+        "voxelsPerChunk": 32768
+      },
+      "frameMs": {
+        "p50": 129.90000000223517,
+        "p95": 164.80000000074506,
+        "p99": 171.89999999850988,
+        "samples": 59
+      },
+      "physicsMs": {
+        "p50": 1.9000000022351742,
+        "p95": 5.899999998509884,
+        "p99": 7.199999999254942,
+        "samples": 60
+      },
+      "bursts": [
+        {
+          "stageIndex": 0,
+          "scheduledAtMs": 250,
+          "executedAtMs": 299.4000000022352,
+          "voxelEditMs": 5,
+          "meshGenerationMs": 0.5,
+          "meshUpdateMs": 0.10000000149011612,
+          "colliderRebuildMs": 6.699999995529652,
+          "totalMs": 18.5,
+          "removedVoxels": 218,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 22.599999997764826
+        },
+        {
+          "stageIndex": 1,
+          "scheduledAtMs": 1350,
+          "executedAtMs": 1354.7000000029802,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 1,
+          "meshUpdateMs": 0.4000000022351742,
+          "colliderRebuildMs": 11.399999998509884,
+          "totalMs": 14.399999998509884,
+          "removedVoxels": 528,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 18.300000000745058
+        },
+        {
+          "stageIndex": 2,
+          "scheduledAtMs": 2450,
+          "executedAtMs": 2580.800000000745,
+          "voxelEditMs": 0.19999999925494194,
+          "meshGenerationMs": 0.6000000014901161,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 7.399999998509884,
+          "totalMs": 9.599999997764826,
+          "removedVoxels": 240,
+          "dirtyChunks": 1,
+          "visibleLatencyMs": 13.599999997764826
+        },
+        {
+          "stageIndex": 3,
+          "scheduledAtMs": 3550,
+          "executedAtMs": 3607.300000000745,
+          "voxelEditMs": 0.30000000074505806,
+          "meshGenerationMs": 1.2999999970197678,
+          "meshUpdateMs": 0.19999999925494194,
+          "colliderRebuildMs": 14.00000000372529,
+          "totalMs": 17.199999999254942,
+          "removedVoxels": 442,
+          "dirtyChunks": 2,
+          "visibleLatencyMs": 20.899999998509884
+        }
+      ],
+      "memory": {
+        "final": {
+          "allocatedVoxelBytes": 1179648,
+          "surfaceCacheBytes": 0,
+          "meshTypedBufferBytes": 16930576,
+          "fragmentMatrixBytes": 64000,
+          "totalTrackedBytes": 18174224
+        },
+        "peakTotalTrackedBytes": 18174224
+      }
+    }
+  ]
+}
