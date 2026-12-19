@@ -1,0 +1,4968 @@
+{
+  "schemaVersion": 1,
+  "workload": {
+    "id": "seed-42-terrain-rocket-restart-r1",
+    "seed": 42,
+    "cycles": 16,
+    "pointer": {
+      "x": 605,
+      "y": 500
+    },
+    "browserCollection": "post-gc-paused-reset-points"
+  },
+  "runtime": {
+    "gameVersion": "0.14.0",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+    "logicalProcessors": 18,
+    "devicePixelRatio": 1,
+    "webGL": {
+      "majorVersion": 2,
+      "vendor": "Google Inc. (Google)",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "resolution": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "baseline": {
+    "ui": {
+      "status": "paused",
+      "tick": 36,
+      "armor": 100,
+      "fuelTicks": 21564,
+      "cannon": 500,
+      "rockets": 16,
+      "removedVoxels": 0
+    },
+    "telemetry": {
+      "schemaVersion": 1,
+      "capturedAt": "2026-12-19T05:50:11.616Z",
+      "runtime": {
+        "gameVersion": "0.14.0",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+        "logicalProcessors": 18,
+        "devicePixelRatio": 1,
+        "webGL": {
+          "majorVersion": 2,
+          "vendor": "Google Inc. (Google)",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        },
+        "resolution": {
+          "width": 1280,
+          "height": 720
+        }
+      },
+      "descriptor": {
+        "saveFormatVersion": "2.0.0",
+        "seed": 42,
+        "generatorId": "desert-sortie-generator",
+        "generatorVersion": "1.3.0",
+        "rulesVersion": "1.2.0",
+        "difficulty": "standard"
+      },
+      "startTick": 0,
+      "endTick": 36,
+      "measurements": {
+        "schemaVersion": 1,
+        "sampleCapacity": 600,
+        "totalObservedFrames": 12,
+        "retainedFrames": 12,
+        "timingsMs": {
+          "frameInterval": {
+            "p50": 34.70000000298023,
+            "p95": 672.7999999970198,
+            "p99": 672.7999999970198,
+            "samples": 12
+          },
+          "gameCpu": {
+            "p50": 3.0999999940395355,
+            "p95": 25.100000001490116,
+            "p99": 25.100000001490116,
+            "samples": 12
+          },
+          "simulation": {
+            "p50": 0.29999999701976776,
+            "p95": 2.3000000044703484,
+            "p99": 2.3000000044703484,
+            "samples": 12
+          },
+          "meshGeneration": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 12
+          },
+          "collisionGeometry": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 12
+          },
+          "meshUpdate": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 12
+          },
+          "colliderRebuild": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 12
+          },
+          "debrisSpawn": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 12
+          },
+          "physics": {
+            "p50": 0.10000000149011612,
+            "p95": 3.100000001490116,
+            "p99": 3.100000001490116,
+            "samples": 12
+          }
+        },
+        "work": {
+          "totalSimulationSteps": 36,
+          "totalSimulationMs": 7.600000001490116,
+          "totalDroppedTimeMs": 589.4666666636864,
+          "droppedFrameCount": 2,
+          "totalDirtyChunks": 0,
+          "peakDirtyChunks": 0,
+          "peakCollisionGeometryMs": 0,
+          "peakRebuildMs": 0,
+          "peakDestructionFrameMs": 0
+        },
+        "resources": {
+          "observations": 3,
+          "currentAllocatedBodies": 0,
+          "peakAllocatedBodies": 0,
+          "currentMovingBodies": 0,
+          "peakMovingBodies": 0,
+          "currentTrackedBytes": 8252232,
+          "peakTrackedBytes": 8252232,
+          "currentCollisionGeometryBytes": 279000,
+          "peakCollisionGeometryBytes": 279000
+        }
+      }
+    },
+    "memory": {
+      "heap": {
+        "usedSize": 16761724,
+        "totalSize": 17326080,
+        "embedderHeapUsedSize": 2140568,
+        "backingStorageSize": 10819124
+      },
+      "dom": {
+        "documents": 1,
+        "nodes": 736,
+        "jsEventListeners": 83
+      },
+      "performance": {
+        "Documents": 1,
+        "Frames": 1,
+        "JSEventListeners": 83,
+        "Nodes": 736,
+        "LayoutCount": 28,
+        "RecalcStyleCount": 63,
+        "JSHeapUsedSize": 16580236,
+        "JSHeapTotalSize": 17063936
+      }
+    }
+  },
+  "cycles": [
+    {
+      "cycle": 1,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 96,
+          "armor": 100,
+          "fuelTicks": 21504,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:14.262Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 96,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 34,
+            "retainedFrames": 34,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 37.100000001490116,
+                "p95": 263.79999999701977,
+                "p99": 672.7999999970198,
+                "samples": 34
+              },
+              "gameCpu": {
+                "p50": 2.7999999970197678,
+                "p95": 17.700000002980232,
+                "p99": 25.100000001490116,
+                "samples": 34
+              },
+              "simulation": {
+                "p50": 0.5,
+                "p95": 2.100000001490116,
+                "p99": 2.3000000044703484,
+                "samples": 34
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.7999999895691872,
+                "samples": 34
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 34
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.7000000029802322,
+                "samples": 34
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2,
+                "samples": 34
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 4,
+                "samples": 34
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 3.100000001490116,
+                "p99": 3.5,
+                "samples": 34
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 96,
+              "totalSimulationMs": 20.799999997019768,
+              "totalDroppedTimeMs": 719.9333333273728,
+              "droppedFrameCount": 3,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 3.5999999940395355,
+              "peakDestructionFrameMs": 7.5999999940395355
+            },
+            "resources": {
+              "observations": 6,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 50,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 17606964,
+            "totalSize": 18636800,
+            "embedderHeapUsedSize": 2104552,
+            "backingStorageSize": 10988684
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 737,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 737,
+            "LayoutCount": 78,
+            "RecalcStyleCount": 182,
+            "JSHeapUsedSize": 17606964,
+            "JSHeapTotalSize": 18636800
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 25,
+          "armor": 100,
+          "fuelTicks": 21575,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:16.434Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 25,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 13,
+            "retainedFrames": 13,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.19999999552965,
+                "p95": 38,
+                "p99": 38,
+                "samples": 13
+              },
+              "gameCpu": {
+                "p50": 1.5999999940395355,
+                "p95": 6,
+                "p99": 6,
+                "samples": 13
+              },
+              "simulation": {
+                "p50": 0.29999999701976776,
+                "p95": 5.399999998509884,
+                "p99": 5.399999998509884,
+                "samples": 13
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.19999999552965164,
+                "p99": 0.19999999552965164,
+                "samples": 13
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 25,
+              "totalSimulationMs": 8.49999999254942,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 17757468,
+            "totalSize": 18898944,
+            "embedderHeapUsedSize": 2242888,
+            "backingStorageSize": 10954382
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 119,
+            "RecalcStyleCount": 287,
+            "JSHeapUsedSize": 17697448,
+            "JSHeapTotalSize": 18898944
+          }
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 73,
+          "armor": 100,
+          "fuelTicks": 21527,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:18.573Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 73,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 35,
+            "retainedFrames": 35,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.5,
+                "p95": 46.19999999552965,
+                "p99": 47.69999999552965,
+                "samples": 35
+              },
+              "gameCpu": {
+                "p50": 1.7999999970197678,
+                "p95": 6.899999998509884,
+                "p99": 7.5,
+                "samples": 35
+              },
+              "simulation": {
+                "p50": 0.4000000059604645,
+                "p95": 3.4000000059604645,
+                "p99": 5.399999998509884,
+                "samples": 35
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.6999999955296516,
+                "samples": 35
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 35
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 35
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5,
+                "samples": 35
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2.600000001490116,
+                "samples": 35
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 1,
+                "p99": 3.1999999955296516,
+                "samples": 35
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 73,
+              "totalSimulationMs": 23.100000023841858,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.3999999985098839,
+              "peakDestructionFrameMs": 4
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 19332092,
+            "totalSize": 20340736,
+            "embedderHeapUsedSize": 2036128,
+            "backingStorageSize": 11250880
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 165,
+            "RecalcStyleCount": 398,
+            "JSHeapUsedSize": 19184492,
+            "JSHeapTotalSize": 20340736
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:20.856Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.899999998509884,
+                "p95": 38.100000001490116,
+                "p99": 38.100000001490116,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1,
+                "p95": 2.7999999970197678,
+                "p99": 2.7999999970197678,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 0.3999999985098839,
+                "p99": 0.3999999985098839,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 2.9999999925494194,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 18522608,
+            "totalSize": 19685376,
+            "embedderHeapUsedSize": 2176776,
+            "backingStorageSize": 10954382
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 208,
+            "RecalcStyleCount": 507,
+            "JSHeapUsedSize": 18503848,
+            "JSHeapTotalSize": 19685376
+          }
+        }
+      }
+    },
+    {
+      "cycle": 3,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 91,
+          "armor": 100,
+          "fuelTicks": 21509,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:23.361Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 91,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 43,
+            "retainedFrames": 43,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 36.5,
+                "p95": 43.899999998509884,
+                "p99": 47.399999998509884,
+                "samples": 43
+              },
+              "gameCpu": {
+                "p50": 1.5,
+                "p95": 3.7000000029802322,
+                "p99": 6.299999997019768,
+                "samples": 43
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 1,
+                "p99": 3.399999998509884,
+                "samples": 43
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.30000000447034836,
+                "samples": 43
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 43
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.19999999552965164,
+                "samples": 43
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.29999999701976776,
+                "samples": 43
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2.3000000044703484,
+                "samples": 43
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.3999999985098839,
+                "p99": 0.8999999985098839,
+                "samples": 43
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 91,
+              "totalSimulationMs": 18.99999999254942,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 0.8999999985098839,
+              "peakDestructionFrameMs": 3.2000000029802322
+            },
+            "resources": {
+              "observations": 5,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 42,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 18938428,
+            "totalSize": 20209664,
+            "embedderHeapUsedSize": 2117160,
+            "backingStorageSize": 10988672
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 264,
+            "RecalcStyleCount": 637,
+            "JSHeapUsedSize": 18938428,
+            "JSHeapTotalSize": 20209664
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 26,
+          "armor": 100,
+          "fuelTicks": 21574,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:25.538Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 26,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.5,
+                "p95": 37,
+                "p99": 37,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.2000000029802322,
+                "p95": 3.5,
+                "p99": 3.5,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 2.8000000044703484,
+                "p99": 2.8000000044703484,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 26,
+              "totalSimulationMs": 7.399999998509884,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 18921340,
+            "totalSize": 20209664,
+            "embedderHeapUsedSize": 2152696,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 308,
+            "RecalcStyleCount": 745,
+            "JSHeapUsedSize": 18921340,
+            "JSHeapTotalSize": 20209664
+          }
+        }
+      }
+    },
+    {
+      "cycle": 4,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 77,
+          "armor": 100,
+          "fuelTicks": 21523,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:27.852Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 77,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 37,
+            "retainedFrames": 37,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 36.5,
+                "p95": 43.599999994039536,
+                "p99": 47.19999999552965,
+                "samples": 37
+              },
+              "gameCpu": {
+                "p50": 1.5,
+                "p95": 3.5,
+                "p99": 8.700000002980232,
+                "samples": 37
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 1.7000000029802322,
+                "p99": 2.8000000044703484,
+                "samples": 37
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5,
+                "samples": 37
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 37
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.19999999552965164,
+                "samples": 37
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.3999999985098839,
+                "samples": 37
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 3.899999998509884,
+                "samples": 37
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.6000000014901161,
+                "p99": 1.2000000029802322,
+                "samples": 37
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 77,
+              "totalSimulationMs": 18.600000016391277,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 1.0999999940395355,
+              "peakDestructionFrameMs": 4.999999992549419
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20239260,
+            "totalSize": 21651456,
+            "embedderHeapUsedSize": 2141840,
+            "backingStorageSize": 11250880
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 354,
+            "RecalcStyleCount": 859,
+            "JSHeapUsedSize": 20239260,
+            "JSHeapTotalSize": 21651456
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:30.076Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34,
+                "p95": 39.900000005960464,
+                "p99": 39.900000005960464,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.1000000014901161,
+                "p95": 6.300000004470348,
+                "p99": 6.300000004470348,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.19999999552965164,
+                "p95": 5.800000004470348,
+                "p99": 5.800000004470348,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 8.399999991059303,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 19151276,
+            "totalSize": 20733952,
+            "embedderHeapUsedSize": 2159216,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 398,
+            "RecalcStyleCount": 966,
+            "JSHeapUsedSize": 19151276,
+            "JSHeapTotalSize": 20733952
+          }
+        }
+      }
+    },
+    {
+      "cycle": 5,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 76,
+          "armor": 100,
+          "fuelTicks": 21524,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:32.322Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 76,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 37,
+            "retainedFrames": 37,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.79999999701977,
+                "p95": 45.099999994039536,
+                "p99": 45.100000001490116,
+                "samples": 37
+              },
+              "gameCpu": {
+                "p50": 1.3999999985098839,
+                "p95": 6,
+                "p99": 6.300000004470348,
+                "samples": 37
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 3.7999999970197678,
+                "p99": 5.800000004470348,
+                "samples": 37
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5999999940395355,
+                "samples": 37
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 37
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.30000000447034836,
+                "samples": 37
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.29999999701976776,
+                "samples": 37
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2.2000000029802322,
+                "samples": 37
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5,
+                "p99": 0.5,
+                "samples": 37
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 76,
+              "totalSimulationMs": 21.99999999254942,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.2999999970197678,
+              "peakDestructionFrameMs": 3.5
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20556576,
+            "totalSize": 21913600,
+            "embedderHeapUsedSize": 2138400,
+            "backingStorageSize": 11250880
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 445,
+            "RecalcStyleCount": 1083,
+            "JSHeapUsedSize": 20556576,
+            "JSHeapTotalSize": 21913600
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 25,
+          "armor": 100,
+          "fuelTicks": 21575,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:34.622Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 25,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 13,
+            "retainedFrames": 13,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.899999998509884,
+                "p95": 40.29999999701977,
+                "p99": 40.29999999701977,
+                "samples": 13
+              },
+              "gameCpu": {
+                "p50": 1.2999999970197678,
+                "p95": 4.5,
+                "p99": 4.5,
+                "samples": 13
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3,
+                "p99": 3,
+                "samples": 13
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 13
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 25,
+              "totalSimulationMs": 9.599999986588955,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 19596812,
+            "totalSize": 20733952,
+            "embedderHeapUsedSize": 2166608,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 488,
+            "RecalcStyleCount": 1190,
+            "JSHeapUsedSize": 19590612,
+            "JSHeapTotalSize": 20733952
+          }
+        }
+      }
+    },
+    {
+      "cycle": 6,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 90,
+          "armor": 100,
+          "fuelTicks": 21510,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:37.155Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 90,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 42,
+            "retainedFrames": 42,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 37,
+                "p95": 45.599999994039536,
+                "p99": 47.20000000298023,
+                "samples": 42
+              },
+              "gameCpu": {
+                "p50": 1.5,
+                "p95": 4.5,
+                "p99": 7.899999998509884,
+                "samples": 42
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 2.399999998509884,
+                "p99": 3.2999999970197678,
+                "samples": 42
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.4999999925494194,
+                "samples": 42
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 42
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.20000000298023224,
+                "samples": 42
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5,
+                "samples": 42
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 4.300000004470348,
+                "samples": 42
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5,
+                "p99": 0.5999999940395355,
+                "samples": 42
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 90,
+              "totalSimulationMs": 27.799999967217445,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.2999999970197678,
+              "peakDestructionFrameMs": 5.600000001490116
+            },
+            "resources": {
+              "observations": 5,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 41,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 19989960,
+            "totalSize": 21258240,
+            "embedderHeapUsedSize": 2259544,
+            "backingStorageSize": 10988686
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 545,
+            "RecalcStyleCount": 1322,
+            "JSHeapUsedSize": 19989960,
+            "JSHeapTotalSize": 21258240
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:39.352Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.5,
+                "p95": 37.600000001490116,
+                "p99": 37.600000001490116,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.1000000014901161,
+                "p95": 4.300000004470348,
+                "p99": 4.300000004470348,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3.7000000029802322,
+                "p99": 3.7000000029802322,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 6.800000004470348,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 19830268,
+            "totalSize": 21258240,
+            "embedderHeapUsedSize": 2299368,
+            "backingStorageSize": 10954382
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 589,
+            "RecalcStyleCount": 1429,
+            "JSHeapUsedSize": 19830268,
+            "JSHeapTotalSize": 21258240
+          }
+        }
+      }
+    },
+    {
+      "cycle": 7,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 72,
+          "armor": 100,
+          "fuelTicks": 21528,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:41.466Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 72,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 35,
+            "retainedFrames": 35,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.400000005960464,
+                "p95": 42.600000001490116,
+                "p99": 43.400000005960464,
+                "samples": 35
+              },
+              "gameCpu": {
+                "p50": 1.3999999985098839,
+                "p95": 4.700000002980232,
+                "p99": 6.5,
+                "samples": 35
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 2.100000001490116,
+                "p99": 3.7000000029802322,
+                "samples": 35
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.30000000447034836,
+                "samples": 35
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 35
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5999999940395355,
+                "samples": 35
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.30000000447034836,
+                "samples": 35
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2.0999999940395355,
+                "samples": 35
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5999999940395355,
+                "p99": 0.6000000014901161,
+                "samples": 35
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 72,
+              "totalSimulationMs": 17.200000010430813,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.3000000044703484,
+              "peakDestructionFrameMs": 3.399999998509884
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21083552,
+            "totalSize": 22437888,
+            "embedderHeapUsedSize": 2259672,
+            "backingStorageSize": 11250894
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 630,
+            "RecalcStyleCount": 1538,
+            "JSHeapUsedSize": 21083552,
+            "JSHeapTotalSize": 22437888
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:43.787Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.20000000298023,
+                "p95": 41.600000001490116,
+                "p99": 41.600000001490116,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.1999999955296516,
+                "p95": 4.600000001490116,
+                "p99": 4.600000001490116,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3.899999998509884,
+                "p99": 3.899999998509884,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.20000000298023224,
+                "p99": 0.20000000298023224,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 6.899999998509884,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 19911840,
+            "totalSize": 21258240,
+            "embedderHeapUsedSize": 2222152,
+            "backingStorageSize": 10954382
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 673,
+            "RecalcStyleCount": 1643,
+            "JSHeapUsedSize": 19911840,
+            "JSHeapTotalSize": 21258240
+          }
+        }
+      }
+    },
+    {
+      "cycle": 8,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 77,
+          "armor": 100,
+          "fuelTicks": 21523,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:46.019Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 77,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 37,
+            "retainedFrames": 37,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.899999998509884,
+                "p95": 44.5,
+                "p99": 46.100000001490116,
+                "samples": 37
+              },
+              "gameCpu": {
+                "p50": 1.2999999970197678,
+                "p95": 4.600000001490116,
+                "p99": 6.899999998509884,
+                "samples": 37
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 0.8999999985098839,
+                "p99": 3.899999998509884,
+                "samples": 37
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.6000000089406967,
+                "samples": 37
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.09999999403953552,
+                "samples": 37
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 37
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.6000000014901161,
+                "samples": 37
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2.7999999970197678,
+                "samples": 37
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.6000000014901161,
+                "p99": 0.7999999970197678,
+                "samples": 37
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 77,
+              "totalSimulationMs": 16.100000023841858,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.09999999403953552,
+              "peakRebuildMs": 1.3000000044703484,
+              "peakDestructionFrameMs": 4.100000001490116
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21184728,
+            "totalSize": 22437888,
+            "embedderHeapUsedSize": 2086304,
+            "backingStorageSize": 11250880
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 719,
+            "RecalcStyleCount": 1758,
+            "JSHeapUsedSize": 21184728,
+            "JSHeapTotalSize": 22437888
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:48.271Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.29999999701977,
+                "p95": 41.100000001490116,
+                "p99": 41.100000001490116,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.1000000014901161,
+                "p95": 4.200000002980232,
+                "p99": 4.200000002980232,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3.600000001490116,
+                "p99": 3.600000001490116,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 6.800000004470348,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20159404,
+            "totalSize": 21782528,
+            "embedderHeapUsedSize": 2206072,
+            "backingStorageSize": 10954382
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 763,
+            "RecalcStyleCount": 1864,
+            "JSHeapUsedSize": 20024672,
+            "JSHeapTotalSize": 21782528
+          }
+        }
+      }
+    },
+    {
+      "cycle": 9,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 76,
+          "armor": 100,
+          "fuelTicks": 21524,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:50.195Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 76,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 37,
+            "retainedFrames": 37,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.70000000298023,
+                "p95": 44.900000005960464,
+                "p99": 45.69999999552965,
+                "samples": 37
+              },
+              "gameCpu": {
+                "p50": 1.3000000044703484,
+                "p95": 5.299999997019768,
+                "p99": 6,
+                "samples": 37
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 1.1000000014901161,
+                "p99": 3.600000001490116,
+                "samples": 37
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5000000074505806,
+                "samples": 37
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.09999999403953552,
+                "samples": 37
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 37
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.3999999985098839,
+                "samples": 37
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2.399999998509884,
+                "samples": 37
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.6000000014901161,
+                "p99": 0.8000000044703484,
+                "samples": 37
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 76,
+              "totalSimulationMs": 16.50000000745058,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.09999999403953552,
+              "peakRebuildMs": 1.1000000014901161,
+              "peakDestructionFrameMs": 3.5
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21511836,
+            "totalSize": 22700032,
+            "embedderHeapUsedSize": 2168880,
+            "backingStorageSize": 11250894
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 808,
+            "RecalcStyleCount": 1972,
+            "JSHeapUsedSize": 21511836,
+            "JSHeapTotalSize": 22700032
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:52.493Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.69999999552965,
+                "p95": 38.80000000447035,
+                "p99": 38.80000000447035,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.2000000029802322,
+                "p95": 3.8000000044703484,
+                "p99": 3.8000000044703484,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3.2000000029802322,
+                "p99": 3.2000000029802322,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.20000000298023224,
+                "p99": 0.20000000298023224,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 6.399999991059303,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20335624,
+            "totalSize": 21782528,
+            "embedderHeapUsedSize": 2092232,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 851,
+            "RecalcStyleCount": 2077,
+            "JSHeapUsedSize": 20332084,
+            "JSHeapTotalSize": 21782528
+          }
+        }
+      }
+    },
+    {
+      "cycle": 10,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 74,
+          "armor": 100,
+          "fuelTicks": 21526,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:54.643Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 74,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 36,
+            "retainedFrames": 36,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.80000000447035,
+                "p95": 45,
+                "p99": 45.79999999701977,
+                "samples": 36
+              },
+              "gameCpu": {
+                "p50": 1.3999999985098839,
+                "p95": 5,
+                "p99": 6.799999997019768,
+                "samples": 36
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 0.7999999970197678,
+                "p99": 3.2000000029802322,
+                "samples": 36
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 1.9000000059604645,
+                "samples": 36
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 36
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 36
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.4999999925494194,
+                "samples": 36
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 2,
+                "samples": 36
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5,
+                "p99": 0.6000000014901161,
+                "samples": 36
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 74,
+              "totalSimulationMs": 15.100000001490116,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 2.5,
+              "peakDestructionFrameMs": 4.5
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21617048,
+            "totalSize": 23224320,
+            "embedderHeapUsedSize": 2171640,
+            "backingStorageSize": 11250894
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 896,
+            "RecalcStyleCount": 2190,
+            "JSHeapUsedSize": 21480324,
+            "JSHeapTotalSize": 23224320
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 27,
+          "armor": 100,
+          "fuelTicks": 21573,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:56.914Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 27,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.29999999701977,
+                "p95": 41.20000000298023,
+                "p99": 41.20000000298023,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.1000000014901161,
+                "p95": 4.100000001490116,
+                "p99": 4.100000001490116,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3.399999998509884,
+                "p99": 3.399999998509884,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 27,
+              "totalSimulationMs": 6.1999999806284904,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20373876,
+            "totalSize": 21782528,
+            "embedderHeapUsedSize": 2090128,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 940,
+            "RecalcStyleCount": 2296,
+            "JSHeapUsedSize": 20373876,
+            "JSHeapTotalSize": 21782528
+          }
+        }
+      }
+    },
+    {
+      "cycle": 11,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 76,
+          "armor": 100,
+          "fuelTicks": 21524,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:50:59.134Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 76,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 36,
+            "retainedFrames": 36,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.5,
+                "p95": 43.79999999701977,
+                "p99": 44.80000000447035,
+                "samples": 36
+              },
+              "gameCpu": {
+                "p50": 1.2000000029802322,
+                "p95": 4.100000001490116,
+                "p99": 6.5,
+                "samples": 36
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 0.8999999985098839,
+                "p99": 3.399999998509884,
+                "samples": 36
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5000000074505806,
+                "samples": 36
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 36
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.09999999403953552,
+                "samples": 36
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.6000000014901161,
+                "samples": 36
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 3.100000001490116,
+                "samples": 36
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5,
+                "p99": 0.5,
+                "samples": 36
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 76,
+              "totalSimulationMs": 16.399999998509884,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 1.2000000029802322,
+              "peakDestructionFrameMs": 4.300000004470348
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21681328,
+            "totalSize": 22962176,
+            "embedderHeapUsedSize": 2069744,
+            "backingStorageSize": 11250880
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 986,
+            "RecalcStyleCount": 2408,
+            "JSHeapUsedSize": 21681328,
+            "JSHeapTotalSize": 22962176
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 22,
+          "armor": 100,
+          "fuelTicks": 21578,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:01.321Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 22,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 12,
+            "retainedFrames": 12,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.70000000298023,
+                "p95": 38.20000000298023,
+                "p99": 38.20000000298023,
+                "samples": 12
+              },
+              "gameCpu": {
+                "p50": 0.8999999985098839,
+                "p95": 3,
+                "p99": 3,
+                "samples": 12
+              },
+              "simulation": {
+                "p50": 0.19999999552965164,
+                "p95": 2.3000000044703484,
+                "p99": 2.3000000044703484,
+                "samples": 12
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 12
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 22,
+              "totalSimulationMs": 4.499999992549419,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20451560,
+            "totalSize": 21782528,
+            "embedderHeapUsedSize": 2078472,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1028,
+            "RecalcStyleCount": 2512,
+            "JSHeapUsedSize": 20451560,
+            "JSHeapTotalSize": 21782528
+          }
+        }
+      }
+    },
+    {
+      "cycle": 12,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 70,
+          "armor": 100,
+          "fuelTicks": 21530,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:03.537Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 70,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 34,
+            "retainedFrames": 34,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 36.19999999552965,
+                "p95": 43.30000000447035,
+                "p99": 47.29999999701977,
+                "samples": 34
+              },
+              "gameCpu": {
+                "p50": 1.2000000029802322,
+                "p95": 4.299999997019768,
+                "p99": 7.299999997019768,
+                "samples": 34
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 1.2000000029802322,
+                "p99": 2.3000000044703484,
+                "samples": 34
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.3999999985098839,
+                "samples": 34
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 34
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.19999999552965164,
+                "samples": 34
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.30000000447034836,
+                "samples": 34
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 3.6999999955296516,
+                "samples": 34
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.6000000014901161,
+                "p99": 1.1000000014901161,
+                "samples": 34
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 70,
+              "totalSimulationMs": 14.099999979138374,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1,
+              "peakDestructionFrameMs": 4.699999995529652
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21771836,
+            "totalSize": 23224320,
+            "embedderHeapUsedSize": 2061728,
+            "backingStorageSize": 11250880
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1075,
+            "RecalcStyleCount": 2626,
+            "JSHeapUsedSize": 21771836,
+            "JSHeapTotalSize": 23224320
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 24,
+          "armor": 100,
+          "fuelTicks": 21576,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:05.807Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 24,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 13,
+            "retainedFrames": 13,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 33.099999994039536,
+                "p95": 39.900000005960464,
+                "p99": 39.900000005960464,
+                "samples": 13
+              },
+              "gameCpu": {
+                "p50": 1.0999999940395355,
+                "p95": 2.2999999970197678,
+                "p99": 2.2999999970197678,
+                "samples": 13
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 0.5,
+                "p99": 0.5,
+                "samples": 13
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 13
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 24,
+              "totalSimulationMs": 3.100000001490116,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20550088,
+            "totalSize": 22044672,
+            "embedderHeapUsedSize": 2141928,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1118,
+            "RecalcStyleCount": 2733,
+            "JSHeapUsedSize": 20550088,
+            "JSHeapTotalSize": 22044672
+          }
+        }
+      }
+    },
+    {
+      "cycle": 13,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 73,
+          "armor": 100,
+          "fuelTicks": 21527,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:07.992Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 73,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 35,
+            "retainedFrames": 35,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.29999999701977,
+                "p95": 47.29999999701977,
+                "p99": 47.600000001490116,
+                "samples": 35
+              },
+              "gameCpu": {
+                "p50": 1.3999999985098839,
+                "p95": 7.5,
+                "p99": 10.899999998509884,
+                "samples": 35
+              },
+              "simulation": {
+                "p50": 0.30000000447034836,
+                "p95": 0.8999999985098839,
+                "p99": 1.1000000014901161,
+                "samples": 35
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5,
+                "samples": 35
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 35
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.09999999403953552,
+                "samples": 35
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5000000074505806,
+                "samples": 35
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 3.2999999970197678,
+                "samples": 35
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.6000000014901161,
+                "p99": 0.6999999955296516,
+                "samples": 35
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 73,
+              "totalSimulationMs": 12.400000020861626,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.2000000029802322,
+              "peakDestructionFrameMs": 4.5
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21821268,
+            "totalSize": 22962176,
+            "embedderHeapUsedSize": 2221520,
+            "backingStorageSize": 11250894
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 1164,
+            "RecalcStyleCount": 2845,
+            "JSHeapUsedSize": 21686216,
+            "JSHeapTotalSize": 22962176
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 25,
+          "armor": 100,
+          "fuelTicks": 21575,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:10.248Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 25,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 13,
+            "retainedFrames": 13,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 34.5,
+                "p95": 40.80000000447035,
+                "p99": 40.80000000447035,
+                "samples": 13
+              },
+              "gameCpu": {
+                "p50": 1.1000000014901161,
+                "p95": 4.300000004470348,
+                "p99": 4.300000004470348,
+                "samples": 13
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 3.8000000044703484,
+                "p99": 3.8000000044703484,
+                "samples": 13
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 13
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.20000000298023224,
+                "p99": 0.20000000298023224,
+                "samples": 13
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 25,
+              "totalSimulationMs": 6.5,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20590360,
+            "totalSize": 22044672,
+            "embedderHeapUsedSize": 2299304,
+            "backingStorageSize": 10954382
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 1207,
+            "RecalcStyleCount": 2951,
+            "JSHeapUsedSize": 20573144,
+            "JSHeapTotalSize": 22044672
+          }
+        }
+      }
+    },
+    {
+      "cycle": 14,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 73,
+          "armor": 100,
+          "fuelTicks": 21527,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:12.444Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 73,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 35,
+            "retainedFrames": 35,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.5,
+                "p95": 45.5,
+                "p99": 45.599999994039536,
+                "samples": 35
+              },
+              "gameCpu": {
+                "p50": 1.3999999985098839,
+                "p95": 6.100000001490116,
+                "p99": 7.5999999940395355,
+                "samples": 35
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 3.8000000044703484,
+                "p99": 3.8000000044703484,
+                "samples": 35
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.4999999925494194,
+                "samples": 35
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.20000000298023224,
+                "samples": 35
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 35
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5,
+                "samples": 35
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 1.8000000044703484,
+                "samples": 35
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5,
+                "p99": 0.5,
+                "samples": 35
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 73,
+              "totalSimulationMs": 21.30000000447035,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.20000000298023224,
+              "peakRebuildMs": 1.2999999970197678,
+              "peakDestructionFrameMs": 3.100000001490116
+            },
+            "resources": {
+              "observations": 4,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 65,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 21868596,
+            "totalSize": 23224320,
+            "embedderHeapUsedSize": 2270600,
+            "backingStorageSize": 11250894
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 755,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 755,
+            "LayoutCount": 1253,
+            "RecalcStyleCount": 3065,
+            "JSHeapUsedSize": 21766716,
+            "JSHeapTotalSize": 23224320
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 23,
+          "armor": 100,
+          "fuelTicks": 21577,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:14.758Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 23,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 12,
+            "retainedFrames": 12,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35,
+                "p95": 40.100000001490116,
+                "p99": 40.100000001490116,
+                "samples": 12
+              },
+              "gameCpu": {
+                "p50": 1.1000000014901161,
+                "p95": 3.2000000029802322,
+                "p99": 3.2000000029802322,
+                "samples": 12
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 2.7000000029802322,
+                "p99": 2.7000000029802322,
+                "samples": 12
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 12
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 12
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 23,
+              "totalSimulationMs": 5.199999995529652,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20628536,
+            "totalSize": 22044672,
+            "embedderHeapUsedSize": 2148592,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1295,
+            "RecalcStyleCount": 3171,
+            "JSHeapUsedSize": 20628536,
+            "JSHeapTotalSize": 22044672
+          }
+        }
+      }
+    },
+    {
+      "cycle": 15,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 78,
+          "armor": 100,
+          "fuelTicks": 21522,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:17.122Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 78,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 37,
+            "retainedFrames": 37,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 36.100000001490116,
+                "p95": 47.30000000447035,
+                "p99": 47.79999999701977,
+                "samples": 37
+              },
+              "gameCpu": {
+                "p50": 1.3999999985098839,
+                "p95": 4.5999999940395355,
+                "p99": 5.100000001490116,
+                "samples": 37
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 2.5,
+                "p99": 2.7000000029802322,
+                "samples": 37
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.3999999985098839,
+                "samples": 37
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 37
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.09999999403953552,
+                "samples": 37
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.6000000089406967,
+                "samples": 37
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 1.5999999940395355,
+                "samples": 37
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.5,
+                "p99": 0.6000000014901161,
+                "samples": 37
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 78,
+              "totalSimulationMs": 17.80000001192093,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.2000000029802322,
+              "peakDestructionFrameMs": 2.7999999970197678
+            },
+            "resources": {
+              "observations": 5,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 43,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20975608,
+            "totalSize": 22568960,
+            "embedderHeapUsedSize": 2124808,
+            "backingStorageSize": 10988672
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1344,
+            "RecalcStyleCount": 3292,
+            "JSHeapUsedSize": 20975224,
+            "JSHeapTotalSize": 22568960
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 26,
+          "armor": 100,
+          "fuelTicks": 21574,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:19.368Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 26,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 32.600000001490116,
+                "p95": 41,
+                "p99": 41,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1,
+                "p95": 5.200000002980232,
+                "p99": 5.200000002980232,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.19999999552965164,
+                "p95": 4.600000001490116,
+                "p99": 4.600000001490116,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0.09999999403953552,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 26,
+              "totalSimulationMs": 7.0999999940395355,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 2,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20678520,
+            "totalSize": 22306816,
+            "embedderHeapUsedSize": 2196632,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1387,
+            "RecalcStyleCount": 3399,
+            "JSHeapUsedSize": 20678520,
+            "JSHeapTotalSize": 22306816
+          }
+        }
+      }
+    },
+    {
+      "cycle": 16,
+      "live": {
+        "ui": {
+          "status": "paused",
+          "tick": 89,
+          "armor": 100,
+          "fuelTicks": 21511,
+          "cannon": 500,
+          "rockets": 15,
+          "removedVoxels": 65
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:21.889Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 89,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 42,
+            "retainedFrames": 42,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 35.899999998509884,
+                "p95": 46.899999998509884,
+                "p99": 48.29999999701977,
+                "samples": 42
+              },
+              "gameCpu": {
+                "p50": 1.2000000029802322,
+                "p95": 3.3000000044703484,
+                "p99": 8.600000001490116,
+                "samples": 42
+              },
+              "simulation": {
+                "p50": 0.3999999985098839,
+                "p95": 0.7000000029802322,
+                "p99": 4.600000001490116,
+                "samples": 42
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.5000000074505806,
+                "samples": 42
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 42
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.10000000149011612,
+                "samples": 42
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0.4999999925494194,
+                "samples": 42
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 1.7999999970197678,
+                "samples": 42
+              },
+              "physics": {
+                "p50": 0.10000000149011612,
+                "p95": 0.3999999985098839,
+                "p99": 0.5,
+                "samples": 42
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 89,
+              "totalSimulationMs": 22.49999999254942,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 1,
+              "peakDirtyChunks": 1,
+              "peakCollisionGeometryMs": 0.10000000149011612,
+              "peakRebuildMs": 1.2000000029802322,
+              "peakDestructionFrameMs": 3
+            },
+            "resources": {
+              "observations": 5,
+              "currentAllocatedBodies": 65,
+              "peakAllocatedBodies": 65,
+              "currentMovingBodies": 42,
+              "peakMovingBodies": 65,
+              "currentTrackedBytes": 8284472,
+              "peakTrackedBytes": 8284472,
+              "currentCollisionGeometryBytes": 284328,
+              "peakCollisionGeometryBytes": 284328
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20949620,
+            "totalSize": 22306816,
+            "embedderHeapUsedSize": 2170056,
+            "backingStorageSize": 10988672
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1441,
+            "RecalcStyleCount": 3526,
+            "JSHeapUsedSize": 20939140,
+            "JSHeapTotalSize": 22306816
+          }
+        }
+      },
+      "reset": {
+        "ui": {
+          "status": "paused",
+          "tick": 30,
+          "armor": 100,
+          "fuelTicks": 21570,
+          "cannon": 500,
+          "rockets": 16,
+          "removedVoxels": 0
+        },
+        "telemetry": {
+          "schemaVersion": 1,
+          "capturedAt": "2026-12-19T05:51:24.271Z",
+          "runtime": {
+            "gameVersion": "0.14.0",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+            "logicalProcessors": 18,
+            "devicePixelRatio": 1,
+            "webGL": {
+              "majorVersion": 2,
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+              "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+            },
+            "resolution": {
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "descriptor": {
+            "saveFormatVersion": "2.0.0",
+            "seed": 42,
+            "generatorId": "desert-sortie-generator",
+            "generatorVersion": "1.3.0",
+            "rulesVersion": "1.2.0",
+            "difficulty": "standard"
+          },
+          "startTick": 0,
+          "endTick": 30,
+          "measurements": {
+            "schemaVersion": 1,
+            "sampleCapacity": 600,
+            "totalObservedFrames": 14,
+            "retainedFrames": 14,
+            "timingsMs": {
+              "frameInterval": {
+                "p50": 37.399999998509884,
+                "p95": 47.600000001490116,
+                "p99": 47.600000001490116,
+                "samples": 14
+              },
+              "gameCpu": {
+                "p50": 1.1999999955296516,
+                "p95": 3.100000001490116,
+                "p99": 3.100000001490116,
+                "samples": 14
+              },
+              "simulation": {
+                "p50": 0.20000000298023224,
+                "p95": 0.6000000014901161,
+                "p99": 0.6000000014901161,
+                "samples": 14
+              },
+              "meshGeneration": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "collisionGeometry": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "meshUpdate": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "colliderRebuild": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "debrisSpawn": {
+                "p50": 0,
+                "p95": 0,
+                "p99": 0,
+                "samples": 14
+              },
+              "physics": {
+                "p50": 0,
+                "p95": 0.10000000149011612,
+                "p99": 0.10000000149011612,
+                "samples": 14
+              }
+            },
+            "work": {
+              "totalSimulationSteps": 30,
+              "totalSimulationMs": 3.599999986588955,
+              "totalDroppedTimeMs": 0,
+              "droppedFrameCount": 0,
+              "totalDirtyChunks": 0,
+              "peakDirtyChunks": 0,
+              "peakCollisionGeometryMs": 0,
+              "peakRebuildMs": 0,
+              "peakDestructionFrameMs": 0
+            },
+            "resources": {
+              "observations": 3,
+              "currentAllocatedBodies": 0,
+              "peakAllocatedBodies": 0,
+              "currentMovingBodies": 0,
+              "peakMovingBodies": 0,
+              "currentTrackedBytes": 8252232,
+              "peakTrackedBytes": 8252232,
+              "currentCollisionGeometryBytes": 279000,
+              "peakCollisionGeometryBytes": 279000
+            }
+          }
+        },
+        "memory": {
+          "heap": {
+            "usedSize": 20743252,
+            "totalSize": 22044672,
+            "embedderHeapUsedSize": 2142240,
+            "backingStorageSize": 10954368
+          },
+          "dom": {
+            "documents": 1,
+            "nodes": 739,
+            "jsEventListeners": 83
+          },
+          "performance": {
+            "Documents": 1,
+            "Frames": 1,
+            "JSEventListeners": 83,
+            "Nodes": 739,
+            "LayoutCount": 1484,
+            "RecalcStyleCount": 3633,
+            "JSHeapUsedSize": 20733256,
+            "JSHeapTotalSize": 22044672
+          }
+        }
+      }
+    }
+  ],
+  "browserErrors": [],
+  "limitations": [
+    "Chromium Runtime heap and DOM counters do not include total driver, GPU, Havok WASM, or process memory.",
+    "This diagnostic records raw observations and deterministic lifecycle checks without a timing or leak threshold."
+  ]
+}

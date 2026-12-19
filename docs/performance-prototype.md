@@ -220,3 +220,31 @@ docker compose run --build --rm \
   -v "$PWD/artifacts/performance:/output" \
   e2e node scripts/profile-replay.mjs /output/replay-restore.json
 ```
+
+## Repeated destruction and restart lifecycle
+
+The exact v0.14.0 production build (`1344bd10690da59aa57ed356e0b0748766b8b7af`) was exercised in pinned container Chromium, using one page per run. Each cycle used an ordinary pointer-controlled rocket in seed 42, exported gameplay telemetry while paused, then restarted through the game UI and captured a comparable paused reset. Chromium collected garbage before reading its JavaScript heap, backing-storage and DOM counters. Revision 2 of the diagnostic additionally waited for the local save acknowledgement before each sample.
+
+Four nonoverlapping runs completed all 88 requested cycles. Each live blast removed exactly 65 voxels and reached 65 allocated physics bodies. Every reset restored the initial armor, ammunition and rockets, cleared terrain edits and physical bodies, and reproduced exactly 8,252,232 current project-tracked buffer bytes, including 279,000 collision-geometry bytes. Browser error counts were zero. Two exploratory overlapping runs were excluded from the memory comparison.
+
+| Workload | Cycles | Initial post-GC JS heap (MB) | At cycle 8 (MB) | At cycle 16 (MB) | Final (MB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R1 repeat 1 | 16 | 16.762 | 20.159 | 20.743 | 20.743 |
+| R1 repeat 2 | 16 | 16.730 | 20.130 | 20.735 | 20.735 |
+| R2, save settled | 16 | 16.744 | 20.138 | 20.740 | 20.740 |
+| R2, extended | 40 | 16.742 | 20.155 | 20.723 | 21.307 |
+
+The 40-cycle run increased by 3.413 MB over its first eight cycles, and by 0.050 MB over its last eight. Backing storage increased by 135,244 bytes on the first cycle and then held steady; documents and event listeners remained at 1 and 83 respectively, with modest oscillation in DOM node count. The tracked-resource reset checks establish repeated presentation cleanup. The measured post-GC JavaScript heap retains a smaller continuing growth signal after the initial increase; an idle restart control and, if warranted, heap retaining-path analysis can distinguish scene/cache warm-up from destruction-specific retention. These Chromium counters describe observed page memory and exclude total process, driver, GPU and Havok WebAssembly memory.
+
+Raw evidence: [R1 repeat 1](performance-results/2026-12-19-v0140-session-r1-repeat-1.json), [R1 repeat 2](performance-results/2026-12-19-v0140-session-r1-repeat-2.json), [R2 16 cycles](performance-results/2026-12-19-v0140-session-r2-16.json), [R2 40 cycles](performance-results/2026-12-19-v0140-session-r2-40.json).
+
+Revision 3 of the checked runner preserves a partial report after each completed cycle, validates current/peak reset resources and the saved-tick acknowledgement, and accepts an explicit idle-control workload. Start the checked production service and run either profile in its browser container:
+
+```sh
+mkdir -p artifacts/performance
+docker compose --profile production up --build --wait production
+docker compose run --build --rm -v "$PWD/artifacts/performance:/output" \
+  e2e node scripts/profile-session.mjs --mode destruction --cycles 16 --output /output/session-destruction.json
+docker compose run --rm -v "$PWD/artifacts/performance:/output" \
+  e2e node scripts/profile-session.mjs --mode idle --cycles 16 --output /output/session-idle.json
+```

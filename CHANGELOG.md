@@ -8,6 +8,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Contextual low-resource guidance points to the nearest available cache that replenishes the priority resource, with a directional arrow, distance and tactical-map emphasis.
 - Pause-menu Controls disclosures in both entries explain the actual keyboard, pointer and standard-gamepad bindings. Supply usage appears in terminal debriefs.
+- Repeatable repeated-sortie lifecycle profiling with partial report recovery, exact current/peak resource reset assertions, post-GC page memory counters and an idle comparison mode. Four isolated v0.14 runs recorded 88 successful destruction/restart cycles.
 
 ## [0.14.0] - 2026-12-19
 
