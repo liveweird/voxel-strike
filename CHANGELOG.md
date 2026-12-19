@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-19
+
 ### Added
 
 - Selectable 16³ and 32³ chunk edges in the technical range, with stable workload IDs, equivalent fixture/blast validation, and a controlled representative-profile browser sweep.
@@ -90,7 +92,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.5.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.6.0...master
+[0.6.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.6.0
 [0.5.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.5.0
 [0.4.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.4.0
 [0.3.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.3.0
