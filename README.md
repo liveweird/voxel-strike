@@ -1,6 +1,6 @@
 # Voxel Strike
 
-An isometric tactical helicopter game in a fully destructible voxel world. The playable flight range introduces the automatic terrain-following flight controller and a low-hover pickup exercise. The separate technical range measures terrain destruction and a representative rigid-body physics workload.
+An isometric tactical helicopter game in a fully destructible voxel world. Fly seeded desert sorties, disable air defenses, rescue or retrieve a field objective, and extract while managing fuel, armor and ammunition. Explosions edit real voxels and unsupported structures can collapse.
 
 ## Development
 
@@ -12,15 +12,15 @@ docker compose up --build -d
 
 Open [http://localhost:5173](http://localhost:5173) in your browser. The server binds to the local machine. The browser uses its graphics hardware for interactive rendering.
 
-## Play the flight range
+## Play a sortie
 
 - **WASD** — camera-relative flight and automatic terrain clearance.
-- **Pointer** — independent aiming.
-- **Space** — descend into low hover and stabilize above the pickup beacon.
+- **Pointer** — independent aiming against terrain and ground threats. **Left click** fires the cannon, **right click** launches a rocket.
+- **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
-- Gamepad left stick moves, right stick aims, and left bumper requests low hover.
+- Gamepad left stick moves, right stick aims, right trigger fires the cannon, left trigger launches a rocket, left bumper requests low hover, and the west face button interacts.
 
-Follow the pickup direction indicator and distance in the mission panel. Fly into the amber ring and hold low hover until the exercise completes. Open the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and the original benchmark profiles.
+Enter a seed and deploy to replay a generated layout, or choose the random seed button for a fresh operation. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 
 Run checks from the repository root:
 

@@ -1,0 +1,225 @@
+import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot, type WorldVector3 } from '@voxel-strike/contracts';
+import type { GeneratedSortie } from '@voxel-strike/generation';
+import type { FlightCameraBasis } from './flight-view';
+import { horizontalSpeed } from './flight-view';
+
+export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing #${id}`);
+  return element as T;
+}
+
+interface ObjectiveRow {
+  row: HTMLLIElement;
+  icon: HTMLElement;
+  progress: HTMLElement;
+}
+interface Waypoint {
+  id: string;
+  name: string;
+  position: Readonly<WorldVector3>;
+}
+
+export class SortieHud {
+  readonly #rows = new Map<string, ObjectiveRow>();
+  readonly #objectives = getElement<HTMLOListElement>('objective-list');
+  readonly #status = getElement('sortie-status');
+  readonly #armor = getElement('armor');
+  readonly #fuel = getElement('fuel');
+  readonly #cannon = getElement('cannon-ammo');
+  readonly #rockets = getElement('rockets');
+  readonly #speed = getElement('speed');
+  readonly #position = getElement('position');
+  readonly #clearance = getElement('clearance');
+  readonly #removed = getElement('terrain-edits');
+  readonly #hint = getElement('interaction-hint');
+  readonly #arrow = getElement('nav-arrow');
+  readonly #waypointName = getElement('waypoint-name');
+  readonly #waypointDistance = getElement('waypoint-distance');
+  readonly #armorBar = getElement('armor-bar');
+  readonly #fuelBar = getElement('fuel-bar');
+  readonly #flightMode = getElement('flight-mode');
+
+  reset(generated: GeneratedSortie): void {
+    this.#rows.clear();
+    this.#objectives.replaceChildren();
+    for (const objective of generated.mission.objectives) {
+      const label =
+        objective.type === 'destroy'
+          ? 'Disable air defenses'
+          : objective.type === 'rescue'
+            ? 'Rescue the surveyor'
+            : 'Retrieve field codes';
+      this.#addRow(objective.id, label);
+    }
+    this.#addRow('extraction', 'Extract safely');
+    this.#status.dataset.seed = String(generated.mission.seed);
+  }
+
+  update(
+    generated: GeneratedSortie,
+    snapshot: SortieSnapshot,
+    clearance: number,
+    basis: FlightCameraBasis,
+    paused: boolean,
+    removedVoxels: number,
+  ): void {
+    const { flight, resources } = snapshot.combat;
+    const caps = generated.combat.resourceCapacities;
+    const displayStatus = paused ? 'paused' : snapshot.status;
+    this.#status.dataset.sortieStatus = displayStatus;
+    this.#status.dataset.tick = String(snapshot.combat.tick);
+    this.#status.textContent =
+      displayStatus === 'paused'
+        ? 'Paused'
+        : displayStatus === 'succeeded'
+          ? 'Complete'
+          : displayStatus === 'failed'
+            ? 'Failed'
+            : 'In flight';
+    this.#armor.textContent = `${resources.armor}/${caps.armor}`;
+    this.#armor.dataset.resourceArmor = String(resources.armor);
+    this.#armorBar.style.width = `${(100 * resources.armor) / Math.max(caps.armor, 1)}%`;
+    const seconds = Math.ceil(resources.fuelTicks / SIMULATION_TICKS_PER_SECOND);
+    this.#fuel.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    this.#fuel.dataset.resourceFuel = String(resources.fuelTicks);
+    this.#fuelBar.style.width = `${(100 * resources.fuelTicks) / Math.max(caps.fuelTicks, 1)}%`;
+    this.#cannon.textContent = String(resources.cannonAmmo);
+    this.#cannon.dataset.resourceCannon = String(resources.cannonAmmo);
+    this.#rockets.textContent = String(resources.rockets);
+    this.#rockets.dataset.resourceRockets = String(resources.rockets);
+    this.#speed.textContent = `${horizontalSpeed(flight).toFixed(1)}`;
+    this.#speed.dataset.flightSpeed = horizontalSpeed(flight).toFixed(2);
+    this.#position.textContent = `${flight.position.x.toFixed(1)} / ${flight.position.z.toFixed(1)}`;
+    this.#position.dataset.flightPosition = [flight.position.x, flight.position.y, flight.position.z]
+      .map((value) => value.toFixed(2))
+      .join(',');
+    this.#clearance.textContent = `${clearance.toFixed(1)} m`;
+    this.#flightMode.textContent = flight.hoverActive ? 'Low hover' : 'Cruise';
+    this.#removed.textContent = `${removedVoxels} voxels removed`;
+    this.#removed.dataset.removedVoxels = String(removedVoxels);
+
+    for (const objective of snapshot.objectives) {
+      const progress =
+        objective.type === 'destroy'
+          ? `${objective.completedCount}/${objective.requiredCount}`
+          : objective.status === 'complete'
+            ? 'Secured'
+            : objective.interactionTicks > 0
+              ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
+              : 'Pending';
+      this.#updateRow(objective.id, objective.status, progress);
+    }
+    const objectivesComplete = snapshot.objectives.every(({ status }) => status === 'complete');
+    const extractionStatus =
+      snapshot.status === 'succeeded'
+        ? 'complete'
+        : snapshot.status === 'active' && objectivesComplete
+          ? 'pending'
+          : 'locked';
+    const extractionProgress =
+      snapshot.status === 'succeeded'
+        ? 'Extracted'
+        : snapshot.status === 'failed'
+          ? 'Unavailable'
+          : !objectivesComplete
+            ? 'Locked'
+            : snapshot.extractionTicks > 0
+              ? `${Math.floor((100 * snapshot.extractionTicks) / snapshot.requiredExtractionTicks)}%`
+              : 'Ready';
+    this.#updateRow('extraction', extractionStatus, extractionProgress);
+
+    const waypoint = selectWaypoint(generated, snapshot);
+    const dx = waypoint.position.x - flight.position.x;
+    const dz = waypoint.position.z - flight.position.z;
+    const right = dx * basis.right.x + dz * basis.right.z;
+    const forward = dx * basis.forward.x + dz * basis.forward.z;
+    this.#arrow.style.transform = `rotate(${Math.atan2(right, forward)}rad)`;
+    this.#waypointName.textContent = waypoint.name;
+    this.#waypointName.dataset.waypointId = waypoint.id;
+    this.#waypointName.dataset.waypointPosition = [
+      waypoint.position.x,
+      waypoint.position.y,
+      waypoint.position.z,
+    ].join(',');
+    this.#waypointDistance.textContent = `${Math.hypot(dx, dz).toFixed(0)} m`;
+    const supply = snapshot.combat.supplies.find(
+      ({ collected, position, radius }) =>
+        !collected &&
+        Math.hypot(position.x - flight.position.x, position.z - flight.position.z) <= radius + 2,
+    );
+    const nearInteraction =
+      snapshot.objectives.some(
+        (objective) =>
+          objective.type !== 'destroy' &&
+          objective.status === 'pending' &&
+          generated.mission.objectives.some(
+            (definition) =>
+              definition.id === objective.id &&
+              definition.type !== 'destroy' &&
+              Math.hypot(
+                definition.pickupPosition.x - flight.position.x,
+                definition.pickupPosition.z - flight.position.z,
+              ) < 7,
+          ),
+      ) ||
+      (objectivesComplete && Math.hypot(dx, dz) < 7);
+    const hint =
+      snapshot.status !== 'active'
+        ? ''
+        : supply
+          ? 'Hold Space + E to resupply'
+          : nearInteraction
+            ? 'Hold Space + E and stabilize'
+            : '';
+    if (this.#hint.textContent !== hint) this.#hint.textContent = hint;
+  }
+
+  #addRow(id: string, label: string): void {
+    const row = document.createElement('li');
+    row.dataset.objectiveId = id;
+    const icon = document.createElement('span');
+    icon.className = 'objective-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('span');
+    title.textContent = label;
+    const progress = document.createElement('strong');
+    progress.className = 'objective-progress';
+    row.append(icon, title, progress);
+    this.#objectives.append(row);
+    this.#rows.set(id, { row, icon, progress });
+  }
+
+  #updateRow(id: string, status: string, progress: string): void {
+    const view = this.#rows.get(id);
+    if (!view) return;
+    view.row.dataset.objectiveStatus = status;
+    view.icon.textContent = status === 'complete' ? '✓' : status === 'locked' ? '·' : '';
+    view.progress.textContent = progress;
+  }
+}
+
+function selectWaypoint(generated: GeneratedSortie, snapshot: SortieSnapshot): Waypoint {
+  const flight = snapshot.combat.flight.position;
+  for (const objective of generated.mission.objectives) {
+    if (snapshot.objectives.find(({ id }) => id === objective.id)?.status === 'complete') continue;
+    if (objective.type === 'destroy') {
+      const targets = snapshot.combat.threats.filter(
+        ({ id, armor }) => armor > 0 && objective.targetIds.includes(id),
+      );
+      targets.sort(
+        (a, b) =>
+          Math.hypot(a.position.x - flight.x, a.position.z - flight.z) -
+          Math.hypot(b.position.x - flight.x, b.position.z - flight.z),
+      );
+      if (targets[0]) return { id: targets[0].id, name: 'Air defense', position: targets[0].position };
+    } else {
+      return {
+        id: objective.id,
+        name: objective.type === 'rescue' ? 'Surveyor' : 'Field codes',
+        position: objective.pickupPosition,
+      };
+    }
+  }
+  return { id: 'extraction', name: 'Extraction', position: generated.mission.extractionPosition };
+}

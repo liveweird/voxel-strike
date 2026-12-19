@@ -1,0 +1,113 @@
+import type { SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import type { GeneratedSortie } from '@voxel-strike/generation';
+import { surfaceHeight } from '@voxel-strike/voxels';
+
+const GRID_SIZE = 32;
+
+/** Small north-up map derived from the same authoritative world and actor snapshots. */
+export class TacticalMap {
+  readonly #context: CanvasRenderingContext2D;
+  readonly #background: HTMLCanvasElement;
+  readonly #backgroundContext: CanvasRenderingContext2D;
+  #terrainDirty = true;
+  #lastRebuild = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    const context = canvas.getContext('2d');
+    const background = document.createElement('canvas');
+    background.width = canvas.width;
+    background.height = canvas.height;
+    const backgroundContext = background.getContext('2d');
+    if (!context || !backgroundContext) throw new Error('Tactical map canvas is unavailable');
+    this.#context = context;
+    this.#background = background;
+    this.#backgroundContext = backgroundContext;
+  }
+
+  invalidateTerrain(): void {
+    this.#terrainDirty = true;
+  }
+
+  draw(generated: GeneratedSortie, snapshot: SortieSnapshot, nowMs: number): void {
+    if (this.#terrainDirty && (this.#lastRebuild === 0 || nowMs - this.#lastRebuild > 500)) {
+      this.#drawTerrain(generated);
+      this.#terrainDirty = false;
+      this.#lastRebuild = nowMs;
+    }
+    const context = this.#context;
+    context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    context.drawImage(this.#background, 0, 0);
+    const project = (point: Readonly<WorldVector3>): [number, number] => [
+      (point.x / generated.world.dimensions.x) * this.canvas.width,
+      this.canvas.height - (point.z / generated.world.dimensions.z) * this.canvas.height,
+    ];
+    const circle = (point: Readonly<WorldVector3>, radius: number, color: string, filled = true): void => {
+      const [x, y] = project(point);
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.lineWidth = 1.4;
+      context.strokeStyle = color;
+      context.fillStyle = color;
+      if (filled) context.fill();
+      else context.stroke();
+    };
+    for (const threat of snapshot.combat.threats) {
+      circle(threat.position, 3.2, threat.armor > 0 ? '#e98669' : '#817f73', threat.armor > 0);
+    }
+    for (const supply of snapshot.combat.supplies) {
+      if (!supply.collected) circle(supply.position, 3.4, '#93d2c2', false);
+    }
+    for (const objective of generated.mission.objectives) {
+      if (
+        objective.type !== 'destroy' &&
+        snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete'
+      ) {
+        circle(objective.pickupPosition, 4.2, '#ffc770', false);
+      }
+    }
+    const allComplete = snapshot.objectives.every(({ status }) => status === 'complete');
+    circle(generated.mission.extractionPosition, 4.4, allComplete ? '#b7e698' : '#7b8b72', false);
+    const flight = snapshot.combat.flight;
+    const [x, y] = project(flight.position);
+    context.save();
+    context.translate(x, y);
+    context.rotate(flight.yawRadians);
+    context.beginPath();
+    context.moveTo(0, -6);
+    context.lineTo(3.8, 4);
+    context.lineTo(0, 1.5);
+    context.lineTo(-3.8, 4);
+    context.closePath();
+    context.fillStyle = '#fff6db';
+    context.fill();
+    context.strokeStyle = '#272820';
+    context.lineWidth = 1;
+    context.stroke();
+    context.restore();
+  }
+
+  reset(): void {
+    this.#lastRebuild = 0;
+    this.#terrainDirty = true;
+  }
+
+  #drawTerrain(generated: GeneratedSortie): void {
+    const context = this.#backgroundContext;
+    const width = this.canvas.width / GRID_SIZE;
+    const height = this.canvas.height / GRID_SIZE;
+    const { world } = generated;
+    for (let z = 0; z < GRID_SIZE; z += 1) {
+      for (let x = 0; x < GRID_SIZE; x += 1) {
+        const worldX = ((x + 0.5) * world.dimensions.x) / GRID_SIZE;
+        const worldZ = ((z + 0.5) * world.dimensions.z) / GRID_SIZE;
+        const top = surfaceHeight(world, worldX, worldZ) ?? 0;
+        const material = world.getMaterial(world.getVoxel(Math.floor(worldX), top - 1, Math.floor(worldZ)));
+        const color = material?.color ?? { r: 0.22, g: 0.23, b: 0.19 };
+        const shade = 0.47 + Math.min(top, 18) * 0.023;
+        const channel = (value: number) => Math.round(Math.min(1, value * shade + 0.1) * 255);
+        context.fillStyle = `rgb(${channel(color.r)},${channel(color.g)},${channel(color.b)})`;
+        context.fillRect(x * width, (GRID_SIZE - z - 1) * height, width + 0.5, height + 0.5);
+      }
+    }
+  }
+}

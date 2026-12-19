@@ -25,11 +25,13 @@ The combined check validates formatting, ESLint, generated schema types, strict 
 | --- | --- |
 | Unit | Voxel geometry, blast edits, bounded inputs, workload scheduling, fixed-tick flight and release-version guard |
 | Contract | Schema examples, error cases, semantic mission validation and schema-generated type drift |
-| Integration | Real benchmark workload, exported timing and memory data, Babylon chunk face orientation and mesh replacement, flight clearance consistency |
-| End-to-end | Chromium production-build tests covering both benchmark profiles, flight and independent aim, modal pause/restart, and complete pickup hover |
+| Integration | Real benchmark workload, exported timing and memory data, Babylon chunk face orientation and mesh replacement, flight clearance consistency, full generated sorties over live voxel terrain for boundary and reference seeds |
+| End-to-end | Chromium production-build tests covering both benchmark profiles, training flight and pickup, weapon input and live terrain damage, seed deployment/restart, successful extraction and enemy-fire failure debriefs through ordinary game controls |
 | Performance | Repeatable reference and representative profiles; host GPU measurements and container smoke tests have distinct purposes |
 
 Engine-independent simulation unit/property tests exercise flight invariants and deterministic command streams. Voxel-core tests cover canonical chunk coordinates, atomic edits and revisions, immutable halo snapshots, exposed-face winding, 16³ and 32³ chunks, and bounded segment queries on live occupancy. As combat and missions are implemented, extend those tests with targeted integration scenarios for state changes and mission outcomes. Keep browser coverage focused on the critical user entry points. Compare real-GPU performance using documented hardware and repeatable workloads.
+
+The longer mission browser tests use the pinned Playwright Clock API to advance browser time while issuing normal keyboard and pointer events. This exercises the application's fixed-tick catch-up and rendering path while avoiding frame-rate-dependent control durations. The benchmark and shorter flight/weapon tests still use real elapsed time. See [Playwright clock control](https://playwright.dev/docs/clock).
 
 ## CI and release
 

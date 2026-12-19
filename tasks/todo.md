@@ -54,39 +54,40 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
   - Acceptance: adjacent chunks have correct shared-face geometry, visible edits propagate and outdated mesh jobs cannot overwrite newer geometry.
   - Evidence: atomic edits invalidate face neighbors with revision stamps; meshing consumes independent halo snapshots. Shared Babylon renderer synchronously replaces meshes and optional colliders. Production Chromium verified both performance workloads, reset and exported burst results after integration (34.4 s). Worker jobs remain a measured optimization.
   - Dependencies: 2.1. Scope: medium. Paths: `packages/voxels/`, `apps/game/`.
-- [ ] **2.3 Blast and collapse behavior**
+- [x] **2.3 Blast and collapse behavior**
   - Implement material-aware localized blasts and structure support rules, with Havok rigid bodies for selected larger fragments and props, GPU debris effects, pooled bodies and synchronized terrain colliders.
   - Acceptance: blasts remove correct voxels across chunk edges, collision and sightlines change consistently with the committed edit, and affected structure fragments collapse according to support rules. Large debris collides appropriately with the edited terrain, and measured workloads respect the calibrated physics and effects budgets.
-  - Progress: material resistance, atomic spherical blasts, deterministic local support checks, bounded scheduling and detached fragments implemented in the voxel package (59 tests). The technical range delegates to shared blasts and bounded Havok/GPU debris effects; its production Chromium test passed both workload profiles after extraction (30.9 s). Gameplay integration is next.
+  - Evidence: material resistance, atomic spherical blasts, deterministic local support checks, bounded scheduling and detached fragments implemented in the voxel package (59 tests). The technical range and gameplay share bounded Havok/GPU debris effects. A real sortie terrain integration test confirms committed support failure changes both mesh and ray occupancy; production Chromium fires weapons and registers terrain damage. Real-GPU workload calibration remains in 2.4.
   - Dependencies: 2.1, 2.2. Scope: medium. Paths: `packages/voxels/`, `packages/simulation/`, `apps/game/`.
 - [ ] **2.4 Integrate and benchmark real flight over destructible terrain**
   - Combine flight and voxel prototypes in a representative scene. Measure frame times, memory, mesh latency and blast queues; calibrate chunk size, voxel resolution and budgets.
   - Acceptance: reproducible performance scene and recorded hardware metrics; repeated blasts and flight interactions meet revised budgets.
+  - Progress: the browser sortie now uses the same authoritative terrain, synchronous dirty-mesh/collider replacement and bounded physical/GPU debris, with successful production browser gameplay. Target-hardware frame-time calibration remains pending (VS-007).
   - Dependencies: 1.2, 2.3. Scope: medium. Paths: `tests/scenarios/`, `docs/`.
 
 **Checkpoint:** Voxel destruction, spatial queries and flight work together with stable visuals and acceptable performance on the agreed hardware. Tasks 1.1–1.2 and 2.1–2.2 can proceed in parallel after contract agreement.
 
 ## Milestone 3 — Combat sandbox
 
-- [ ] **3.1 Weapons, damage and supplies**
+- [x] **3.1 Weapons, damage and supplies**
   - Implement a cannon, an explosive weapon, ammo and fuel usage, armor and supply interactions. Connect impacts to voxel damage.
   - Acceptance: weapons respect cooldown/ammo constraints, hit tests reflect current occupancy, damage and resources are accounted for consistently.
-  - Progress: the deterministic combat session passed 17 dedicated tests, including command validation, cooldown, sweeping, blast ordering, self-damage, supply stability, terminal handling and queued destruction. Browser integration is next.
+  - Evidence: the deterministic combat session passed 17 dedicated tests, including command validation, cooldown, sweeping, blast ordering, self-damage, supply stability, terminal handling and queued destruction. The production sortie browser test fires cannon and rockets through normal input, verifies real terrain changes and restores resources and occupancy after restart.
   - Dependencies: 2.4. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
-- [ ] **3.2 Ground threats and encounter logic**
+- [x] **3.2 Ground threats and encounter logic**
   - Add a small number of enemy archetypes, patrol or guard behavior, detection, targeting and attack logic.
   - Acceptance: enemies react to the pilot, cover blocks appropriate line-of-sight queries, destroying cover changes engagement behavior.
-  - Progress: stationary turret targeting, line-of-sight cancellation, windup and bounded swept enemy rounds implemented. Headless regression tests cover support loss, no firing after destruction and hostile projectile caps. Presentation and a playable encounter are next.
+  - Evidence: stationary turret targeting, line-of-sight cancellation, windup and bounded swept enemy rounds implemented. Headless regression tests cover support loss, no firing after destruction and hostile projectile caps. Three generated sorties and a production-browser sortie defeat real threats and complete the mission.
   - Dependencies: 3.1. Scope: medium. Paths: `packages/simulation/`, `content/`.
 
 **Checkpoint:** A small encounter is playable with meaningful weapon, resource and terrain decisions. Automated simulation integration tests pass.
 
 ## Milestone 4 — End-to-end mission
 
-- [ ] **4.1 Objective lifecycle and rescue**
+- [x] **4.1 Objective lifecycle and rescue**
   - Implement mission briefing, objective transitions, rescue hover and extraction, failure and debriefing using an authored scenario fixture.
   - Acceptance: recorded input sequences exercise success, failure and rescue; objectives cannot complete twice; the HUD reflects simulation outcomes.
-  - Progress: mission wrapper and runtime contracts implemented; 11 dedicated mission tests plus 21 runtime contract tests cover real combat-objective progression, stable rescue/retrieve and extraction, failure precedence, reference and ground-position validation, and mutation isolation. The browser mission HUD and complete sortie path are next.
+  - Evidence: mission wrapper and runtime contracts implemented; 11 dedicated mission tests plus 21 runtime contract tests cover real combat-objective progression, stable rescue/retrieve and extraction, failure precedence, reference and ground-position validation, and mutation isolation. Chromium completed seed 42 using actual keyboard and pointer controls, reached the success debrief, and separately reached an enemy-fire failure debrief. Both terminal flows restart successfully.
   - Dependencies: 3.2. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
 - [ ] **4.2 Saves, restart and mission E2E**
   - Implement versioned local saves, imported/exported state, resilient storage and restart. Cover the complete mission with browser tests.
@@ -102,14 +103,15 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
   - Acceptance: repeat generation yields equivalent state for the same version/seed; generation checks cover bounds and template placement.
   - Evidence: the `packages/generation` package passed eight tests for deterministic world and mission reconstruction, seed variation, valid placements, open pads, disjoint ownership, material resistance and repeated rocket craters. Independent generation review resolved the rock-resistance boundary issue.
   - Dependencies: 2.4. Scope: medium. Paths: `packages/generation/`, `content/`.
-- [ ] **5.2 Mission generation and validation**
+- [x] **5.2 Mission generation and validation**
   - Generate mixed compatible objectives, threats, resupply, rescue and extraction placements. Validate objective dependencies, accessibility and resource budgets.
   - Acceptance: a seed suite produces valid missions, failures report reproducible seeds, and sample sorties are playable end-to-end.
-  - Progress: generated mission and combat definitions share stable turret, objective-subject and supply identities. Seed suite confirms contract validity, reference integrity and distance constraints. Complete headless sorties for seeds 0, 42 and 4294967295 succeeded using fixed-tick weapon, flight and interaction commands against actual voxel terrain. Browser integration remains in progress.
+  - Evidence: generated mission and combat definitions share stable turret, objective-subject and supply identities. Seed suite confirms contract validity, reference integrity and distance constraints. Complete headless sorties for seeds 0, 42 and 4294967295 succeeded using fixed-tick weapon, flight and interaction commands against actual voxel terrain. The production browser completed seed 42 and redeployed seed 99 through the UI.
   - Dependencies: 4.2, 5.1. Scope: medium. Paths: `packages/generation/`, `packages/contracts/`, `content/`, `tests/scenarios/`.
 - [ ] **5.3 Replayability and balance**
   - Add difficulty and encounter parameterization, seed selection and mission generation from the UI; playtest multiple seeds.
   - Acceptance: players can complete diverse generated sorties and replay specified seeds; resource requirements and session duration are calibrated.
+  - Progress: seed entry, random seed generation, shareable URLs and restart implemented. Three deterministic integration sorties complete within first-pass resource budgets. Desktop playtesting and difficulty calibration remain pending.
   - Dependencies: 5.2. Scope: medium. Paths: `packages/generation/`, `apps/game/`, `content/`.
 
 **Checkpoint:** Authored fixtures and seeded missions pass the same gameplay contracts. Seed regression suite and mission playtests show meaningful variety.
@@ -119,10 +121,12 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **6.1 Desert diorama art direction**
   - Establish a reference scene and original model/material pipeline, lighting, miniature silhouettes and consistent scale.
   - Acceptance: original reference scene demonstrates readability and art direction, asset source and license information is recorded, conversion is reproducible in containers.
+  - Progress: original procedural helicopter, turrets, supplies, subjects, rockets, terrain palette, destructible helipads and staging structures, directional lighting, HUD and tactical markers are integrated. Container screenshots reviewed; further art polish and desktop validation remain planned.
   - Dependencies: 2.4. Scope: medium. Paths: `content/`, `tools/content/`, `apps/game/`.
 - [ ] **6.2 Presentation polish**
   - Add impact effects, bounded debris, rotor wash, spatial audio, camera feedback, objective markers and accessible HUD.
   - Acceptance: representative visual scenes and audio events are reviewed, controls and status are legible, performance remains within calibrated budgets.
+  - Progress: original threat/projectile/subject visuals, bounded physical and GPU blast effects, map/waypoint guidance, resource and objective status, passive nonblocking HUD and modal debrief integrated. Audio, further art/feedback polish, viewport and hardware review remain planned.
   - Dependencies: 5.3, 6.1. Scope: medium. Paths: `apps/game/`, `content/`.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.

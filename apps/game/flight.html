@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#22231a" />
+    <title>Voxel Strike — flight range</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas
+        id="game"
+        tabindex="0"
+        aria-label="Voxel Strike flight range. Use W A S D to fly, move the pointer to aim, and hold Space for low hover."
+      ></canvas>
+
+      <header class="identity" aria-label="Voxel Strike flight range">
+        <h1>Voxel <span>Strike</span></h1>
+        <small>Flight range</small>
+      </header>
+
+      <section class="mission-panel" aria-labelledby="mission-title">
+        <div class="panel-kicker">
+          <span>Training sortie</span>
+          <strong id="flight-status" data-flight-status="flying">In flight</strong>
+        </div>
+        <h2 id="mission-title">Dustoff</h2>
+        <p class="briefing">Fly to the amber pickup beacon, enter low hover and hold steady.</p>
+        <div class="objective-row">
+          <span id="objective-direction" class="objective-direction" aria-hidden="true">↑</span>
+          <div>
+            <p id="objective-state">Reach the pickup marker</p>
+            <span id="hover-check" data-hover-test="approach">Follow the amber beacon</span>
+          </div>
+          <strong id="objective-distance">— m</strong>
+        </div>
+      </section>
+
+      <section class="flight-strip" aria-label="Flight instruments">
+        <dl>
+          <div>
+            <dt>Ground speed</dt>
+            <dd id="speed" data-flight-speed="0">0.0 m/s</dd>
+          </div>
+          <div>
+            <dt>Clearance</dt>
+            <dd id="altitude" data-flight-clearance="0">0.0 m</dd>
+          </div>
+          <div>
+            <dt>Heading</dt>
+            <dd id="heading">000°</dd>
+          </div>
+          <div>
+            <dt>Position X / Z</dt>
+            <dd id="position" data-flight-position="0,0,0">0.0 / 0.0</dd>
+          </div>
+        </dl>
+        <span id="hover-state" class="mode">Cruise</span>
+      </section>
+
+      <nav class="actions" aria-label="Flight range actions">
+        <button id="pause-button" type="button" aria-pressed="false">Pause</button>
+        <button id="restart-button" type="button">Restart</button>
+        <a href="/">Play sortie ↗</a>
+        <a href="/benchmark.html">Performance range ↗</a>
+      </nav>
+
+      <p class="controls-hint">
+        <span><kbd>WASD</kbd> fly</span>
+        <span><kbd>Pointer</kbd> aim</span>
+        <span><kbd>Space</kbd> low hover</span>
+        <span><kbd>P</kbd> pause</span>
+        <span><kbd>R</kbd> restart</span>
+      </p>
+
+      <div id="aim-reticle" class="aim-reticle" hidden aria-hidden="true"><i></i><i></i></div>
+
+      <p id="success-message" class="success-message" role="status" aria-live="polite" hidden>
+        <span>Exercise complete</span>
+        Pickup hover stabilized
+      </p>
+
+      <dialog id="pause-overlay" class="pause-overlay" aria-labelledby="pause-title">
+        <div>
+          <p>Sortie suspended</p>
+          <h2 id="pause-title">Paused</h2>
+          <button id="resume-button" type="button">Resume flight</button>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="/src/game/main.ts"></script>
+  </body>
+</html>

@@ -3,90 +3,141 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#22231a" />
-    <title>Voxel Strike — flight range</title>
+    <meta name="theme-color" content="#25291f" />
+    <title>Voxel Strike — desert sorties</title>
   </head>
   <body>
     <main id="app">
       <canvas
         id="game"
         tabindex="0"
-        aria-label="Voxel Strike flight range. Use W A S D to fly, move the pointer to aim, and hold Space for low hover."
+        aria-label="Voxel Strike battlefield. Use W A S D to fly, pointer to aim, left click for cannon, right click for rockets, and Space plus E for hover interactions."
       ></canvas>
-
-      <header class="identity" aria-label="Voxel Strike flight range">
-        <h1>Voxel <span>Strike</span></h1>
-        <small>Flight range</small>
+      <header class="brand">
+        <h1>VOXEL <span>STRIKE</span></h1>
+        <form id="seed-form" aria-label="Deploy a seeded sortie">
+          <label for="seed-input">Sortie seed</label>
+          <div class="seed-row">
+            <input
+              id="seed-input"
+              name="seed"
+              type="number"
+              min="0"
+              max="4294967295"
+              step="1"
+              value="42"
+              required
+            />
+            <button type="submit">Deploy</button>
+            <button
+              id="random-seed"
+              type="button"
+              title="Generate a new sortie seed"
+              aria-label="Random sortie seed"
+            >
+              ↻
+            </button>
+          </div>
+          <p id="seed-error" class="seed-error" role="alert" hidden></p>
+        </form>
       </header>
-
       <section class="mission-panel" aria-labelledby="mission-title">
         <div class="panel-kicker">
-          <span>Training sortie</span>
-          <strong id="flight-status" data-flight-status="flying">In flight</strong>
+          <span>Desert operations</span
+          ><strong id="sortie-status" data-sortie-status="loading">Loading</strong>
         </div>
-        <h2 id="mission-title">Dustoff</h2>
-        <p class="briefing">Fly to the amber pickup beacon, enter low hover and hold steady.</p>
-        <div class="objective-row">
-          <span id="objective-direction" class="objective-direction" aria-hidden="true">↑</span>
-          <div>
-            <p id="objective-state">Reach the pickup marker</p>
-            <span id="hover-check" data-hover-test="approach">Follow the amber beacon</span>
-          </div>
-          <strong id="objective-distance">— m</strong>
+        <h2 id="mission-title">Field operation</h2>
+        <p id="mission-brief">Disable air defenses, secure the field objective and extract.</p>
+        <ol id="objective-list" aria-label="Mission objectives"></ol>
+        <div class="navigation">
+          <span id="nav-arrow" aria-hidden="true">↑</span>
+          <div><small>Waypoint</small><strong id="waypoint-name">—</strong></div>
+          <strong id="waypoint-distance">—</strong>
         </div>
+        <p id="interaction-hint" role="status" aria-live="polite"></p>
       </section>
-
-      <section class="flight-strip" aria-label="Flight instruments">
-        <dl>
+      <section class="resources" aria-label="Aircraft status">
+        <div class="status-row">
+          <span class="resource-label">ARMOR</span>
+          <div class="meter"><span id="armor-bar"></span></div>
+          <strong id="armor" data-resource-armor="0">—</strong>
+        </div>
+        <div class="status-row">
+          <span class="resource-label">FUEL</span>
+          <div class="meter fuel"><span id="fuel-bar"></span></div>
+          <strong id="fuel" data-resource-fuel="0">—</strong>
+        </div>
+        <dl class="stock">
           <div>
-            <dt>Ground speed</dt>
-            <dd id="speed" data-flight-speed="0">0.0 m/s</dd>
+            <dt>Cannon</dt>
+            <dd id="cannon-ammo" data-resource-cannon="0">—</dd>
+          </div>
+          <div>
+            <dt>Rockets</dt>
+            <dd id="rockets" data-resource-rockets="0">—</dd>
           </div>
           <div>
             <dt>Clearance</dt>
-            <dd id="altitude" data-flight-clearance="0">0.0 m</dd>
+            <dd id="clearance">—</dd>
           </div>
           <div>
-            <dt>Heading</dt>
-            <dd id="heading">000°</dd>
-          </div>
-          <div>
-            <dt>Position X / Z</dt>
-            <dd id="position" data-flight-position="0,0,0">0.0 / 0.0</dd>
+            <dt>Speed</dt>
+            <dd id="speed" data-flight-speed="0">—</dd>
           </div>
         </dl>
-        <span id="hover-state" class="mode">Cruise</span>
+        <div class="instrument-footer">
+          <span id="flight-mode">Cruise</span><span id="position" data-flight-position="0,0,0">—</span
+          ><span id="terrain-edits" data-removed-voxels="0">0 voxels removed</span>
+        </div>
       </section>
-
-      <nav class="actions" aria-label="Flight range actions">
-        <button id="pause-button" type="button" aria-pressed="false">Pause</button>
+      <section class="tactical-map" aria-labelledby="map-title">
+        <div class="map-title">
+          <h2 id="map-title">Tactical map</h2>
+          <span>N ↑</span>
+        </div>
+        <canvas
+          id="map"
+          width="192"
+          height="192"
+          aria-label="Tactical map of pilot, targets, supply pads and extraction"
+        ></canvas>
+        <div class="map-legend">
+          <span class="key pilot">Pilot</span><span class="key threat">Threat</span
+          ><span class="key pickup">Objective</span><span class="key supply">Supply</span>
+        </div>
+      </section>
+      <nav class="actions" aria-label="Sortie actions">
+        <button id="pause-button" type="button">Pause</button>
         <button id="restart-button" type="button">Restart</button>
-        <a href="/benchmark.html">Performance range ↗</a>
+        <a href="/flight.html">Flight range</a>
+        <a href="/benchmark.html">Benchmark</a>
       </nav>
-
       <p class="controls-hint">
-        <span><kbd>WASD</kbd> fly</span>
-        <span><kbd>Pointer</kbd> aim</span>
-        <span><kbd>Space</kbd> low hover</span>
-        <span><kbd>P</kbd> pause</span>
-        <span><kbd>R</kbd> restart</span>
+        <span><kbd>WASD</kbd> fly</span><span><kbd>LMB</kbd> cannon</span><span><kbd>RMB</kbd> rocket</span
+        ><span><kbd>Space + E</kbd> interact</span><span><kbd>P</kbd> pause</span>
       </p>
-
       <div id="aim-reticle" class="aim-reticle" hidden aria-hidden="true"><i></i><i></i></div>
-
-      <p id="success-message" class="success-message" role="status" aria-live="polite" hidden>
-        <span>Exercise complete</span>
-        Pickup hover stabilized
-      </p>
-
-      <dialog id="pause-overlay" class="pause-overlay" aria-labelledby="pause-title">
-        <div>
+      <div id="target-indicators" class="target-indicators" aria-hidden="true"></div>
+      <div id="loading" class="loading" role="status">Preparing desert operation…</div>
+      <dialog id="pause-dialog" class="overlay" aria-labelledby="pause-title">
+        <div class="dialog-card">
           <p>Sortie suspended</p>
           <h2 id="pause-title">Paused</h2>
           <button id="resume-button" type="button">Resume flight</button>
         </div>
       </dialog>
+      <dialog id="debrief-dialog" class="overlay" aria-labelledby="debrief-title">
+        <div class="dialog-card">
+          <p id="debrief-kicker">Sortie report</p>
+          <h2 id="debrief-title">Operation complete</h2>
+          <p id="debrief-summary"></p>
+          <div class="debrief-actions">
+            <button id="retry-button" type="button">Restart sortie</button
+            ><button id="next-button" type="button">New seed</button>
+          </div>
+        </div>
+      </dialog>
     </main>
-    <script type="module" src="/src/game/main.ts"></script>
+    <script type="module" src="/src/game/sortie-main.ts"></script>
   </body>
 </html>

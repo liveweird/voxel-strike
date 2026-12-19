@@ -49,7 +49,7 @@ test('flies, aims independently, pauses, hovers and restarts through the flight 
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
 
-  await page.goto('/');
+  await page.goto('/flight.html');
   await expect(page.locator('#flight-status')).toHaveText('In flight', { timeout: 30_000 });
   await expect.poll(async () => (await position(page))[0]).toBeGreaterThan(10);
   await page.screenshot({ path: testInfo.outputPath('flight-range.png') });

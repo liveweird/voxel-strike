@@ -45,6 +45,7 @@ export class FlightControls {
   readonly #previousTabIndex: string | null;
   readonly #previousTouchAction: string;
   #pointerPosition: { x: number; y: number } | undefined;
+  #aimSource: 'pointer' | 'gamepad' | 'none' = 'none';
   #disposed = false;
 
   constructor(canvas: HTMLCanvasElement, callbacks: FlightControlCallbacks) {
@@ -71,6 +72,10 @@ export class FlightControls {
     return this.#pointerPosition ? { ...this.#pointerPosition } : undefined;
   }
 
+  get aimSource(): 'pointer' | 'gamepad' | 'none' {
+    return this.#aimSource;
+  }
+
   sample(basis: CameraBasis, pointerAim?: WorldVector2): FlightInput {
     const keyboardMove = normalizeVector({
       x: Number(this.#keys.has('KeyD')) - Number(this.#keys.has('KeyA')),
@@ -92,8 +97,10 @@ export class FlightControls {
         )
       : { x: 0, z: 0 };
     let aim = stickAim;
+    this.#aimSource = stickAim.x !== 0 || stickAim.z !== 0 ? 'gamepad' : 'none';
     if (stickAim.x === 0 && stickAim.z === 0 && pointerAim) {
       aim = normalizeVector(pointerAim);
+      this.#aimSource = 'pointer';
     }
 
     return {
@@ -112,6 +119,7 @@ export class FlightControls {
     this.#keys.clear();
     this.#mouseButtons.clear();
     this.#pointerPosition = undefined;
+    this.#aimSource = 'none';
   }
 
   dispose(): void {

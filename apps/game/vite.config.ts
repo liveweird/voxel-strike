@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  input: ['index.html', 'benchmark.html'],
+  input: ['index.html', 'flight.html', 'benchmark.html'],
 });

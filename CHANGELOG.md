@@ -12,6 +12,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Seeded 128-square desert sortie generation with four destructible materials, original structure templates, turret emplacements, resource pads, mixed objectives and extraction. Stable generator and objective subject identities allow repeatable reconstruction.
 - Authoritative sortie terrain adapter connects live voxel edits, support continuation and dirty chunk geometry to gameplay. Full generated sortie integration scenarios complete three boundary and reference seeds through ordinary fixed-tick commands.
 - Original destructible helipads, tire tracks, rocky outcrops and a service shelter give the desert staging area a clearer miniature-diorama identity.
+- Playable seeded sorties as the main entry, with original turret, rescue, retrieval and supply visuals, real cannon and rocket destruction, tactical map and threat indicators, mission HUD, extraction debrief, seed selection and restart. The flight training and performance ranges remain separate entries.
+- Production browser scenarios fly the ordinary controls to a successful generated sortie, reach an enemy-fire failure debrief, and exercise both weapons, changed terrain, pause, restart and redeployment.
 
 ## [0.3.0] - 2026-12-19
 

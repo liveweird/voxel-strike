@@ -1,18 +1,12 @@
 import './styles.css';
 
 import {
-  ArcRotateCamera,
-  Camera,
   Color3,
-  Color4,
-  DirectionalLight,
   Engine,
-  HemisphericLight,
   Matrix,
   MeshBuilder,
   Plane,
   Scene,
-  ShadowGenerator,
   StandardMaterial,
   TransformNode,
   Vector3,
@@ -31,7 +25,21 @@ import {
 } from '@voxel-strike/simulation';
 import { ChunkRenderer } from '../chunk-renderer';
 import { VoxelWorld } from '../voxel-world';
-import { FlightControls, type CameraBasis } from './controls';
+import { FlightControls } from './controls';
+import {
+  configureDesertScene,
+  createDesertLights,
+  createFlightCamera,
+  createGroundShadow,
+  createTerrainMaterial,
+  getCameraBasis,
+  horizontalSpeed,
+  interpolateFlightSnapshot,
+  resizeFlightCamera,
+  snapCameraTo,
+  updateFollowCamera,
+  updateGroundShadow,
+} from './flight-view';
 import { createHelicopter } from './helicopter';
 
 const FIXED_STEP_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
@@ -76,15 +84,7 @@ const engine = new Engine(canvas, true, {
   antialias: true,
 });
 const scene = new Scene(engine);
-scene.useRightHandedSystem = true;
-scene.clearColor = new Color4(0.69, 0.63, 0.5, 1);
-scene.ambientColor = Color3.FromHexString('#766b55');
-scene.fogMode = Scene.FOGMODE_LINEAR;
-scene.fogColor = Color3.FromHexString('#b4a47f');
-scene.fogStart = 72;
-scene.fogEnd = 145;
-scene.imageProcessingConfiguration.contrast = 1.12;
-scene.imageProcessingConfiguration.exposure = 1.04;
+configureDesertScene(scene);
 
 const world = new VoxelWorld('prototype');
 const environment = {
@@ -94,8 +94,8 @@ const environment = {
 const pickupPosition = { x: world.size * 0.76, z: world.size * 0.72 };
 const pickupSurface = world.surfaceHeight(pickupPosition.x, pickupPosition.z) ?? 0;
 
-const camera = createCamera(scene);
-const shadowGenerator = createLights(scene);
+const camera = createFlightCamera(scene, { x: SPAWN_POSITION.x, y: 8, z: SPAWN_POSITION.z });
+const shadowGenerator = createDesertLights(scene);
 const terrainMaterial = createTerrainMaterial(scene);
 const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator, {
   physicsColliders: false,
@@ -140,7 +140,7 @@ window.addEventListener('keydown', handlePausedShortcut, { signal: abortControll
 
 resize();
 helicopter.update(currentSnapshot, 0);
-snapCameraTo(currentSnapshot);
+snapCameraTo(camera, currentSnapshot);
 updateHud(currentSnapshot);
 canvas.focus({ preventScroll: true });
 
@@ -152,10 +152,10 @@ engine.runRenderLoop(() => {
   if (!paused) advanceSimulation(frameSeconds);
 
   const interpolation = paused ? 1 : accumulatorSeconds / FIXED_STEP_SECONDS;
-  renderedSnapshot = interpolateSnapshot(previousSnapshot, currentSnapshot, interpolation);
+  renderedSnapshot = interpolateFlightSnapshot(previousSnapshot, currentSnapshot, interpolation);
   helicopter.update(renderedSnapshot, frameSeconds);
-  updateCamera(renderedSnapshot, frameSeconds);
-  updateGroundShadow(renderedSnapshot);
+  updateFollowCamera(camera, renderedSnapshot, frameSeconds);
+  updateGroundShadow(groundShadow, renderedSnapshot, environment.surfaceHeight);
   pickupMarker.update(now / 1_000, pickupComplete);
   updateAimReticle();
   updateHud(currentSnapshot);
@@ -169,7 +169,7 @@ function advanceSimulation(frameSeconds: number): void {
   let steps = 0;
   while (accumulatorSeconds >= FIXED_STEP_SECONDS && steps < MAX_CATCHUP_STEPS) {
     const pointerAim = getPointerAim(currentSnapshot);
-    const input: FlightInput = controls.sample(getCameraBasis(), pointerAim);
+    const input: FlightInput = controls.sample(getCameraBasis(camera), pointerAim);
     previousSnapshot = currentSnapshot;
     currentSnapshot = stepFlight(currentSnapshot, input, environment, FLIGHT_CONFIG);
     updatePickupPractice(currentSnapshot);
@@ -205,7 +205,7 @@ function restart(): void {
   successElement.hidden = true;
   if (paused) setPaused(false);
   helicopter.update(currentSnapshot, 0);
-  snapCameraTo(currentSnapshot);
+  snapCameraTo(camera, currentSnapshot);
   updateHud(currentSnapshot);
   canvas.focus({ preventScroll: true });
 }
@@ -284,7 +284,7 @@ function updateHud(snapshot: FlightSnapshot): void {
   hoverElement.classList.toggle('active', snapshot.hoverActive);
   objectiveElement.textContent = objectiveState.label;
   objectiveDistanceElement.textContent = `${distance.toFixed(0)} m`;
-  const basis = getCameraBasis();
+  const basis = getCameraBasis(camera);
   const offsetX = pickupPosition.x - snapshot.position.x;
   const offsetZ = pickupPosition.z - snapshot.position.z;
   const right = offsetX * basis.right.x + offsetZ * basis.right.z;
@@ -325,73 +325,6 @@ function getObjectiveState(
     label: 'Hold position',
     detail: `Stability check ${Math.round(progress * 100)}%`,
   };
-}
-
-function createCamera(targetScene: Scene): ArcRotateCamera {
-  const result = new ArcRotateCamera(
-    'flight-camera',
-    -Math.PI / 4,
-    Math.PI / 3.25,
-    70,
-    new Vector3(SPAWN_POSITION.x, 8, SPAWN_POSITION.z),
-    targetScene,
-  );
-  result.mode = Camera.ORTHOGRAPHIC_CAMERA;
-  result.minZ = 0.1;
-  result.maxZ = 320;
-  result.inputs.clear();
-  return result;
-}
-
-function createLights(targetScene: Scene): ShadowGenerator {
-  const sky = new HemisphericLight('desert-sky', new Vector3(0.25, 1, -0.18), targetScene);
-  sky.intensity = 0.95;
-  sky.diffuse = Color3.FromHexString('#f5e8d5');
-  sky.groundColor = Color3.FromHexString('#94836c');
-
-  const sun = new DirectionalLight('desert-sun', new Vector3(-0.75, -1.35, 0.55), targetScene);
-  sun.position.set(45, 80, 16);
-  sun.intensity = 1.15;
-  sun.diffuse = Color3.FromHexString('#ffe1bc');
-
-  const shadows = new ShadowGenerator(2048, sun);
-  shadows.usePercentageCloserFiltering = true;
-  shadows.bias = 0.0015;
-  shadows.normalBias = 0.02;
-  shadows.setDarkness(0.35);
-  return shadows;
-}
-
-function createTerrainMaterial(targetScene: Scene): StandardMaterial {
-  const material = new StandardMaterial('desert-voxel-material', targetScene);
-  material.diffuseColor = Color3.White();
-  material.specularColor = Color3.FromHexString('#292517');
-  material.ambientColor = Color3.FromHexString('#9c8058');
-  return material;
-}
-
-function createGroundShadow(targetScene: Scene): {
-  node: TransformNode;
-  material: StandardMaterial;
-} {
-  const material = new StandardMaterial('helicopter-ground-shadow-material', targetScene);
-  material.diffuseColor = Color3.FromHexString('#17170f');
-  material.emissiveColor = Color3.FromHexString('#17170f');
-  material.specularColor = Color3.Black();
-  material.alpha = 0.22;
-  material.disableLighting = true;
-  material.backFaceCulling = false;
-  material.zOffset = -2;
-  const node = MeshBuilder.CreateDisc(
-    'helicopter-ground-shadow',
-    { radius: 2.5, tessellation: 32 },
-    targetScene,
-  );
-  node.rotation.x = Math.PI / 2;
-  node.scaling.set(1.2, 0.68, 1);
-  node.material = material;
-  node.isPickable = false;
-  return { node, material };
 }
 
 function createPickupMarker(
@@ -455,15 +388,6 @@ function createPickupMarker(
   };
 }
 
-function getCameraBasis(): CameraBasis {
-  const cameraPosition = camera.globalPosition;
-  const forwardX = camera.target.x - cameraPosition.x;
-  const forwardZ = camera.target.z - cameraPosition.z;
-  const magnitude = Math.hypot(forwardX, forwardZ) || 1;
-  const forward = { x: forwardX / magnitude, z: forwardZ / magnitude };
-  return { forward, right: { x: -forward.z, z: forward.x } };
-}
-
 function getPointerAim(snapshot: FlightSnapshot): WorldVector2 | undefined {
   const pointer = controls.pointerPosition;
   if (!pointer || canvas.clientWidth === 0 || canvas.clientHeight === 0) return undefined;
@@ -482,50 +406,6 @@ function getPointerAim(snapshot: FlightSnapshot): WorldVector2 | undefined {
   return Math.hypot(aim.x, aim.z) < 0.25 ? undefined : aim;
 }
 
-function interpolateSnapshot(from: FlightSnapshot, to: FlightSnapshot, amount: number): FlightSnapshot {
-  const t = Math.min(Math.max(amount, 0), 1);
-  return {
-    ...to,
-    position: {
-      x: lerp(from.position.x, to.position.x, t),
-      y: lerp(from.position.y, to.position.y, t),
-      z: lerp(from.position.z, to.position.z, t),
-    },
-    velocity: {
-      x: lerp(from.velocity.x, to.velocity.x, t),
-      y: lerp(from.velocity.y, to.velocity.y, t),
-      z: lerp(from.velocity.z, to.velocity.z, t),
-    },
-    yawRadians: interpolateAngle(from.yawRadians, to.yawRadians, t),
-    aimRadians: interpolateAngle(from.aimRadians, to.aimRadians, t),
-  };
-}
-
-function updateCamera(snapshot: FlightSnapshot, frameSeconds: number): void {
-  const target = new Vector3(snapshot.position.x, snapshot.position.y - 1.5, snapshot.position.z);
-  const easing = 1 - Math.exp(-frameSeconds * 4.5);
-  camera.setTarget(Vector3.Lerp(camera.target, target, easing), false, true, true);
-}
-
-function snapCameraTo(snapshot: FlightSnapshot): void {
-  camera.setTarget(
-    new Vector3(snapshot.position.x, snapshot.position.y - 1.5, snapshot.position.z),
-    false,
-    true,
-    true,
-  );
-}
-
-function updateGroundShadow(snapshot: FlightSnapshot): void {
-  const surface = world.surfaceHeight(snapshot.position.x, snapshot.position.z) ?? 0;
-  const clearance = Math.max(0, snapshot.position.y - surface);
-  groundShadow.node.position.set(snapshot.position.x, surface + 0.04, snapshot.position.z);
-  const scale = 1 + Math.min(clearance, 14) * 0.035;
-  groundShadow.node.scaling.x = scale * 1.2;
-  groundShadow.node.scaling.y = scale * 0.68;
-  groundShadow.material.alpha = Math.max(0.08, 0.25 - clearance * 0.01);
-}
-
 function updateAimReticle(): void {
   const pointer = controls.pointerPosition;
   aimReticle.hidden = pointer === undefined;
@@ -535,34 +415,11 @@ function updateAimReticle(): void {
 }
 
 function resize(): void {
-  engine.resize();
-  const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
-  camera.orthoTop = CAMERA_VIEW_HEIGHT / 2;
-  camera.orthoBottom = -CAMERA_VIEW_HEIGHT / 2;
-  camera.orthoLeft = (-CAMERA_VIEW_HEIGHT * aspect) / 2;
-  camera.orthoRight = (CAMERA_VIEW_HEIGHT * aspect) / 2;
+  resizeFlightCamera(engine, camera, CAMERA_VIEW_HEIGHT);
 }
 
 function getClearance(snapshot: FlightSnapshot): number {
   return getFlightClearance(snapshot, environment, FLIGHT_CONFIG);
-}
-
-function horizontalSpeed(snapshot: FlightSnapshot): number {
-  return Math.hypot(snapshot.velocity.x, snapshot.velocity.z);
-}
-
-function interpolateAngle(from: number, to: number, amount: number): number {
-  const difference = normalizeAngle(to - from);
-  return normalizeAngle(from + difference * amount);
-}
-
-function normalizeAngle(angle: number): number {
-  const fullTurn = Math.PI * 2;
-  return ((((angle + Math.PI) % fullTurn) + fullTurn) % fullTurn) - Math.PI;
-}
-
-function lerp(from: number, to: number, amount: number): number {
-  return from + (to - from) * amount;
 }
 
 function dispose(): void {

@@ -16,4 +16,4 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 ## Next active work
 
 - Finish stack validation using production-scale scenes, separate physics and collision profiling, memory and repeated benchmark runs.
-- Connect the material-aware destruction and structure-support rules to gameplay, then develop the combat sandbox and objective lifecycle. See the [milestone checklist](tasks/todo.md) for acceptance criteria and dependencies.
+- Complete versioned local save/replay and portable import/export, then refine game feel, audio, difficulty and production packaging. The [milestone checklist](tasks/todo.md) records the verified playable sortie work and outstanding acceptance checks.
