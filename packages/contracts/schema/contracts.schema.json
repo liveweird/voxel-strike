@@ -92,7 +92,7 @@
       }
     },
     "VoxelCoordinate": {
-      "description": "Integer voxel or chunk-grid coordinate. A voxel cell occupies [x,x+1) x [y,y+1) x [z,z+1).",
+      "description": "Integer voxel or chunk-grid coordinate. A voxel cell occupies [x,x+1) x [y,y+1) x [z,z+1) in grid units; its physical edge length is defined by the content generator.",
       "type": "object",
       "additionalProperties": false,
       "required": ["x", "y", "z"],
@@ -290,6 +290,7 @@
         },
         "biome": { "const": "desert" },
         "worldSize": {
+          "description": "Physical mission extent in world units, independent of voxel grid density.",
           "type": "object",
           "additionalProperties": false,
           "required": ["x", "y", "z"],

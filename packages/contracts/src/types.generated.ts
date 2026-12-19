@@ -125,6 +125,9 @@ export interface MissionDefinition {
    */
   seed: number;
   biome: 'desert';
+  /**
+   * Physical mission extent in world units, independent of voxel grid density.
+   */
   worldSize: {
     x: number;
     y: number;
@@ -241,7 +244,7 @@ export interface VoxelChunkChanged {
   revision: number;
 }
 /**
- * Integer voxel or chunk-grid coordinate. A voxel cell occupies [x,x+1) x [y,y+1) x [z,z+1).
+ * Integer voxel or chunk-grid coordinate. A voxel cell occupies [x,x+1) x [y,y+1) x [z,z+1) in grid units; its physical edge length is defined by the content generator.
  */
 export interface VoxelCoordinate {
   x: number;
