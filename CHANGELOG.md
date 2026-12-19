@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-20
+
 ### Fixed
 
 - Clearance guidance no longer stops cruise movement when the helicopter has room to fly. New rules 1.4 resolve swept contacts against occupied voxels, rebound on impacts, preserve tangential motion and apply speed-dependent armor damage with a short grace period. Training uses the same contact response; earlier replay identities retain their published behavior.
@@ -249,7 +251,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.19.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.19.1...master
+[0.19.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.1
 [0.19.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.0
 [0.18.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.18.0
 [0.17.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.17.0
