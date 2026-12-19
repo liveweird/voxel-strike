@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0.0",
+  "tick": 430,
+  "sequence": 3,
+  "eventId": "combat-event-430-three",
+  "type": "actor-destroyed",
+  "targetId": "sam-site-one"
+}

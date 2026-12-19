@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0.0",
+  "tick": 430,
+  "sequence": 4,
+  "eventId": "combat-event-430-four",
+  "type": "supply-collected",
+  "supplyId": "field-supplies-one"
+}

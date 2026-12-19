@@ -1,0 +1,17 @@
+{
+  "formatVersion": "1.0.0",
+  "type": "sortie-input",
+  "tick": 430,
+  "playerId": "local-pilot",
+  "input": {
+    "flight": {
+      "move": { "x": 0.5, "z": -0.75 },
+      "aim": { "x": 1, "z": 0 },
+      "hover": false,
+      "firePrimary": false,
+      "fireSecondary": true,
+      "interact": false
+    },
+    "aimPoint": { "x": 48.5, "y": 4, "z": 72.5 }
+  }
+}

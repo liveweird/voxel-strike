@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0.0",
+  "tick": 430,
+  "sequence": 5,
+  "eventId": "combat-event-430-five",
+  "type": "sortie-failed",
+  "reason": "armor-depleted"
+}

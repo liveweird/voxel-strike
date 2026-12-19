@@ -1,4 +1,4 @@
-import type { StableId, VoxelCoordinate } from '@voxel-strike/contracts';
+import { validateContract, type StableId, type VoxelCoordinate } from '@voxel-strike/contracts';
 
 import type { RemovedVoxel } from './blast.js';
 import type { VoxelEditResult } from './types.js';
@@ -6,7 +6,6 @@ import { VoxelWorld } from './world.js';
 
 const DEFAULT_MAX_CELLS_PER_STRUCTURE = 16_384;
 const DEFAULT_MAX_CELLS_PER_EVALUATION = 65_536;
-const STABLE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 export interface StructureDefinition {
   readonly id: StableId;
@@ -178,7 +177,7 @@ export class StructureSupport {
   }
 
   #register(definition: StructureDefinition): void {
-    if (typeof definition.id !== 'string' || definition.id.length > 64 || !STABLE_ID.test(definition.id)) {
+    if (!validateContract('StableId', definition.id)) {
       throw new RangeError('Structure id must be a stable lowercase kebab-case id.');
     }
     if (this.#structures.has(definition.id)) {

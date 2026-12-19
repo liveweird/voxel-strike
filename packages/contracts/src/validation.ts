@@ -3,21 +3,39 @@ import Ajv2020, { type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.
 import contractsSchema from '../schema/contracts.schema.json';
 import { CONTRACT_SCHEMA_ID } from './conventions.js';
 import type {
+  CombatEvent,
+  CombatSnapshot,
   FlightCommand,
   FlightInput,
   FlightSnapshot,
   GameEvent,
   MaterialDefinition,
   MissionDefinition,
+  PlayerResources,
+  ProjectileSnapshot,
+  SortieCommand,
+  SortieInput,
+  StableId,
+  SupplySnapshot,
+  ThreatSnapshot,
 } from './types.generated.js';
 
 export interface ContractTypes {
+  StableId: StableId;
   FlightInput: FlightInput;
   FlightCommand: FlightCommand;
   FlightSnapshot: FlightSnapshot;
   MaterialDefinition: MaterialDefinition;
   MissionDefinition: MissionDefinition;
   GameEvent: GameEvent;
+  SortieInput: SortieInput;
+  SortieCommand: SortieCommand;
+  PlayerResources: PlayerResources;
+  ThreatSnapshot: ThreatSnapshot;
+  ProjectileSnapshot: ProjectileSnapshot;
+  SupplySnapshot: SupplySnapshot;
+  CombatSnapshot: CombatSnapshot;
+  CombatEvent: CombatEvent;
 }
 
 export type ContractName = keyof ContractTypes;
@@ -35,12 +53,21 @@ function compileContract<T>(definitionName: ContractName): ValidateFunction<T> {
 }
 
 const validators = {
+  StableId: compileContract<StableId>('StableId'),
   FlightInput: compileContract<FlightInput>('FlightInput'),
   FlightCommand: compileContract<FlightCommand>('FlightCommand'),
   FlightSnapshot: compileContract<FlightSnapshot>('FlightSnapshot'),
   MaterialDefinition: compileContract<MaterialDefinition>('MaterialDefinition'),
   MissionDefinition: compileContract<MissionDefinition>('MissionDefinition'),
   GameEvent: compileContract<GameEvent>('GameEvent'),
+  SortieInput: compileContract<SortieInput>('SortieInput'),
+  SortieCommand: compileContract<SortieCommand>('SortieCommand'),
+  PlayerResources: compileContract<PlayerResources>('PlayerResources'),
+  ThreatSnapshot: compileContract<ThreatSnapshot>('ThreatSnapshot'),
+  ProjectileSnapshot: compileContract<ProjectileSnapshot>('ProjectileSnapshot'),
+  SupplySnapshot: compileContract<SupplySnapshot>('SupplySnapshot'),
+  CombatSnapshot: compileContract<CombatSnapshot>('CombatSnapshot'),
+  CombatEvent: compileContract<CombatEvent>('CombatEvent'),
 } satisfies { [Name in ContractName]: ValidateFunction<ContractTypes[Name]> };
 
 function formatIssue(error: ErrorObject): string {
@@ -113,6 +140,18 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
   return issues;
 }
 
+function validateCombatSnapshotSemantics(snapshot: CombatSnapshot): string[] {
+  if (snapshot.status === 'active' && snapshot.failureReason !== null) {
+    return ['$.failureReason must be null while status is active'];
+  }
+
+  if (snapshot.status === 'failed' && snapshot.failureReason === null) {
+    return ['$.failureReason must identify why the sortie failed'];
+  }
+
+  return [];
+}
+
 function validationIssues<Name extends ContractName>(contractName: Name, value: unknown): readonly string[] {
   const validator = validators[contractName] as ValidateFunction<ContractTypes[Name]>;
   if (!validator(value)) {
@@ -121,6 +160,10 @@ function validationIssues<Name extends ContractName>(contractName: Name, value: 
 
   if (contractName === 'MissionDefinition') {
     return validateMissionSemantics(value as MissionDefinition);
+  }
+
+  if (contractName === 'CombatSnapshot') {
+    return validateCombatSnapshotSemantics(value as CombatSnapshot);
   }
 
   return [];

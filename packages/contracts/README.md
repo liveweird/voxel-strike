@@ -27,6 +27,13 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
   variants can be added without coupling the simulation to a transport framework. Events are
   ordered first by `tick`, then by `sequence`; the producer assigns a unique sequence within each
   tick.
+- `SortieInput` composes `FlightInput` with a nullable world-space `aimPoint`; `SortieCommand`
+  assigns that input to a player and simulation tick without changing the existing flight command.
+- `PlayerResources` stores armor, fuel ticks, cannon ammunition, and rockets as nonnegative safe
+  integers. `ThreatSnapshot`, `ProjectileSnapshot`, and `SupplySnapshot` expose the bounded state
+  needed by combat presentation while `CombatSnapshot` composes them with the flight snapshot.
+- `CombatEvent` is a dedicated discriminated union for weapon fire, impact, damage, actor
+  destruction, supply collection, and sortie failure. It does not extend or replace `GameEvent`.
 
 `validateContract(name, value)` is a type predicate. `assertContract(name, value)` throws a
 `ContractValidationError` with path-based issues. Use either only at an untrusted boundary such
@@ -51,6 +58,11 @@ Mission validation also enforces rules that JSON Schema cannot express directly:
 are unique within a sortie, a destroy objective cannot require more targets than it declares, and
 spawn, extraction, rescue, and retrieval positions lie within the half-open world bounds
 `[0,size.x) x [0,size.y) x [0,size.z)`.
+
+A combat snapshot with `status: "active"` must have a null `failureReason`; a snapshot with
+`status: "failed"` must identify either `armor-depleted` or `fuel-exhausted`. Combat events use
+the same deterministic `(tick, sequence)` ordering convention as game events. Event producers are
+responsible for assigning a unique sequence within each tick.
 
 ## Versioning and generation
 

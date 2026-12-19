@@ -7,6 +7,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Material-aware spherical blasts, deterministic removed-cell records, and bounded local structure-support evaluation that detaches unsupported voxel components. The technical range uses the shared blast implementation.
+- Contract-first sortie commands, combat snapshots, player resources, projectile and actor data, supply state and ordered combat events. Shared stable-ID validation is available for internal world identities.
 
 ## [0.3.0] - 2026-12-19
 

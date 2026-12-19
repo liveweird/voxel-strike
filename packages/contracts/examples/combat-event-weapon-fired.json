@@ -1,0 +1,12 @@
+{
+  "formatVersion": "1.0.0",
+  "tick": 430,
+  "sequence": 0,
+  "eventId": "combat-event-430-zero",
+  "type": "weapon-fired",
+  "shooterId": "local-pilot",
+  "weapon": "rocket",
+  "origin": { "x": 34, "y": 14, "z": 43 },
+  "direction": { "x": 0.55, "y": -0.02, "z": 0.83 },
+  "projectileId": "rocket-430-zero"
+}

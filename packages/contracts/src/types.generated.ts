@@ -24,6 +24,20 @@ export type GameEvent = VoxelChunkChanged | ObjectiveCompleted;
  * Producer-assigned event order; the producer guarantees uniqueness within the tick.
  */
 export type EventSequence = number;
+export type NullableWorldVector3 = WorldVector3 | null;
+/**
+ * Nonnegative integer representable exactly by JavaScript and JSON consumers.
+ */
+export type NonnegativeSafeInteger = number;
+/**
+ * Positive interaction or collision radius in world units.
+ */
+export type PositiveRadius = number;
+export type FailureReason = 'armor-depleted' | 'fuel-exhausted';
+export type CombatEvent =
+  WeaponFiredEvent | ImpactEvent | DamageAppliedEvent | ActorDestroyedEvent | SupplyCollectedEvent | SortieFailedEvent;
+export type WeaponKind = 'cannon' | 'rocket' | 'enemy-round';
+export type NullableStableId = StableId | null;
 
 /**
  * Version 1.0.0 serialized boundaries for the Voxel Strike simulation.
@@ -35,6 +49,14 @@ export interface VoxelStrikeContracts {
   flightCommand: FlightCommand;
   flightSnapshot: FlightSnapshot;
   gameEvent: GameEvent;
+  sortieInput?: SortieInput;
+  sortieCommand?: SortieCommand;
+  playerResources?: PlayerResources;
+  threatSnapshot?: ThreatSnapshot;
+  projectileSnapshot?: ProjectileSnapshot;
+  supplySnapshot?: SupplySnapshot;
+  combatSnapshot?: CombatSnapshot;
+  combatEvent?: CombatEvent;
 }
 /**
  * Voxel material data. Identifier zero is reserved for an empty voxel.
@@ -199,4 +221,151 @@ export interface ObjectiveCompleted {
   sequence: EventSequence;
   missionId: StableId;
   objectiveId: StableId;
+}
+/**
+ * Pilot controls plus an optional resolved world-space aim point.
+ */
+export interface SortieInput {
+  flight: FlightInput;
+  aimPoint: NullableWorldVector3;
+}
+/**
+ * One deterministic sortie input assigned to a player and simulation tick.
+ */
+export interface SortieCommand {
+  formatVersion: FormatVersion;
+  type: 'sortie-input';
+  tick: Tick;
+  playerId: StableId;
+  input: SortieInput;
+}
+/**
+ * Authoritative consumable and survivability counters for the local player.
+ */
+export interface PlayerResources {
+  armor: NonnegativeSafeInteger;
+  fuelTicks: NonnegativeSafeInteger;
+  cannonAmmo: NonnegativeSafeInteger;
+  rockets: NonnegativeSafeInteger;
+}
+/**
+ * Authoritative state needed to render and telegraph one hostile threat.
+ */
+export interface ThreatSnapshot {
+  id: StableId;
+  position: WorldVector3;
+  radius: PositiveRadius;
+  armor: NonnegativeSafeInteger;
+  aimingAt: NullableWorldVector3;
+  windupTicksRemaining: NonnegativeSafeInteger;
+}
+/**
+ * Authoritative state of one simulated projectile.
+ */
+export interface ProjectileSnapshot {
+  id: StableId;
+  ownerId: StableId;
+  kind: 'rocket' | 'enemy-round';
+  position: WorldVector3;
+  velocity: WorldVector3;
+  ticksRemaining: NonnegativeSafeInteger;
+}
+/**
+ * Authoritative state of one collectible supply cache.
+ */
+export interface SupplySnapshot {
+  id: StableId;
+  position: WorldVector3;
+  radius: PositiveRadius;
+  collected: boolean;
+  interactionTicks: NonnegativeSafeInteger;
+}
+/**
+ * Authoritative player, combat actor, projectile, supply, and sortie status after a tick.
+ */
+export interface CombatSnapshot {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  flight: FlightSnapshot;
+  resources: PlayerResources;
+  threats: ThreatSnapshot[];
+  projectiles: ProjectileSnapshot[];
+  supplies: SupplySnapshot[];
+  status: 'active' | 'failed';
+  failureReason: FailureReason | null;
+}
+/**
+ * Weapon discharge. Order combat events by tick and then sequence.
+ */
+export interface WeaponFiredEvent {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'weapon-fired';
+  shooterId: StableId;
+  weapon: WeaponKind;
+  origin: WorldVector3;
+  direction: WorldVector3;
+  projectileId: NullableStableId;
+}
+/**
+ * Weapon impact. Order combat events by tick and then sequence.
+ */
+export interface ImpactEvent {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'impact';
+  weapon: WeaponKind;
+  position: WorldVector3;
+  normal: WorldVector3;
+  targetId: NullableStableId;
+}
+/**
+ * Applied armor damage. Order combat events by tick and then sequence.
+ */
+export interface DamageAppliedEvent {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'damage-applied';
+  targetId: StableId;
+  amount: NonnegativeSafeInteger;
+  armorRemaining: NonnegativeSafeInteger;
+}
+/**
+ * Actor destruction. Order combat events by tick and then sequence.
+ */
+export interface ActorDestroyedEvent {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'actor-destroyed';
+  targetId: StableId;
+}
+/**
+ * Supply collection. Order combat events by tick and then sequence.
+ */
+export interface SupplyCollectedEvent {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'supply-collected';
+  supplyId: StableId;
+}
+/**
+ * Terminal sortie failure. Order combat events by tick and then sequence.
+ */
+export interface SortieFailedEvent {
+  formatVersion: FormatVersion;
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'sortie-failed';
+  reason: FailureReason;
 }

@@ -1,0 +1,46 @@
+{
+  "formatVersion": "1.0.0",
+  "tick": 430,
+  "flight": {
+    "formatVersion": "1.0.0",
+    "tick": 430,
+    "playerId": "local-pilot",
+    "position": { "x": 32.25, "y": 14.5, "z": 41.75 },
+    "velocity": { "x": 5.2, "y": 0, "z": -1.4 },
+    "yawRadians": 1.25,
+    "aimRadians": 0,
+    "hoverActive": false
+  },
+  "resources": { "armor": 85, "fuelTicks": 32400, "cannonAmmo": 240, "rockets": 7 },
+  "threats": [
+    {
+      "id": "sam-site-one",
+      "position": { "x": 72.5, "y": 3, "z": 81.5 },
+      "radius": 3.5,
+      "armor": 40,
+      "aimingAt": { "x": 32.25, "y": 14.5, "z": 41.75 },
+      "windupTicksRemaining": 18
+    }
+  ],
+  "projectiles": [
+    {
+      "id": "rocket-430-zero",
+      "ownerId": "local-pilot",
+      "kind": "rocket",
+      "position": { "x": 34, "y": 14, "z": 43 },
+      "velocity": { "x": 24, "y": -1, "z": 36 },
+      "ticksRemaining": 90
+    }
+  ],
+  "supplies": [
+    {
+      "id": "field-supplies-one",
+      "position": { "x": 54.5, "y": 2, "z": 64.5 },
+      "radius": 2.5,
+      "collected": false,
+      "interactionTicks": 0
+    }
+  ],
+  "status": "active",
+  "failureReason": null
+}

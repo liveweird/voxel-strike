@@ -19,7 +19,15 @@
     "flightInput": { "$ref": "#/$defs/FlightInput" },
     "flightCommand": { "$ref": "#/$defs/FlightCommand" },
     "flightSnapshot": { "$ref": "#/$defs/FlightSnapshot" },
-    "gameEvent": { "$ref": "#/$defs/GameEvent" }
+    "gameEvent": { "$ref": "#/$defs/GameEvent" },
+    "sortieInput": { "$ref": "#/$defs/SortieInput" },
+    "sortieCommand": { "$ref": "#/$defs/SortieCommand" },
+    "playerResources": { "$ref": "#/$defs/PlayerResources" },
+    "threatSnapshot": { "$ref": "#/$defs/ThreatSnapshot" },
+    "projectileSnapshot": { "$ref": "#/$defs/ProjectileSnapshot" },
+    "supplySnapshot": { "$ref": "#/$defs/SupplySnapshot" },
+    "combatSnapshot": { "$ref": "#/$defs/CombatSnapshot" },
+    "combatEvent": { "$ref": "#/$defs/CombatEvent" }
   },
   "$defs": {
     "StableId": {
@@ -320,6 +328,267 @@
     },
     "GameEvent": {
       "oneOf": [{ "$ref": "#/$defs/VoxelChunkChanged" }, { "$ref": "#/$defs/ObjectiveCompleted" }]
+    },
+    "NonnegativeSafeInteger": {
+      "description": "Nonnegative integer representable exactly by JavaScript and JSON consumers.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "PositiveRadius": {
+      "description": "Positive interaction or collision radius in world units.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "NullableWorldVector3": {
+      "oneOf": [{ "$ref": "#/$defs/WorldVector3" }, { "type": "null" }]
+    },
+    "NullableStableId": {
+      "oneOf": [{ "$ref": "#/$defs/StableId" }, { "type": "null" }]
+    },
+    "FailureReason": {
+      "enum": ["armor-depleted", "fuel-exhausted"]
+    },
+    "WeaponKind": {
+      "enum": ["cannon", "rocket", "enemy-round"]
+    },
+    "SortieInput": {
+      "description": "Pilot controls plus an optional resolved world-space aim point.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flight", "aimPoint"],
+      "properties": {
+        "flight": { "$ref": "#/$defs/FlightInput" },
+        "aimPoint": { "$ref": "#/$defs/NullableWorldVector3" }
+      }
+    },
+    "SortieCommand": {
+      "description": "One deterministic sortie input assigned to a player and simulation tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "type", "tick", "playerId", "input"],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "type": { "const": "sortie-input" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "playerId": { "$ref": "#/$defs/StableId" },
+        "input": { "$ref": "#/$defs/SortieInput" }
+      }
+    },
+    "PlayerResources": {
+      "description": "Authoritative consumable and survivability counters for the local player.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["armor", "fuelTicks", "cannonAmmo", "rockets"],
+      "properties": {
+        "armor": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "fuelTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "cannonAmmo": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "rockets": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+      }
+    },
+    "ThreatSnapshot": {
+      "description": "Authoritative state needed to render and telegraph one hostile threat.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "position", "radius", "armor", "aimingAt", "windupTicksRemaining"],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "radius": { "$ref": "#/$defs/PositiveRadius" },
+        "armor": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "aimingAt": { "$ref": "#/$defs/NullableWorldVector3" },
+        "windupTicksRemaining": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+      }
+    },
+    "ProjectileSnapshot": {
+      "description": "Authoritative state of one simulated projectile.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ownerId", "kind", "position", "velocity", "ticksRemaining"],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "ownerId": { "$ref": "#/$defs/StableId" },
+        "kind": { "enum": ["rocket", "enemy-round"] },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "velocity": { "$ref": "#/$defs/WorldVector3" },
+        "ticksRemaining": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+      }
+    },
+    "SupplySnapshot": {
+      "description": "Authoritative state of one collectible supply cache.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "position", "radius", "collected", "interactionTicks"],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "radius": { "$ref": "#/$defs/PositiveRadius" },
+        "collected": { "type": "boolean" },
+        "interactionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+      }
+    },
+    "CombatSnapshot": {
+      "description": "Authoritative player, combat actor, projectile, supply, and sortie status after a tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "flight",
+        "resources",
+        "threats",
+        "projectiles",
+        "supplies",
+        "status",
+        "failureReason"
+      ],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "flight": { "$ref": "#/$defs/FlightSnapshot" },
+        "resources": { "$ref": "#/$defs/PlayerResources" },
+        "threats": { "type": "array", "items": { "$ref": "#/$defs/ThreatSnapshot" } },
+        "projectiles": { "type": "array", "items": { "$ref": "#/$defs/ProjectileSnapshot" } },
+        "supplies": { "type": "array", "items": { "$ref": "#/$defs/SupplySnapshot" } },
+        "status": { "enum": ["active", "failed"] },
+        "failureReason": {
+          "oneOf": [{ "$ref": "#/$defs/FailureReason" }, { "type": "null" }]
+        }
+      }
+    },
+    "WeaponFiredEvent": {
+      "description": "Weapon discharge. Order combat events by tick and then sequence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "sequence",
+        "eventId",
+        "type",
+        "shooterId",
+        "weapon",
+        "origin",
+        "direction",
+        "projectileId"
+      ],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "weapon-fired" },
+        "shooterId": { "$ref": "#/$defs/StableId" },
+        "weapon": { "$ref": "#/$defs/WeaponKind" },
+        "origin": { "$ref": "#/$defs/WorldVector3" },
+        "direction": { "$ref": "#/$defs/WorldVector3" },
+        "projectileId": { "$ref": "#/$defs/NullableStableId" }
+      }
+    },
+    "ImpactEvent": {
+      "description": "Weapon impact. Order combat events by tick and then sequence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "sequence",
+        "eventId",
+        "type",
+        "weapon",
+        "position",
+        "normal",
+        "targetId"
+      ],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "impact" },
+        "weapon": { "$ref": "#/$defs/WeaponKind" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "normal": { "$ref": "#/$defs/WorldVector3" },
+        "targetId": { "$ref": "#/$defs/NullableStableId" }
+      }
+    },
+    "DamageAppliedEvent": {
+      "description": "Applied armor damage. Order combat events by tick and then sequence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "sequence",
+        "eventId",
+        "type",
+        "targetId",
+        "amount",
+        "armorRemaining"
+      ],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "damage-applied" },
+        "targetId": { "$ref": "#/$defs/StableId" },
+        "amount": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "armorRemaining": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+      }
+    },
+    "ActorDestroyedEvent": {
+      "description": "Actor destruction. Order combat events by tick and then sequence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "tick", "sequence", "eventId", "type", "targetId"],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "actor-destroyed" },
+        "targetId": { "$ref": "#/$defs/StableId" }
+      }
+    },
+    "SupplyCollectedEvent": {
+      "description": "Supply collection. Order combat events by tick and then sequence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "tick", "sequence", "eventId", "type", "supplyId"],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "supply-collected" },
+        "supplyId": { "$ref": "#/$defs/StableId" }
+      }
+    },
+    "SortieFailedEvent": {
+      "description": "Terminal sortie failure. Order combat events by tick and then sequence.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "tick", "sequence", "eventId", "type", "reason"],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "sortie-failed" },
+        "reason": { "$ref": "#/$defs/FailureReason" }
+      }
+    },
+    "CombatEvent": {
+      "oneOf": [
+        { "$ref": "#/$defs/WeaponFiredEvent" },
+        { "$ref": "#/$defs/ImpactEvent" },
+        { "$ref": "#/$defs/DamageAppliedEvent" },
+        { "$ref": "#/$defs/ActorDestroyedEvent" },
+        { "$ref": "#/$defs/SupplyCollectedEvent" },
+        { "$ref": "#/$defs/SortieFailedEvent" }
+      ]
     }
   }
 }
