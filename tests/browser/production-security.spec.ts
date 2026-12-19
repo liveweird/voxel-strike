@@ -36,11 +36,15 @@ test('serves the checked production game under its CSP with immutable JavaScript
     expect(wasm.cache).toContain('immutable');
   }
 
-  const script = await page.locator('script[type="module"]').getAttribute('src');
-  expect(script).toBeTruthy();
-  const asset = await page.request.get(script!);
-  expect(asset.ok()).toBe(true);
-  expect(asset.headers()['cache-control']).toContain('immutable');
+  const scripts = await page
+    .locator('script[type="module"][src]')
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute('src')!));
+  expect(scripts.length).toBeGreaterThan(0);
+  for (const script of scripts) {
+    const asset = await page.request.get(script);
+    expect(asset.ok()).toBe(true);
+    expect(asset.headers()['cache-control']).toContain('immutable');
+  }
   for (const entry of ['/flight.html', '/benchmark.html']) {
     const result = await page.request.get(entry);
     expect(result.ok()).toBe(true);

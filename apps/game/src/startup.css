@@ -1,0 +1,57 @@
+.startup-failure {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid rgb(231 185 92 / 45%);
+  border-radius: 0.35rem;
+  color: #f4eddd;
+  background: #22231a;
+  box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 65%);
+}
+
+.startup-failure::backdrop {
+  background: rgb(10 11 8 / 88%);
+  backdrop-filter: blur(0.35rem);
+}
+
+.startup-failure > div {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+}
+
+.startup-failure p,
+.startup-failure h1 {
+  margin: 0;
+}
+
+.startup-failure h1 {
+  font:
+    700 clamp(1.5rem, 5vw, 2.25rem) / 1 system-ui,
+    sans-serif;
+}
+
+.startup-failure p {
+  color: #d3ccbd;
+  font:
+    400 1rem/1.55 system-ui,
+    sans-serif;
+}
+
+.startup-failure button {
+  justify-self: start;
+  min-width: 8rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #e7b95c;
+  border-radius: 0.2rem;
+  color: #17180f;
+  background: #e7b95c;
+  font:
+    700 0.9rem/1 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.startup-failure button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}

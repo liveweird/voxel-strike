@@ -9,6 +9,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Exact greedy-merged collision surface geometry with full exposed-face equivalence, all-axis halo coverage and actual Havok ray, seam-contact and collider-disposal checks at both supported chunk sizes.
 - Selectable full/merged collider topology in the technical range, interleaved paired profiling and geometry, setup-time, per-burst generation and tracked-memory evidence.
 - Repeatable browser replay-import profiling with short and five-minute compact/high-entropy command streams.
+- Accessible startup recovery for all three entry points, with actual graphics/WASM failure injection and restored edited-terrain save verification.
 
 ### Changed
 

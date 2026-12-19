@@ -37,6 +37,8 @@ Open `http://localhost:4173/`. Development and production use different browser 
 
 ## Blank page, WebGL or Havok startup failure
 
+If **Unable to start Voxel Strike** appears, use **Reload** after checking the local game server and browser graphics acceleration. The recovery action preserves the exact URL and local save. The browser console includes the detailed initialization error. If the bootstrap asset itself fails to load, use the browser reload control and inspect the console/network request.
+
 1. Open the technical range and confirm its runtime line reports WebGL.
 2. Check the browser developer console and `docker compose logs game` for the first error.
 3. Enable browser graphics acceleration and restart the browser. The target environment and recorded performance evidence use WebGL 2. Browser privacy settings may hide renderer details without preventing play.

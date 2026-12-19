@@ -17,7 +17,7 @@ This document maps the current implementation. The accepted decisions and detail
 | Terrain bridge | `apps/game/src/game/sortie-terrain.ts` | Connects simulation queries and destruction to voxel state and exposes chunk geometry |
 | Engine adapter | `apps/game/src/chunk-renderer.ts` | Replaces Babylon chunk meshes and matching static Havok colliders |
 
-The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
+All three HTML entries load the small shared `apps/game/src/startup.ts` bootstrap, which checks graphics availability and dynamically imports the page-specific runtime. Failed initialization opens a modal recovery action while the game surface is inert. The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
 
 ```mermaid
 flowchart TD
