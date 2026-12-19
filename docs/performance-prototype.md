@@ -49,6 +49,8 @@ The desktop browser became unavailable during unattended development. Determinis
 
 During flight-range integration, visual inspection identified the default Babylon right-handed mesh culling orientation as incompatible with the core's outward counterclockwise face winding. The shared renderer now explicitly uses the matching orientation. The authoritative voxel store and chunk renderer have also changed since the initial hardware measurements. Repeat both profiles on the target GPU before making numeric comparisons with the earlier results.
 
+Benchmark workload revision 2 uses 0.72-voxel rigid-body boxes matching their visible fragments and the shared bounded debris adapter. The workload launch grid, fixture and stage schedule are preserved. Exported results include `workloadRevision` and `fragmentEdgeVoxels`; revision 1 hardware measurements remain historical evidence.
+
 ## Automated correctness checks
 
 Run `docker compose run --rm game pnpm check`. The first integrated check passed strict TypeScript checking, eight voxel tests and the production build. A fresh multi-stage Docker build also passed using the frozen lockfile without the development dependency volumes. The voxel tests cover deterministic placement, fixture bounds, mesh buffer integrity, face winding, empty meshes, blast edits, neighboring chunk invalidation, repeated/invalid blasts and extreme-radius bounded work. The initial Vite build reports a large entry chunk from the Babylon import graph. Bundle-size reduction and production loading checks belong in the quality and release work.

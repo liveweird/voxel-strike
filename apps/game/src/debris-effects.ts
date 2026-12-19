@@ -1,0 +1,407 @@
+import {
+  Color3,
+  Color4,
+  DynamicTexture,
+  GPUParticleSystem,
+  type Mesh,
+  MeshBuilder,
+  ParticleSystem,
+  PhysicsBody,
+  PhysicsMotionType,
+  PhysicsShapeBox,
+  Quaternion,
+  StandardMaterial,
+  TransformNode,
+  Vector3,
+  type Scene,
+  type ShadowGenerator,
+} from '@babylonjs/core';
+
+export const DEFAULT_FRAGMENT_SIZE = 0.72;
+const DEFAULT_MAX_PARTICLE_BURSTS = 8;
+const MOVING_SPEED_SQUARED = 0.04;
+
+export const GAME_DEBRIS_BODY_LIMIT = 300;
+export const BENCHMARK_DEBRIS_BODY_LIMIT = 1_000;
+
+export interface DebrisEffectsOptions {
+  maxBodies: number;
+  maxParticleBursts?: number;
+  fragmentSize?: number;
+}
+
+export interface DebrisPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface FragmentBody {
+  node: TransformNode;
+  body: PhysicsBody;
+}
+
+interface ParticleBurstSlot {
+  system: GPUParticleSystem;
+  stopTimer?: number;
+  resetTimer?: number;
+}
+
+/**
+ * Bounded Babylon adapter for physical voxel fragments and short-lived GPU dust bursts.
+ * Gameplay callers rebuild terrain colliders before calling `spawnBlast`.
+ */
+export class DebrisEffects {
+  readonly #maxBodies: number;
+  readonly #maxParticleBursts: number;
+  readonly #fragmentSize: number;
+  readonly #fragmentShape: PhysicsShapeBox;
+  readonly #fragmentMaterial: StandardMaterial;
+  readonly #burstTexture: DynamicTexture;
+  readonly #fragmentMesh: Mesh;
+  readonly #fragments: FragmentBody[] = [];
+  readonly #particleSlots: ParticleBurstSlot[] = [];
+  #matrices = new Float32Array(16);
+  #bodyCursor = 0;
+  #particleCursor = 0;
+  #blastSequence = 0;
+  #epoch = 0;
+  #disposed = false;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly shadows: ShadowGenerator,
+    options: DebrisEffectsOptions,
+  ) {
+    this.#maxBodies = positiveInteger(options.maxBodies, 'maxBodies');
+    if (this.#maxBodies > BENCHMARK_DEBRIS_BODY_LIMIT) {
+      throw new RangeError(`maxBodies cannot exceed ${BENCHMARK_DEBRIS_BODY_LIMIT}`);
+    }
+    this.#maxParticleBursts = positiveInteger(
+      options.maxParticleBursts ?? DEFAULT_MAX_PARTICLE_BURSTS,
+      'maxParticleBursts',
+    );
+    this.#fragmentSize = positiveNumber(options.fragmentSize ?? DEFAULT_FRAGMENT_SIZE, 'fragmentSize');
+    this.#fragmentShape = new PhysicsShapeBox(
+      Vector3.Zero(),
+      Quaternion.Identity(),
+      new Vector3(this.#fragmentSize, this.#fragmentSize, this.#fragmentSize),
+      scene,
+    );
+    this.#fragmentMaterial = createDebrisMaterial(scene);
+    this.#burstTexture = createBurstTexture(scene);
+    this.#fragmentMesh = MeshBuilder.CreateBox('fragment-instances', { size: this.#fragmentSize }, scene);
+    this.#fragmentMesh.material = this.#fragmentMaterial;
+    this.#fragmentMesh.isPickable = false;
+    this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);
+    shadows.addShadowCaster(this.#fragmentMesh);
+  }
+
+  get allocatedBodies(): number {
+    return this.#fragments.length;
+  }
+
+  get movingBodies(): number {
+    let moving = 0;
+    for (const fragment of this.#fragments) {
+      if (fragment.body.getLinearVelocity().lengthSquared() > MOVING_SPEED_SQUARED) moving += 1;
+    }
+    return moving;
+  }
+
+  get trackedMatrixBytes(): number {
+    return this.#fragments.length === 0 ? 0 : this.#matrices.byteLength;
+  }
+
+  /** Ensures a reusable body pool, clamped to the configured upper bound. */
+  ensure(count: number): number {
+    this.#assertActive();
+    const target = Math.min(this.#maxBodies, nonNegativeInteger(count, 'count'));
+    const start = this.#fragments.length;
+    for (let index = start; index < target; index += 1) {
+      const node = new TransformNode(`fragment-body-${index}`, this.scene);
+      node.position.set(0, -1_000 - index, 0);
+      node.rotationQuaternion = Quaternion.Identity();
+      const body = new PhysicsBody(node, PhysicsMotionType.DYNAMIC, false, this.scene);
+      body.shape = this.#fragmentShape;
+      body.setMassProperties({ mass: 0.55 });
+      body.disablePreStep = true;
+      this.#fragments.push({ node, body });
+    }
+    if (this.#fragments.length !== start) this.#resizeInstanceBuffer();
+    return this.#fragments.length;
+  }
+
+  /** Preserves the technical benchmark's exact launch grid and deterministic velocities. */
+  relaunchBenchmark(centers: readonly DebrisPosition[], count: number, burstOrdinal: number): void {
+    this.#assertActive();
+    this.ensure(count);
+    if (centers.length === 0) return;
+    const gridWidth = 10;
+    const spacing = 1.16;
+
+    for (let index = 0; index < this.#fragments.length; index += 1) {
+      const fragment = this.#fragments[index];
+      if (!fragment) continue;
+      const center = centers[index % centers.length] ?? centers[0];
+      if (!center) continue;
+      const baseY = Math.max(22, center.y + 10);
+      const localIndex = Math.floor(index / centers.length);
+      const column = localIndex % gridWidth;
+      const row = Math.floor(localIndex / gridWidth) % gridWidth;
+      const layer = Math.floor(localIndex / (gridWidth * gridWidth));
+      fragment.node.position.set(
+        center.x + (column - (gridWidth - 1) / 2) * spacing,
+        baseY + layer * spacing,
+        center.z + (row - (gridWidth - 1) / 2) * spacing,
+      );
+      fragment.node.rotationQuaternion?.set(0, 0, 0, 1);
+      fragment.body.disablePreStep = false;
+
+      const angle = Math.atan2(fragment.node.position.z - center.z, fragment.node.position.x - center.x);
+      const randomSeed = index + burstOrdinal * 1_009;
+      const lateral = 4 + seededUnit(randomSeed * 47 + 11) * 8;
+      fragment.body.setLinearVelocity(
+        new Vector3(
+          Math.cos(angle) * lateral,
+          8 + seededUnit(randomSeed * 59 + 13) * 11,
+          Math.sin(angle) * lateral,
+        ),
+      );
+      fragment.body.setAngularVelocity(
+        new Vector3(
+          (seededUnit(randomSeed + 17) - 0.5) * 12,
+          (seededUnit(randomSeed + 29) - 0.5) * 12,
+          (seededUnit(randomSeed + 43) - 0.5) * 12,
+        ),
+      );
+    }
+
+    this.#disablePreStepAfterRender(this.#fragments);
+    for (const center of centers) this.#emitParticleBurst(center);
+  }
+
+  /** Launches ring-reused bodies from authoritative removed-voxel centers. */
+  spawnBlast(
+    center: DebrisPosition,
+    positions: readonly DebrisPosition[],
+    bodyCount = positions.length,
+  ): void {
+    this.#assertActive();
+    const requested = Math.min(nonNegativeInteger(bodyCount, 'bodyCount'), positions.length);
+    const launchCount = Math.min(requested, this.#maxBodies);
+    const previousBodyCount = this.#fragments.length;
+    this.ensure(previousBodyCount + launchCount);
+    if (this.#fragments.length > previousBodyCount) this.#bodyCursor = previousBodyCount;
+    const activated: FragmentBody[] = [];
+    const sequence = this.#blastSequence;
+    this.#blastSequence += 1;
+
+    for (let index = 0; index < launchCount; index += 1) {
+      const position = positions[index];
+      if (!position || this.#fragments.length === 0) continue;
+      const fragmentIndex = this.#bodyCursor % this.#fragments.length;
+      this.#bodyCursor = (this.#bodyCursor + 1) % this.#fragments.length;
+      const fragment = this.#fragments[fragmentIndex];
+      if (!fragment) continue;
+      fragment.node.position.set(position.x, position.y, position.z);
+      fragment.node.rotationQuaternion?.set(0, 0, 0, 1);
+      fragment.body.disablePreStep = false;
+
+      const deltaX = position.x - center.x;
+      const deltaZ = position.z - center.z;
+      const horizontalLength = Math.hypot(deltaX, deltaZ);
+      const seed = positionSeed(position, index + sequence * 1_009);
+      const fallbackAngle = seededUnit(seed + 5) * Math.PI * 2;
+      const directionX = horizontalLength > 0.001 ? deltaX / horizontalLength : Math.cos(fallbackAngle);
+      const directionZ = horizontalLength > 0.001 ? deltaZ / horizontalLength : Math.sin(fallbackAngle);
+      const lateral = 4 + seededUnit(seed * 47 + 11) * 7;
+      fragment.body.setLinearVelocity(
+        new Vector3(directionX * lateral, 6 + seededUnit(seed * 59 + 13) * 9, directionZ * lateral),
+      );
+      fragment.body.setAngularVelocity(
+        new Vector3(
+          (seededUnit(seed + 17) - 0.5) * 12,
+          (seededUnit(seed + 29) - 0.5) * 12,
+          (seededUnit(seed + 43) - 0.5) * 12,
+        ),
+      );
+      activated.push(fragment);
+    }
+
+    if (activated.length > 0) this.#disablePreStepAfterRender(activated);
+    this.#emitParticleBurst(center);
+  }
+
+  updateInstances(): void {
+    if (this.#disposed || this.#fragments.length === 0) return;
+    for (let index = 0; index < this.#fragments.length; index += 1) {
+      const fragment = this.#fragments[index];
+      if (!fragment) continue;
+      fragment.node.computeWorldMatrix(true).copyToArray(this.#matrices, index * 16);
+    }
+    this.#fragmentMesh.thinInstanceBufferUpdated('matrix');
+  }
+
+  reset(): void {
+    if (this.#disposed) return;
+    this.#epoch += 1;
+    this.#clearParticleBursts();
+    for (const fragment of this.#fragments) {
+      fragment.body.dispose();
+      fragment.node.dispose();
+    }
+    this.#fragments.length = 0;
+    this.#bodyCursor = 0;
+    this.#blastSequence = 0;
+    this.#matrices = new Float32Array(16);
+    this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);
+  }
+
+  dispose(): void {
+    if (this.#disposed) return;
+    this.reset();
+    this.#disposed = true;
+    this.#fragmentShape.dispose();
+    this.shadows.removeShadowCaster(this.#fragmentMesh);
+    this.#fragmentMesh.dispose();
+    this.#fragmentMaterial.dispose();
+    this.#burstTexture.dispose();
+  }
+
+  #resizeInstanceBuffer(): void {
+    this.#matrices = new Float32Array(Math.max(1, this.#fragments.length) * 16);
+    this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);
+  }
+
+  #disablePreStepAfterRender(fragments: readonly FragmentBody[]): void {
+    const epoch = this.#epoch;
+    this.scene.onAfterRenderObservable.addOnce(() => {
+      if (this.#disposed || epoch !== this.#epoch) return;
+      for (const fragment of fragments) fragment.body.disablePreStep = true;
+    });
+  }
+
+  #emitParticleBurst(center: DebrisPosition): void {
+    let slot: ParticleBurstSlot;
+    if (this.#particleSlots.length < this.#maxParticleBursts) {
+      slot = { system: this.#createParticleSystem() };
+      this.#particleSlots.push(slot);
+    } else {
+      slot = this.#particleSlots[this.#particleCursor % this.#particleSlots.length]!;
+      this.#particleCursor = (this.#particleCursor + 1) % this.#particleSlots.length;
+      clearParticleTimers(slot);
+      slot.system.stop();
+      slot.system.reset();
+    }
+
+    slot.system.emitter = new Vector3(center.x, center.y, center.z);
+    slot.system.start();
+    slot.stopTimer = window.setTimeout(() => {
+      slot.stopTimer = undefined;
+      slot.system.stop();
+    }, 90);
+    slot.resetTimer = window.setTimeout(() => {
+      slot.resetTimer = undefined;
+      slot.system.stop();
+      slot.system.reset();
+      slot.system.dispose(false);
+      const index = this.#particleSlots.indexOf(slot);
+      if (index >= 0) this.#particleSlots.splice(index, 1);
+      if (this.#particleSlots.length === 0) this.#particleCursor = 0;
+      else this.#particleCursor %= this.#particleSlots.length;
+    }, 1_400);
+  }
+
+  #createParticleSystem(): GPUParticleSystem {
+    const particles = new GPUParticleSystem('blast-dust', { capacity: 4_000 }, this.scene);
+    particles.particleTexture = this.#burstTexture;
+    particles.emitRate = 4_000;
+    particles.minLifeTime = 0.28;
+    particles.maxLifeTime = 0.95;
+    particles.minSize = 0.18;
+    particles.maxSize = 1.35;
+    particles.minEmitPower = 4;
+    particles.maxEmitPower = 17;
+    particles.direction1 = new Vector3(-1, 0.2, -1);
+    particles.direction2 = new Vector3(1, 1.8, 1);
+    particles.gravity = new Vector3(0, -10, 0);
+    particles.color1 = new Color4(1, 0.63, 0.18, 1);
+    particles.color2 = new Color4(0.45, 0.31, 0.2, 0.75);
+    particles.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+    return particles;
+  }
+
+  #clearParticleBursts(): void {
+    for (const slot of this.#particleSlots) {
+      clearParticleTimers(slot);
+      slot.system.stop();
+      slot.system.reset();
+      slot.system.dispose(false);
+    }
+    this.#particleSlots.length = 0;
+    this.#particleCursor = 0;
+  }
+
+  #assertActive(): void {
+    if (this.#disposed) throw new Error('DebrisEffects has been disposed');
+  }
+}
+
+function createDebrisMaterial(scene: Scene): StandardMaterial {
+  const material = new StandardMaterial('debris-material', scene);
+  material.diffuseColor = Color3.FromHexString('#aa7042');
+  material.specularColor = new Color3(0.08, 0.06, 0.04);
+  return material;
+}
+
+function createBurstTexture(scene: Scene): DynamicTexture {
+  const texture = new DynamicTexture('dust-particle', { width: 64, height: 64 }, scene, false);
+  const context = texture.getContext();
+  const gradient = context.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gradient.addColorStop(0, 'rgba(255,235,185,1)');
+  gradient.addColorStop(0.4, 'rgba(233,143,54,.9)');
+  gradient.addColorStop(1, 'rgba(84,58,36,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  texture.update();
+  return texture;
+}
+
+function clearParticleTimers(slot: ParticleBurstSlot): void {
+  if (slot.stopTimer !== undefined) window.clearTimeout(slot.stopTimer);
+  if (slot.resetTimer !== undefined) window.clearTimeout(slot.resetTimer);
+  slot.stopTimer = undefined;
+  slot.resetTimer = undefined;
+}
+
+function positionSeed(position: DebrisPosition, salt: number): number {
+  return (
+    Math.round(position.x * 17) * 73_856_093 +
+    Math.round(position.y * 17) * 19_349_663 +
+    Math.round(position.z * 17) * 83_492_791 +
+    salt
+  );
+}
+
+function seededUnit(seed: number): number {
+  const value = Math.sin(seed * 12.9898) * 43_758.5453;
+  return value - Math.floor(value);
+}
+
+function positiveInteger(value: number, label: string): number {
+  if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError(`${label} must be a positive integer`);
+  return value;
+}
+
+function nonNegativeInteger(value: number, label: string): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${label} must be a non-negative integer`);
+  }
+  return value;
+}
+
+function positiveNumber(value: number, label: string): number {
+  if (!Number.isFinite(value) || value <= 0) throw new RangeError(`${label} must be positive`);
+  return value;
+}

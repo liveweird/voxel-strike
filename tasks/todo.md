@@ -57,7 +57,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **2.3 Blast and collapse behavior**
   - Implement material-aware localized blasts and structure support rules, with Havok rigid bodies for selected larger fragments and props, GPU debris effects, pooled bodies and synchronized terrain colliders.
   - Acceptance: blasts remove correct voxels across chunk edges, collision and sightlines change consistently with the committed edit, and affected structure fragments collapse according to support rules. Large debris collides appropriately with the edited terrain, and measured workloads respect the calibrated physics and effects budgets.
-  - Progress: material resistance, atomic spherical blasts, deterministic local support checks, bounded scheduling and detached fragments implemented in the voxel package (59 tests). The technical range delegates to shared blasts; 23 app tests also pass. Gameplay rendering and physical debris integration are next.
+  - Progress: material resistance, atomic spherical blasts, deterministic local support checks, bounded scheduling and detached fragments implemented in the voxel package (59 tests). The technical range delegates to shared blasts and bounded Havok/GPU debris effects; its production Chromium test passed both workload profiles after extraction (30.9 s). Gameplay integration is next.
   - Dependencies: 2.1, 2.2. Scope: medium. Paths: `packages/voxels/`, `packages/simulation/`, `apps/game/`.
 - [ ] **2.4 Integrate and benchmark real flight over destructible terrain**
   - Combine flight and voxel prototypes in a representative scene. Measure frame times, memory, mesh latency and blast queues; calibrate chunk size, voxel resolution and budgets.

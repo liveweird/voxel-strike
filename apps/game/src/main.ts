@@ -6,23 +6,13 @@ import {
   Color3,
   Color4,
   DirectionalLight,
-  DynamicTexture,
   Engine,
-  GPUParticleSystem,
   HavokPlugin,
   HemisphericLight,
-  type Mesh,
-  MeshBuilder,
-  ParticleSystem,
-  PhysicsBody,
-  PhysicsMotionType,
-  PhysicsShapeBox,
-  Quaternion,
   Scene,
   SceneInstrumentation,
   ShadowGenerator,
   StandardMaterial,
-  TransformNode,
   Vector3,
 } from '@babylonjs/core';
 import HavokPhysics from '@babylonjs/havok';
@@ -39,15 +29,11 @@ import {
   summarizeTimings,
 } from './benchmark';
 import { ChunkRenderer } from './chunk-renderer';
+import { BENCHMARK_DEBRIS_BODY_LIMIT, DEFAULT_FRAGMENT_SIZE, DebrisEffects } from './debris-effects';
 import { VoxelWorld, type Vec3, type VoxelWorldProfile } from './voxel-world';
 
 const FRAME_SAMPLE_CAPACITY = 1_200;
 const BLAST_RADIUS = 4.25;
-
-interface FragmentBody {
-  node: TransformNode;
-  body: PhysicsBody;
-}
 
 interface BenchmarkRun {
   profile: VoxelWorldProfile;
@@ -75,6 +61,8 @@ interface CompletedRun {
   resolution: { width: number; height: number };
   workload: {
     fixtureVersion: 1;
+    workloadRevision: 2;
+    fragmentEdgeVoxels: number;
     stages: readonly { atMs: number; centers: readonly Vec3[] }[];
     blastRadius: number;
     allocatedBodies: number;
@@ -106,18 +94,15 @@ const terrainMaterial = createTerrainMaterial();
 const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator, {
   physicsColliders: true,
 });
-const debrisMaterial = createDebrisMaterial();
-const burstTexture = createBurstTexture();
+const debris = new DebrisEffects(scene, shadowGenerator, {
+  maxBodies: BENCHMARK_DEBRIS_BODY_LIMIT,
+  maxParticleBursts: 8,
+  fragmentSize: DEFAULT_FRAGMENT_SIZE,
+});
 
 let selectedProfile: VoxelWorldProfile = 'representative';
 let world = new VoxelWorld(selectedProfile);
-const fragments: FragmentBody[] = [];
 const frameSamples: number[] = [];
-const particleBursts = new Set<GPUParticleSystem>();
-const particleTimers = new Set<number>();
-let sharedFragmentShape = new PhysicsShapeBox(Vector3.Zero(), Quaternion.Identity(), Vector3.One(), scene);
-let debrisMesh = createDebrisMesh();
-let debrisMatrices = new Float32Array(0);
 let currentRun: BenchmarkRun | undefined;
 let lastCompletedRun: CompletedRun | undefined;
 const completedRuns: CompletedRun[] = [];
@@ -149,7 +134,7 @@ engine.runRenderLoop(() => {
     lastCameraRadius = camera.radius;
     updateCameraOrtho(camera);
   }
-  updateDebrisInstances();
+  debris.updateInstances();
   updateBenchmark(now);
   if (now - lastTelemetryAt >= 250) {
     lastTelemetryAt = now;
@@ -177,6 +162,8 @@ window.addEventListener('resize', () => {
   }
   updateCameraOrtho(camera);
 });
+window.addEventListener('beforeunload', () => debris.dispose(), { once: true });
+if (import.meta.hot) import.meta.hot.dispose(() => debris.dispose());
 
 function createCamera(): ArcRotateCamera {
   const result = new ArcRotateCamera(
@@ -233,35 +220,6 @@ function createTerrainMaterial(): StandardMaterial {
   return material;
 }
 
-function createDebrisMaterial(): StandardMaterial {
-  const material = new StandardMaterial('debris-material', scene);
-  material.diffuseColor = Color3.FromHexString('#aa7042');
-  material.specularColor = new Color3(0.08, 0.06, 0.04);
-  return material;
-}
-
-function createBurstTexture(): DynamicTexture {
-  const texture = new DynamicTexture('dust-particle', { width: 64, height: 64 }, scene, false);
-  const context = texture.getContext();
-  const gradient = context.createRadialGradient(32, 32, 2, 32, 32, 30);
-  gradient.addColorStop(0, 'rgba(255,235,185,1)');
-  gradient.addColorStop(0.4, 'rgba(233,143,54,.9)');
-  gradient.addColorStop(1, 'rgba(84,58,36,0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 64, 64);
-  texture.update();
-  return texture;
-}
-
-function createDebrisMesh(): Mesh {
-  const mesh = MeshBuilder.CreateBox('fragment-instances', { size: 0.72 }, scene);
-  mesh.material = debrisMaterial;
-  mesh.isPickable = false;
-  mesh.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, false);
-  shadowGenerator.addShadowCaster(mesh);
-  return mesh;
-}
-
 function detonate(
   centers: readonly Vec3[],
   requestedBodies: number,
@@ -289,9 +247,7 @@ function detonate(
     colliderRebuildMs += timing.colliderRebuildMs;
   }
 
-  ensureFragmentPool(requestedBodies);
-  relaunchFragmentPool(centers, burstOrdinal);
-  for (const center of centers) emitExplosion(center);
+  debris.relaunchBenchmark(centers, requestedBodies, burstOrdinal);
   const timing: MeasuredBurst = {
     stageIndex: burstOrdinal,
     scheduledAtMs,
@@ -319,114 +275,6 @@ function detonate(
   updateTelemetry();
 }
 
-function ensureFragmentPool(count: number): void {
-  const start = fragments.length;
-  const target = Math.max(start, count);
-  for (let index = start; index < target; index += 1) {
-    const node = new TransformNode(`fragment-body-${index}`, scene);
-    node.position.set(0, 40 + index, 0);
-    node.rotationQuaternion = Quaternion.Identity();
-
-    const body = new PhysicsBody(node, PhysicsMotionType.DYNAMIC, false, scene);
-    body.shape = sharedFragmentShape;
-    body.setMassProperties({ mass: 0.55 });
-    fragments.push({ node, body });
-  }
-  resizeDebrisBuffer();
-}
-
-function relaunchFragmentPool(centers: readonly Vec3[], burstOrdinal: number): void {
-  const gridWidth = 10;
-  const spacing = 1.16;
-
-  for (let index = 0; index < fragments.length; index += 1) {
-    const fragment = fragments[index];
-    if (!fragment) continue;
-    const center = centers[index % centers.length] ??
-      centers[0] ?? { x: world.size / 2, y: 10, z: world.size / 2 };
-    const baseY = Math.max(22, center.y + 10);
-    const localIndex = Math.floor(index / Math.max(1, centers.length));
-    const column = localIndex % gridWidth;
-    const row = Math.floor(localIndex / gridWidth) % gridWidth;
-    const layer = Math.floor(localIndex / (gridWidth * gridWidth));
-    fragment.node.position.set(
-      center.x + (column - (gridWidth - 1) / 2) * spacing,
-      baseY + layer * spacing,
-      center.z + (row - (gridWidth - 1) / 2) * spacing,
-    );
-    fragment.node.rotationQuaternion?.set(0, 0, 0, 1);
-    fragment.body.disablePreStep = false;
-
-    const angle = Math.atan2(fragment.node.position.z - center.z, fragment.node.position.x - center.x);
-    const randomSeed = index + burstOrdinal * 1_009;
-    const lateral = 4 + seededUnit(randomSeed * 47 + 11) * 8;
-    fragment.body.setLinearVelocity(
-      new Vector3(
-        Math.cos(angle) * lateral,
-        8 + seededUnit(randomSeed * 59 + 13) * 11,
-        Math.sin(angle) * lateral,
-      ),
-    );
-    fragment.body.setAngularVelocity(
-      new Vector3(
-        (seededUnit(randomSeed + 17) - 0.5) * 12,
-        (seededUnit(randomSeed + 29) - 0.5) * 12,
-        (seededUnit(randomSeed + 43) - 0.5) * 12,
-      ),
-    );
-  }
-
-  scene.onAfterRenderObservable.addOnce(() => {
-    for (const fragment of fragments) fragment.body.disablePreStep = true;
-  });
-}
-
-function resizeDebrisBuffer(): void {
-  debrisMatrices = new Float32Array(Math.max(1, fragments.length) * 16);
-  debrisMesh.thinInstanceSetBuffer('matrix', debrisMatrices, 16, false);
-}
-
-function updateDebrisInstances(): void {
-  for (let index = 0; index < fragments.length; index += 1) {
-    const entry = fragments[index];
-    if (!entry) continue;
-    entry.node.computeWorldMatrix(true).copyToArray(debrisMatrices, index * 16);
-  }
-  if (fragments.length > 0) debrisMesh.thinInstanceBufferUpdated('matrix');
-}
-
-function emitExplosion(center: Vec3): void {
-  const particles = new GPUParticleSystem('blast-dust', { capacity: 4_000 }, scene);
-  particleBursts.add(particles);
-  particles.particleTexture = burstTexture;
-  particles.emitter = new Vector3(center.x, center.y, center.z);
-  particles.emitRate = 4_000;
-  particles.minLifeTime = 0.28;
-  particles.maxLifeTime = 0.95;
-  particles.minSize = 0.18;
-  particles.maxSize = 1.35;
-  particles.minEmitPower = 4;
-  particles.maxEmitPower = 17;
-  particles.direction1 = new Vector3(-1, 0.2, -1);
-  particles.direction2 = new Vector3(1, 1.8, 1);
-  particles.gravity = new Vector3(0, -10, 0);
-  particles.color1 = new Color4(1, 0.63, 0.18, 1);
-  particles.color2 = new Color4(0.45, 0.31, 0.2, 0.75);
-  particles.blendMode = ParticleSystem.BLENDMODE_STANDARD;
-  particles.start();
-  const stopTimer = window.setTimeout(() => {
-    particleTimers.delete(stopTimer);
-    if (particleBursts.has(particles)) particles.stop();
-  }, 90);
-  const disposeTimer = window.setTimeout(() => {
-    particleTimers.delete(disposeTimer);
-    if (!particleBursts.delete(particles)) return;
-    particles.dispose(false);
-  }, 1_400);
-  particleTimers.add(stopTimer);
-  particleTimers.add(disposeTimer);
-}
-
 function resetRange(): void {
   currentRun = undefined;
   lastCompletedRun = undefined;
@@ -434,8 +282,7 @@ function resetRange(): void {
   engine.resize();
   camera.attachControl(canvas, true);
   setControlsDisabled(false);
-  disposeParticleBursts();
-  disposeFragments();
+  debris.reset();
   chunkRenderer.dispose();
   world = new VoxelWorld(selectedProfile);
   resetCamera();
@@ -450,26 +297,6 @@ function resetRange(): void {
   frameSamples.length = 0;
   setStatus('Ready', false);
   updateTelemetry();
-}
-
-function disposeParticleBursts(): void {
-  for (const timer of particleTimers) window.clearTimeout(timer);
-  particleTimers.clear();
-  for (const particles of particleBursts) particles.dispose(false);
-  particleBursts.clear();
-}
-
-function disposeFragments(): void {
-  for (const fragment of fragments) {
-    fragment.body.dispose();
-    fragment.node.dispose();
-  }
-  fragments.length = 0;
-  sharedFragmentShape.dispose();
-  sharedFragmentShape = new PhysicsShapeBox(Vector3.Zero(), Quaternion.Identity(), Vector3.One(), scene);
-  debrisMesh.dispose();
-  debrisMesh = createDebrisMesh();
-  debrisMatrices = new Float32Array(0);
 }
 
 function startBenchmark(bodyTarget: number): void {
@@ -514,7 +341,7 @@ function updateBenchmark(now: number): void {
 }
 
 function updateRunPeaks(run: BenchmarkRun): void {
-  run.peakMovingBodies = Math.max(run.peakMovingBodies, countMovingBodies());
+  run.peakMovingBodies = Math.max(run.peakMovingBodies, debris.movingBodies);
   run.peakTrackedMemoryBytes = Math.max(run.peakTrackedMemoryBytes, getTrackedMemory().totalTrackedBytes);
 }
 
@@ -544,13 +371,15 @@ function finalizeBenchmarkAfterRender(run: BenchmarkRun, completedAt: number): v
     resolution: { width: BENCHMARK_WIDTH, height: BENCHMARK_HEIGHT },
     workload: {
       fixtureVersion: 1,
+      workloadRevision: 2,
+      fragmentEdgeVoxels: DEFAULT_FRAGMENT_SIZE,
       stages: scenario.stages.map((stage) => ({
         atMs: stage.atMs,
         centers: stage.centers.map((center) => ({ ...center })),
       })),
       blastRadius: BLAST_RADIUS,
-      allocatedBodies: fragments.length,
-      movingBodies: countMovingBodies(),
+      allocatedBodies: debris.allocatedBodies,
+      movingBodies: debris.movingBodies,
       peakMovingBodies: run.peakMovingBodies,
       chunkEdgeVoxels: world.chunkSize,
       voxelsPerChunk: world.chunkSize ** 3,
@@ -583,7 +412,7 @@ function wireControls(): void {
     if (!pick?.hit || !pick.pickedPoint) return;
     const normal = pick.getNormal(true) ?? Vector3.Up();
     const point = pick.pickedPoint.subtract(normal.scale(0.35));
-    detonate([{ x: point.x, y: point.y, z: point.z }], Math.max(100, fragments.length));
+    detonate([{ x: point.x, y: point.y, z: point.z }], Math.max(100, debris.allocatedBodies));
   });
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-body-count]')) {
@@ -624,8 +453,8 @@ function updateTelemetry(): void {
   setDuration('frame-p99', summary.p99, summary.samples);
   const physics = currentRun ? summarizeTimings(currentRun.physicsSamples) : lastCompletedRun?.physicsMs;
   setDuration('physics-p95', physics?.p95 ?? 0, physics?.samples ?? 0);
-  getElement('body-count').textContent = String(fragments.length);
-  getElement('moving-count').textContent = String(countMovingBodies());
+  getElement('body-count').textContent = String(debris.allocatedBodies);
+  getElement('moving-count').textContent = String(debris.movingBodies);
   getElement('edit-time').textContent = lastEditMs > 0 ? `${lastEditMs.toFixed(1)} ms` : '—';
   getElement('mesh-generate-time').textContent =
     lastMeshGenerationMs > 0 ? `${lastMeshGenerationMs.toFixed(1)} ms` : '—';
@@ -656,14 +485,6 @@ function updateTelemetry(): void {
   }
 }
 
-function countMovingBodies(): number {
-  let moving = 0;
-  for (const fragment of fragments) {
-    if (fragment.body.getLinearVelocity().lengthSquared() > 0.04) moving += 1;
-  }
-  return moving;
-}
-
 function setDuration(id: string, value: number, samples: number): void {
   const element = getElement(id);
   if (samples === 0) {
@@ -681,7 +502,7 @@ function getTrackedMemory(): {
 } {
   const allocatedVoxelBytes = world.getStats().allocatedVoxelBytes;
   const meshTypedBufferBytes = chunkRenderer.trackedGeometryBytes;
-  const fragmentMatrixBytes = debrisMatrices.byteLength;
+  const fragmentMatrixBytes = debris.trackedMatrixBytes;
   return {
     allocatedVoxelBytes,
     meshTypedBufferBytes,
@@ -709,11 +530,6 @@ function setStatus(text: string, running: boolean): void {
   const status = getElement('status');
   status.textContent = text;
   status.classList.toggle('running', running);
-}
-
-function seededUnit(seed: number): number {
-  const value = Math.sin(seed * 12.9898) * 43_758.5453;
-  return value - Math.floor(value);
 }
 
 function getElement<T extends HTMLElement = HTMLElement>(id: string): T {

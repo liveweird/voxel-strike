@@ -6,6 +6,8 @@ type ExportedRun = {
   bodyTarget: number;
   resolution: { width: number; height: number };
   workload: {
+    workloadRevision: number;
+    fragmentEdgeVoxels: number;
     allocatedBodies: number;
     peakMovingBodies: number;
     chunkEdgeVoxels: number;
@@ -75,7 +77,13 @@ test('completes, exports and resets both benchmark profiles without page errors'
   for (const run of payload.results) {
     expect(run.bodyTarget).toBe(100);
     expect(run.resolution).toEqual({ width: 1920, height: 1080 });
-    expect(run.workload).toMatchObject({ allocatedBodies: 100, chunkEdgeVoxels: 16, voxelsPerChunk: 4096 });
+    expect(run.workload).toMatchObject({
+      workloadRevision: 2,
+      fragmentEdgeVoxels: 0.72,
+      allocatedBodies: 100,
+      chunkEdgeVoxels: 16,
+      voxelsPerChunk: 4096,
+    });
     expect(run.workload.peakMovingBodies).toBeGreaterThan(0);
     expect(run.frameMs.samples).toBeGreaterThan(0);
     expect(run.physicsMs.samples).toBeGreaterThan(0);
