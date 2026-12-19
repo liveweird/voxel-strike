@@ -92,3 +92,15 @@ mkdir -p artifacts/performance
 docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
   pnpm --filter @voxel-strike/game sweep:sorties -- --generator 1.3.0 --output /output/v130-sorties.json
 ```
+
+## Desktop calibration session
+
+Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. Record the release, seed, generator, rules, difficulty, input device, render resolution and browser. Start with seed 42 on Standard, then seed 43 on Standard. Use ordinary flight, aiming and hover interactions; capture separate results for keyboard/pointer and a physical gamepad when available.
+
+- Fly from the staging pad, engage air defenses, secure the field objective and extract. Observe whether steering, braking, target selection and hover acquisition feel predictable.
+- Use one supply pad during a sortie and confirm the map, interaction progress, pickup sound and resource changes are understandable. Engage or bypass the mobile scout deliberately.
+- Compare Relaxed and Veteran on the same seed. Record attempts, time to completion, remaining armor/fuel/ammunition, supply usage, and which encounter or control caused each failure. The debrief exposes the remaining resources and disabled threats.
+- Review audible rotor, weapon, warning and mission cues at a comfortable volume. Check that the viewpoint and HUD remain legible during destruction and that pauses/resumes behave as expected.
+- For a repeatable technical observation, enable `?perf=1` on a fresh sortie and export the gameplay report. Use [the representative range methodology](../performance-prototype.md) for the separate target-GPU workload.
+
+Record qualitative observations alongside the measured outcomes before adjusting flight or difficulty parameter versions. The deterministic reference pilot establishes that generated sorties are completable and the desktop session calibrates their human pacing.

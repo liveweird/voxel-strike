@@ -1,6 +1,6 @@
 # Voxel Strike — proposed design and development plan
 
-Status: Draft for discussion. The repository is greenfield. This plan records the current proposal and the decisions that still need validation.
+Status: Original design and development plan, retained as the product and architectural baseline. Follow the [current architecture](../docs/architecture.md), [milestone checklist](todo.md) and [backlog](../BACKLOG.md) for implemented behavior, measured decisions and remaining validation.
 
 ## 1. Game concept
 
