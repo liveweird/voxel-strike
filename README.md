@@ -25,6 +25,10 @@ Run the checked production build locally with `docker compose --profile producti
 
 Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 
+## Gameplay diagnostics
+
+Open [a sortie with performance diagnostics](http://localhost:5173/?perf=1) to collect a bounded rolling frame sample and deployment totals. The panel separates game/render CPU, authoritative tick work, Havok physics, terrain rebuilds and debris setup. Export a JSON report during flight, from the pause menu or at debrief. The option remains off during ordinary play. See [the profiling methodology](docs/performance-prototype.md#live-sortie-diagnostics) for measurement definitions and the repeatable container profiling command.
+
 ## Save and resume
 
 The game stores one local sortie in your browser. It autosaves every two seconds of simulated flight, when paused, and on completion. **Save** requests an immediate save and displays its status. Reloading the game with the same seed or opening its base URL reconstructs the mission, resources and edited terrain. A seed link for a different layout leaves the existing local record available until you choose Save or Deploy.

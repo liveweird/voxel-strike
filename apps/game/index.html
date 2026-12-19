@@ -145,6 +145,44 @@
         <a href="/flight.html">Flight range</a>
         <a href="/benchmark.html">Benchmark</a>
       </nav>
+      <details id="performance-panel" class="performance-panel" aria-label="Gameplay performance" hidden open>
+        <summary>Performance diagnostics</summary>
+        <dl id="performance-metrics" data-observed-frames="0">
+          <div>
+            <dt>Frame p95 / p99</dt>
+            <dd id="perf-frame">—</dd>
+          </div>
+          <div>
+            <dt>Game/render CPU p95</dt>
+            <dd id="perf-cpu">—</dd>
+          </div>
+          <div>
+            <dt>Tick loop / physics p95</dt>
+            <dd id="perf-work">—</dd>
+          </div>
+          <div>
+            <dt>Peak rebuild + debris</dt>
+            <dd id="perf-burst">—</dd>
+          </div>
+          <div>
+            <dt>Observed bodies</dt>
+            <dd id="perf-bodies">—</dd>
+          </div>
+          <div>
+            <dt>Tracked buffers</dt>
+            <dd id="perf-memory">—</dd>
+          </div>
+          <div>
+            <dt>Discarded simulation time</dt>
+            <dd id="perf-dropped">—</dd>
+          </div>
+          <div>
+            <dt>Frames sampled</dt>
+            <dd id="perf-frames">—</dd>
+          </div>
+        </dl>
+        <button type="button" data-export-performance>Export performance JSON</button>
+      </details>
       <p class="controls-hint">
         <span><kbd>WASD</kbd> fly</span><span><kbd>LMB</kbd> cannon</span><span><kbd>RMB</kbd> rocket</span
         ><span><kbd>Space + E</kbd> interact</span><span><kbd>P</kbd> pause</span>
@@ -160,6 +198,7 @@
             >Sound volume <input id="sound-volume" type="range" min="0" max="100" step="5" value="65"
           /></label>
           <button id="resume-button" type="button">Resume flight</button>
+          <button type="button" data-export-performance hidden>Export performance JSON</button>
         </div>
       </dialog>
       <dialog id="debrief-dialog" class="overlay" aria-labelledby="debrief-title">
@@ -171,6 +210,7 @@
             <button id="retry-button" type="button">Restart sortie</button
             ><button id="next-button" type="button">New seed</button>
             <button id="export-debrief" type="button">Export replay</button>
+            <button type="button" data-export-performance hidden>Export performance JSON</button>
           </div>
         </div>
       </dialog>

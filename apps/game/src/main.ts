@@ -96,13 +96,15 @@ interface CompletedRun {
 const canvas = getElement<HTMLCanvasElement>('game');
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
 const scene = new Scene(engine);
-const instrumentation = new SceneInstrumentation(scene);
-instrumentation.capturePhysicsTime = true;
 scene.useRightHandedSystem = true;
 scene.clearColor = new Color4(0.76, 0.69, 0.52, 1);
 
 const havok = await HavokPhysics();
 scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+// Babylon creates the physics observables when physics is enabled.
+const instrumentation = new SceneInstrumentation(scene);
+instrumentation.capturePhysicsTime = true;
+if (!instrumentation.capturePhysicsTime) throw new Error('Physics timing is unavailable.');
 
 const camera = createCamera();
 const shadowGenerator = createLights();

@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in live sortie diagnostics with a bounded timing window, phase-specific CPU and physics summaries, dropped simulation time, resource observations and local JSON export.
+- Containerized browser profiling runner for repeatable technical-range workload sweeps and validated native result exports.
+- Actual Havok WASM integration checks for raycasts, committed collider holes, rigid fragments on chunk seams and collider replacement/disposal.
+
+### Fixed
+
+- Enable Babylon physics timing after Havok initializes the scene observables, so technical-range and gameplay reports contain actual physics measurements.
+
 ### Changed
 
 - Narrow Babylon module imports and explicit physics, picking and particle registrations reduce production JavaScript output and startup download size. ESLint guards against reintroducing the full engine barrel.

@@ -16,7 +16,7 @@ type ExportedRun = {
     voxelsPerChunk: number;
   };
   frameMs: { samples: number };
-  physicsMs: { samples: number };
+  physicsMs: { samples: number; p99: number };
   bursts: {
     stageIndex: number;
     scheduledAtMs: number;
@@ -122,6 +122,7 @@ test('completes both benchmark profiles and a controlled chunk-size sweep withou
     'fixture-v1-workload-r2-prototype-bodies-100-chunk-16',
   ]);
   expect(payload.results.map((run) => run.bursts.length)).toEqual([4, 4, 3]);
+  expect(payload.results.some((run) => run.physicsMs.p99 > 0)).toBe(true);
   expect(payload.results[0]!.bursts.map((burst) => burst.removedVoxels)).toEqual(
     payload.results[1]!.bursts.map((burst) => burst.removedVoxels),
   );

@@ -1,6 +1,7 @@
 import './sortie.css';
 
 import { Engine } from '@babylonjs/core/Engines/engine.js';
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
 // Scene-level physics methods and the Havok v2 implementation register separately.
@@ -21,6 +22,9 @@ import {
 import { findWeaponImpact, type DestructionCommit } from '@voxel-strike/simulation';
 
 import { ChunkRenderer } from '../chunk-renderer';
+import { formatBytes } from '../benchmark';
+import { getRuntimeMetadata } from '../runtime-metadata';
+import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
 import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls } from './controls';
 import {
@@ -70,6 +74,8 @@ const DEFAULT_SEED = 42;
 const HUD_INTERVAL_MS = 100;
 const AUTOSAVE_TICKS = 120;
 const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
+const PERF_REFRESH_MS = 1000;
+const PERF_RESOURCE_MS = 500;
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const loading = getElement('loading');
@@ -92,9 +98,18 @@ const saveStore = new SortieSaveStore();
 
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true });
 const scene = new Scene(engine);
+const telemetry =
+  new URLSearchParams(location.search).get('perf') === '1' ? new GameplayTelemetry() : undefined;
+const performancePanel = getElement<HTMLDetailsElement>('performance-panel');
+performancePanel.hidden = !telemetry;
 configureDesertScene(scene);
 const havok = await HavokPhysics();
 scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+const instrumentation = telemetry ? new SceneInstrumentation(scene) : undefined;
+if (instrumentation) {
+  instrumentation.capturePhysicsTime = true;
+  if (!instrumentation.capturePhysicsTime) throw new Error('Physics timing is unavailable.');
+}
 const camera = createFlightCamera(scene, { x: 20, y: 12, z: 20 });
 const shadows = createDesertLights(scene);
 const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), shadows, {
@@ -118,6 +133,9 @@ let disposed = false;
 let accumulator = 0;
 let previousFrameTime = performance.now();
 let lastHudAt = 0;
+let lastPerformanceAt = 0;
+let lastResourceAt = 0;
+let telemetryStartTick = 0;
 let presentationTimeSeconds = 0;
 let restoring = true;
 let saveGeneration = 0;
@@ -169,6 +187,10 @@ function installRuntime(next: SortieRuntime): void {
   terrain = next.terrain;
   current = next.snapshot;
   previous = current;
+  telemetry?.reset();
+  telemetryStartTick = current.combat.tick;
+  lastPerformanceAt = 0;
+  lastResourceAt = 0;
   audio.reset(current);
   chunkRenderer.rebuildAll(terrain);
   visuals = createSortieVisuals(scene, shadows, generated);
@@ -207,6 +229,10 @@ function installRuntime(next: SortieRuntime): void {
   previousFrameTime = performance.now();
   lastHudAt = 0;
   updateHud(previousFrameTime);
+  if (telemetry) {
+    observePerformanceResources();
+    updatePerformancePanel();
+  }
   canvas.focus({ preventScroll: true });
   if (current.status !== 'active') finishSortie();
 }
@@ -238,7 +264,14 @@ function applyDestruction(commits: readonly DestructionCommit[]): void {
   }
 }
 
-function advanceSimulation(frameSeconds: number): void {
+type SimulationWork = {
+  -readonly [
+    Key in keyof Omit<GameplayFrameTelemetrySample, 'frameIntervalMs' | 'gameCpuMs' | 'physicsMs'>
+  ]: GameplayFrameTelemetrySample[Key];
+};
+
+function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWork | undefined {
+  const startedAt = measure ? performance.now() : 0;
   accumulator += frameSeconds;
   let steps = 0;
   const dirtyChunks = new Set<string>();
@@ -268,14 +301,40 @@ function advanceSimulation(frameSeconds: number): void {
     accumulator -= FIXED_STEP_SECONDS;
     steps += 1;
   }
-  if (steps === MAX_CATCHUP_STEPS && accumulator >= FIXED_STEP_SECONDS) accumulator %= FIXED_STEP_SECONDS;
+  const work: SimulationWork | undefined = measure
+    ? {
+        simulationMs: performance.now() - startedAt,
+        simulationSteps: steps,
+        droppedTimeMs: 0,
+        meshGenerationMs: 0,
+        meshUpdateMs: 0,
+        colliderRebuildMs: 0,
+        dirtyChunks: dirtyChunks.size,
+        debrisSpawnMs: 0,
+      }
+    : undefined;
+  if (steps === MAX_CATCHUP_STEPS && accumulator >= FIXED_STEP_SECONDS) {
+    const remainder = accumulator % FIXED_STEP_SECONDS;
+    if (work) work.droppedTimeMs = (accumulator - remainder) * 1000;
+    accumulator = remainder;
+  }
   // The synchronous simulation sees every edit immediately. Refresh the union of affected
   // chunk meshes and terrain colliders before the next Babylon physics step.
-  for (const key of dirtyChunks) chunkRenderer.rebuildChunk(terrain, key);
+  for (const key of dirtyChunks) {
+    const timing = chunkRenderer.rebuildChunk(terrain, key);
+    if (work) {
+      work.meshGenerationMs += timing.meshGenerationMs;
+      work.meshUpdateMs += timing.meshUpdateMs;
+      work.colliderRebuildMs += timing.colliderRebuildMs;
+    }
+  }
   if (dirtyChunks.size > 0) map.invalidateTerrain();
+  const debrisStartedAt = work ? performance.now() : 0;
   applyDestruction(commits);
+  if (work && commits.length > 0) work.debrisSpawnMs = performance.now() - debrisStartedAt;
   if (steps > 0) queueSave(false);
   if (current.status !== 'active') finishSortie();
+  return work;
 }
 
 function updateHud(nowMs: number): void {
@@ -354,6 +413,53 @@ function queueSave(force: boolean): void {
     });
 }
 
+function observePerformanceResources(): void {
+  if (!telemetry) return;
+  telemetry.observeResources({
+    allocatedBodies: debris.allocatedBodies,
+    movingBodies: debris.movingBodies,
+    trackedBytes:
+      generated.world.getStats().allocatedVoxelBytes +
+      generated.world.getSurfaceCacheBytes() +
+      chunkRenderer.trackedGeometryBytes +
+      debris.trackedMatrixBytes,
+  });
+}
+
+function updatePerformancePanel(): void {
+  if (!telemetry) return;
+  const snapshot = telemetry.snapshot();
+  const timing = snapshot.timingsMs;
+  const ms = (value: number) => `${value.toFixed(1)} ms`;
+  const pair = (first: number, second: number) => `${first.toFixed(1)} / ${ms(second)}`;
+  getElement('perf-frame').textContent = pair(timing.frameInterval.p95, timing.frameInterval.p99);
+  getElement('perf-cpu').textContent = ms(timing.gameCpu.p95);
+  getElement('perf-work').textContent = pair(timing.simulation.p95, timing.physics.p95);
+  getElement('perf-burst').textContent = ms(snapshot.work.peakDestructionFrameMs);
+  getElement('perf-bodies').textContent =
+    `${snapshot.resources.currentMovingBodies} moving / ${snapshot.resources.currentAllocatedBodies}`;
+  getElement('perf-memory').textContent = formatBytes(snapshot.resources.currentTrackedBytes);
+  getElement('perf-dropped').textContent = ms(snapshot.work.totalDroppedTimeMs);
+  getElement('perf-frames').textContent = `${snapshot.retainedFrames} / ${snapshot.totalObservedFrames}`;
+  getElement('performance-metrics').dataset.observedFrames = String(snapshot.totalObservedFrames);
+}
+
+function exportPerformance(): void {
+  if (!telemetry || restoring || disposed) return;
+  downloadJson(
+    {
+      schemaVersion: 1,
+      capturedAt: new Date().toISOString(),
+      runtime: getRuntimeMetadata(engine),
+      descriptor: runtime.descriptor,
+      startTick: telemetryStartTick,
+      endTick: current.combat.tick,
+      measurements: telemetry.snapshot(),
+    },
+    `voxel-strike-performance-${generated.mission.seed}-tick${current.combat.tick}.json`,
+  );
+}
+
 function exportSave(): void {
   if (restoring || disposed) return;
   try {
@@ -417,6 +523,7 @@ function setRestorePending(pending: boolean): void {
   getElement('seed-form').inert = pending;
   getElement('save-tools').inert = pending;
   getElement('sortie-actions').inert = pending;
+  performancePanel.inert = pending;
   if (!pending && !paused && current.status === 'active') {
     audio.resume();
     canvas.focus({ preventScroll: true });
@@ -557,6 +664,10 @@ exportLocalRecord.addEventListener(
   { signal: abort.signal },
 );
 getElement('export-debrief').addEventListener('click', exportSave, { signal: abort.signal });
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-export-performance]')) {
+  button.hidden = !telemetry;
+  button.addEventListener('click', exportPerformance, { signal: abort.signal });
+}
 getElement('import-save').addEventListener(
   'click',
   () => {
@@ -680,10 +791,14 @@ if (!disposed) {
   loading.hidden = true;
   engine.runRenderLoop(() => {
     const nowMs = performance.now();
-    const frameSeconds = Math.min(Math.max((nowMs - previousFrameTime) / 1000, 0), MAX_FRAME_SECONDS);
+    const frameIntervalMs = Math.max(nowMs - previousFrameTime, 0);
+    const frameSeconds = Math.min(frameIntervalMs / 1000, MAX_FRAME_SECONDS);
     previousFrameTime = nowMs;
     if (restoring) return;
-    if (!paused && current.status === 'active') advanceSimulation(frameSeconds);
+    const work =
+      !paused && current.status === 'active'
+        ? advanceSimulation(frameSeconds, Boolean(telemetry && document.visibilityState === 'visible'))
+        : undefined;
     const interpolation = paused || current.status !== 'active' ? 1 : accumulator / FIXED_STEP_SECONDS;
     const rendered = interpolateFlightSnapshot(previous.combat.flight, current.combat.flight, interpolation);
     const visualDelta = paused || current.status !== 'active' ? 0 : frameSeconds;
@@ -707,8 +822,30 @@ if (!disposed) {
     debris.updateInstances();
     updateReticle();
     if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
+    const physicsActive = scene.physicsEnabled;
     scene.render();
     targetIndicators.update(current.combat.threats, terrain, scene, camera, engine);
+    if (telemetry && work) {
+      telemetry.recordFrame({
+        ...work,
+        frameIntervalMs,
+        gameCpuMs: performance.now() - nowMs,
+        droppedTimeMs: work.droppedTimeMs + Math.max(0, frameIntervalMs - frameSeconds * 1000),
+        physicsMs: physicsActive ? (instrumentation?.physicsTimeCounter.current ?? 0) : 0,
+      });
+      if (work.dirtyChunks > 0 || lastResourceAt === 0 || nowMs - lastResourceAt >= PERF_RESOURCE_MS) {
+        observePerformanceResources();
+        lastResourceAt = nowMs;
+      }
+      if (
+        lastPerformanceAt === 0 ||
+        nowMs - lastPerformanceAt >= PERF_REFRESH_MS ||
+        current.status !== 'active'
+      ) {
+        updatePerformancePanel();
+        lastPerformanceAt = nowMs;
+      }
+    }
   });
 }
 
@@ -726,6 +863,7 @@ function dispose(): void {
   debris.dispose();
   chunkRenderer.dispose();
   helicopter.dispose();
+  instrumentation?.dispose();
   scene.dispose();
   engine.dispose();
 }

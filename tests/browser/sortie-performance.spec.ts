@@ -1,0 +1,107 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+
+interface PerformanceExport {
+  schemaVersion: number;
+  runtime: { gameVersion: string; webGL: { majorVersion: number } };
+  descriptor: { seed: number; generatorVersion: string; rulesVersion: string; difficulty: string };
+  startTick: number;
+  endTick: number;
+  measurements: {
+    totalObservedFrames: number;
+    retainedFrames: number;
+    sampleCapacity: number;
+    timingsMs: { frameInterval: { p95: number; p99: number; samples: number }; physics: { samples: number } };
+    work: {
+      totalSimulationSteps: number;
+      totalDirtyChunks: number;
+      peakDestructionFrameMs: number;
+      totalDroppedTimeMs: number;
+    };
+    resources: { peakAllocatedBodies: number; peakMovingBodies: number; peakTrackedBytes: number };
+  };
+}
+
+async function exportPausedPerformance(page: Page): Promise<PerformanceExport> {
+  const pending = page.waitForEvent('download');
+  await page
+    .getByRole('dialog', { name: 'Paused' })
+    .getByRole('button', { name: 'Export performance JSON' })
+    .click();
+  return JSON.parse(await readFile(await (await pending).path(), 'utf8')) as PerformanceExport;
+}
+
+test('collects optional live destruction diagnostics, excludes pause and resets on redeployment', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  await page.goto('/?seed=42');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(page.locator('#performance-panel')).toBeHidden();
+  await page.goto('/?seed=42&perf=1');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(page.locator('#performance-panel')).toBeVisible();
+  await expect
+    .poll(
+      async () => Number(await page.locator('#performance-metrics').getAttribute('data-observed-frames')),
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
+  const removed = Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels'));
+  await page.mouse.move(605, 500);
+  await page.mouse.down({ button: 'right' });
+  await expect
+    .poll(async () => Number(await page.locator('#rockets').getAttribute('data-resource-rockets')), {
+      timeout: 15_000,
+    })
+    .toBeLessThan(16);
+  await page.mouse.up({ button: 'right' });
+  await expect
+    .poll(async () => Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels')), {
+      timeout: 20_000,
+    })
+    .toBeGreaterThan(removed);
+  await page.screenshot({ path: testInfo.outputPath('sortie-performance.png') });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const captured = await exportPausedPerformance(page);
+  expect(captured.schemaVersion).toBe(1);
+  expect(captured.runtime.webGL.majorVersion).toBe(2);
+  expect(captured.runtime.gameVersion).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(captured.descriptor.seed).toBe(42);
+  expect(captured.endTick).toBeGreaterThan(captured.startTick);
+  const { measurements } = captured;
+  expect(measurements.totalObservedFrames).toBeGreaterThan(0);
+  expect(measurements.retainedFrames).toBeLessThanOrEqual(measurements.sampleCapacity);
+  expect(measurements.timingsMs.frameInterval.samples).toBe(measurements.retainedFrames);
+  expect(measurements.timingsMs.physics.samples).toBe(measurements.retainedFrames);
+  expect(measurements.timingsMs.frameInterval.p95).toBeGreaterThan(0);
+  expect(measurements.timingsMs.frameInterval.p99).toBeGreaterThanOrEqual(
+    measurements.timingsMs.frameInterval.p95,
+  );
+  expect(measurements.work.totalSimulationSteps).toBe(captured.endTick - captured.startTick);
+  expect(measurements.work.totalDirtyChunks).toBeGreaterThan(0);
+  expect(measurements.work.peakDestructionFrameMs).toBeGreaterThan(0);
+  expect(measurements.work.totalDroppedTimeMs).toBeGreaterThanOrEqual(0);
+  expect(measurements.resources.peakAllocatedBodies).toBeGreaterThan(0);
+  expect(measurements.resources.peakMovingBodies).toBeLessThanOrEqual(
+    measurements.resources.peakAllocatedBodies,
+  );
+  expect(measurements.resources.peakTrackedBytes).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  const duringPause = await exportPausedPerformance(page);
+  expect(duringPause.endTick).toBe(captured.endTick);
+  expect(duringPause.measurements).toEqual(captured.measurements);
+  await page.getByRole('button', { name: 'Resume flight' }).click();
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const restarted = await exportPausedPerformance(page);
+  expect(restarted.startTick).toBe(0);
+  expect(restarted.measurements.work.totalDirtyChunks).toBe(0);
+  expect(restarted.measurements.resources.peakAllocatedBodies).toBe(0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});

@@ -117,3 +117,44 @@ The checked Vite build originally traversed the Babylon package barrel and trans
 | Total gzip estimate across all JS chunks | 1,966.46 kB | 590.73 kB |
 
 These are build-output totals for all three entry points and dynamically loaded shader modules. Actual transfer for a particular entry depends on requests, compression and caching. Production browser regression checks exercise pointer picking, physics respawn and debris, shader loading, low-hover particles, audio, saves and complete sorties after narrowing imports.
+
+
+## Live sortie diagnostics
+
+Babylon creates its physics observables when `scene.enablePhysics` runs. The diagnostics and technical range now activate `SceneInstrumentation.capturePhysicsTime` after that initialization and verify that capture is enabled. Earlier technical-range physics percentiles may have been zero because the capture setter was called before the observables existed. Use exports from v0.8.0 and later for measured physics comparisons.
+
+Append `?perf=1` to an ordinary sortie URL to opt in to a local diagnostics panel. The URL keeps the flag when its seed, generator and rules are written. A 600-frame rolling window reports p50/p95/p99 in milliseconds. Cumulative work counters and observed resource peaks cover the current deployment or restored session. Restart and deployment clear these measurements. The default game does not construct the collector or Babylon physics instrumentation.
+
+The measurement fields have distinct scopes.
+
+| Field | Scope |
+| --- | --- |
+| Frame interval | Raw wall-clock interval between active visible callbacks, including scheduling and any profiling overhead |
+| Game/render CPU | Callback work through the scene render and target-indicator update, excluding telemetry collection and its DOM refresh |
+| Simulation | Fixed-tick loop, including input assembly, authoritative commands and presentation event dispatch |
+| Physics | Babylon scene physics counter after rendering the frame, when physics was enabled |
+| Mesh generation, update, collider rebuild | Sum of the shared chunk renderer's separate measurements for the union of dirty chunks |
+| Debris spawn | Synchronous presentation setup for committed destruction events |
+| Dropped simulation time | Wall time exceeding the frame clamp plus whole fixed ticks discarded after the catch-up limit |
+| Tracked bytes | Allocated voxel and cached column arrays, chunk geometry buffers and debris instance matrices |
+| Bodies | Allocated and moving Havok fragments observed at low frequency and on destruction frames |
+
+Paused, hidden and restoring render frames do not enter the timing window. The final active frame is included. Resource observations are initialized after world reconstruction even for restored terminal sorties, then updated every 500 ms or after terrain edits. Tracked bytes cover the named project buffers. Total browser and driver memory require separate measurement. Game/render CPU reports synchronous host work, including driver stalls. GPU execution and scan-out duration require target-hardware instrumentation.
+
+**Export performance JSON** is available during flight, in the pause menu and in the debrief while diagnostics are enabled. Reports include the game/browser/renderer identity, exact sortie descriptor, captured tick range, bounded timing summaries and cumulative totals. The export is a local profiling artifact with schema version 1.
+
+## Container browser profiling
+
+The technical range's native JSON export can be collected through ordinary UI controls with the pinned Playwright service. For example, run two repetitions at 300 bodies for both chunk edges using the checked production server.
+
+```sh
+docker compose --profile production up --build --wait production
+mkdir -p artifacts/performance
+docker compose run --build --rm \
+  -v "$PWD/artifacts/performance:/output" \
+  e2e node scripts/profile-browser.mjs \
+  --profile representative --bodies 300 --chunks 16,32 --repetitions 2 \
+  --output /output/representative-300.json
+```
+
+The runner validates the exported workload order, browser metadata and sample integrity before writing the JSON. It uses the container's Chromium renderer, so its frame times are software-rendering observations. Burst CPU timings can support controlled comparisons on the same container host. Real-hardware frame-time acceptance still uses the desktop browser, the same workload identities, and recorded renderer conditions.
