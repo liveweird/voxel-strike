@@ -213,6 +213,31 @@ describe('browser profile export validation', () => {
     assert.equal(validateProfileExport(valid, plan), valid);
   });
 
+  it('accepts a complete debris setup phase pair while preserving historical exports', () => {
+    assert.equal(validateProfileExport(valid, plan), valid);
+    const measured = structuredClone(valid);
+    measured.results[0].bursts.forEach((burst) => {
+      burst.rigidDebrisSetupMs = 1.5;
+      burst.dustSetupMs = 0.25;
+    });
+    assert.equal(validateProfileExport(measured, plan), measured);
+
+    for (const mutate of [
+      (burst) => delete burst.dustSetupMs,
+      (burst) => (burst.rigidDebrisSetupMs = Number.NaN),
+      (burst) => (burst.dustSetupMs = -1),
+    ]) {
+      const invalid = structuredClone(measured);
+      mutate(invalid.results[0].bursts[0]);
+      assert.throws(() => validateProfileExport(invalid, plan), /debris setup phase pair/);
+    }
+
+    const impossible = structuredClone(measured);
+    impossible.results[0].bursts[0].rigidDebrisSetupMs = 9.5;
+    impossible.results[0].bursts[0].dustSetupMs = 1;
+    assert.throws(() => validateProfileExport(impossible, plan), /phases exceed totalMs/);
+  });
+
   it('requires collision evidence when a full-only export advertises the new topology format', () => {
     const advertised = structuredClone(valid);
     advertised.results[0].workload.colliderTopology = 'full';

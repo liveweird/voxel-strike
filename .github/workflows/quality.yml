@@ -57,3 +57,34 @@ jobs:
       - name: Stop production server
         if: ${{ always() }}
         run: docker compose --profile production stop production
+
+  firefox-smoke:
+    name: Firefox production smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build and start the checked production server
+        run: docker compose --profile production up --build --wait production
+      - name: Build the pinned Playwright test image
+        run: docker build --target browser-tests --tag voxel-strike-browser-tests .
+      - name: Run Firefox with the container virtual display
+        run: >-
+          docker run --rm --init --ipc=host
+          --network voxel-strike_production-internal
+          --env CI=true
+          --env VOXEL_STRIKE_TEST_URL=http://production:8080
+          --env VOXEL_STRIKE_FIREFOX_HEADED=1
+          --volume "${{ github.workspace }}/test-results:/workspace/test-results"
+          voxel-strike-browser-tests xvfb-run -a pnpm exec playwright test
+          --config=playwright.firefox.config.ts
+      - name: Upload Firefox failure artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: playwright-report-firefox
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop production server
+        if: ${{ always() }}
+        run: docker compose --profile production stop production

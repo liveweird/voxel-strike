@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Technical range exports separate synchronous rigid-debris pool/relaunch and GPU dust emit/start setup timings, with backward-compatible validation of previous workload exports.
+- Focused Firefox production compatibility smoke using the pinned browser image's virtual display, alongside the full Chromium quality suite.
+
 ## [0.15.0] - 2026-12-19
 
 ### Added

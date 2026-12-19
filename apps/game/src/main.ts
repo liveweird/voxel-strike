@@ -285,7 +285,7 @@ function detonate(
     colliderRebuildMs += timing.colliderRebuildMs;
   }
 
-  debris.relaunchBenchmark(centers, requestedBodies, burstOrdinal);
+  const debrisTiming = debris.relaunchBenchmark(centers, requestedBodies, burstOrdinal);
   const timing: MeasuredBurst = {
     stageIndex: burstOrdinal,
     scheduledAtMs,
@@ -295,6 +295,8 @@ function detonate(
     meshUpdateMs,
     collisionGeometryMs,
     colliderRebuildMs,
+    rigidDebrisSetupMs: debrisTiming.rigidDebrisSetupMs,
+    dustSetupMs: debrisTiming.dustSetupMs,
     totalMs: performance.now() - startedAt,
     removedVoxels,
     dirtyChunks: dirtyChunks.size,

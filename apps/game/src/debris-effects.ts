@@ -45,6 +45,12 @@ export interface DebrisFragment extends DebrisPosition {
   readonly color?: Readonly<RgbaColor>;
 }
 
+/** Synchronous CPU setup only; deferred particle simulation and GPU work are not included. */
+export interface DebrisBenchmarkTiming {
+  readonly rigidDebrisSetupMs: number;
+  readonly dustSetupMs: number;
+}
+
 interface FragmentBody {
   node: TransformNode;
   body: PhysicsBody;
@@ -156,10 +162,17 @@ export class DebrisEffects {
   }
 
   /** Preserves the technical benchmark's exact launch grid and deterministic velocities. */
-  relaunchBenchmark(centers: readonly DebrisPosition[], count: number, burstOrdinal: number): void {
+  relaunchBenchmark(
+    centers: readonly DebrisPosition[],
+    count: number,
+    burstOrdinal: number,
+  ): DebrisBenchmarkTiming {
+    const rigidStartedAt = performance.now();
     this.#assertActive();
     this.ensure(count);
-    if (centers.length === 0) return;
+    if (centers.length === 0) {
+      return { rigidDebrisSetupMs: performance.now() - rigidStartedAt, dustSetupMs: 0 };
+    }
     const gridWidth = 10;
     const spacing = 1.16;
 
@@ -201,7 +214,13 @@ export class DebrisEffects {
     }
 
     this.#disablePreStepAfterRender(this.#fragments);
+    const rigidDebrisSetupMs = performance.now() - rigidStartedAt;
+    const dustStartedAt = performance.now();
     for (const center of centers) this.#emitParticleBurst(center);
+    return {
+      rigidDebrisSetupMs,
+      dustSetupMs: performance.now() - dustStartedAt,
+    };
   }
 
   /** Launches ring-reused bodies from authoritative removed-voxel centers. */

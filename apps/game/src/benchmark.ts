@@ -23,6 +23,10 @@ export type BurstTiming = {
   meshUpdateMs: number;
   collisionGeometryMs: number;
   colliderRebuildMs: number;
+  /** Synchronous CPU body-pool and rigid relaunch setup. */
+  rigidDebrisSetupMs: number;
+  /** Synchronous CPU particle emit/start setup; deferred GPU work is not captured. */
+  dustSetupMs: number;
   totalMs: number;
   removedVoxels: number;
   dirtyChunks: number;

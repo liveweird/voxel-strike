@@ -13,6 +13,7 @@ const WORKLOAD_REVISION = 2;
 const FRAGMENT_EDGE_VOXELS = 0.72;
 const BLAST_RADIUS = 4.25;
 const BENCHMARK_RESOLUTION = { width: 1_920, height: 1_080 };
+const TIMING_SUM_TOLERANCE_MS = 0.001;
 const PROFILE_STAGES = {
   prototype: [
     { atMs: 250, centers: [{ x: 44, y: 9, z: 44 }] },
@@ -385,6 +386,25 @@ function validateBursts(bursts, profile, index, requiresColliderEvidence) {
       (burst.collisionGeometryMs !== undefined && !isNonNegativeFinite(burst.collisionGeometryMs))
     ) {
       throw new Error(`Exported run ${index + 1} has invalid collisionGeometryMs for stage ${stageIndex}.`);
+    }
+    const hasRigidDebrisSetup = burst.rigidDebrisSetupMs !== undefined;
+    const hasDustSetup = burst.dustSetupMs !== undefined;
+    if (
+      hasRigidDebrisSetup !== hasDustSetup ||
+      (hasRigidDebrisSetup &&
+        (!isNonNegativeFinite(burst.rigidDebrisSetupMs) || !isNonNegativeFinite(burst.dustSetupMs)))
+    ) {
+      throw new Error(
+        `Exported run ${index + 1} has invalid debris setup phase pair for stage ${stageIndex}.`,
+      );
+    }
+    if (
+      hasRigidDebrisSetup &&
+      burst.rigidDebrisSetupMs + burst.dustSetupMs > burst.totalMs + TIMING_SUM_TOLERANCE_MS
+    ) {
+      throw new Error(
+        `Exported run ${index + 1} debris setup phases exceed totalMs for stage ${stageIndex}.`,
+      );
     }
     return burst.removedVoxels;
   });

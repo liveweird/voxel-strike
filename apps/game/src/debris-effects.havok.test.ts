@@ -107,6 +107,18 @@ describe('DebrisEffects material colors', () => {
     if (!(mesh instanceof Mesh)) throw new Error('Fragment instance mesh was not created.');
     expect(mesh.getVertexBuffer('color')).toBeUndefined();
   });
+
+  it('reports bounded benchmark setup phases and preserves empty-center allocation', async () => {
+    const { debris } = await createFixture(false);
+    const empty = debris.relaunchBenchmark([], 3, 0);
+    expect(debris.allocatedBodies).toBe(3);
+    expect(empty.rigidDebrisSetupMs).toBeGreaterThanOrEqual(0);
+    expect(empty.dustSetupMs).toBe(0);
+
+    const launched = debris.relaunchBenchmark([{ x: 0, y: 0, z: 0 }], 3, 1);
+    expect(launched.rigidDebrisSetupMs).toBeGreaterThanOrEqual(0);
+    expect(launched.dustSetupMs).toBeGreaterThanOrEqual(0);
+  });
 });
 
 async function createFixture(fragmentColors: boolean): Promise<Fixture> {

@@ -162,6 +162,7 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   page,
 }, testInfo) => {
   test.setTimeout(180_000);
+  await page.setViewportSize({ width: 760, height: 600 });
   await page.clock.install();
   await page.goto('/?seed=42');
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
@@ -184,9 +185,6 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
       await page.clock.fastForward(140);
       const armor = Number(await page.locator('#armor').getAttribute('data-resource-armor'));
       if (!sawLowResourceAdvisory && armor > 0 && armor <= 30) {
-        await page.setViewportSize({ width: 760, height: 600 });
-        // Let the ordinary render loop refresh the resized canvas before visual observation.
-        await page.clock.fastForward(20);
         const advisory = page.locator('#resource-advisory');
         await expect(advisory).toBeVisible();
         await expect(advisory).toHaveAttribute('data-resource', 'armor');

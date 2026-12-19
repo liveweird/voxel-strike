@@ -33,6 +33,19 @@ Engine-independent simulation unit/property tests exercise flight invariants and
 
 The longer mission browser tests use the pinned Playwright Clock API to advance browser time while issuing normal keyboard and pointer events. This exercises the application's fixed-tick catch-up and rendering path while avoiding frame-rate-dependent control durations. The benchmark and shorter flight/weapon tests still use real elapsed time. See [Playwright clock control](https://playwright.dev/docs/clock).
 
+### Firefox production smoke
+
+The pinned Playwright image includes Firefox 162.0 (Playwright revision 1586, build `20261208141808`). A focused Firefox production smoke covers CSP/WASM initialization, training flight, sortie weapons and terrain damage, and local save/reload/import. Firefox uses the container's existing virtual display and default graphics preferences. The exact v0.15.0 server (`1c75787a15d0ddae6b60c64228f2460f9809287b`) passed all four cases with that configuration, in separate one- and three-case runs. A default headless attempt reached the graceful startup-failure dialog with `FEATURE_FAILURE_WEBGL_EXHAUSTED_DRIVERS` before loading Havok WASM; the production CSP header was valid. These are container compatibility measurements. Desktop GPU validation requires the actual target browser and graphics hardware.
+
+To reproduce the successful Firefox smoke with the checked production service running:
+
+```bash
+docker compose run --build --rm \
+  -e VOXEL_STRIKE_TEST_URL=http://production:8080 \
+  -e VOXEL_STRIKE_FIREFOX_HEADED=1 \
+  e2e xvfb-run -a pnpm exec playwright test --config=playwright.firefox.config.ts
+```
+
 Published v0.5 replay fixtures retain their original command streams and expected authoritative outcomes, including voxel occupancy, resource accounting, partial objectives, supply collection, successful extraction, failure and continuation. Run them before changing the generator or simulation rules. [Fixture provenance and invariants](../apps/game/src/game/fixtures/README.md). Generator 1.1 and format 2 fixtures similarly preserve the nine layout/target-pair branches and all three difficulty presets, including edited-world replay continuation. [Modern fixture provenance](../apps/game/src/game/fixtures/README-v110.md). The reference pilot also exercises every layout/preset combination and verifies that deliberate hostile exposure becomes less survivable as difficulty increases. Generator 1.2 and rules 1.2 fixtures pin all nine route/layout branches and moving or destroyed scout replay states through continuation. [Patrol fixture provenance](../apps/game/src/game/fixtures/README-v120.md).
 
 Generator 1.3 fixtures pin all twelve layout/required-target combinations, independently captured reference-pilot records, and a ridge-outpost replay with ordinary rocket damage and exact continuation. [Ridge fixture provenance](../apps/game/src/game/fixtures/README-v130.md). The additional broad seed sweeps and the historical-digest repeat are documented with raw evidence in [difficulty and balance](gameplay/difficulty.md#generator-13-ridge-outpost).
@@ -43,7 +56,7 @@ Current resource guidance has deterministic selection tests and ordinary-control
 
 ## CI and release
 
-The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit and both Playwright production shards on pull requests and pushes to `master`. Both shards must succeed. Their artifacts use separate names, and a failure in one shard does not cancel the other. The first sharded hosted run had 11 cases per shard and all three jobs passed. Browser jobs completed in 7m27s and 6m01s, compared with the earlier single-browser job of 15m18s. These are observed hosted job durations, subject to runner variability. [Sharded run](https://github.com/liveweird/voxel-strike/actions/runs/50445300936), [earlier run](https://github.com/liveweird/voxel-strike/actions/runs/50443640394). Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
+The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit, two Chromium production shards and the focused Firefox production smoke on pull requests and pushes to `master`. All jobs must succeed. Browser artifacts use separate names, and a failure in one Chromium shard does not cancel the other. The first sharded hosted run had 11 cases per shard and all three jobs passed. Browser jobs completed in 7m27s and 6m01s, compared with the earlier single-browser job of 15m18s. These are observed hosted job durations, subject to runner variability. [Sharded run](https://github.com/liveweird/voxel-strike/actions/runs/50445300936), [earlier run](https://github.com/liveweird/voxel-strike/actions/runs/50443640394). Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
 
 The current compiler is pinned to TypeScript 6.0.3 to stay inside the supported peer range of typescript-eslint 8.76.0. Review compiler and lint-tool compatibility together when upgrading.
 

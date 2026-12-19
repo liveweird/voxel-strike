@@ -25,6 +25,9 @@ type ExportedRun = {
     removedVoxels: number;
     visibleLatencyMs: number;
     collisionGeometryMs: number;
+    rigidDebrisSetupMs: number;
+    dustSetupMs: number;
+    totalMs: number;
   }[];
   geometry: {
     initialBuildMs: number;
@@ -205,6 +208,9 @@ test('completes both benchmark profiles and a controlled chunk-size sweep withou
       expect(burst.removedVoxels).toBeGreaterThan(0);
       expect(burst.visibleLatencyMs).toBeGreaterThanOrEqual(0);
       expect(burst.collisionGeometryMs).toBeGreaterThanOrEqual(0);
+      expect(burst.rigidDebrisSetupMs).toBeGreaterThanOrEqual(0);
+      expect(burst.dustSetupMs).toBeGreaterThanOrEqual(0);
+      expect(burst.rigidDebrisSetupMs + burst.dustSetupMs).toBeLessThanOrEqual(burst.totalMs + 0.001);
     }
   }
 
