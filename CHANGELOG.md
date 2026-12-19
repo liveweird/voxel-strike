@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-19
+
 ### Fixed
 
 - Production and packaged Compose servers use a loopback-published bridge so their local browser port works with Docker runtimes that suppress published ports on internal-only networks. Production smoke checks now verify the host endpoint.
@@ -216,7 +218,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.16.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.16.1...master
+[0.16.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.1
 [0.16.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.0
 [0.15.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.15.0
 [0.14.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.14.0
