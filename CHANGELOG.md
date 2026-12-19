@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19
+
 ### Added
 
 - Detailed sortie debrief showing seed, active difficulty, resources, disabled threats, edited terrain and the optional scout outcome.
@@ -142,7 +144,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.9.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.10.0...master
+[0.10.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.10.0
 [0.9.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.9.0
 [0.8.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.8.0
 [0.7.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.7.0
