@@ -48,7 +48,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new deployments to 1.4/1.2', () => {
+  it('keeps published generators on their rules family and defaults new deployments to 1.6/1.2', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -58,7 +58,7 @@ describe('versioned sortie rules', () => {
         rulesVersion: VARIED_SORTIE_RULES_VERSION,
       });
     }
-    for (const generatorVersion of ['1.2.0', '1.3.0', '1.4.0', '1.5.0'] as const) {
+    for (const generatorVersion of ['1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
       ).toMatchObject({
@@ -68,7 +68,7 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.4.0',
+      generatorVersion: '1.6.0',
       rulesVersion: LATEST_SORTIE_RULES_VERSION,
     });
   });

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import golden from './fixtures/fine-resolution-generator-goldens.json';
 import { generatorSignature } from './generator-signature.test-helper.js';
 import {
+  DETAIL_HALF_GENERATOR_VERSION,
   HALF_RESOLUTION_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
@@ -17,7 +18,7 @@ describe('fine-resolution desert generation', () => {
     const coarse = generateSortie(43, RIDGE_GENERATOR_VERSION);
     const fine = generateSortie(43, HALF_RESOLUTION_GENERATOR_VERSION);
 
-    expect(LATEST_GENERATOR_VERSION).toBe(HALF_RESOLUTION_GENERATOR_VERSION);
+    expect(LATEST_GENERATOR_VERSION).toBe(DETAIL_HALF_GENERATOR_VERSION);
     expect(golden.provenance).toEqual({
       sourceCommit: 'b21f48006458fb83e28f0d9307459911fc45c91e',
       generatorId: 'desert-sortie-generator',

@@ -1,5 +1,23 @@
 import type { Page } from '@playwright/test';
 
+/** Pause the virtual flight clock without racing a software-rendered frame. */
+export async function pauseFlightClock(page: Page): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000));
+      return;
+    } catch (error) {
+      if (
+        attempt === 2 ||
+        !(error instanceof Error) ||
+        !error.message.includes('Cannot fast-forward to the past')
+      ) {
+        throw error;
+      }
+    }
+  }
+}
+
 export interface Position {
   x: number;
   y: number;

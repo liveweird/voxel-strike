@@ -4,6 +4,7 @@ import {
   isCanvasPoint,
   movementKeys,
   parsePosition,
+  pauseFlightClock,
   readThreatMarkers,
   updateKeys,
   type Position,
@@ -27,7 +28,7 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
       timeout: 45_000,
     });
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.4.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.6.0');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
     if (seed === 43) {
       const spawn = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
@@ -35,7 +36,7 @@ for (const seed of [42, 43] as const) {
       expect(spawn.z).toBeGreaterThan(80);
       await page.screenshot({ path: testInfo.outputPath('ridge-outpost-start.png') });
     }
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await pauseFlightClock(page);
 
     const held = new Set<string>();
     let primary = false;
@@ -132,7 +133,7 @@ for (const seed of [42, 43] as const) {
     await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
     await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
     await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.4.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.6.0');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
     await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
@@ -168,7 +169,7 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
     timeout: 45_000,
   });
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await pauseFlightClock(page);
   const held = new Set<string>();
   let sawDamageFeedback = false;
   let sawLowResourceAdvisory = false;

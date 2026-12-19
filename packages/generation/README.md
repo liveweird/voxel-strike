@@ -9,11 +9,16 @@ selection and chooses a pair of required turret targets using an independent see
 a separate seeded stream, so the published 1.1 layout, content stream and objectives remain unchanged.
 Version `1.3.0` expands selection to four layouts. The new southeast-entry ridge outpost includes a low,
 stepped destructible-rock ridge with a broad gap; the three earlier layouts remain unchanged within 1.3.
-Version `1.4.0` reconstructs those same physical layouts with half-unit authoritative voxels and is the
-default for new deployments. Version `1.5.0` is an explicit quarter-unit comparison. Both finer generators
+Version `1.4.0` reconstructs those same physical layouts with half-unit authoritative voxels. Version `1.5.0`
+is an explicit quarter-unit comparison. Both finer generators
 keep mission positions, distances, resources, structures and authored flat operational areas fixed. Untouched
 terrain uses interpolated deterministic height noise quantized to the selected voxel edge, while roads,
-tracks, pads, ridge rock and structure surfaces are subdivided exactly. Published generators remain unchanged.
+tracks, pads, ridge rock and structure surfaces are subdivided exactly. Version `1.6.0`, the latest deployment
+generator, adds half-unit recessed apertures, contrasting facade bands, roof vents and parapets, watchtower
+rails and checkpoint end posts as authoritative destructible voxels. Version `1.7.0` scales the same physical
+detail to the quarter-unit comparison. The details remain owned by their original structures and connect to
+their roofs or walls for local support checks. Gameplay placement, patrol roads, mission rules, actors,
+resources and operational paths remain those of 1.4/1.5. Published generators remain unchanged.
 
 `generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
@@ -36,8 +41,9 @@ The legacy and current versions share deterministic assembly code while retainin
 placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies published 1.1 content,
 `PATROL_GENERATOR_VERSION` pins published 1.2 content, `RIDGE_GENERATOR_VERSION` identifies 1.3,
 `HALF_RESOLUTION_GENERATOR_VERSION` identifies 1.4, and `QUARTER_RESOLUTION_GENERATOR_VERSION`
-identifies 1.5. `LATEST_GENERATOR_VERSION` selects the half-unit 1.4 world while 1.5 remains an explicit
-performance and visual comparison.
+identifies 1.5. `DETAIL_HALF_GENERATOR_VERSION` identifies 1.6 and
+`DETAIL_QUARTER_GENERATOR_VERSION` identifies 1.7. `LATEST_GENERATOR_VERSION` selects the detailed
+half-unit 1.6 world while 1.7 remains an explicit performance and visual comparison.
 Immutable compatibility fixtures protect previous behavior.
 
 Run checks through the repository container workflow after integration:

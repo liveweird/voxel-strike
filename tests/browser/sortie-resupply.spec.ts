@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { movementKeys, parsePosition, updateKeys } from './flight-driver';
+import { movementKeys, parsePosition, pauseFlightClock, updateKeys } from './flight-driver';
 
 // Generator 1.2 seed 2 has a forward supply at this position, pinned by the published patrol fixtures.
 const FORWARD_SUPPLY = { x: 88.5, y: 7.25, z: 30.5 };
@@ -18,7 +18,7 @@ test('collects a resupply once through low hover and restores its consumed state
   const ammo = page.locator('#cannon-ammo');
   const cannonRemaining = async () => Number(await ammo.getAttribute('data-resource-cannon'));
   await expect(ammo).toHaveAttribute('data-resource-cannon', '500');
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await pauseFlightClock(page);
   const held = new Set<string>();
   let clockPaused = true;
   try {
@@ -63,7 +63,7 @@ test('collects a resupply once through low hover and restores its consumed state
     await page.reload();
     await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
     await expect(ammo).toHaveAttribute('data-resource-cannon', String(spentAgain));
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await pauseFlightClock(page);
     clockPaused = true;
     await updateKeys(page, held, ['Space', 'e']);
     for (let frame = 0; frame < 25; frame += 1) await page.clock.fastForward(140);

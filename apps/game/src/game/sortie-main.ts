@@ -1,7 +1,4 @@
-import {
-  HALF_RESOLUTION_GENERATOR_VERSION,
-  QUARTER_RESOLUTION_GENERATOR_VERSION,
-} from '@voxel-strike/generation';
+import { DETAIL_HALF_GENERATOR_VERSION, DETAIL_QUARTER_GENERATOR_VERSION } from '@voxel-strike/generation';
 import './sortie.css';
 import './pause-controls.css';
 
@@ -202,9 +199,9 @@ function startSortie(seed: number): void {
 }
 
 function selectedTerrainDetail() {
-  return terrainDetailSelect.value === QUARTER_RESOLUTION_GENERATOR_VERSION
-    ? QUARTER_RESOLUTION_GENERATOR_VERSION
-    : HALF_RESOLUTION_GENERATOR_VERSION;
+  return terrainDetailSelect.value === DETAIL_QUARTER_GENERATOR_VERSION
+    ? DETAIL_QUARTER_GENERATOR_VERSION
+    : DETAIL_HALF_GENERATOR_VERSION;
 }
 
 function selectedDifficulty() {
@@ -269,9 +266,9 @@ function installRuntime(next: SortieRuntime): void {
   seedInput.value = String(generated.mission.seed);
   difficultySelect.value = next.descriptor.difficulty;
   terrainDetailSelect.value =
-    next.descriptor.generatorVersion === QUARTER_RESOLUTION_GENERATOR_VERSION
-      ? QUARTER_RESOLUTION_GENERATOR_VERSION
-      : HALF_RESOLUTION_GENERATOR_VERSION;
+    next.generated.world.voxelSize === 0.25
+      ? DETAIL_QUARTER_GENERATOR_VERSION
+      : DETAIL_HALF_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   const terrainName =

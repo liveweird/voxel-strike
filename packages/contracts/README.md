@@ -56,7 +56,7 @@ as a loaded mission, replay command stream, worker message, or network payload.
 ## Simulation conventions
 
 - The world is right-handed and Y-up. Positions, velocities, mission `worldSize` and weapon radii use world units.
-- Integer voxel `(x, y, z)` occupies `[x,x+1) x [y,y+1) x [z,z+1)` in grid units. Multiply each grid boundary by the generator's pinned voxel edge length to obtain world coordinates. Generator 1.4 uses 0.5 units and 1.5 uses 0.25 units; earlier published generators use 1. Voxel and chunk-grid coordinates may be negative but must remain safe JavaScript integers.
+- Integer voxel `(x, y, z)` occupies `[x,x+1) x [y,y+1) x [z,z+1)` in grid units. Multiply each grid boundary by the generator's pinned voxel edge length to obtain world coordinates. Generators 1.4 and 1.6 use 0.5 units, 1.5 and 1.7 use 0.25 units, and 1.0–1.3 use 1. Voxel and chunk-grid coordinates may be negative but must remain safe JavaScript integers.
 - Heading zero points along `+Z`; positive yaw rotates toward `+X` about `+Y`. Serialized angles
   are normalized to `[-pi, pi)`.
 - Simulation is fixed at 60 ticks per second. Tick zero is valid, and commands identify the tick

@@ -27,7 +27,9 @@ export const PATROL_GENERATOR_VERSION = '1.2.0';
 export const RIDGE_GENERATOR_VERSION = '1.3.0';
 export const HALF_RESOLUTION_GENERATOR_VERSION = '1.4.0';
 export const QUARTER_RESOLUTION_GENERATOR_VERSION = '1.5.0';
-export const LATEST_GENERATOR_VERSION = HALF_RESOLUTION_GENERATOR_VERSION;
+export const DETAIL_HALF_GENERATOR_VERSION = '1.6.0';
+export const DETAIL_QUARTER_GENERATOR_VERSION = '1.7.0';
+export const LATEST_GENERATOR_VERSION = DETAIL_HALF_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -35,6 +37,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   RIDGE_GENERATOR_VERSION,
   HALF_RESOLUTION_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
+  DETAIL_HALF_GENERATOR_VERSION,
+  DETAIL_QUARTER_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -264,6 +268,10 @@ export function generateSortie(
       return generateFineSortie(seed, version, 0.5);
     case QUARTER_RESOLUTION_GENERATOR_VERSION:
       return generateFineSortie(seed, version, 0.25);
+    case DETAIL_HALF_GENERATOR_VERSION:
+      return generateDetailedFineSortie(seed, version, HALF_RESOLUTION_GENERATOR_VERSION, 0.5);
+    case DETAIL_QUARTER_GENERATOR_VERSION:
+      return generateDetailedFineSortie(seed, version, QUARTER_RESOLUTION_GENERATOR_VERSION, 0.25);
   }
 }
 
@@ -334,6 +342,279 @@ function generateFineSortie(
     source: { ...coarse.mission.source, generatorVersion: version },
   };
   return { ...coarse, mission, world, structures };
+}
+
+type DetailGeneratorVersion = typeof DETAIL_HALF_GENERATOR_VERSION | typeof DETAIL_QUARTER_GENERATOR_VERSION;
+type FineGeneratorVersion =
+  typeof HALF_RESOLUTION_GENERATOR_VERSION | typeof QUARTER_RESOLUTION_GENERATOR_VERSION;
+
+interface StructureBounds {
+  readonly min: VoxelCoordinate;
+  readonly max: VoxelCoordinate;
+}
+
+interface StructureDetailPlan {
+  readonly removals: Map<string, VoxelCoordinate>;
+  readonly replacements: Map<string, VoxelEdit>;
+  readonly additions: Map<string, VoxelEdit>;
+}
+
+/** Adds authored, destructible silhouette and facade detail without moving gameplay landmarks. */
+function generateDetailedFineSortie(
+  seed: number,
+  version: DetailGeneratorVersion,
+  baseVersion: FineGeneratorVersion,
+  voxelSize: 0.5 | 0.25,
+): GeneratedSortie {
+  const sortie = generateFineSortie(seed, baseVersion, voxelSize);
+  const scale = 1 / voxelSize;
+  const occupied = new Set(
+    sortie.structures.flatMap(({ cells }) => cells.map((coordinate) => coordinateKey(coordinate))),
+  );
+  const structures = sortie.structures.map((structure) =>
+    applyStructureDetails(sortie.world, structure, occupied, scale),
+  );
+  const suffix = version === DETAIL_HALF_GENERATOR_VERSION ? 'v16' : 'v17';
+  const mission = {
+    ...sortie.mission,
+    id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+    source: { ...sortie.mission.source, generatorVersion: version },
+  };
+  return { ...sortie, mission, structures };
+}
+
+function applyStructureDetails(
+  world: VoxelWorld,
+  definition: StructureDefinition,
+  occupied: Set<string>,
+  scale: number,
+): StructureDefinition {
+  const bounds = structureBounds(definition);
+  const plan: StructureDetailPlan = {
+    removals: new Map(),
+    replacements: new Map(),
+    additions: new Map(),
+  };
+  const detailThickness = Math.max(1, scale / 2);
+
+  switch (definition.id) {
+    case 'service-shelter':
+      planFacadeDetails(definition, bounds, plan, scale, detailThickness, CONCRETE);
+      planShelterRoof(bounds, plan, scale, detailThickness);
+      break;
+    case 'bunker-redoubt':
+      planFacadeDetails(definition, bounds, plan, scale, detailThickness, METAL);
+      planBunkerParapet(bounds, plan, scale, detailThickness);
+      break;
+    case 'warehouse-hammer':
+      planFacadeDetails(definition, bounds, plan, scale, detailThickness, METAL);
+      planWarehouseVents(bounds, plan, scale, detailThickness);
+      break;
+    case 'watchtower-kite':
+      planWatchtowerRail(bounds, plan, scale, detailThickness);
+      break;
+    case 'checkpoint-wall':
+      planWallEndPosts(bounds, plan, scale);
+      break;
+  }
+
+  for (const key of plan.removals.keys()) occupied.delete(key);
+  for (const [key, { coordinate }] of plan.additions) {
+    if (occupied.has(key)) throw new Error(`Generated overlapping detail cell ${key}.`);
+    if (world.getVoxel(coordinate.x, coordinate.y, coordinate.z) !== 0) {
+      throw new Error(`Generated detail cell ${key} would overwrite an occupied voxel.`);
+    }
+    occupied.add(key);
+  }
+
+  const cells = definition.cells.filter((coordinate) => !plan.removals.has(coordinateKey(coordinate)));
+  cells.push(...[...plan.additions.values()].map(({ coordinate }) => coordinate));
+  world.applyEdits([
+    ...[...plan.removals.values()].map((coordinate) => ({ coordinate, materialId: 0 })),
+    ...[...plan.replacements.entries()].filter(([key]) => !plan.removals.has(key)).map(([, edit]) => edit),
+    ...plan.additions.values(),
+  ]);
+  return { id: definition.id, cells };
+}
+
+function planFacadeDetails(
+  definition: StructureDefinition,
+  bounds: StructureBounds,
+  plan: StructureDetailPlan,
+  scale: number,
+  detailThickness: number,
+  bandMaterial: number,
+): void {
+  const roofBottom = bounds.max.y - scale + 1;
+  const wallTop = roofBottom - 1;
+  const bandBottom = wallTop - detailThickness + 1;
+  const backWallStart = bounds.max.z - scale + 1;
+  const apertureRanges = [
+    [bounds.min.x + scale, bounds.min.x + 2 * scale - 1],
+    [bounds.max.x - 2 * scale + 1, bounds.max.x - scale],
+  ] as const;
+
+  for (const coordinate of definition.cells) {
+    const perimeter =
+      coordinate.x < bounds.min.x + scale ||
+      coordinate.x > bounds.max.x - scale ||
+      coordinate.z < bounds.min.z + scale ||
+      coordinate.z > bounds.max.z - scale;
+    if (perimeter && coordinate.y >= bandBottom && coordinate.y <= wallTop) {
+      planReplacement(plan, coordinate, bandMaterial);
+    }
+    const aperture = apertureRanges.some(([minX, maxX]) => coordinate.x >= minX && coordinate.x <= maxX);
+    if (aperture && coordinate.z >= backWallStart && coordinate.y >= bandBottom && coordinate.y <= wallTop) {
+      planRemoval(plan, coordinate);
+    }
+  }
+}
+
+function planShelterRoof(
+  bounds: StructureBounds,
+  plan: StructureDetailPlan,
+  scale: number,
+  thickness: number,
+): void {
+  const y = bounds.max.y + 1;
+  for (const x of [bounds.min.x, bounds.max.x - thickness + 1]) {
+    for (const z of [bounds.min.z, bounds.max.z - thickness + 1]) {
+      planBox(plan, { x, y, z }, { x: thickness, y: scale, z: thickness }, METAL);
+    }
+  }
+  const centerX = Math.floor((bounds.min.x + bounds.max.x - scale + 1) / 2);
+  const centerZ = Math.floor((bounds.min.z + bounds.max.z - scale + 1) / 2);
+  planBox(plan, { x: centerX, y, z: centerZ }, { x: scale, y: thickness, z: scale }, METAL);
+}
+
+function planBunkerParapet(
+  bounds: StructureBounds,
+  plan: StructureDetailPlan,
+  scale: number,
+  thickness: number,
+): void {
+  const y = bounds.max.y + 1;
+  const segment = 2 * scale;
+  for (const x of [bounds.min.x, bounds.max.x - segment + 1]) {
+    for (const z of [bounds.min.z, bounds.max.z - thickness + 1]) {
+      planBox(plan, { x, y, z }, { x: segment, y: thickness, z: thickness }, METAL);
+    }
+  }
+  for (const z of [bounds.min.z, bounds.max.z - segment + 1]) {
+    for (const x of [bounds.min.x, bounds.max.x - thickness + 1]) {
+      planBox(plan, { x, y, z }, { x: thickness, y: thickness, z: segment }, METAL);
+    }
+  }
+}
+
+function planWarehouseVents(
+  bounds: StructureBounds,
+  plan: StructureDetailPlan,
+  scale: number,
+  thickness: number,
+): void {
+  const centerX = Math.floor((bounds.min.x + bounds.max.x - 2 * scale + 1) / 2);
+  const y = bounds.max.y + 1;
+  for (const z of [bounds.min.z + 2 * scale, bounds.max.z - 3 * scale + 1]) {
+    planBox(plan, { x: centerX, y, z }, { x: 2 * scale, y: thickness, z: scale }, CONCRETE);
+  }
+}
+
+function planWatchtowerRail(
+  bounds: StructureBounds,
+  plan: StructureDetailPlan,
+  scale: number,
+  thickness: number,
+): void {
+  const top = bounds.max.y + scale;
+  for (const x of [bounds.min.x, bounds.max.x - thickness + 1]) {
+    for (const z of [bounds.min.z, bounds.max.z - thickness + 1]) {
+      planBox(plan, { x, y: bounds.max.y + 1, z }, { x: thickness, y: scale, z: thickness }, METAL);
+    }
+  }
+  planBox(
+    plan,
+    { x: bounds.min.x, y: top, z: bounds.min.z },
+    { x: bounds.max.x - bounds.min.x + 1, y: thickness, z: thickness },
+    METAL,
+  );
+  planBox(
+    plan,
+    { x: bounds.min.x, y: top, z: bounds.max.z - thickness + 1 },
+    { x: bounds.max.x - bounds.min.x + 1, y: thickness, z: thickness },
+    METAL,
+  );
+  planBox(
+    plan,
+    { x: bounds.min.x, y: top, z: bounds.min.z },
+    { x: thickness, y: thickness, z: bounds.max.z - bounds.min.z + 1 },
+    METAL,
+  );
+  planBox(
+    plan,
+    { x: bounds.max.x - thickness + 1, y: top, z: bounds.min.z },
+    { x: thickness, y: thickness, z: bounds.max.z - bounds.min.z + 1 },
+    METAL,
+  );
+}
+
+function planWallEndPosts(bounds: StructureBounds, plan: StructureDetailPlan, scale: number): void {
+  const y = bounds.max.y + 1;
+  const sizeX = bounds.max.x - bounds.min.x + 1;
+  const sizeZ = bounds.max.z - bounds.min.z + 1;
+  if (sizeX > sizeZ) {
+    for (const x of [bounds.min.x, bounds.max.x - scale + 1]) {
+      planBox(plan, { x, y, z: bounds.min.z }, { x: scale, y: scale, z: sizeZ }, METAL);
+    }
+  } else {
+    for (const z of [bounds.min.z, bounds.max.z - scale + 1]) {
+      planBox(plan, { x: bounds.min.x, y, z }, { x: sizeX, y: scale, z: scale }, METAL);
+    }
+  }
+}
+
+function planBox(
+  plan: StructureDetailPlan,
+  start: VoxelCoordinate,
+  size: VoxelCoordinate,
+  materialId: number,
+): void {
+  for (let z = start.z; z < start.z + size.z; z += 1) {
+    for (let y = start.y; y < start.y + size.y; y += 1) {
+      for (let x = start.x; x < start.x + size.x; x += 1) {
+        const coordinate = { x, y, z };
+        plan.additions.set(coordinateKey(coordinate), { coordinate, materialId });
+      }
+    }
+  }
+}
+
+function planRemoval(plan: StructureDetailPlan, coordinate: VoxelCoordinate): void {
+  plan.removals.set(coordinateKey(coordinate), coordinate);
+}
+
+function planReplacement(plan: StructureDetailPlan, coordinate: VoxelCoordinate, materialId: number): void {
+  plan.replacements.set(coordinateKey(coordinate), { coordinate, materialId });
+}
+
+function structureBounds(definition: StructureDefinition): StructureBounds {
+  const first = definition.cells[0];
+  if (first === undefined) throw new Error(`Generated empty structure ${definition.id}.`);
+  const min = { ...first };
+  const max = { ...first };
+  for (const coordinate of definition.cells.slice(1)) {
+    min.x = Math.min(min.x, coordinate.x);
+    min.y = Math.min(min.y, coordinate.y);
+    min.z = Math.min(min.z, coordinate.z);
+    max.x = Math.max(max.x, coordinate.x);
+    max.y = Math.max(max.y, coordinate.y);
+    max.z = Math.max(max.z, coordinate.z);
+  }
+  return { min, max };
+}
+
+function coordinateKey({ x, y, z }: VoxelCoordinate): string {
+  return `${x},${y},${z}`;
 }
 
 function identifyNaturalColumns(sortie: GeneratedSortie): Uint8Array {

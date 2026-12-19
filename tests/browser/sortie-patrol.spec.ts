@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { movementKeys, parsePosition, updateKeys } from './flight-driver';
+import { movementKeys, parsePosition, pauseFlightClock, updateKeys } from './flight-driver';
 
 test('follows a moving scout, destroys it with ordinary controls and restores the wreck', async ({
   page,
@@ -19,7 +19,7 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   const scout = page.locator('.target-indicator[data-threat-id="patrol-scout"]');
   await expect(scout).toHaveAttribute('data-threat-kind', 'scout');
   await expect(scout).toHaveAttribute('data-armor', '45');
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await pauseFlightClock(page);
   const firstPosition = parsePosition(await scout.getAttribute('data-world-position'));
   for (let frame = 0; frame < 8; frame += 1) await page.clock.fastForward(140);
   const moved = parsePosition(await scout.getAttribute('data-world-position'));

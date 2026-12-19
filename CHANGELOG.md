@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Generator 1.6 (Fine) and 1.7 (Extra fine) add original destructible building silhouettes, facade details and roof equipment. Prior generator and replay identities remain available.
+
 ## [0.17.0] - 2026-12-19
 
 ### Added

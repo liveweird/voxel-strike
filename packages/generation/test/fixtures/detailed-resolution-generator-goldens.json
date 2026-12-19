@@ -1,0 +1,38 @@
+{
+  "provenance": {
+    "baselineRelease": "v0.17.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersions": ["1.6.0", "1.7.0"],
+    "traversal": "voxel-material-z-y-x",
+    "numericNormalizationDigits": 9,
+    "hash": "fnv1a-uint32"
+  },
+  "signatures": {
+    "half": {
+      "seed": 43,
+      "layout": "ridge-outpost",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "patrolWaypoints": ["50.5,106.5", "63.5,106.5", "63.5,117.5", "50.5,117.5"],
+      "occupiedVoxels": 786970,
+      "worldHash": 78375617,
+      "missionHash": 2203635006,
+      "combatHash": 1766158853,
+      "structuresHash": 1305269746,
+      "structureCount": 5,
+      "structureCellCount": 4160
+    },
+    "quarter": {
+      "seed": 8,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "patrolWaypoints": ["54.5,116.5", "68.5,116.5", "68.5,104.5", "54.5,104.5"],
+      "occupiedVoxels": 6273793,
+      "worldHash": 261444611,
+      "missionHash": 836787490,
+      "combatHash": 4287821632,
+      "structuresHash": 3458320872,
+      "structureCount": 5,
+      "structureCellCount": 33296
+    }
+  }
+}
