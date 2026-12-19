@@ -19,7 +19,7 @@ import {
   type SortieSnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { findWeaponImpact, type DestructionCommit } from '@voxel-strike/simulation';
+import { findWeaponImpact, type CombatConfig, type DestructionCommit } from '@voxel-strike/simulation';
 
 import { ChunkRenderer } from '../chunk-renderer';
 import { formatBytes } from '../benchmark';
@@ -27,6 +27,7 @@ import { getRuntimeMetadata } from '../runtime-metadata';
 import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
 import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
+import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
 import {
@@ -43,6 +44,12 @@ import {
   updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
+import {
+  cameraViewHeight,
+  connectCameraFramingControl,
+  DEFAULT_CAMERA_FRAMING,
+  type CameraFraming,
+} from './camera-framing';
 import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
 import { createRotorWash } from './rotor-wash';
 import { getElement, SortieHud } from './sortie-hud';
@@ -62,6 +69,7 @@ import {
   isDifficulty,
   latestSortieDescriptor,
   LEGACY_SORTIE_RULES_VERSION,
+  resolveSortieRules,
   type SortieRuntimeDescriptor,
 } from './sortie-rules';
 import { SortieSaveConflictError, SortieSaveStore, type LocalSaveRead } from './sortie-save-store';
@@ -93,6 +101,7 @@ const pauseDialog = getElement<HTMLDialogElement>('pause-dialog');
 const debriefDialog = getElement<HTMLDialogElement>('debrief-dialog');
 const reticle = getElement('aim-reticle');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
+const cameraFramingSelect = getElement<HTMLSelectElement>('camera-framing');
 const renderScaleSelect = getElement<HTMLSelectElement>('render-scale');
 const abort = new AbortController();
 const hud = new SortieHud();
@@ -135,6 +144,7 @@ const rotorWash = createRotorWash(scene);
 let runtime: SortieRuntime;
 let generated: SortiePresentation;
 let terrain: SortieTerrainView;
+let combatConfig: Readonly<CombatConfig>;
 let visuals: SortieVisuals | undefined;
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
@@ -148,6 +158,7 @@ let lastResourceAt = 0;
 let telemetryStartTick = 0;
 let presentationTimeSeconds = 0;
 let restoring = true;
+let cameraFraming: CameraFraming = DEFAULT_CAMERA_FRAMING;
 let saveGeneration = 0;
 let lastRequestedSaveTick = -AUTOSAVE_TICKS;
 let lastSavedTick = -1;
@@ -160,6 +171,7 @@ interface PointerTargetSelection {
   readonly reticleTarget: AimReticleTarget;
   readonly pointer?: Readonly<{ x: number; y: number }>;
   readonly threatId?: string;
+  readonly cannonFeedback?: CannonAimFeedback;
 }
 let pointerTargetSelection: PointerTargetSelection = { point: null, reticleTarget: 'empty' };
 
@@ -207,6 +219,7 @@ function installRuntime(next: SortieRuntime): void {
   runtime = next;
   generated = next.generated;
   terrain = next.terrain;
+  combatConfig = resolveSortieRules(next.descriptor).combat;
   current = next.snapshot;
   previous = current;
   telemetry?.reset();
@@ -275,9 +288,10 @@ function pointerTarget(): PointerTargetSelection {
   if (!hit) return { point: null, reticleTarget: 'empty', pointer };
   if (hit.kind === 'threat') {
     const threat = current.combat.threats.find(({ id }) => id === hit.threatId);
+    const liveThreat = threat && threat.armor > 0;
     return {
       point: threat?.position ?? hit.point,
-      reticleTarget: threat && threat.armor > 0 ? 'hostile' : 'empty',
+      reticleTarget: liveThreat ? 'hostile' : 'empty',
       pointer,
       threatId: hit.threatId,
     };
@@ -336,6 +350,25 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     accumulator -= FIXED_STEP_SECONDS;
     steps += 1;
   }
+  // Describe the committed current line of fire after all catch-up ticks, only for pointer aim.
+  // Future movement or impacts may change the line before the next shot resolves.
+  if (
+    steps > 0 &&
+    current.status === 'active' &&
+    controls.aimSource === 'pointer' &&
+    pointerTargetSelection.reticleTarget === 'hostile' &&
+    pointerTargetSelection.threatId !== undefined
+  ) {
+    pointerTargetSelection = {
+      ...pointerTargetSelection,
+      cannonFeedback: previewCannonAim(
+        terrain,
+        current.combat,
+        pointerTargetSelection.threatId,
+        combatConfig,
+      ),
+    };
+  }
   const work: SimulationWork | undefined = measure
     ? {
         simulationMs: performance.now() - startedAt,
@@ -393,6 +426,7 @@ function updateReticle(): void {
     pointer === undefined || controls.aimSource === 'gamepad' || paused || current.status !== 'active';
   const sampledPointer = pointerTargetSelection.pointer;
   let target: AimReticleTarget = 'empty';
+  let cannonFeedback: CannonAimFeedback | undefined;
   if (!hidden && pointer && sampledPointer?.x === pointer.x && sampledPointer.y === pointer.y) {
     target = pointerTargetSelection.reticleTarget;
     if (
@@ -401,8 +435,18 @@ function updateReticle(): void {
     ) {
       target = 'empty';
     }
+    if (target === 'hostile') cannonFeedback = pointerTargetSelection.cannonFeedback;
   }
   if (reticle.dataset.aimTarget !== target) reticle.dataset.aimTarget = target;
+  if (cannonFeedback && pointer) {
+    if (reticle.dataset.cannonFeedback !== cannonFeedback) reticle.dataset.cannonFeedback = cannonFeedback;
+    const cueVertical = pointer.y > window.innerHeight - 55 ? 'above' : 'below';
+    const cueHorizontal = pointer.x < 70 ? 'start' : pointer.x > window.innerWidth - 70 ? 'end' : 'center';
+    if (reticle.dataset.cueVertical !== cueVertical) reticle.dataset.cueVertical = cueVertical;
+    if (reticle.dataset.cueHorizontal !== cueHorizontal) reticle.dataset.cueHorizontal = cueHorizontal;
+  } else {
+    clearCannonFeedback();
+  }
   reticle.hidden = hidden;
   if (!pointer) return;
   reticle.style.left = `${pointer.x}px`;
@@ -412,7 +456,14 @@ function updateReticle(): void {
 function resetAimFeedback(): void {
   pointerTargetSelection = { point: null, reticleTarget: 'empty' };
   reticle.dataset.aimTarget = 'empty';
+  clearCannonFeedback();
   reticle.hidden = true;
+}
+
+function clearCannonFeedback(): void {
+  if (reticle.dataset.cannonFeedback !== undefined) delete reticle.dataset.cannonFeedback;
+  if (reticle.dataset.cueVertical !== undefined) delete reticle.dataset.cueVertical;
+  if (reticle.dataset.cueHorizontal !== undefined) delete reticle.dataset.cueHorizontal;
 }
 
 function showSaveStatus(status: 'saving' | 'saved' | 'error', message: string): void {
@@ -706,7 +757,10 @@ function randomSortie(): void {
   );
 }
 function resize(): void {
-  resizeFlightCamera(engine, camera, VIEW_HEIGHT);
+  const viewHeight = cameraViewHeight(VIEW_HEIGHT, cameraFraming);
+  canvas.dataset.cameraFraming = cameraFraming;
+  resizeFlightCamera(engine, camera, viewHeight);
+  canvas.dataset.cameraViewHeight = ((camera.orthoTop ?? 0) - (camera.orthoBottom ?? 0)).toFixed(2);
 }
 
 getElement<HTMLFormElement>('seed-form').addEventListener(
@@ -801,6 +855,15 @@ window.addEventListener(
 );
 window.addEventListener('resize', resize, { signal: abort.signal });
 connectRenderScaleControl(engine, renderScaleSelect, resize, abort.signal);
+cameraFraming = connectCameraFramingControl(
+  cameraFramingSelect,
+  (framing) => {
+    cameraFraming = framing;
+    resetAimFeedback();
+    resize();
+  },
+  abort.signal,
+);
 document.addEventListener(
   'visibilitychange',
   () => {

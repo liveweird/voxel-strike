@@ -65,6 +65,48 @@ test('keeps the primary desktop HUD and pause controls usable at representative 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('keeps training instruments and pause settings usable at representative desktop sizes', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+
+  await page.goto('/flight.html');
+  await expect(page.locator('html')).toHaveAttribute('data-startup', 'ready', { timeout: 45_000 });
+  await expect(page.locator('#flight-status')).toHaveAttribute('data-flight-status', 'flying');
+
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const peers = ['.identity', '.mission-panel', '.flight-strip', 'nav.actions'];
+    if (viewport.width > 1040) peers.push('.controls-hint');
+    else await expect(page.locator('.controls-hint')).toBeHidden();
+    const viewportLabel = `${viewport.width}×${viewport.height}`;
+    expect(await measurePeers(page, peers), `${viewportLabel} training containment`).toEqual({
+      outsideViewport: [],
+      horizontallyClipped: [],
+      overlaps: [],
+    });
+
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    const pauseDialog = page.getByRole('dialog', { name: 'Paused' });
+    await expect(pauseDialog).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Resume flight' })).toBeFocused();
+    expect(
+      await measurePeers(page, ['#pause-overlay > div']),
+      `${viewportLabel} training pause containment`,
+    ).toEqual({ outsideViewport: [], horizontallyClipped: [], overlaps: [] });
+    await page.getByRole('button', { name: 'Resume flight' }).click();
+    await expect(pauseDialog).toBeHidden();
+    await expect(page.locator('#game')).toBeFocused();
+  }
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
 async function measurePeers(
   page: Page,
   selectors: readonly string[],

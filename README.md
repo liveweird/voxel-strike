@@ -17,14 +17,14 @@ Run the checked production build locally with `docker compose --profile producti
 ## Play a sortie
 
 - **WASD** — camera-relative flight and automatic terrain clearance.
-- **Pointer** — independent aiming against terrain and ground threats. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. **Left click** fires the cannon, **right click** launches a rocket.
+- **Pointer** — independent aiming against terrain and ground threats. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. The cannon cue reports the current line of fire and range. **Left click** fires the cannon, **right click** launches a rocket.
 - **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
 - A standard-layout gamepad uses the left stick for movement, right stick for aim, right trigger for cannon, left trigger for rockets, left bumper for low hover and the west face button for interaction. **Start** pauses or resumes.
-- In the pause menu, choose 100%, 75% or 50% render resolution to balance visual detail and frame time. The default renders one pixel per CSS pixel, and the preference applies to the training and sortie entries.
+- In the pause menu, choose Close, Standard or Wide camera framing and 100%, 75% or 50% render resolution. Both preferences apply to the training and sortie entries.
 
-Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. New sorties use four desert layouts, including the ridge outpost (try seed 43). The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint and tactical map. An optional mobile ground scout is marked with a diamond on the map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
+Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. New sorties use four desert layouts, including the ridge outpost (try seed 43). The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint, highlighted by an amber outer ring on the tactical map. An optional mobile ground scout is marked with a coral diamond. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 
 ## Gameplay diagnostics
 

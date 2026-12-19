@@ -67,6 +67,7 @@ test('standard gamepad pauses safely and resumes flight without firing held weap
   await expect(page.locator('#aim-reticle')).toBeVisible();
   await setGamepad(page, { axes: [0, 0, 1, 0] });
   await expect(page.locator('#aim-reticle')).toBeHidden();
+  await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-cannon-feedback');
   await setGamepad(page, { axes: [0, 0, 0, 0] });
   await expect(page.locator('#aim-reticle')).toBeVisible();
 

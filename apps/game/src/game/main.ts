@@ -40,6 +40,12 @@ import {
   updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
+import {
+  cameraViewHeight,
+  connectCameraFramingControl,
+  DEFAULT_CAMERA_FRAMING,
+  type CameraFraming,
+} from './camera-framing';
 import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
 
 const FIXED_STEP_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
@@ -63,6 +69,7 @@ const canvas = getElement<HTMLCanvasElement>('game');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
 const restartButton = getElement<HTMLButtonElement>('restart-button');
 const resumeButton = getElement<HTMLButtonElement>('resume-button');
+const cameraFramingSelect = getElement<HTMLSelectElement>('camera-framing');
 const renderScaleSelect = getElement<HTMLSelectElement>('render-scale');
 const pauseOverlay = getElement<HTMLDialogElement>('pause-overlay');
 const statusElement = getElement<HTMLElement>('flight-status');
@@ -118,6 +125,7 @@ let paused = false;
 let disposed = false;
 let pickupSettledSeconds = 0;
 let pickupComplete = false;
+let cameraFraming: CameraFraming = DEFAULT_CAMERA_FRAMING;
 
 const controls = new FlightControls(canvas, {
   onPause: togglePause,
@@ -139,6 +147,14 @@ window.addEventListener('resize', resize, { signal: abortController.signal });
 window.addEventListener('beforeunload', dispose, { signal: abortController.signal });
 window.addEventListener('keydown', handlePausedShortcut, { signal: abortController.signal });
 connectRenderScaleControl(engine, renderScaleSelect, resize, abortController.signal);
+cameraFraming = connectCameraFramingControl(
+  cameraFramingSelect,
+  (framing) => {
+    cameraFraming = framing;
+    resize();
+  },
+  abortController.signal,
+);
 
 resize();
 helicopter.update(currentSnapshot, 0);
@@ -414,7 +430,10 @@ function updateAimReticle(): void {
 }
 
 function resize(): void {
-  resizeFlightCamera(engine, camera, CAMERA_VIEW_HEIGHT);
+  const viewHeight = cameraViewHeight(CAMERA_VIEW_HEIGHT, cameraFraming);
+  canvas.dataset.cameraFraming = cameraFraming;
+  resizeFlightCamera(engine, camera, viewHeight);
+  canvas.dataset.cameraViewHeight = ((camera.orthoTop ?? 0) - (camera.orthoBottom ?? 0)).toFixed(2);
 }
 
 function getClearance(snapshot: FlightSnapshot): number {

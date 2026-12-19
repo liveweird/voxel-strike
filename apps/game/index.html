@@ -128,9 +128,12 @@
         ></canvas>
         <div class="map-legend">
           <span class="key pilot">Pilot</span>
+          <span class="key waypoint">Waypoint</span>
           <span class="key threat">Threat</span>
           <span id="scout-key" class="key scout" hidden>Scout</span>
-          <span class="key pickup">Objective</span><span class="key supply">Supply</span>
+          <span class="key pickup">Objective</span>
+          <span class="key extraction">Extract</span>
+          <span class="key supply">Supply</span>
         </div>
       </section>
       <nav id="sortie-actions" class="actions" aria-label="Sortie actions" inert>
@@ -206,6 +209,14 @@
               <option value="100">100% · Sharpest</option>
               <option value="75">75% · Balanced</option>
               <option value="50">50% · Performance</option>
+            </select>
+          </label>
+          <label class="render-scale-setting" for="camera-framing">
+            Camera framing
+            <select id="camera-framing" name="camera-framing">
+              <option value="close">Close · Detail</option>
+              <option value="standard" selected>Standard</option>
+              <option value="wide">Wide · Awareness</option>
             </select>
           </label>
           <button id="resume-button" type="button">Resume flight</button>

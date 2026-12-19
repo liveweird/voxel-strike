@@ -1,7 +1,8 @@
-import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot, type WorldVector3 } from '@voxel-strike/contracts';
+import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
+import { selectWaypoint } from './waypoint-presentation';
 
 export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -14,12 +15,6 @@ interface ObjectiveRow {
   icon: HTMLElement;
   progress: HTMLElement;
 }
-interface Waypoint {
-  id: string;
-  name: string;
-  position: Readonly<WorldVector3>;
-}
-
 export class SortieHud {
   readonly #rows = new Map<string, ObjectiveRow>();
   readonly #objectives = getElement<HTMLOListElement>('objective-list');
@@ -203,29 +198,4 @@ export class SortieHud {
     view.icon.textContent = status === 'complete' ? '✓' : status === 'locked' ? '·' : '';
     view.progress.textContent = progress;
   }
-}
-
-function selectWaypoint(generated: SortiePresentation, snapshot: SortieSnapshot): Waypoint {
-  const flight = snapshot.combat.flight.position;
-  for (const objective of generated.mission.objectives) {
-    if (snapshot.objectives.find(({ id }) => id === objective.id)?.status === 'complete') continue;
-    if (objective.type === 'destroy') {
-      const targets = snapshot.combat.threats.filter(
-        ({ id, armor }) => armor > 0 && objective.targetIds.includes(id),
-      );
-      targets.sort(
-        (a, b) =>
-          Math.hypot(a.position.x - flight.x, a.position.z - flight.z) -
-          Math.hypot(b.position.x - flight.x, b.position.z - flight.z),
-      );
-      if (targets[0]) return { id: targets[0].id, name: 'Air defense', position: targets[0].position };
-    } else {
-      return {
-        id: objective.id,
-        name: objective.type === 'rescue' ? 'Surveyor' : 'Field codes',
-        position: objective.pickupPosition,
-      };
-    }
-  }
-  return { id: 'extraction', name: 'Extraction', position: generated.mission.extractionPosition };
 }

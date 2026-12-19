@@ -1,7 +1,7 @@
 export { DEFAULT_COMBAT_CONFIG } from './config.js';
-export { intersectSegmentSphere } from './intersections.js';
+export { addScaled, intersectSegmentSphere } from './intersections.js';
 export { createCombatSession } from './session.js';
-export { findWeaponImpact, type WeaponImpact } from './weapons.js';
+export { findWeaponImpact, resolveAimDirection, weaponMuzzlePosition, type WeaponImpact } from './weapons.js';
 export type {
   CannonConfig,
   CombatConfig,

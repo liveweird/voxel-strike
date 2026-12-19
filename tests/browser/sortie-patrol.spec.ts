@@ -29,6 +29,7 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   let firing = false;
   let photographed = false;
   let hostileCueObserved = false;
+  let cannonClearObserved = false;
   try {
     for (let frame = 0; frame < 230; frame += 1) {
       if (Number(await scout.getAttribute('data-armor')) === 0) break;
@@ -62,6 +63,13 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
         hostileCueObserved = true;
         await page.screenshot({ path: testInfo.outputPath('patrol-hostile-cue.png') });
       }
+      if (
+        !cannonClearObserved &&
+        (await page.locator('#aim-reticle').getAttribute('data-cannon-feedback')) === 'clear'
+      ) {
+        cannonClearObserved = true;
+        await page.screenshot({ path: testInfo.outputPath('patrol-cannon-clear.png') });
+      }
     }
   } finally {
     await updateKeys(page, held, []);
@@ -70,9 +78,11 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   }
   expect(photographed).toBe(true);
   expect(hostileCueObserved).toBe(true);
+  expect(cannonClearObserved).toBe(true);
   await expect(scout).toHaveAttribute('data-armor', '0');
   await expect(scout).toBeHidden();
   await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-aim-target', 'hostile');
+  await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-cannon-feedback');
   const destroyedPosition = await scout.getAttribute('data-world-position');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -81,6 +91,7 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   await expect(scout).toHaveAttribute('data-armor', '0');
   await expect(scout).toHaveAttribute('data-world-position', destroyedPosition!);
   await expect(scout).toBeHidden();
+  await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-cannon-feedback');
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
   expect(errors, errors.join('\n')).toEqual([]);
 });

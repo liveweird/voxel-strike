@@ -1,6 +1,7 @@
 import type { SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
+import { selectWaypoint } from './waypoint-presentation';
 
 const GRID_SIZE = 32;
 
@@ -51,6 +52,22 @@ export class TacticalMap {
       if (filled) context.fill();
       else context.stroke();
     };
+    const square = (point: Readonly<WorldVector3>, radius: number, color: string): void => {
+      const [x, y] = project(point);
+      context.strokeStyle = color;
+      context.lineWidth = 1.4;
+      context.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
+    };
+    const diamond = (point: Readonly<WorldVector3>, radius: number, color: string): void => {
+      const [x, y] = project(point);
+      context.save();
+      context.translate(x, y);
+      context.rotate(Math.PI / 4);
+      context.strokeStyle = color;
+      context.lineWidth = 1.6;
+      context.strokeRect(-radius, -radius, radius * 2, radius * 2);
+      context.restore();
+    };
     const scout = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
       const [x, y] = project(point);
       context.save();
@@ -77,6 +94,7 @@ export class TacticalMap {
         .filter((threat) => threat.patrol?.kind === 'scout-loop')
         .map((threat) => threat.id),
     );
+    const waypoint = selectWaypoint(generated, snapshot);
     for (const threat of snapshot.combat.threats) {
       const active = threat.armor > 0;
       const color = active ? '#e98669' : '#817f73';
@@ -84,7 +102,7 @@ export class TacticalMap {
       else circle(threat.position, 3.2, color, active);
     }
     for (const supply of snapshot.combat.supplies) {
-      if (!supply.collected) circle(supply.position, 3.4, '#93d2c2', false);
+      if (!supply.collected) square(supply.position, 3.1, '#93d2c2');
     }
     for (const objective of generated.mission.objectives) {
       if (
@@ -95,7 +113,8 @@ export class TacticalMap {
       }
     }
     const allComplete = snapshot.objectives.every(({ status }) => status === 'complete');
-    circle(generated.mission.extractionPosition, 4.4, allComplete ? '#b7e698' : '#7b8b72', false);
+    diamond(generated.mission.extractionPosition, 3.5, allComplete ? '#b7e698' : '#7b8b72');
+    circle(waypoint.position, 7, '#ffc770', false);
     const flight = snapshot.combat.flight;
     const [x, y] = project(flight.position);
     context.save();

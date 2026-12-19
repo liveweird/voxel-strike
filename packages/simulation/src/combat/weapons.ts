@@ -31,6 +31,13 @@ export type PlayerOrTerrainImpact =
 
 type TargetableThreat = Pick<MutableThreat, 'id' | 'position' | 'radius' | 'armor'>;
 
+export function weaponMuzzlePosition(
+  flightPosition: Readonly<WorldVector3>,
+  muzzleOffsetY: number,
+): WorldVector3 {
+  return { ...flightPosition, y: flightPosition.y + muzzleOffsetY };
+}
+
 export function findPlayerOrTerrainImpact(
   environment: CombatEnvironment,
   start: Readonly<WorldVector3>,
@@ -93,7 +100,7 @@ export function findWeaponImpact(
 }
 
 export function resolveAimDirection(
-  environment: CombatEnvironment,
+  environment: Pick<CombatEnvironment, 'surfaceHeight'>,
   origin: Readonly<WorldVector3>,
   aimPoint: Readonly<WorldVector3> | null,
   aimRadians: number,

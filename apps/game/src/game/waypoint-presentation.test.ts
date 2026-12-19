@@ -1,0 +1,76 @@
+import { RIDGE_GENERATOR_VERSION } from '@voxel-strike/generation';
+import { describe, expect, it } from 'vitest';
+
+import { createSortieRuntimeFromDescriptor } from './sortie-replay';
+import { selectWaypoint } from './waypoint-presentation';
+
+describe('mission waypoint presentation', () => {
+  it('distinguishes required defenses, field objective and extraction from optional threats', () => {
+    const runtime = createSortieRuntimeFromDescriptor({
+      saveFormatVersion: '2.0.0',
+      seed: 43,
+      generatorId: 'desert-sortie-generator',
+      generatorVersion: RIDGE_GENERATOR_VERSION,
+      rulesVersion: '1.2.0',
+      difficulty: 'standard',
+    });
+    const generated = runtime.generated;
+    const destroy = generated.mission.objectives.find(({ type }) => type === 'destroy');
+    const field = generated.mission.objectives.find(({ type }) => type !== 'destroy');
+    if (destroy?.type !== 'destroy' || field?.type === 'destroy' || field === undefined) {
+      throw new Error('Expected destroy and field objectives');
+    }
+
+    const first = selectWaypoint(generated, runtime.snapshot);
+    expect(first).toMatchObject({ kind: 'air-defense' });
+    expect(destroy.targetIds).toContain(first.id);
+    expect(first.id).not.toBe('patrol-scout');
+
+    const afterFirst = {
+      ...runtime.snapshot,
+      combat: {
+        ...runtime.snapshot.combat,
+        threats: runtime.snapshot.combat.threats.map((threat) => ({
+          ...threat,
+          armor: threat.id === first.id ? 0 : threat.armor,
+        })),
+      },
+    };
+    const second = selectWaypoint(generated, afterFirst);
+    expect(second).toMatchObject({ kind: 'air-defense' });
+    expect(destroy.targetIds).toContain(second.id);
+    expect(second.id).not.toBe(first.id);
+
+    const afterDefense = {
+      ...runtime.snapshot,
+      combat: {
+        ...runtime.snapshot.combat,
+        threats: runtime.snapshot.combat.threats.map((threat) => ({
+          ...threat,
+          armor: destroy.targetIds.includes(threat.id) ? 0 : threat.armor,
+        })),
+      },
+      objectives: runtime.snapshot.objectives.map((objective) => ({
+        ...objective,
+        status: objective.id === destroy.id ? ('complete' as const) : objective.status,
+      })),
+    };
+    expect(selectWaypoint(generated, afterDefense)).toMatchObject({
+      id: field.id,
+      kind: 'objective',
+    });
+
+    const afterField = {
+      ...afterDefense,
+      objectives: afterDefense.objectives.map((objective) => ({
+        ...objective,
+        status: objective.id === field.id ? ('complete' as const) : objective.status,
+      })),
+    };
+    expect(selectWaypoint(generated, afterField)).toMatchObject({
+      id: 'extraction',
+      kind: 'extraction',
+      position: generated.mission.extractionPosition,
+    });
+  });
+});

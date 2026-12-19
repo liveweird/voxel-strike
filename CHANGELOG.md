@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Shared Close, Standard and Wide orthographic camera-framing preference for training and sorties, with the original default view and existing render-resolution settings.
+- Cannon-specific clear, blocked and out-of-range cues for selected live threats, based on the committed current aircraft and terrain state.
+
+### Changed
+
+- Tactical map highlights the current mission waypoint and uses distinct shapes for supplied resources, field objectives, extraction and mobile scouts.
+- Extend desktop layout regression coverage to training instruments and pause controls.
+
 ## [0.13.0] - 2026-12-19
 
 ### Added

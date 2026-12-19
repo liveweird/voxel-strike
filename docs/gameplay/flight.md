@@ -6,6 +6,8 @@ The helicopter accelerates into movement, retains lateral momentum while turning
 
 The default control scheme uses camera-relative movement on WASD and pointer aiming. A standard-layout gamepad uses the left stick for movement and right stick for aim. Start toggles pause once per press, and held action buttons must be released before resuming fire or interaction. Holding the hover control slows horizontal movement and requests a lower, safe altitude for contextual interactions. Releasing it restores normal clearance. The initial prototype provides a marked pickup site where this behavior can be tested.
 
+Camera framing is a local presentation preference shared by the training and sortie entries. Close, Standard and Wide use 0.8×, 1× and 1.25× the entry's default vertical view height of 38 or 44 world units. Select a framing from the pause menu. The orthographic angle and camera-relative movement basis stay consistent, and pointer picking uses the active projection and CSS coordinates at every render resolution. Saved commands retain their actual aim points independently of the current framing preference.
+
 ## Simulation rules
 
 Use the [public flight contracts](../../packages/contracts/README.md) at the input and state boundaries. Apply one input sample during each 60 Hz simulation tick. Positions use world units, velocities use world units per second, and accelerations use world units per second squared. Heading zero is +Z, with positive rotation toward +X.

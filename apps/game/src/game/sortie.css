@@ -392,6 +392,9 @@ button:disabled {
   font-size: 9px;
   color: var(--muted);
 }
+.key {
+  white-space: nowrap;
+}
 .key::before {
   content: '';
   display: inline-block;
@@ -403,8 +406,36 @@ button:disabled {
 .key.pilot {
   color: #f2f1e2;
 }
+.key.pilot::before {
+  width: 0;
+  height: 0;
+  background: transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid currentColor;
+  border-left: 4px solid transparent;
+}
 .key.threat {
   color: #e78365;
+}
+.key.waypoint {
+  color: #eeb65d;
+}
+.key.waypoint::before,
+.key.pickup::before,
+.key.extraction::before,
+.key.supply::before {
+  background: transparent;
+  border: 1px solid currentColor;
+  box-sizing: border-box;
+}
+.key.waypoint::before,
+.key.pickup::before,
+.key.threat::before {
+  border-radius: 50%;
+}
+.key.waypoint::before {
+  background: transparent;
+  box-shadow: 0 0 0 1px #eeb65d;
 }
 .key.scout {
   color: #e78365;
@@ -414,6 +445,13 @@ button:disabled {
 }
 .key.pickup {
   color: #eeb65d;
+}
+.key.extraction {
+  color: #a9d68e;
+}
+.key.extraction::before,
+.key.scout::before {
+  transform: rotate(45deg);
 }
 .key.supply {
   color: #8bc6bc;
@@ -498,6 +536,50 @@ kbd {
 }
 .aim-reticle[data-aim-target='hostile'] i:last-child {
   width: 2px;
+}
+.aim-reticle[data-cannon-feedback]::after {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  min-width: max-content;
+  padding: 2px 4px;
+  transform: translateX(-50%);
+  border: 1px solid currentcolor;
+  background: rgb(23 26 20 / 88%);
+  color: var(--reticle-color);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-shadow: none;
+}
+.aim-reticle[data-cannon-feedback='clear']::after {
+  border-style: solid;
+  color: #b6efaf;
+  content: 'CANNON CLEAR';
+}
+.aim-reticle[data-cannon-feedback='cover']::after {
+  border-style: dashed;
+  color: #ffcc78;
+  content: 'CANNON BLOCKED';
+}
+.aim-reticle[data-cannon-feedback='out-of-range']::after {
+  border-style: double;
+  color: #e4ebe3;
+  content: 'CANNON OUT OF RANGE';
+}
+.aim-reticle[data-cue-vertical='above']::after {
+  top: auto;
+  bottom: 34px;
+}
+.aim-reticle[data-cue-horizontal='start']::after {
+  left: 14px;
+  transform: none;
+}
+.aim-reticle[data-cue-horizontal='end']::after {
+  right: 14px;
+  left: auto;
+  transform: none;
 }
 .loading {
   position: fixed;

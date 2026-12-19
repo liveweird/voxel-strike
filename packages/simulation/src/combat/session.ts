@@ -28,6 +28,7 @@ import {
   findWeaponImpact,
   hasExplosionLineOfSight,
   resolveAimDirection,
+  weaponMuzzlePosition,
 } from './weapons.js';
 
 const RESOURCE_KEYS = ['armor', 'fuelTicks', 'cannonAmmo', 'rockets'] as const;
@@ -162,7 +163,7 @@ function processCannon(
     command.tick < state.cannonReadyAtTick
   )
     return;
-  const origin = muzzlePosition(state, config);
+  const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
   const direction = resolveAimDirection(
     environment,
     origin,
@@ -222,7 +223,7 @@ function processRocketLaunch(
   ) {
     return;
   }
-  const origin = muzzlePosition(state, config);
+  const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
   const direction = resolveAimDirection(
     environment,
     origin,
@@ -430,10 +431,6 @@ function snapshotOf(state: CombatState): CombatSnapshot {
     status: state.status,
     failureReason: state.failureReason,
   });
-}
-
-function muzzlePosition(state: CombatState, config: Readonly<CombatConfig>): WorldVector3 {
-  return { ...state.flight.position, y: state.flight.position.y + config.muzzleOffsetY };
 }
 
 function isInsideHorizontalBounds(position: Readonly<WorldVector3>, environment: CombatEnvironment): boolean {
