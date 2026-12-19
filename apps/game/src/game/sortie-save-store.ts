@@ -69,7 +69,11 @@ export class SortieSaveStore {
           const transaction = database.transaction(STORE_NAME, 'readwrite');
           const store = transaction.objectStore(STORE_NAME);
           const request = store.get(ACTIVE_KEY);
-          const revision = crypto.randomUUID();
+          // getRandomValues is also available on local HTTP origins that are not
+          // classified as secure contexts (for example a container service hostname).
+          const revision = Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) =>
+            word.toString(16).padStart(8, '0'),
+          ).join('');
           let writing = false;
           request.onsuccess = () => {
             // IndexedDB serializes read-write transactions across tabs, so the compare

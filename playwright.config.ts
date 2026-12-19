@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCi = Boolean(process.env.CI);
+const externalTestUrl = process.env.VOXEL_STRIKE_TEST_URL;
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -14,7 +15,7 @@ export default defineConfig({
     timeout: 10_000,
   },
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: externalTestUrl ?? 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -25,10 +26,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'pnpm --filter @voxel-strike/game preview',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !isCi,
-    timeout: 30_000,
-  },
+  webServer: externalTestUrl
+    ? undefined
+    : {
+        command: 'pnpm --filter @voxel-strike/game preview',
+        url: 'http://127.0.0.1:4173',
+        reuseExistingServer: !isCi,
+        timeout: 30_000,
+      },
 });

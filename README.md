@@ -12,6 +12,8 @@ docker compose up --build -d
 
 Open [http://localhost:5173](http://localhost:5173) in your browser. The server binds to the local machine. The browser uses its graphics hardware for interactive rendering.
 
+Run the checked production build locally with `docker compose --profile production up --build --wait production` and open [http://localhost:4173](http://localhost:4173). The production image serves the static game through pinned unprivileged NGINX. Published static archives also include a standalone Compose service and run instructions.
+
 ## Play a sortie
 
 - **WASD** — camera-relative flight and automatic terrain clearance.
@@ -72,5 +74,8 @@ docker compose run --rm game pnpm install
 - [Seeded sortie generator](packages/generation/README.md)
 - [Voxel world design](docs/adr/0003-voxel-storage-and-revisions.md)
 - [Versioned sortie saves](docs/adr/0004-versioned-sortie-replay-saves.md)
+- [Production container and release artifact](docs/production-release.md)
+- [Original assets and runtime license notices](docs/assets.md)
+- [Desert diorama art direction](docs/gameplay/art-direction.md)
 
 The performance prototype's test scene and workload are designed for repeatable comparison on the same hardware/browser configuration. The larger real-GPU validation remains listed in the backlog.

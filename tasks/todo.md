@@ -119,15 +119,15 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 
 ## Milestone 6 — Art, audio and game feel
 
-- [ ] **6.1 Desert diorama art direction**
+- [x] **6.1 Desert diorama art direction**
   - Establish a reference scene and original model/material pipeline, lighting, miniature silhouettes and consistent scale.
   - Acceptance: original reference scene demonstrates readability and art direction, asset source and license information is recorded, conversion is reproducible in containers.
-  - Progress: original procedural helicopter, turrets, supplies, subjects, rockets, terrain palette, destructible helipads and staging structures, directional lighting, HUD and tactical markers are integrated. Container screenshots reviewed; further art polish and desktop validation remain planned.
+  - Evidence: original procedural helicopter, turrets, supplies, subjects, rockets, terrain palette, destructible helipads and staging structures, directional lighting, HUD and tactical markers are integrated. Container screenshots of start, destruction, low hover and debrief were reviewed. Art direction and asset provenance are documented, and runtime license notices are copied into every static build. Further presentation polish and desktop validation remain in 6.2.
   - Dependencies: 2.4. Scope: medium. Paths: `content/`, `tools/content/`, `apps/game/`.
 - [ ] **6.2 Presentation polish**
   - Add impact effects, bounded debris, rotor wash, spatial audio, camera feedback, objective markers and accessible HUD.
   - Acceptance: representative visual scenes and audio events are reviewed, controls and status are legible, performance remains within calibrated budgets.
-  - Progress: original threat/projectile/subject visuals, bounded physical and GPU blast effects, map/waypoint guidance, resource and objective status, passive nonblocking HUD and modal debrief integrated. Original synthesized Web Audio provides a motion-dependent rotor, spatial hostile-fire/explosion sounds, warning and mission cues. Fifteen audio unit tests cover graph cleanup, voice caps, spatial mix and unlock retry, and six production browser scenarios passed including audio preference persistence and terminal/save flows. Further visual polish, audible desktop and hardware review remain planned.
+  - Progress: original threat/projectile/subject visuals, bounded physical and GPU blast effects, low-hover rotor dust, map/waypoint guidance, resource and objective status, passive nonblocking HUD and modal debrief integrated. Original synthesized Web Audio provides a motion-dependent rotor, spatial hostile-fire/explosion sounds, warning and mission cues. Fifteen audio unit tests cover graph cleanup, voice caps, spatial mix and unlock retry, and nine rotor-wash policy tests cover clearance, motion and bounded effects. Audio preferences and terminal/save flows passed production browser checks. Further visual polish, audible desktop and hardware review remain planned.
   - Dependencies: 5.3, 6.1. Scope: medium. Paths: `apps/game/`, `content/`.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
@@ -137,6 +137,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **7.1 Release validation and packaging**
   - Finish input/settings, save migration fixtures, difficulty tuning, performance test reports, original asset licensing and versioned static release packaging.
   - Acceptance: clean production build launches; critical E2E flows, seed checks and compatibility fixtures pass; documented performance targets and playtest gates are met.
+  - Progress: the pinned unprivileged NGINX production image passed container HTTP checks and all ten Chromium scenarios against the actual CSP-enabled server (2.3 minutes). Deterministic static archive export includes runtime license notices, a standalone Compose runner, tag/commit provenance and SHA-256 checksum. A temporary extracted archive started its own healthy server successfully. Full release and target-hardware validation remain in progress.
   - Dependencies: 6.2. Scope: medium. Paths: `apps/game/`, `tests/`, `docs/`, release configuration.
 - [ ] **7.2 Developer and player handover**
   - Refine the controls/help, architecture documentation, container commands, content authoring guide and troubleshooting notes.

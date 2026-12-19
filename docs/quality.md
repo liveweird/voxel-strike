@@ -17,7 +17,7 @@ docker compose run --rm game pnpm run security:audit
 docker compose run --build --rm e2e
 ```
 
-The combined check validates formatting, ESLint, generated schema types, strict TypeScript (including tooling), unit tests and the production build. Production dependency audits fail on high-severity findings. The browser-test service uses a pinned Playwright image with Chromium and the same Node/pnpm versions as the development container. Its tests launch a production build and exercise the real page controls and exported benchmark results. Screenshots, traces and videos are retained on test failure; CI uploads those artifacts.
+The combined check validates formatting, ESLint, generated schema types and standalone validators, strict TypeScript (including tooling), unit tests and the production build. Production dependency audits fail on high-severity findings. The browser-test service uses a pinned Playwright image with Chromium and the same Node/pnpm versions as the development container. Local runs exercise the production build through Vite's preview server by default. Hosted checks serve the checked build through the actual unprivileged NGINX container and verify its CSP, cache and WASM headers alongside flight, combat, replay and benchmark flows. Screenshots, traces and videos are retained on test failure; CI uploads those artifacts.
 
 ## Test pyramid
 

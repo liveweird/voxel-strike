@@ -5,6 +5,7 @@
 **/.vite
 playwright-report
 test-results
+artifacts
 **/.DS_Store
 .env
 .env.*

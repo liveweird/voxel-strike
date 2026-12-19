@@ -11,6 +11,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Original motion-dependent rotor audio, spatialized explosion and hostile fire effects, threat warnings, resource and objective cues, and terminal feedback. Sound settings persist locally and active sorties pause when the tab is hidden.
 - Canonical standalone JSON Schema validators generated at build time with drift checks and typed public boundaries, eliminating runtime schema compilation and enabling stricter production CSP.
 - Subtle bounded GPU rotor dust responding to actual terrain clearance and low-hover movement, with safe cancellation on pause, reset and terminal states.
+- Pinned unprivileged production container, immutable static asset caching, WASM MIME and CSP checks, reproducible tag-bound static archive packaging with standalone Compose runner, checksums and runtime license notices.
+
+### Fixed
+
+- Local save revision tokens also work on HTTP container service origins where the browser's UUID convenience API is unavailable.
 
 ## [0.5.0] - 2026-12-19
 

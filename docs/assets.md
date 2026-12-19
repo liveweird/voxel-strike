@@ -1,0 +1,17 @@
+# Game assets and runtime components
+
+Voxel Strike uses original procedural artwork and synthesized sounds. Its helicopter and ground models, structure templates, terrain colors, tactical HUD, particle textures and audio cues are authored in the repository. The game's inspiration comes from the flight and tactical mechanics of classic isometric helicopter games and destructible voxel terrain.
+
+| Asset family | Source |
+| --- | --- |
+| Helicopter and rotor model | `apps/game/src/game/helicopter.ts` |
+| Structures, pads, tracks and desert terrain | `packages/generation/src/sortie.ts` |
+| Ground actors, supplies, projectiles and mission indicators | `apps/game/src/game/sortie-visuals.ts` |
+| Physical fragments and GPU blast textures | `apps/game/src/debris-effects.ts` |
+| Low-hover rotor dust | `apps/game/src/game/rotor-wash.ts` |
+| Synthesized rotor, weapons and mission cues | `apps/game/src/game/sortie-audio.ts` |
+| HUD, tactical map and typography | `apps/game/index.html`, `sortie.css`, `tactical-map.ts` |
+
+Models and textures are created programmatically in the browser, and sound effects use Web Audio synthesis. The UI uses system fonts. The asset pipeline needs no external model or audio editor and runs through the pinned development/build container.
+
+The production build includes notices from its exact installed runtime components. Babylon.js Core uses Apache-2.0, Havok's distributed npm package uses MIT, and Ajv and its `fast-deep-equal` helper use MIT according to their package metadata. The build copies their distributed license and notice files to `dist/third-party/`, which is included in the production container and static release archive.

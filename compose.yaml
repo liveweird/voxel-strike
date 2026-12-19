@@ -25,9 +25,38 @@ services:
     init: true
     ipc: host
     profiles: ['test']
+    networks:
+      - default
+      - production-internal
     volumes:
       - e2e-report:/workspace/playwright-report
       - e2e-results:/workspace/test-results
+
+  production:
+    build:
+      context: .
+      target: production
+      args:
+        RELEASE_VERSION: ${VOXEL_STRIKE_VERSION:-unreleased}
+    init: true
+    profiles: ['production']
+    ports:
+      - '127.0.0.1:4173:8080'
+    networks:
+      - production-internal
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/cache/nginx:size=16m,uid=101,gid=101,mode=0755
+      - /var/run:size=1m,uid=101,gid=101,mode=0755
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  production-internal:
+    internal: true
 
 volumes:
   dependencies:

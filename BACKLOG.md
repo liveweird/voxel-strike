@@ -11,8 +11,9 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-005 | Parked | Native desktop build with Godot and Jolt | Browser-first development is convenient for the personal game. Revisit if the browser misses calibrated performance goals or native distribution becomes desired. |
 | VS-006 | Parked | Production bundle-size optimization | The first Vite build reports a large entry chunk. Address as part of the production loading and quality work. |
 | VS-007 | Waiting for GPU access | Representative 192² real-hardware benchmark and 16³/32³ chunk-size sweep | The benchmark now supports controlled selection of both chunk edges and has passed the representative-profile sweep in container Chromium. Re-run both profiles and compare chunk sizes on the target GPU before final world-scale budgeting. |
-| VS-008 | Waiting for desktop playtest | Flight feel and physical gamepad validation | Keyboard and pointer flight and pickup passed container browser checks. Calibrate movement, camera framing, HUD at alternate viewport sizes and actual controller handling with the desktop browser available. |
+| VS-008 | Waiting for desktop playtest | Flight feel, audible audio and physical gamepad validation | Keyboard and pointer flight, pickup and audio activation/preferences passed container browser checks. Calibrate movement, camera framing, HUD at alternate viewport sizes, audible balance and actual controller handling with the desktop browser available. |
 | VS-009 | Parked | Worker-based replay or authoritative save checkpoints | Bounded asynchronous replay preserves the authoritative simulation. Revisit when long-sortie restoration measurements show loading latency or responsiveness needs improvement. |
+| VS-010 | Parked | Mobile ground patrol archetype | Introduce bounded deterministic ground traversal and versioned actor contracts after difficulty, varied layouts and legacy replay compatibility are established. Validate crater obstruction, support loss, moving targets and presentation before enabling patrols in generated missions. |
 
 ## Next active work
 

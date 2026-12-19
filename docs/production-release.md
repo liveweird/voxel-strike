@@ -1,0 +1,64 @@
+# Production container and static release
+
+## Local production smoke test
+
+The production service is opt-in. It shares no development dependency volumes, has a read-only root filesystem, and joins an internal Compose network. Its host binding is `127.0.0.1:4173`.
+
+```sh
+docker compose --profile production up --build --wait production
+sh scripts/smoke-production.sh
+docker compose run --build --rm -e VOXEL_STRIKE_TEST_URL=http://production:8080 e2e pnpm exec playwright test
+```
+
+Open the three built entry points:
+
+- `http://localhost:4173/`
+- `http://localhost:4173/flight.html`
+- `http://localhost:4173/benchmark.html`
+
+The production browser suite verifies Havok initializes and the game operates under the CSP, including the ordinary sortie, training and benchmark entry points. The browser data for port 4173 is separate from the development origin on port 5173. Export and import a replay to move it.
+
+Stop only this service when finished:
+
+```sh
+docker compose --profile production stop production
+```
+
+## Reproducible static archive
+
+After versions, changelog, tag name and the full release checks agree, create the annotated local tag. The release script exports the exact tag commit using Git's archive format as the Docker build context. Working-tree changes and untracked files cannot enter the artifact. The pinned packaging stage verifies all workspace versions and the changelog, and archive metadata uses a fixed epoch and embeds the commit SHA. Use the actual release version in the command.
+
+```sh
+sh scripts/build-static-release.sh v0.6.0 artifacts
+```
+
+This produces two files.
+
+- `artifacts/voxel-strike-0.6.0-static.tar.gz`
+- `artifacts/voxel-strike-0.6.0-static.tar.gz.sha256`
+
+The archive contains one `voxel-strike-0.6.0/` root with `dist/`, runtime notices, README, changelog, server configuration, a pinned standalone Compose service, `RELEASE.json` identifying the tag and commit, and `RUN.md`. The packaging stage rejects missing entry pages, symbolic links, unpinned server images, version drift, invalid revisions and invalid epochs. From the extracted directory, `docker compose up --wait` launches the prebuilt game on localhost without a development toolchain.
+
+Verify the archive in the pinned tooling image.
+
+```sh
+docker run --rm \
+  -v "$PWD/artifacts:/artifacts:ro" \
+  node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 \
+  sh -ec 'cd /artifacts && sha256sum -c voxel-strike-0.6.0-static.tar.gz.sha256 && tar -tzf voxel-strike-0.6.0-static.tar.gz'
+```
+
+Build the same artifact twice from the tagged commit and compare the checksum files before release.
+
+## GitHub release attachment
+
+Create the annotated tag and GitHub Release only after the repository's normal release checks pass. Attach both exact files without `--clobber`. Published version assets are immutable.
+
+```sh
+gh release upload v0.6.0 \
+  artifacts/voxel-strike-0.6.0-static.tar.gz \
+  artifacts/voxel-strike-0.6.0-static.tar.gz.sha256
+gh release view v0.6.0 --json tagName,isDraft,isPrerelease,assets
+```
+
+The Quality workflow starts the same checked production image, verifies its response headers and executes the critical browser scenarios against it. Release publication attaches the verified archive and checksum to the exact annotated tag. Static hosting requires an origin root with the current absolute asset paths.
