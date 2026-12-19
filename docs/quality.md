@@ -17,7 +17,7 @@ docker compose run --rm game pnpm run security:audit
 docker compose run --build --rm e2e
 ```
 
-The combined check validates formatting, ESLint, generated schema types and standalone validators, strict TypeScript (including tooling), unit tests and the production build. Production dependency audits fail on high-severity findings. The browser-test service uses a pinned Playwright image with Chromium and the same Node/pnpm versions as the development container. Local runs exercise the production build through Vite's preview server by default. Hosted checks serve the checked build through the actual unprivileged NGINX container and verify its CSP, cache and WASM headers alongside flight, combat, replay and benchmark flows. Screenshots, traces and videos are retained on test failure; CI uploads those artifacts.
+The combined check validates formatting, ESLint, generated schema types and standalone validators, strict TypeScript (including tooling), unit tests and the production build. Production dependency audits fail on high-severity findings. The browser-test service uses a pinned Playwright image with Chromium and the same Node/pnpm versions as the development container. Local runs exercise the production build through Vite's preview server by default. Hosted checks serve the checked build through the actual unprivileged NGINX container and verify its CSP, cache and WASM headers alongside flight, combat, replay and benchmark flows. Screenshots, traces and videos are retained on test failure; CI uploads those artifacts per browser shard. Two independent GitHub runners each execute one Playwright shard with a single worker, so the complete suite runs without software-renderer contention within a runner.
 
 ## Test pyramid
 
@@ -37,7 +37,7 @@ Published v0.5 replay fixtures retain their original command streams and expecte
 
 ## CI and release
 
-The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit and Playwright smoke tests on pull requests and pushes to `master`. Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
+The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit and both Playwright production shards on pull requests and pushes to `master`. Both shards must succeed. Their artifacts use separate names, and a failure in one shard does not cancel the other. Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
 
 The current compiler is pinned to TypeScript 6.0.3 to stay inside the supported peer range of typescript-eslint 8.76.0. Review compiler and lint-tool compatibility together when upgrading.
 

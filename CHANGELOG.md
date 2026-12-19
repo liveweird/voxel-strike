@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- Consolidated stationary and mobile hostile presentation lifecycle with focused windup, damage, wreck-pose and disposal checks.
+- Split hosted production Chromium verification into two isolated shards, preserving all cases and separate browser-failure artifacts.
+
 ## [0.11.0] - 2026-12-19
 
 ### Added
