@@ -65,6 +65,10 @@
             <dd id="mesh-update-time">—</dd>
           </div>
           <div>
+            <dt>Last collision geometry</dt>
+            <dd id="collision-geometry-time">—</dd>
+          </div>
+          <div>
             <dt>Last collider</dt>
             <dd id="collider-time">—</dd>
           </div>
@@ -96,6 +100,11 @@
         <div class="profiles" role="group" aria-label="Voxel chunk edge">
           <button type="button" data-chunk-edge="16">16³ chunks</button>
           <button type="button" data-chunk-edge="32">32³ chunks</button>
+        </div>
+
+        <div class="profiles" role="group" aria-label="Collider topology">
+          <button type="button" data-collider-topology="full" aria-pressed="true">Full faces</button>
+          <button type="button" data-collider-topology="merged" aria-pressed="false">Merged surface</button>
         </div>
 
         <div class="presets" role="group" aria-label="Rigid body benchmark presets">

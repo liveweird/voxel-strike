@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Exact greedy-merged collision surface geometry with full exposed-face equivalence, all-axis halo coverage and actual Havok ray, seam-contact and collider-disposal checks at both supported chunk sizes.
+- Selectable full/merged collider topology in the technical range, interleaved paired profiling and geometry, setup-time, per-burst generation and tracked-memory evidence.
+
 ## [0.10.0] - 2026-12-19
 
 ### Added

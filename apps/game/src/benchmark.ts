@@ -1,4 +1,5 @@
 import type { BenchmarkChunkSize, Vec3, VoxelWorldProfile } from './voxel-world';
+import type { ColliderTopology } from './chunk-renderer';
 
 export const BENCHMARK_DURATION_MS = 8_000;
 export const BENCHMARK_WIDTH = 1_920;
@@ -20,6 +21,7 @@ export type BurstTiming = {
   voxelEditMs: number;
   meshGenerationMs: number;
   meshUpdateMs: number;
+  collisionGeometryMs: number;
   colliderRebuildMs: number;
   totalMs: number;
   removedVoxels: number;
@@ -40,6 +42,7 @@ export type BenchmarkWorkloadSelection = {
   profile: VoxelWorldProfile;
   bodyTarget: number;
   chunkEdgeVoxels: BenchmarkChunkSize;
+  colliderTopology?: ColliderTopology;
 };
 
 export const BENCHMARK_SCENARIOS: Readonly<Record<VoxelWorldProfile, BenchmarkScenario>> = {
@@ -80,13 +83,14 @@ export const BENCHMARK_SCENARIOS: Readonly<Record<VoxelWorldProfile, BenchmarkSc
 
 /** Stable identity for comparisons that vary only an explicit workload selection. */
 export function createBenchmarkWorkloadId(selection: BenchmarkWorkloadSelection): string {
-  return [
+  const identity = [
     `fixture-v${BENCHMARK_FIXTURE_VERSION}`,
     `workload-r${BENCHMARK_WORKLOAD_REVISION}`,
     selection.profile,
     `bodies-${selection.bodyTarget}`,
     `chunk-${selection.chunkEdgeVoxels}`,
   ].join('-');
+  return selection.colliderTopology === 'merged' ? `${identity}-collider-merged` : identity;
 }
 
 export function summarizeTimings(values: readonly number[]): TimingSummary {

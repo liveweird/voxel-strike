@@ -157,7 +157,7 @@ docker compose run --build --rm \
   --output /output/representative-300.json
 ```
 
-The runner validates the exported workload order, browser metadata and sample integrity before writing the JSON. It uses the container's Chromium renderer, so its frame times are software-rendering observations. Burst CPU timings can support controlled comparisons on the same container host. Real-hardware frame-time acceptance still uses the desktop browser, the same workload identities, and recorded renderer conditions.
+The runner validates exact fixture and workload constants, exported order, stage timings, removal counts, browser metadata and sample integrity before writing the JSON. Add `--colliders full,merged` to run a paired collider comparison. The first repetition uses the requested topology order, the second reverses it, and later repetitions alternate. Full-only runs remain compatible with the earlier revision-2 export. It uses the container's Chromium renderer, so its frame times are software-rendering observations. Burst CPU timings can support controlled comparisons on the same container host. Real-hardware frame-time acceptance still uses the desktop browser, the same workload identities, and recorded renderer conditions.
 
 ### v0.8 representative-profile container sweep
 

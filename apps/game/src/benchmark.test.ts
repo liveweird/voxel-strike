@@ -32,6 +32,22 @@ describe('benchmark contracts', () => {
         chunkEdgeVoxels: 32,
       }),
     ).toBe('fixture-v1-workload-r2-representative-bodies-500-chunk-32');
+    expect(
+      createBenchmarkWorkloadId({
+        profile: 'representative',
+        bodyTarget: 500,
+        chunkEdgeVoxels: 16,
+        colliderTopology: 'full',
+      }),
+    ).toBe('fixture-v1-workload-r2-representative-bodies-500-chunk-16');
+    expect(
+      createBenchmarkWorkloadId({
+        profile: 'representative',
+        bodyTarget: 500,
+        chunkEdgeVoxels: 16,
+        colliderTopology: 'merged',
+      }),
+    ).toBe('fixture-v1-workload-r2-representative-bodies-500-chunk-16-collider-merged');
   });
 
   it('keeps the original fixture sequence and adds simultaneous representative bursts', () => {

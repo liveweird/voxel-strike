@@ -3,12 +3,14 @@ import {
   VoxelWorld as VoxelStore,
   applyBlast,
   meshChunk,
+  meshMergedSurface,
   surfaceHeight,
   traceSegment,
   type ChunkMesh,
   type ChunkSize,
   type VoxelEdit,
   type VoxelHit,
+  type MergedSurfaceMesh,
 } from '@voxel-strike/voxels';
 
 export type { ChunkKey, ChunkMesh } from '@voxel-strike/voxels';
@@ -121,6 +123,12 @@ export class VoxelWorld {
     const snapshot = this.store.captureMeshSnapshot(key);
     if (snapshot) return meshChunk(snapshot);
     return { positions: new Float32Array(), indices: new Uint32Array(), colors: new Float32Array() };
+  }
+
+  meshCollisionChunk(key: string): MergedSurfaceMesh {
+    const snapshot = this.store.captureMeshSnapshot(key);
+    if (snapshot) return meshMergedSurface(snapshot);
+    return { positions: new Float32Array(), indices: new Uint32Array() };
   }
 
   // The benchmark's original zero-resistance spherical workload.

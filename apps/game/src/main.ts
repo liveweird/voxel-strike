@@ -33,7 +33,7 @@ import {
   sampleFrameInterval,
   summarizeTimings,
 } from './benchmark';
-import { ChunkRenderer } from './chunk-renderer';
+import { ChunkRenderer, type ColliderTopology } from './chunk-renderer';
 import { BENCHMARK_DEBRIS_BODY_LIMIT, DEFAULT_FRAGMENT_SIZE, DebrisEffects } from './debris-effects';
 import { getRuntimeMetadata } from './runtime-metadata';
 import {
@@ -51,6 +51,7 @@ const BLAST_RADIUS = 4.25;
 interface BenchmarkRun {
   profile: VoxelWorldProfile;
   chunkEdgeVoxels: BenchmarkChunkSize;
+  colliderTopology: ColliderTopology;
   bodyTarget: number;
   startedAt: number;
   lastFrameAt?: number;
@@ -60,6 +61,8 @@ interface BenchmarkRun {
   bursts: MeasuredBurst[];
   peakMovingBodies: number;
   peakTrackedMemoryBytes: number;
+  initialChunkBuildMs: number;
+  initialGeometry: ReturnType<ChunkRenderer['getGeometryStats']>;
 }
 
 interface MeasuredBurst extends BurstTiming {
@@ -86,6 +89,12 @@ interface CompletedRun {
     peakMovingBodies: number;
     chunkEdgeVoxels: BenchmarkChunkSize;
     voxelsPerChunk: number;
+    colliderTopology: ColliderTopology;
+  };
+  geometry: {
+    initialBuildMs: number;
+    initial: ReturnType<ChunkRenderer['getGeometryStats']>;
+    final: ReturnType<ChunkRenderer['getGeometryStats']>;
   };
   frameMs: ReturnType<typeof summarizeTimings>;
   physicsMs: ReturnType<typeof summarizeTimings>;
@@ -109,9 +118,8 @@ if (!instrumentation.capturePhysicsTime) throw new Error('Physics timing is unav
 const camera = createCamera();
 const shadowGenerator = createLights();
 const terrainMaterial = createTerrainMaterial();
-const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator, {
-  physicsColliders: true,
-});
+let selectedColliderTopology: ColliderTopology = 'full';
+let chunkRenderer = createChunkRenderer();
 const debris = new DebrisEffects(scene, shadowGenerator, {
   maxBodies: BENCHMARK_DEBRIS_BODY_LIMIT,
   maxParticleBursts: 8,
@@ -128,6 +136,7 @@ const completedRuns: CompletedRun[] = [];
 let lastEditMs = 0;
 let lastMeshGenerationMs = 0;
 let lastMeshUpdateMs = 0;
+let lastCollisionGeometryMs = 0;
 let lastColliderMs = 0;
 let lastVisibleLatencyMs = 0;
 let lastPeakBurstMs = 0;
@@ -136,6 +145,7 @@ let clickStartedAt: { x: number; y: number } | undefined;
 let lastTelemetryAt = 0;
 let lastCameraRadius = camera.radius;
 let fixedBenchmarkResolution = false;
+let initialChunkBuildMs = 0;
 
 resetCamera();
 chunkRenderer.rebuildAll(world);
@@ -239,6 +249,13 @@ function createTerrainMaterial(): StandardMaterial {
   return material;
 }
 
+function createChunkRenderer(): ChunkRenderer {
+  return new ChunkRenderer(scene, terrainMaterial, shadowGenerator, {
+    physicsColliders: true,
+    colliderTopology: selectedColliderTopology,
+  });
+}
+
 function detonate(
   centers: readonly Vec3[],
   requestedBodies: number,
@@ -258,11 +275,13 @@ function detonate(
   const voxelEditMs = performance.now() - editStartedAt;
   let meshGenerationMs = 0;
   let meshUpdateMs = 0;
+  let collisionGeometryMs = 0;
   let colliderRebuildMs = 0;
   for (const key of [...dirtyChunks].sort()) {
     const timing = chunkRenderer.rebuildChunk(world, key);
     meshGenerationMs += timing.meshGenerationMs;
     meshUpdateMs += timing.meshUpdateMs;
+    collisionGeometryMs += timing.collisionGeometryMs;
     colliderRebuildMs += timing.colliderRebuildMs;
   }
 
@@ -274,6 +293,7 @@ function detonate(
     voxelEditMs,
     meshGenerationMs,
     meshUpdateMs,
+    collisionGeometryMs,
     colliderRebuildMs,
     totalMs: performance.now() - startedAt,
     removedVoxels,
@@ -282,6 +302,7 @@ function detonate(
   lastEditMs = voxelEditMs;
   lastMeshGenerationMs = meshGenerationMs;
   lastMeshUpdateMs = meshUpdateMs;
+  lastCollisionGeometryMs = collisionGeometryMs;
   lastColliderMs = colliderRebuildMs;
   pendingVisibleBurst = { startedAt, timing };
   if (currentRun) {
@@ -303,16 +324,20 @@ function resetRange(): void {
   setControlsDisabled(false);
   debris.reset();
   chunkRenderer.dispose();
+  chunkRenderer = createChunkRenderer();
   world = new VoxelWorld(selectedProfile, selectedChunkSize);
   resetCamera();
   lastEditMs = 0;
   lastMeshGenerationMs = 0;
   lastMeshUpdateMs = 0;
+  lastCollisionGeometryMs = 0;
   lastColliderMs = 0;
   lastVisibleLatencyMs = 0;
   lastPeakBurstMs = 0;
   pendingVisibleBurst = undefined;
+  const initialBuildStartedAt = performance.now();
   chunkRenderer.rebuildAll(world);
+  initialChunkBuildMs = performance.now() - initialBuildStartedAt;
   frameSamples.length = 0;
   setStatus('Ready', false);
   updateTelemetry();
@@ -328,6 +353,7 @@ function startBenchmark(bodyTarget: number): void {
   currentRun = {
     profile: selectedProfile,
     chunkEdgeVoxels: selectedChunkSize,
+    colliderTopology: selectedColliderTopology,
     bodyTarget,
     startedAt: performance.now(),
     nextStage: 0,
@@ -336,6 +362,8 @@ function startBenchmark(bodyTarget: number): void {
     bursts: [],
     peakMovingBodies: 0,
     peakTrackedMemoryBytes: getTrackedMemory().totalTrackedBytes,
+    initialChunkBuildMs,
+    initialGeometry: chunkRenderer.getGeometryStats(),
   };
   setStatus(`Running ${bodyTarget}`, true);
 }
@@ -395,6 +423,7 @@ function finalizeBenchmarkAfterRender(run: BenchmarkRun, completedAt: number): v
         profile: run.profile,
         bodyTarget: run.bodyTarget,
         chunkEdgeVoxels: run.chunkEdgeVoxels,
+        colliderTopology: run.colliderTopology,
       }),
       fixtureVersion: BENCHMARK_FIXTURE_VERSION,
       workloadRevision: BENCHMARK_WORKLOAD_REVISION,
@@ -409,6 +438,12 @@ function finalizeBenchmarkAfterRender(run: BenchmarkRun, completedAt: number): v
       peakMovingBodies: run.peakMovingBodies,
       chunkEdgeVoxels: run.chunkEdgeVoxels,
       voxelsPerChunk: run.chunkEdgeVoxels ** 3,
+      colliderTopology: run.colliderTopology,
+    },
+    geometry: {
+      initialBuildMs: run.initialChunkBuildMs,
+      initial: run.initialGeometry,
+      final: chunkRenderer.getGeometryStats(),
     },
     frameMs: summarizeTimings(run.samples),
     physicsMs: summarizeTimings(run.physicsSamples),
@@ -459,6 +494,12 @@ function wireControls(): void {
       resetRange();
     });
   }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-collider-topology]')) {
+    button.addEventListener('click', () => {
+      selectedColliderTopology = button.dataset.colliderTopology === 'merged' ? 'merged' : 'full';
+      resetRange();
+    });
+  }
   getElement<HTMLButtonElement>('export-results').addEventListener('click', exportResults);
 }
 
@@ -494,6 +535,8 @@ function updateTelemetry(): void {
     lastMeshGenerationMs > 0 ? `${lastMeshGenerationMs.toFixed(1)} ms` : '—';
   getElement('mesh-update-time').textContent =
     lastMeshUpdateMs > 0 ? `${lastMeshUpdateMs.toFixed(1)} ms` : '—';
+  getElement('collision-geometry-time').textContent =
+    lastCollisionGeometryMs > 0 ? `${lastCollisionGeometryMs.toFixed(1)} ms` : '—';
   getElement('collider-time').textContent = lastColliderMs > 0 ? `${lastColliderMs.toFixed(1)} ms` : '—';
   getElement('visible-time').textContent =
     lastVisibleLatencyMs > 0 ? `${lastVisibleLatencyMs.toFixed(1)} ms` : '—';
@@ -501,7 +544,7 @@ function updateTelemetry(): void {
   const memory = getTrackedMemory();
   getElement('memory-size').textContent = formatBytes(memory.totalTrackedBytes);
   getElement('runtime').textContent =
-    `${BENCHMARK_SCENARIOS[selectedProfile].label} · ${world.chunkSize}³ chunks · WebGL ${engine.webGLVersion.toFixed(0)} · ${engine.getRenderWidth()} × ${engine.getRenderHeight()} px`;
+    `${BENCHMARK_SCENARIOS[selectedProfile].label} · ${world.chunkSize}³ chunks · ${selectedColliderTopology === 'merged' ? 'Merged' : 'Full'} collider · WebGL ${engine.webGLVersion.toFixed(0)} · ${engine.getRenderWidth()} × ${engine.getRenderHeight()} px`;
   getElement('run-count').textContent =
     `${completedRuns.length} completed ${completedRuns.length === 1 ? 'run' : 'runs'}`;
   getElement<HTMLButtonElement>('export-results').disabled =
@@ -511,6 +554,11 @@ function updateTelemetry(): void {
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-chunk-edge]')) {
     const selected = Number(button.dataset.chunkEdge) === selectedChunkSize;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-collider-topology]')) {
+    const selected = button.dataset.colliderTopology === selectedColliderTopology;
     button.classList.toggle('selected', selected);
     button.setAttribute('aria-pressed', String(selected));
   }
@@ -537,19 +585,27 @@ function getTrackedMemory(): {
   allocatedVoxelBytes: number;
   surfaceCacheBytes: number;
   meshTypedBufferBytes: number;
+  collisionGeometryBytes: number;
   fragmentMatrixBytes: number;
   totalTrackedBytes: number;
 } {
   const allocatedVoxelBytes = world.getStats().allocatedVoxelBytes;
   const surfaceCacheBytes = world.store.getSurfaceCacheBytes();
   const meshTypedBufferBytes = chunkRenderer.trackedGeometryBytes;
+  const collisionGeometryBytes = chunkRenderer.trackedCollisionGeometryBytes;
   const fragmentMatrixBytes = debris.trackedMatrixBytes;
   return {
     allocatedVoxelBytes,
     surfaceCacheBytes,
     meshTypedBufferBytes,
+    collisionGeometryBytes,
     fragmentMatrixBytes,
-    totalTrackedBytes: allocatedVoxelBytes + surfaceCacheBytes + meshTypedBufferBytes + fragmentMatrixBytes,
+    totalTrackedBytes:
+      allocatedVoxelBytes +
+      surfaceCacheBytes +
+      meshTypedBufferBytes +
+      collisionGeometryBytes +
+      fragmentMatrixBytes,
   };
 }
 
