@@ -9,6 +9,7 @@ const emptyFrame: GameplayFrameTelemetrySample = {
   simulationSteps: 0,
   droppedTimeMs: 0,
   meshGenerationMs: 0,
+  collisionGeometryMs: 0,
   meshUpdateMs: 0,
   colliderRebuildMs: 0,
   dirtyChunks: 0,
@@ -28,6 +29,7 @@ describe('GameplayTelemetry', () => {
       droppedFrameCount: 0,
       totalDirtyChunks: 0,
       peakDirtyChunks: 0,
+      peakCollisionGeometryMs: 0,
       peakRebuildMs: 0,
       peakDestructionFrameMs: 0,
     });
@@ -61,6 +63,7 @@ describe('GameplayTelemetry', () => {
       simulationSteps: 3,
       droppedTimeMs: 12,
       meshGenerationMs: 4,
+      collisionGeometryMs: 3,
       meshUpdateMs: 2,
       colliderRebuildMs: 7,
       dirtyChunks: 5,
@@ -68,8 +71,18 @@ describe('GameplayTelemetry', () => {
       physicsMs: 1.5,
     });
     telemetry.recordFrame({ ...emptyFrame, simulationSteps: 1, dirtyChunks: 2 });
-    telemetry.observeResources({ allocatedBodies: 300, movingBodies: 280, trackedBytes: 2_000_000 });
-    telemetry.observeResources({ allocatedBodies: 100, movingBodies: 80, trackedBytes: 1_000_000 });
+    telemetry.observeResources({
+      allocatedBodies: 300,
+      movingBodies: 280,
+      trackedBytes: 2_000_000,
+      collisionGeometryBytes: 250_000,
+    });
+    telemetry.observeResources({
+      allocatedBodies: 100,
+      movingBodies: 80,
+      trackedBytes: 1_000_000,
+      collisionGeometryBytes: 125_000,
+    });
 
     const snapshot = telemetry.snapshot();
     expect(snapshot.work).toEqual({
@@ -79,9 +92,11 @@ describe('GameplayTelemetry', () => {
       droppedFrameCount: 1,
       totalDirtyChunks: 7,
       peakDirtyChunks: 5,
-      peakRebuildMs: 13,
-      peakDestructionFrameMs: 16,
+      peakCollisionGeometryMs: 3,
+      peakRebuildMs: 16,
+      peakDestructionFrameMs: 19,
     });
+    expect(snapshot.timingsMs.collisionGeometry.p99).toBe(3);
     expect(snapshot.timingsMs.physics.p99).toBe(1.5);
     expect(snapshot.resources).toEqual({
       observations: 2,
@@ -91,6 +106,8 @@ describe('GameplayTelemetry', () => {
       peakMovingBodies: 280,
       currentTrackedBytes: 1_000_000,
       peakTrackedBytes: 2_000_000,
+      currentCollisionGeometryBytes: 125_000,
+      peakCollisionGeometryBytes: 250_000,
     });
   });
 
@@ -112,7 +129,12 @@ describe('GameplayTelemetry', () => {
   it('clears rolling samples, deployment totals and resource peaks on reset', () => {
     const telemetry = new GameplayTelemetry();
     telemetry.recordFrame({ ...emptyFrame, simulationSteps: 2, droppedTimeMs: 5, dirtyChunks: 1 });
-    telemetry.observeResources({ allocatedBodies: 300, movingBodies: 200, trackedBytes: 4_096 });
+    telemetry.observeResources({
+      allocatedBodies: 300,
+      movingBodies: 200,
+      trackedBytes: 4_096,
+      collisionGeometryBytes: 512,
+    });
 
     telemetry.reset();
 
@@ -136,7 +158,16 @@ describe('GameplayTelemetry', () => {
         allocatedBodies: 100,
         movingBodies: 101,
         trackedBytes: 1_024,
+        collisionGeometryBytes: 0,
       }),
     ).toThrow('movingBodies cannot exceed allocatedBodies');
+    expect(() =>
+      new GameplayTelemetry().observeResources({
+        allocatedBodies: 100,
+        movingBodies: 50,
+        trackedBytes: 1_024,
+        collisionGeometryBytes: 1_025,
+      }),
+    ).toThrow('collisionGeometryBytes cannot exceed trackedBytes');
   });
 });

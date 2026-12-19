@@ -118,6 +118,7 @@ const camera = createFlightCamera(scene, { x: 20, y: 12, z: 20 });
 const shadows = createDesertLights(scene);
 const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), shadows, {
   physicsColliders: true,
+  colliderTopology: 'merged',
   shadeVoxelColors: true,
 });
 const helicopter = createHelicopter(scene);
@@ -319,6 +320,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
         simulationSteps: steps,
         droppedTimeMs: 0,
         meshGenerationMs: 0,
+        collisionGeometryMs: 0,
         meshUpdateMs: 0,
         colliderRebuildMs: 0,
         dirtyChunks: dirtyChunks.size,
@@ -336,6 +338,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     const timing = chunkRenderer.rebuildChunk(terrain, key);
     if (work) {
       work.meshGenerationMs += timing.meshGenerationMs;
+      work.collisionGeometryMs += timing.collisionGeometryMs;
       work.meshUpdateMs += timing.meshUpdateMs;
       work.colliderRebuildMs += timing.colliderRebuildMs;
     }
@@ -427,13 +430,16 @@ function queueSave(force: boolean): void {
 
 function observePerformanceResources(): void {
   if (!telemetry) return;
+  const collisionGeometryBytes = chunkRenderer.trackedCollisionGeometryBytes;
   telemetry.observeResources({
     allocatedBodies: debris.allocatedBodies,
     movingBodies: debris.movingBodies,
+    collisionGeometryBytes,
     trackedBytes:
       generated.world.getStats().allocatedVoxelBytes +
       generated.world.getSurfaceCacheBytes() +
       chunkRenderer.trackedGeometryBytes +
+      collisionGeometryBytes +
       debris.trackedMatrixBytes,
   });
 }

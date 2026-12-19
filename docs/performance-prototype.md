@@ -133,10 +133,10 @@ The measurement fields have distinct scopes.
 | Game/render CPU | Callback work through the scene render and target-indicator update, excluding telemetry collection and its DOM refresh |
 | Simulation | Fixed-tick loop, including input assembly, authoritative commands and presentation event dispatch |
 | Physics | Babylon scene physics counter after rendering the frame, when physics was enabled |
-| Mesh generation, update, collider rebuild | Sum of the shared chunk renderer's separate measurements for the union of dirty chunks |
+| Visible mesh generation, collision geometry generation, mesh update, collider rebuild | Separate measurements for the union of dirty chunks; cumulative collision-generation peak captures rare destruction frames |
 | Debris spawn | Synchronous presentation setup for committed destruction events |
 | Dropped simulation time | Wall time exceeding the frame clamp plus whole fixed ticks discarded after the catch-up limit |
-| Tracked bytes | Allocated voxel and cached column arrays, chunk geometry buffers and debris instance matrices |
+| Tracked bytes | Allocated voxel and cached column arrays, visible and collision geometry buffers, and debris instance matrices |
 | Bodies | Allocated and moving Havok fragments observed at low frequency and on destruction frames |
 
 Paused, hidden and restoring render frames do not enter the timing window. The final active frame is included. Resource observations are initialized after world reconstruction even for restored terminal sorties, then updated every 500 ms or after terrain edits. Tracked bytes cover the named project buffers. Total browser and driver memory require separate measurement. Game/render CPU reports synchronous host work, including driver stalls. GPU execution and scan-out duration require target-hardware instrumentation.
@@ -177,3 +177,46 @@ The table reports the range across the two repetitions. The collider and burst c
 | 1,000 | 32 | 164.8–170.9 | 5.5–5.9 | 14.0–14.1 | 18.4–18.5 | 17.3 |
 
 Summing the four stages for the 300-body runs, mean collider rebuild cost was 16.95 ms with 16³ chunks and 45.35 ms with 32³ chunks. The corresponding summed visible mesh generation and installation costs were 2.75 ms and 5.35 ms. This keeps 16³ as the provisional gameplay default and identifies static collision-mesh construction as the next CPU optimization candidate. Evaluate a separate merged collider surface against the original per-voxel collider while preserving the visible geometry, exact authoritative occupancy, body launch schedule and destructive edits. Actual Havok raycast and fragment-contact integration tests establish the baseline for that comparison.
+
+
+### Merged collider A/B experiment
+
+The exact experiment commit `0e1e16a974ea7412135c65a63efdfc326da93c64` (runtime version 0.10.0, preceding v0.11) compares full exposed-face colliders with a separate greedy-merged collision surface. Both consume halo snapshots of the same authoritative world and preserve the visible mesh. Each topology uses the same fixed fixture-v1/workload-r2 blast schedule, 1920×1080 buffer, fragment dimensions and launch grid. The runner alternates order within four repetitions for 300 and 1,000 bodies at 16³ and 32³ chunk sizes. All 32 runs reached their full moving-body target and the same four removal counts `[218, 528, 240, 442]`. The initial 300-body/16³ pair overlapped a brief unrelated browser validation, so an additional eight-run isolated repetition replaces that group in the comparison below. Both [original export](performance-results/2026-12-19-collider-ab-0e1e16a.json) and [isolated repeat](performance-results/2026-12-19-collider-ab-0e1e16a-300-16-repeat.json) are retained for auditability.
+
+The pinned Chromium 160 container uses ANGLE/SwiftShader with Vulkan. Each number below is the median of four repetitions, full → merged. Initial build measures synchronous chunk mesh and collider construction after world generation. Collision work sums added collision geometry generation and collider reconstruction across the four stages; peak burst includes all synchronous edit, mesh and debris setup work. Physics p95 is sampled after the render/physics step. These CPU results support adoption independent of desktop GPU frame-time calibration.
+
+| Bodies | Edge | Initial build (ms) | Four-stage collision work (ms) | Peak total burst (ms) | Physics p95 (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 300 | 16 | 174.9 → 47.8 | 17.50 → 4.60 | 12.40 → 6.40 | 1.60 → 1.05 |
+| 300 | 32 | 189.7 → 53.0 | 41.45 → 8.45 | 18.15 → 6.40 | 1.70 → 1.20 |
+| 1,000 | 16 | 180.5 → 49.0 | 18.70 → 5.10 | 16.05 → 11.50 | 6.00 → 4.00 |
+| 1,000 | 32 | 185.6 → 50.2 | 40.70 → 8.30 | 18.20 → 9.50 | 6.00 → 4.00 |
+
+| Edge | Initial collider triangles, full → merged | Final collider triangles, full → merged | Additional final tracked geometry |
+| ---: | ---: | ---: | ---: |
+| 16 | 183,248 → 16,902 | 184,028 → 17,698 | 0.608 MiB |
+| 32 | 183,248 → 15,470 | 184,028 → 16,238 | 0.557 MiB |
+
+Both modes render the same 183,248 initial and 184,028 final visible triangles. The additional position/index buffers account for about 3–4% more project-tracked memory; this excludes Havok's internal acceleration structures and driver memory. For the isolated 300-body/16³ configuration, every full collision-work sample was 17.2–17.9 ms and every merged sample was 3.8–5.2 ms. The net 3.8× median improvement includes the extra merged geometry generation. At 1,000 bodies, median physics p95 decreases from 6 ms to 4 ms with either edge. The software renderer frame p95 remains roughly 144–175 ms across the configurations; use real GPU measurements for final frame budgets.
+
+**Decision (VS-011).** Enable the merged collider in ordinary sorties, retaining 16³ as the provisional gameplay chunk edge for smaller dirty regions. The benchmark continues to expose both topologies, and its default remains the historical full collider for repeatable comparisons. Authoritative voxels, targeting, flight clearance, replay data and visible triangles retain their existing semantics. Exact face-coverage tests and actual Havok ray, seam-contact, hole and disposal checks at both chunk sizes guard the collision adapter. The live diagnostic export now includes collision-geometry timings, a cumulative peak for sparse destruction frames, and the extra tracked geometry buffers.
+
+
+## v0.10 long replay restoration
+
+The production Chromium v0.10.0 build from `6abb018cc4cb66f6d6f149a37297297f4e3e2f7a` was profiled through the ordinary **Import** file input. The deterministic seed-2 generator/rules 1.2 Standard records use the published scout fixture's identity, with stationary flight inputs in three variants. Three repetitions were measured at 1280×720 on the pinned software-rendered Chromium container. A change-event listener measures elapsed time until the loading indicator becomes hidden; a mutation observer records its progress updates, `requestAnimationFrame` samples scheduling gaps during the import, and the Long Tasks API captures tasks intersecting the measurement. Each import was accepted, reported an active sortie and saved the expected tick or later. These are warm imports including replay, scene installation and persistence initiation, without the initial page download or human interaction time.
+
+| Record | Ticks | Command runs | JSON bytes | Elapsed range | Longest observed long task |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Short idle | 120 | 1 | 441 | 144–169 ms | 110 ms |
+| Five-minute idle | 18,000 | 1 | 445 | 1,701–1,713 ms | 99 ms |
+| Five-minute alternating aim | 18,000 | 18,000 | 2,934,278 | 1,707–1,740 ms | 122 ms |
+
+Both long records produced 152 loading-indicator observations, including the 150 replay-batch updates and start/end progress. Long replay imports remained under 1.8 seconds on this host. The high-entropy record reveals separate validation and scene-installation tasks, so a worker could improve responsiveness on slower hardware; the measured latency does not justify changing authoritative save representation or adding checkpoints yet. Revisit VS-009 after target-hardware testing with longer combat-heavy records. The [raw observations](performance-results/2026-12-19-v0100-replay-restore.json) include runtime identity, progress, animation-frame gaps and long tasks. The 120-tick batching behavior remains covered by the replay tests. Reproduce the same records with the production server and the checked profiling script.
+
+```sh
+mkdir -p artifacts/performance
+docker compose run --build --rm \
+  -v "$PWD/artifacts/performance:/output" \
+  e2e node scripts/profile-replay.mjs /output/replay-restore.json
+```

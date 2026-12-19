@@ -11,14 +11,25 @@ interface PerformanceExport {
     totalObservedFrames: number;
     retainedFrames: number;
     sampleCapacity: number;
-    timingsMs: { frameInterval: { p95: number; p99: number; samples: number }; physics: { samples: number } };
+    timingsMs: {
+      frameInterval: { p95: number; p99: number; samples: number };
+      collisionGeometry: { p95: number; p99: number; samples: number };
+      physics: { samples: number };
+    };
     work: {
       totalSimulationSteps: number;
       totalDirtyChunks: number;
+      peakCollisionGeometryMs: number;
       peakDestructionFrameMs: number;
       totalDroppedTimeMs: number;
     };
-    resources: { peakAllocatedBodies: number; peakMovingBodies: number; peakTrackedBytes: number };
+    resources: {
+      peakAllocatedBodies: number;
+      peakMovingBodies: number;
+      peakTrackedBytes: number;
+      currentCollisionGeometryBytes: number;
+      peakCollisionGeometryBytes: number;
+    };
   };
 }
 
@@ -79,6 +90,7 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   expect(measurements.retainedFrames).toBeLessThanOrEqual(measurements.sampleCapacity);
   expect(measurements.timingsMs.frameInterval.samples).toBe(measurements.retainedFrames);
   expect(measurements.timingsMs.physics.samples).toBe(measurements.retainedFrames);
+  expect(measurements.timingsMs.collisionGeometry.samples).toBe(measurements.retainedFrames);
   expect(measurements.timingsMs.frameInterval.p95).toBeGreaterThan(0);
   expect(measurements.timingsMs.frameInterval.p99).toBeGreaterThanOrEqual(
     measurements.timingsMs.frameInterval.p95,
@@ -86,12 +98,18 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   expect(measurements.work.totalSimulationSteps).toBe(captured.endTick - captured.startTick);
   expect(measurements.work.totalDirtyChunks).toBeGreaterThan(0);
   expect(measurements.work.peakDestructionFrameMs).toBeGreaterThan(0);
+  expect(measurements.timingsMs.collisionGeometry.p99).toBeGreaterThanOrEqual(0);
+  expect(measurements.work.peakCollisionGeometryMs).toBeGreaterThan(0);
   expect(measurements.work.totalDroppedTimeMs).toBeGreaterThanOrEqual(0);
   expect(measurements.resources.peakAllocatedBodies).toBeGreaterThan(0);
   expect(measurements.resources.peakMovingBodies).toBeLessThanOrEqual(
     measurements.resources.peakAllocatedBodies,
   );
   expect(measurements.resources.peakTrackedBytes).toBeGreaterThan(0);
+  expect(measurements.resources.currentCollisionGeometryBytes).toBeGreaterThan(0);
+  expect(measurements.resources.peakCollisionGeometryBytes).toBeGreaterThanOrEqual(
+    measurements.resources.currentCollisionGeometryBytes,
+  );
   await page.waitForTimeout(500);
   const duringPause = await exportPausedPerformance(page);
   expect(duringPause.endTick).toBe(captured.endTick);

@@ -1,0 +1,4467 @@
+{
+  "gameVersion": "0.10.0",
+  "source": "1.2.0",
+  "metadata": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+    "hardwareConcurrency": 18,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "results": [
+    {
+      "name": "short idle",
+      "repetition": 1,
+      "ticks": 120,
+      "commandRuns": 1,
+      "bytes": 441,
+      "totalMs": 168.60000000149012,
+      "progress": [
+        {
+          "atMs": 1.1000000014901161,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 55.600000001490116,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 58.900000002235174,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        16.59999999999991
+      ],
+      "longTasks": [
+        {
+          "startTime": 1386.0999999977648,
+          "duration": 52
+        },
+        {
+          "startTime": 1441.699999999255,
+          "duration": 110
+        }
+      ]
+    },
+    {
+      "name": "five minute idle",
+      "repetition": 1,
+      "ticks": 18000,
+      "commandRuns": 1,
+      "bytes": 445,
+      "totalMs": 1701,
+      "progress": [
+        {
+          "atMs": 0.19999999925494194,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 54.30000000074506,
+          "text": "Reconstructing sortie… 0%"
+        },
+        {
+          "atMs": 61,
+          "text": "Reconstructing sortie… 1%"
+        },
+        {
+          "atMs": 67.19999999925494,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 72.69999999925494,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 78.30000000074506,
+          "text": "Reconstructing sortie… 3%"
+        },
+        {
+          "atMs": 83.69999999925494,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 89,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 99.30000000074506,
+          "text": "Reconstructing sortie… 5%"
+        },
+        {
+          "atMs": 108.89999999850988,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 121.69999999925494,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 131.80000000074506,
+          "text": "Reconstructing sortie… 7%"
+        },
+        {
+          "atMs": 142.30000000074506,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 152.59999999776483,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 163.89999999850988,
+          "text": "Reconstructing sortie… 9%"
+        },
+        {
+          "atMs": 174.69999999925494,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 183.89999999850988,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 194.30000000074506,
+          "text": "Reconstructing sortie… 11%"
+        },
+        {
+          "atMs": 204.19999999925494,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 214.80000000074506,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 225.59999999776483,
+          "text": "Reconstructing sortie… 13%"
+        },
+        {
+          "atMs": 234.89999999850988,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 244.19999999925494,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 254.30000000074506,
+          "text": "Reconstructing sortie… 15%"
+        },
+        {
+          "atMs": 264,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 273.5,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 283.19999999925494,
+          "text": "Reconstructing sortie… 17%"
+        },
+        {
+          "atMs": 292.5,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 304.8999999985099,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 314.0999999977648,
+          "text": "Reconstructing sortie… 19%"
+        },
+        {
+          "atMs": 324,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 333.0999999977648,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 342.3999999985099,
+          "text": "Reconstructing sortie… 21%"
+        },
+        {
+          "atMs": 352.19999999925494,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 363.19999999925494,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 374.3999999985099,
+          "text": "Reconstructing sortie… 23%"
+        },
+        {
+          "atMs": 383.69999999925494,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 393.8999999985099,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 404.5999999977648,
+          "text": "Reconstructing sortie… 25%"
+        },
+        {
+          "atMs": 415.80000000074506,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 426.3999999985099,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 435.80000000074506,
+          "text": "Reconstructing sortie… 27%"
+        },
+        {
+          "atMs": 446.69999999925494,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 457.5,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 467.30000000074506,
+          "text": "Reconstructing sortie… 29%"
+        },
+        {
+          "atMs": 478.69999999925494,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 489.69999999925494,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 502.0999999977648,
+          "text": "Reconstructing sortie… 31%"
+        },
+        {
+          "atMs": 513.5999999977648,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 524.3000000007451,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 536.8999999985099,
+          "text": "Reconstructing sortie… 33%"
+        },
+        {
+          "atMs": 548,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 558.6999999992549,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 569.5999999977648,
+          "text": "Reconstructing sortie… 35%"
+        },
+        {
+          "atMs": 581.5,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 592.5999999977648,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 605.8000000007451,
+          "text": "Reconstructing sortie… 37%"
+        },
+        {
+          "atMs": 617.3000000007451,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 627.1999999992549,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 636.8999999985099,
+          "text": "Reconstructing sortie… 39%"
+        },
+        {
+          "atMs": 646.8000000007451,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 656.6999999992549,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 666.0999999977648,
+          "text": "Reconstructing sortie… 41%"
+        },
+        {
+          "atMs": 676.1999999992549,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 688.3999999985099,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 699.5999999977648,
+          "text": "Reconstructing sortie… 43%"
+        },
+        {
+          "atMs": 712.1999999992549,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 722.6999999992549,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 732.6999999992549,
+          "text": "Reconstructing sortie… 45%"
+        },
+        {
+          "atMs": 743.3999999985099,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 752.8000000007451,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 762.5,
+          "text": "Reconstructing sortie… 47%"
+        },
+        {
+          "atMs": 773.6999999992549,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 784.5999999977648,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 795.6999999992549,
+          "text": "Reconstructing sortie… 49%"
+        },
+        {
+          "atMs": 807.1999999992549,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 820.6999999992549,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 831.6999999992549,
+          "text": "Reconstructing sortie… 51%"
+        },
+        {
+          "atMs": 841.5999999977648,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 851.8999999985099,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 863.3000000007451,
+          "text": "Reconstructing sortie… 53%"
+        },
+        {
+          "atMs": 873.8000000007451,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 883.8000000007451,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 894.6999999992549,
+          "text": "Reconstructing sortie… 55%"
+        },
+        {
+          "atMs": 904.6999999992549,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 914.5999999977648,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 925,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 936.0999999977648,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 947.5,
+          "text": "Reconstructing sortie… 58%"
+        },
+        {
+          "atMs": 957.8000000007451,
+          "text": "Reconstructing sortie… 59%"
+        },
+        {
+          "atMs": 968.1999999992549,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 979.3000000007451,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 990.6999999992549,
+          "text": "Reconstructing sortie… 61%"
+        },
+        {
+          "atMs": 1001.8999999985099,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1012.1999999992549,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1023.6999999992549,
+          "text": "Reconstructing sortie… 63%"
+        },
+        {
+          "atMs": 1033.300000000745,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1043.300000000745,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1054.5,
+          "text": "Reconstructing sortie… 65%"
+        },
+        {
+          "atMs": 1065.699999999255,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1076.300000000745,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1085.5999999977648,
+          "text": "Reconstructing sortie… 67%"
+        },
+        {
+          "atMs": 1096.5999999977648,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1107,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1116.699999999255,
+          "text": "Reconstructing sortie… 69%"
+        },
+        {
+          "atMs": 1126.3999999985099,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1139.300000000745,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1149.699999999255,
+          "text": "Reconstructing sortie… 71%"
+        },
+        {
+          "atMs": 1160.300000000745,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1170.0999999977648,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1179.5999999977648,
+          "text": "Reconstructing sortie… 73%"
+        },
+        {
+          "atMs": 1189.199999999255,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1199.300000000745,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1210.0999999977648,
+          "text": "Reconstructing sortie… 75%"
+        },
+        {
+          "atMs": 1220.8999999985099,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1231.5,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1242.699999999255,
+          "text": "Reconstructing sortie… 77%"
+        },
+        {
+          "atMs": 1252.5,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1262.699999999255,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1273.5,
+          "text": "Reconstructing sortie… 79%"
+        },
+        {
+          "atMs": 1283.5999999977648,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1293.300000000745,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1302.699999999255,
+          "text": "Reconstructing sortie… 81%"
+        },
+        {
+          "atMs": 1313.300000000745,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1323.300000000745,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1332.8999999985099,
+          "text": "Reconstructing sortie… 83%"
+        },
+        {
+          "atMs": 1342.5999999977648,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1352.699999999255,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1363.300000000745,
+          "text": "Reconstructing sortie… 85%"
+        },
+        {
+          "atMs": 1373.3999999985099,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1383.5,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1394.0999999977648,
+          "text": "Reconstructing sortie… 87%"
+        },
+        {
+          "atMs": 1404.0999999977648,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1414.3999999985099,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1425.3999999985099,
+          "text": "Reconstructing sortie… 89%"
+        },
+        {
+          "atMs": 1434.8999999985099,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1444.5,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1454.3999999985099,
+          "text": "Reconstructing sortie… 91%"
+        },
+        {
+          "atMs": 1465,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1475,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1485.3999999985099,
+          "text": "Reconstructing sortie… 93%"
+        },
+        {
+          "atMs": 1496.199999999255,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1506.3999999985099,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1515.8999999985099,
+          "text": "Reconstructing sortie… 95%"
+        },
+        {
+          "atMs": 1526.5,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1539.5999999977648,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1550.5,
+          "text": "Reconstructing sortie… 97%"
+        },
+        {
+          "atMs": 1561.699999999255,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1572.300000000745,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1583.300000000745,
+          "text": "Reconstructing sortie… 99%"
+        },
+        {
+          "atMs": 1593.5999999977648,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 1601.300000000745,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        16.799999999999727,
+        33.30000000000018,
+        16.699999999999818,
+        16.5,
+        16.700000000000273,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.59999999999991,
+        16.800000000000182,
+        16.59999999999991,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.59999999999991,
+        16.800000000000182,
+        16.59999999999991,
+        16.59999999999991,
+        16.800000000000182,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.59999999999991,
+        16.800000000000182,
+        16.5,
+        16.800000000000182,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.59999999999991,
+        16.800000000000182,
+        16.59999999999991,
+        16.59999999999991,
+        16.800000000000182,
+        16.59999999999991,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273,
+        16.699999999999818,
+        16.59999999999991,
+        16.700000000000273,
+        16.59999999999991,
+        16.699999999999818,
+        16.700000000000273
+      ],
+      "longTasks": [
+        {
+          "startTime": 2169.599999997765,
+          "duration": 52
+        },
+        {
+          "startTime": 3768.89999999851,
+          "duration": 99
+        }
+      ]
+    },
+    {
+      "name": "five minute continuous aim",
+      "repetition": 1,
+      "ticks": 18000,
+      "commandRuns": 18000,
+      "bytes": 2934278,
+      "totalMs": 1723.800000000745,
+      "progress": [
+        {
+          "atMs": 0.19999999925494194,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 71.80000000074506,
+          "text": "Reconstructing sortie… 0%"
+        },
+        {
+          "atMs": 77.40000000223517,
+          "text": "Reconstructing sortie… 1%"
+        },
+        {
+          "atMs": 82.80000000074506,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 88.30000000074506,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 93.69999999925494,
+          "text": "Reconstructing sortie… 3%"
+        },
+        {
+          "atMs": 98.90000000223517,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 104.10000000149012,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 115.5,
+          "text": "Reconstructing sortie… 5%"
+        },
+        {
+          "atMs": 126.60000000149012,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 136.80000000074506,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 146.40000000223517,
+          "text": "Reconstructing sortie… 7%"
+        },
+        {
+          "atMs": 156.10000000149012,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 166.90000000223517,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 176.40000000223517,
+          "text": "Reconstructing sortie… 9%"
+        },
+        {
+          "atMs": 186.80000000074506,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 197,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 207,
+          "text": "Reconstructing sortie… 11%"
+        },
+        {
+          "atMs": 216.80000000074506,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 226.10000000149012,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 236.19999999925494,
+          "text": "Reconstructing sortie… 13%"
+        },
+        {
+          "atMs": 245.69999999925494,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 255.90000000223517,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 266.9000000022352,
+          "text": "Reconstructing sortie… 15%"
+        },
+        {
+          "atMs": 277.30000000074506,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 288.1000000014901,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 297.69999999925494,
+          "text": "Reconstructing sortie… 17%"
+        },
+        {
+          "atMs": 307.1000000014901,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 317.80000000074506,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 328,
+          "text": "Reconstructing sortie… 19%"
+        },
+        {
+          "atMs": 339.19999999925494,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 349.9000000022352,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 360.69999999925494,
+          "text": "Reconstructing sortie… 21%"
+        },
+        {
+          "atMs": 371.80000000074506,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 383,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 392.5,
+          "text": "Reconstructing sortie… 23%"
+        },
+        {
+          "atMs": 403.4000000022352,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 414.30000000074506,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 425,
+          "text": "Reconstructing sortie… 25%"
+        },
+        {
+          "atMs": 438.19999999925494,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 448.9000000022352,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 461,
+          "text": "Reconstructing sortie… 27%"
+        },
+        {
+          "atMs": 472.19999999925494,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 485.30000000074506,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 495.9000000022352,
+          "text": "Reconstructing sortie… 29%"
+        },
+        {
+          "atMs": 506.1000000014901,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 516,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 526,
+          "text": "Reconstructing sortie… 31%"
+        },
+        {
+          "atMs": 537.1000000014901,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 546.9000000022352,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 558.3000000007451,
+          "text": "Reconstructing sortie… 33%"
+        },
+        {
+          "atMs": 568.9000000022352,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 580.3000000007451,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 591.1999999992549,
+          "text": "Reconstructing sortie… 35%"
+        },
+        {
+          "atMs": 602.1000000014901,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 615.3000000007451,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 624.9000000022352,
+          "text": "Reconstructing sortie… 37%"
+        },
+        {
+          "atMs": 635.4000000022352,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 645.6999999992549,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 656.4000000022352,
+          "text": "Reconstructing sortie… 39%"
+        },
+        {
+          "atMs": 667.1000000014901,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 676.6000000014901,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 687,
+          "text": "Reconstructing sortie… 41%"
+        },
+        {
+          "atMs": 696.8000000007451,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 707.8000000007451,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 718.9000000022352,
+          "text": "Reconstructing sortie… 43%"
+        },
+        {
+          "atMs": 729.9000000022352,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 741,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 751.6999999992549,
+          "text": "Reconstructing sortie… 45%"
+        },
+        {
+          "atMs": 763,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 774.1000000014901,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 785,
+          "text": "Reconstructing sortie… 47%"
+        },
+        {
+          "atMs": 794.5,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 805.6000000014901,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 816.4000000022352,
+          "text": "Reconstructing sortie… 49%"
+        },
+        {
+          "atMs": 827.1999999992549,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 837.1000000014901,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 849.8000000007451,
+          "text": "Reconstructing sortie… 51%"
+        },
+        {
+          "atMs": 861.9000000022352,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 871.4000000022352,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 883.1000000014901,
+          "text": "Reconstructing sortie… 53%"
+        },
+        {
+          "atMs": 892.4000000022352,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 901.9000000022352,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 911.8000000007451,
+          "text": "Reconstructing sortie… 55%"
+        },
+        {
+          "atMs": 921.8000000007451,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 931.6999999992549,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 941.1000000014901,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 951,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 960.8000000007451,
+          "text": "Reconstructing sortie… 58%"
+        },
+        {
+          "atMs": 970.6999999992549,
+          "text": "Reconstructing sortie… 59%"
+        },
+        {
+          "atMs": 980.6000000014901,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 990.1000000014901,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 999.9000000022352,
+          "text": "Reconstructing sortie… 61%"
+        },
+        {
+          "atMs": 1009.8000000007451,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1022.1000000014901,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1033.4000000022352,
+          "text": "Reconstructing sortie… 63%"
+        },
+        {
+          "atMs": 1042.9000000022352,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1052.699999999255,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1062.1000000014901,
+          "text": "Reconstructing sortie… 65%"
+        },
+        {
+          "atMs": 1072.5,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1082,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1091.5,
+          "text": "Reconstructing sortie… 67%"
+        },
+        {
+          "atMs": 1101.5,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1111.800000000745,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1121.800000000745,
+          "text": "Reconstructing sortie… 69%"
+        },
+        {
+          "atMs": 1135.1000000014901,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1147.1000000014901,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1156.9000000022352,
+          "text": "Reconstructing sortie… 71%"
+        },
+        {
+          "atMs": 1166.4000000022352,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1176,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1186,
+          "text": "Reconstructing sortie… 73%"
+        },
+        {
+          "atMs": 1195.300000000745,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1204.699999999255,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1215.199999999255,
+          "text": "Reconstructing sortie… 75%"
+        },
+        {
+          "atMs": 1224.6000000014901,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1234.6000000014901,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1244.300000000745,
+          "text": "Reconstructing sortie… 77%"
+        },
+        {
+          "atMs": 1254,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1264.800000000745,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1274.6000000014901,
+          "text": "Reconstructing sortie… 79%"
+        },
+        {
+          "atMs": 1285.5,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1296.1000000014901,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1305.9000000022352,
+          "text": "Reconstructing sortie… 81%"
+        },
+        {
+          "atMs": 1315.9000000022352,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1328.199999999255,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1338,
+          "text": "Reconstructing sortie… 83%"
+        },
+        {
+          "atMs": 1348.300000000745,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1359,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1370,
+          "text": "Reconstructing sortie… 85%"
+        },
+        {
+          "atMs": 1379.9000000022352,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1390,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1400.1000000014901,
+          "text": "Reconstructing sortie… 87%"
+        },
+        {
+          "atMs": 1411.300000000745,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1422,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1432.9000000022352,
+          "text": "Reconstructing sortie… 89%"
+        },
+        {
+          "atMs": 1442.6000000014901,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1452.1000000014901,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1464,
+          "text": "Reconstructing sortie… 91%"
+        },
+        {
+          "atMs": 1473.699999999255,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1483.6000000014901,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1493.199999999255,
+          "text": "Reconstructing sortie… 93%"
+        },
+        {
+          "atMs": 1502.699999999255,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1512.699999999255,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1523,
+          "text": "Reconstructing sortie… 95%"
+        },
+        {
+          "atMs": 1533.199999999255,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1542.699999999255,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1552.9000000022352,
+          "text": "Reconstructing sortie… 97%"
+        },
+        {
+          "atMs": 1565.1000000014901,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1574.9000000022352,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1587.6000000014901,
+          "text": "Reconstructing sortie… 99%"
+        },
+        {
+          "atMs": 1597.4000000022352,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 1601.800000000745,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        83.39999999999964,
+        33.30000000000018,
+        49.900000000000546,
+        16.699999999999818,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.799999999999272,
+        16.5,
+        16.800000000000182,
+        16.699999999999818,
+        16.5,
+        16.700000000000728,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.799999999999272,
+        16.5,
+        16.700000000000728,
+        16.699999999999818,
+        16.599999999999454,
+        16.800000000000182,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.599999999999454,
+        16.800000000000182,
+        16.600000000000364,
+        16.599999999999454,
+        16.700000000000728,
+        16.699999999999818,
+        16.699999999999818
+      ],
+      "longTasks": [
+        {
+          "startTime": 4541.199999999255,
+          "duration": 85
+        },
+        {
+          "startTime": 4628.199999999255,
+          "duration": 69
+        },
+        {
+          "startTime": 6227.89999999851,
+          "duration": 122
+        }
+      ]
+    },
+    {
+      "name": "five minute continuous aim",
+      "repetition": 2,
+      "ticks": 18000,
+      "commandRuns": 18000,
+      "bytes": 2934278,
+      "totalMs": 1739.699999999255,
+      "progress": [
+        {
+          "atMs": 0.29999999701976776,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 71.09999999776483,
+          "text": "Reconstructing sortie… 0%"
+        },
+        {
+          "atMs": 76.59999999776483,
+          "text": "Reconstructing sortie… 1%"
+        },
+        {
+          "atMs": 81.89999999850988,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 87.09999999776483,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 92.19999999925494,
+          "text": "Reconstructing sortie… 3%"
+        },
+        {
+          "atMs": 97.59999999776483,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 102.89999999850988,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 113.69999999925494,
+          "text": "Reconstructing sortie… 5%"
+        },
+        {
+          "atMs": 122.89999999850988,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 134.79999999701977,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 145.29999999701977,
+          "text": "Reconstructing sortie… 7%"
+        },
+        {
+          "atMs": 155.29999999701977,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 165.09999999776483,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 176.09999999776483,
+          "text": "Reconstructing sortie… 9%"
+        },
+        {
+          "atMs": 187.19999999925494,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 197,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 206.59999999776483,
+          "text": "Reconstructing sortie… 11%"
+        },
+        {
+          "atMs": 216.09999999776483,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 225.89999999850988,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 236.39999999850988,
+          "text": "Reconstructing sortie… 13%"
+        },
+        {
+          "atMs": 245.69999999925494,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 256.0999999977648,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 265.3999999985099,
+          "text": "Reconstructing sortie… 15%"
+        },
+        {
+          "atMs": 275.0999999977648,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 288.0999999977648,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 297.5999999977648,
+          "text": "Reconstructing sortie… 17%"
+        },
+        {
+          "atMs": 308.79999999701977,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 319.79999999701977,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 329.79999999701977,
+          "text": "Reconstructing sortie… 19%"
+        },
+        {
+          "atMs": 339.3999999985099,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 350.5,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 360.69999999925494,
+          "text": "Reconstructing sortie… 21%"
+        },
+        {
+          "atMs": 370.8999999985099,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 383.8999999985099,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 393.79999999701977,
+          "text": "Reconstructing sortie… 23%"
+        },
+        {
+          "atMs": 404.19999999925494,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 414.29999999701977,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 425.5,
+          "text": "Reconstructing sortie… 25%"
+        },
+        {
+          "atMs": 435.79999999701977,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 445.79999999701977,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 455.69999999925494,
+          "text": "Reconstructing sortie… 27%"
+        },
+        {
+          "atMs": 465.79999999701977,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 475.29999999701977,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 487.69999999925494,
+          "text": "Reconstructing sortie… 29%"
+        },
+        {
+          "atMs": 500.3999999985099,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 511.79999999701977,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 523,
+          "text": "Reconstructing sortie… 31%"
+        },
+        {
+          "atMs": 532.5,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 543.0999999977648,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 553.1999999992549,
+          "text": "Reconstructing sortie… 33%"
+        },
+        {
+          "atMs": 563.5,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 574.2999999970198,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 585.1999999992549,
+          "text": "Reconstructing sortie… 35%"
+        },
+        {
+          "atMs": 595.2999999970198,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 606.3999999985099,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 619.5,
+          "text": "Reconstructing sortie… 37%"
+        },
+        {
+          "atMs": 630.3999999985099,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 641.2999999970198,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 652.2999999970198,
+          "text": "Reconstructing sortie… 39%"
+        },
+        {
+          "atMs": 664.2999999970198,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 674.2999999970198,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 684.6999999992549,
+          "text": "Reconstructing sortie… 41%"
+        },
+        {
+          "atMs": 695.3999999985099,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 705.3999999985099,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 717.3999999985099,
+          "text": "Reconstructing sortie… 43%"
+        },
+        {
+          "atMs": 727.8999999985099,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 739.0999999977648,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 748.6999999992549,
+          "text": "Reconstructing sortie… 45%"
+        },
+        {
+          "atMs": 759.0999999977648,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 769.0999999977648,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 780.5,
+          "text": "Reconstructing sortie… 47%"
+        },
+        {
+          "atMs": 791.1999999992549,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 800.8999999985099,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 812,
+          "text": "Reconstructing sortie… 49%"
+        },
+        {
+          "atMs": 822.5999999977648,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 832.6999999992549,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 845.8999999985099,
+          "text": "Reconstructing sortie… 51%"
+        },
+        {
+          "atMs": 856.5,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 868.5,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 878.1999999992549,
+          "text": "Reconstructing sortie… 53%"
+        },
+        {
+          "atMs": 887.7999999970198,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 897,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 906.5999999977648,
+          "text": "Reconstructing sortie… 55%"
+        },
+        {
+          "atMs": 916.3999999985099,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 926.7999999970198,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 936.2999999970198,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 946.7999999970198,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 957.5999999977648,
+          "text": "Reconstructing sortie… 58%"
+        },
+        {
+          "atMs": 966.5,
+          "text": "Reconstructing sortie… 59%"
+        },
+        {
+          "atMs": 977.0999999977648,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 986.7999999970198,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 997.2999999970198,
+          "text": "Reconstructing sortie… 61%"
+        },
+        {
+          "atMs": 1008.0999999977648,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1018.1999999992549,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1028.5999999977648,
+          "text": "Reconstructing sortie… 63%"
+        },
+        {
+          "atMs": 1039.0999999977648,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1049.0999999977648,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1059.199999999255,
+          "text": "Reconstructing sortie… 65%"
+        },
+        {
+          "atMs": 1069.199999999255,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1080.699999999255,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1090.5,
+          "text": "Reconstructing sortie… 67%"
+        },
+        {
+          "atMs": 1100,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1110.2999999970198,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1122.2999999970198,
+          "text": "Reconstructing sortie… 69%"
+        },
+        {
+          "atMs": 1132,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1142.5,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1153.2999999970198,
+          "text": "Reconstructing sortie… 71%"
+        },
+        {
+          "atMs": 1163.0999999977648,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1173.8999999985099,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1184.0999999977648,
+          "text": "Reconstructing sortie… 73%"
+        },
+        {
+          "atMs": 1195,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1204.8999999985099,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1217.7999999970198,
+          "text": "Reconstructing sortie… 75%"
+        },
+        {
+          "atMs": 1227.7999999970198,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1238,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1247.699999999255,
+          "text": "Reconstructing sortie… 77%"
+        },
+        {
+          "atMs": 1257.8999999985099,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1267.5999999977648,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1278.3999999985099,
+          "text": "Reconstructing sortie… 79%"
+        },
+        {
+          "atMs": 1289.0999999977648,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1301.3999999985099,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1312.8999999985099,
+          "text": "Reconstructing sortie… 81%"
+        },
+        {
+          "atMs": 1324.199999999255,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1335.5,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1346.5999999977648,
+          "text": "Reconstructing sortie… 83%"
+        },
+        {
+          "atMs": 1357.5999999977648,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1368.0999999977648,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1379.5999999977648,
+          "text": "Reconstructing sortie… 85%"
+        },
+        {
+          "atMs": 1390.199999999255,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1401.5,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1412.5,
+          "text": "Reconstructing sortie… 87%"
+        },
+        {
+          "atMs": 1423.699999999255,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1433.699999999255,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1444.8999999985099,
+          "text": "Reconstructing sortie… 89%"
+        },
+        {
+          "atMs": 1455.199999999255,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1466.5999999977648,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1477.3999999985099,
+          "text": "Reconstructing sortie… 91%"
+        },
+        {
+          "atMs": 1488.0999999977648,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1501.5,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1511.5999999977648,
+          "text": "Reconstructing sortie… 93%"
+        },
+        {
+          "atMs": 1521.5999999977648,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1532.5999999977648,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1543.2999999970198,
+          "text": "Reconstructing sortie… 95%"
+        },
+        {
+          "atMs": 1553.3999999985099,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1564.199999999255,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1574.5,
+          "text": "Reconstructing sortie… 97%"
+        },
+        {
+          "atMs": 1584.5999999977648,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1594.699999999255,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1605.699999999255,
+          "text": "Reconstructing sortie… 99%"
+        },
+        {
+          "atMs": 1616.0999999977648,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 1622,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        83.30000000000018,
+        16.699999999999818,
+        50,
+        16.599999999999454,
+        16.600000000000364,
+        16.800000000000182,
+        16.599999999999454,
+        16.700000000000728,
+        16.699999999999818,
+        16.599999999999454,
+        16.600000000000364,
+        16.800000000000182,
+        16.599999999999454,
+        16.700000000000728,
+        16.699999999999818,
+        16.599999999999454,
+        16.600000000000364,
+        16.800000000000182,
+        16.599999999999454,
+        16.700000000000728,
+        16.599999999999454,
+        16.699999999999818,
+        16.700000000000728,
+        16.599999999999454,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.800000000000182,
+        16.599999999999454,
+        16.700000000000728,
+        16.599999999999454,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.700000000000728,
+        16.599999999999454,
+        16.699999999999818,
+        16.700000000000728,
+        16.599999999999454,
+        16.699999999999818,
+        16.600000000000364,
+        16.800000000000182,
+        16.599999999999454,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.600000000000364,
+        16.699999999999818,
+        16.699999999999818,
+        16.700000000000728,
+        16.599999999999454,
+        16.699999999999818,
+        16.700000000000728,
+        16.599999999999454,
+        16.600000000000364,
+        16.699999999999818,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.599999999998545,
+        16.80000000000109,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728
+      ],
+      "longTasks": [
+        {
+          "startTime": 6976.29999999702,
+          "duration": 78
+        },
+        {
+          "startTime": 7056.29999999702,
+          "duration": 68
+        },
+        {
+          "startTime": 8676,
+          "duration": 117
+        }
+      ]
+    },
+    {
+      "name": "five minute idle",
+      "repetition": 2,
+      "ticks": 18000,
+      "commandRuns": 1,
+      "bytes": 445,
+      "totalMs": 1712.6000000014901,
+      "progress": [
+        {
+          "atMs": 0.20000000298023224,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 55.20000000298023,
+          "text": "Reconstructing sortie… 0%"
+        },
+        {
+          "atMs": 63.900000002235174,
+          "text": "Reconstructing sortie… 1%"
+        },
+        {
+          "atMs": 73.90000000223517,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 81.70000000298023,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 86.90000000223517,
+          "text": "Reconstructing sortie… 3%"
+        },
+        {
+          "atMs": 92,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 97.30000000074506,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 108.10000000149012,
+          "text": "Reconstructing sortie… 5%"
+        },
+        {
+          "atMs": 118.60000000149012,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 128.10000000149012,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 138.5,
+          "text": "Reconstructing sortie… 7%"
+        },
+        {
+          "atMs": 149.5,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 158.70000000298023,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 169.5,
+          "text": "Reconstructing sortie… 9%"
+        },
+        {
+          "atMs": 179.70000000298023,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 190.30000000074506,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 200.70000000298023,
+          "text": "Reconstructing sortie… 11%"
+        },
+        {
+          "atMs": 213.70000000298023,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 224,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 234.90000000223517,
+          "text": "Reconstructing sortie… 13%"
+        },
+        {
+          "atMs": 244.60000000149012,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 255.30000000074506,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 267.70000000298023,
+          "text": "Reconstructing sortie… 15%"
+        },
+        {
+          "atMs": 280.9000000022352,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 291.30000000074506,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 302.1000000014901,
+          "text": "Reconstructing sortie… 17%"
+        },
+        {
+          "atMs": 311.9000000022352,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 322.80000000074506,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 333.9000000022352,
+          "text": "Reconstructing sortie… 19%"
+        },
+        {
+          "atMs": 343.9000000022352,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 353.9000000022352,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 363.5,
+          "text": "Reconstructing sortie… 21%"
+        },
+        {
+          "atMs": 374.20000000298023,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 384.80000000074506,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 394.30000000074506,
+          "text": "Reconstructing sortie… 23%"
+        },
+        {
+          "atMs": 405.30000000074506,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 416.80000000074506,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 426.6000000014901,
+          "text": "Reconstructing sortie… 25%"
+        },
+        {
+          "atMs": 437.70000000298023,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 449,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 458.80000000074506,
+          "text": "Reconstructing sortie… 27%"
+        },
+        {
+          "atMs": 470.1000000014901,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 480,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 490,
+          "text": "Reconstructing sortie… 29%"
+        },
+        {
+          "atMs": 500.6000000014901,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 510.5,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 520.5,
+          "text": "Reconstructing sortie… 31%"
+        },
+        {
+          "atMs": 531.5,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 542.3000000007451,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 552.6000000014901,
+          "text": "Reconstructing sortie… 33%"
+        },
+        {
+          "atMs": 562.3000000007451,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 571.9000000022352,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 582,
+          "text": "Reconstructing sortie… 35%"
+        },
+        {
+          "atMs": 591.8000000007451,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 603.1000000014901,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 613.8000000007451,
+          "text": "Reconstructing sortie… 37%"
+        },
+        {
+          "atMs": 624.5,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 635.8000000007451,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 645.6000000014901,
+          "text": "Reconstructing sortie… 39%"
+        },
+        {
+          "atMs": 656.8000000007451,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 667.6000000014901,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 677.5,
+          "text": "Reconstructing sortie… 41%"
+        },
+        {
+          "atMs": 688.6000000014901,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 700,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 709.8000000007451,
+          "text": "Reconstructing sortie… 43%"
+        },
+        {
+          "atMs": 721.2000000029802,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 731.5,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 742,
+          "text": "Reconstructing sortie… 45%"
+        },
+        {
+          "atMs": 753.4000000022352,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 763.1000000014901,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 773.3000000007451,
+          "text": "Reconstructing sortie… 47%"
+        },
+        {
+          "atMs": 782.6000000014901,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 793,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 803,
+          "text": "Reconstructing sortie… 49%"
+        },
+        {
+          "atMs": 814.1000000014901,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 823.6000000014901,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 833.9000000022352,
+          "text": "Reconstructing sortie… 51%"
+        },
+        {
+          "atMs": 843.9000000022352,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 854.9000000022352,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 864.6000000014901,
+          "text": "Reconstructing sortie… 53%"
+        },
+        {
+          "atMs": 874.3000000007451,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 884.9000000022352,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 895.4000000022352,
+          "text": "Reconstructing sortie… 55%"
+        },
+        {
+          "atMs": 905.8000000007451,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 919.3000000007451,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 929.8000000007451,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 941.2000000029802,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 952,
+          "text": "Reconstructing sortie… 58%"
+        },
+        {
+          "atMs": 964.1000000014901,
+          "text": "Reconstructing sortie… 59%"
+        },
+        {
+          "atMs": 975.2000000029802,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 986.3000000007451,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 996.4000000022352,
+          "text": "Reconstructing sortie… 61%"
+        },
+        {
+          "atMs": 1007.6000000014901,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1018.8000000007451,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1028.300000000745,
+          "text": "Reconstructing sortie… 63%"
+        },
+        {
+          "atMs": 1042.800000000745,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1052.9000000022352,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1062.6000000014901,
+          "text": "Reconstructing sortie… 65%"
+        },
+        {
+          "atMs": 1073.4000000022352,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1084.6000000014901,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1094.800000000745,
+          "text": "Reconstructing sortie… 67%"
+        },
+        {
+          "atMs": 1105.7000000029802,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1116,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1127.4000000022352,
+          "text": "Reconstructing sortie… 69%"
+        },
+        {
+          "atMs": 1137,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1146.300000000745,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1156.9000000022352,
+          "text": "Reconstructing sortie… 71%"
+        },
+        {
+          "atMs": 1166.6000000014901,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1179.6000000014901,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1190.2000000029802,
+          "text": "Reconstructing sortie… 73%"
+        },
+        {
+          "atMs": 1200.5,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1213.800000000745,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1223.800000000745,
+          "text": "Reconstructing sortie… 75%"
+        },
+        {
+          "atMs": 1233.5,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1245.7000000029802,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1256.800000000745,
+          "text": "Reconstructing sortie… 77%"
+        },
+        {
+          "atMs": 1266,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1275.2000000029802,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1284.9000000022352,
+          "text": "Reconstructing sortie… 79%"
+        },
+        {
+          "atMs": 1299.5,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1308.800000000745,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1318.5,
+          "text": "Reconstructing sortie… 81%"
+        },
+        {
+          "atMs": 1329.6000000014901,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1342.4000000022352,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1352.7000000029802,
+          "text": "Reconstructing sortie… 83%"
+        },
+        {
+          "atMs": 1362.6000000014901,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1372.300000000745,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1382,
+          "text": "Reconstructing sortie… 85%"
+        },
+        {
+          "atMs": 1391.7000000029802,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1401.300000000745,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1411.2000000029802,
+          "text": "Reconstructing sortie… 87%"
+        },
+        {
+          "atMs": 1420.5,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1430,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1439.7000000029802,
+          "text": "Reconstructing sortie… 89%"
+        },
+        {
+          "atMs": 1449.800000000745,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1459.300000000745,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1469.800000000745,
+          "text": "Reconstructing sortie… 91%"
+        },
+        {
+          "atMs": 1479.6000000014901,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1490.7000000029802,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1500.300000000745,
+          "text": "Reconstructing sortie… 93%"
+        },
+        {
+          "atMs": 1512.5,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1523.300000000745,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1532.9000000022352,
+          "text": "Reconstructing sortie… 95%"
+        },
+        {
+          "atMs": 1542.6000000014901,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1552.5,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1565.7000000029802,
+          "text": "Reconstructing sortie… 97%"
+        },
+        {
+          "atMs": 1577.5,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1588.300000000745,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1599.7000000029802,
+          "text": "Reconstructing sortie… 99%"
+        },
+        {
+          "atMs": 1609.1000000014901,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 1614.4000000022352,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        16.69999999999891,
+        49.899999999999636,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.80000000000109,
+        16.599999999998545,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.600000000000364
+      ],
+      "longTasks": [
+        {
+          "startTime": 9427.29999999702,
+          "duration": 54
+        },
+        {
+          "startTime": 11040.599999997765,
+          "duration": 98
+        }
+      ]
+    },
+    {
+      "name": "short idle",
+      "repetition": 2,
+      "ticks": 120,
+      "commandRuns": 1,
+      "bytes": 441,
+      "totalMs": 144.10000000149012,
+      "progress": [
+        {
+          "atMs": 0.19999999925494194,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 47.19999999925494,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 47.600000001490116,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        16.600000000000364
+      ],
+      "longTasks": [
+        {
+          "startTime": 11833.599999997765,
+          "duration": 96
+        }
+      ]
+    },
+    {
+      "name": "short idle",
+      "repetition": 3,
+      "ticks": 120,
+      "commandRuns": 1,
+      "bytes": 441,
+      "totalMs": 144.70000000298023,
+      "progress": [
+        {
+          "atMs": 0.10000000149011612,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 47.30000000074506,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 47.900000002235174,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        16.69999999999891
+      ],
+      "longTasks": [
+        {
+          "startTime": 12586.199999999255,
+          "duration": 96
+        }
+      ]
+    },
+    {
+      "name": "five minute idle",
+      "repetition": 3,
+      "ticks": 18000,
+      "commandRuns": 1,
+      "bytes": 445,
+      "totalMs": 1712.7000000029802,
+      "progress": [
+        {
+          "atMs": 0.20000000298023224,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 48.400000002235174,
+          "text": "Reconstructing sortie… 0%"
+        },
+        {
+          "atMs": 54.100000001490116,
+          "text": "Reconstructing sortie… 1%"
+        },
+        {
+          "atMs": 59.5,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 64.80000000074506,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 69.90000000223517,
+          "text": "Reconstructing sortie… 3%"
+        },
+        {
+          "atMs": 75.20000000298023,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 80.5,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 91.10000000149012,
+          "text": "Reconstructing sortie… 5%"
+        },
+        {
+          "atMs": 101.70000000298023,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 111.80000000074506,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 121.70000000298023,
+          "text": "Reconstructing sortie… 7%"
+        },
+        {
+          "atMs": 132.70000000298023,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 142.60000000149012,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 153.40000000223517,
+          "text": "Reconstructing sortie… 9%"
+        },
+        {
+          "atMs": 166.60000000149012,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 176.5,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 189.60000000149012,
+          "text": "Reconstructing sortie… 11%"
+        },
+        {
+          "atMs": 199.20000000298023,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 209.60000000149012,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 219.80000000074506,
+          "text": "Reconstructing sortie… 13%"
+        },
+        {
+          "atMs": 230.90000000223517,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 241.90000000223517,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 253.60000000149012,
+          "text": "Reconstructing sortie… 15%"
+        },
+        {
+          "atMs": 264.1000000014901,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 274.20000000298023,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 283.9000000022352,
+          "text": "Reconstructing sortie… 17%"
+        },
+        {
+          "atMs": 294.6000000014901,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 306.80000000074506,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 316.80000000074506,
+          "text": "Reconstructing sortie… 19%"
+        },
+        {
+          "atMs": 326.4000000022352,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 336.4000000022352,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 346.70000000298023,
+          "text": "Reconstructing sortie… 21%"
+        },
+        {
+          "atMs": 356.30000000074506,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 367,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 377.80000000074506,
+          "text": "Reconstructing sortie… 23%"
+        },
+        {
+          "atMs": 388.1000000014901,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 401,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 412.5,
+          "text": "Reconstructing sortie… 25%"
+        },
+        {
+          "atMs": 423.70000000298023,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 434.1000000014901,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 445.30000000074506,
+          "text": "Reconstructing sortie… 27%"
+        },
+        {
+          "atMs": 456.20000000298023,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 467.1000000014901,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 478.20000000298023,
+          "text": "Reconstructing sortie… 29%"
+        },
+        {
+          "atMs": 489.20000000298023,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 499.9000000022352,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 509.9000000022352,
+          "text": "Reconstructing sortie… 31%"
+        },
+        {
+          "atMs": 521.2000000029802,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 530.9000000022352,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 541.3000000007451,
+          "text": "Reconstructing sortie… 33%"
+        },
+        {
+          "atMs": 552,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 562.5,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 573.9000000022352,
+          "text": "Reconstructing sortie… 35%"
+        },
+        {
+          "atMs": 585.1000000014901,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 595.6000000014901,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 607.1000000014901,
+          "text": "Reconstructing sortie… 37%"
+        },
+        {
+          "atMs": 618.4000000022352,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 628.6000000014901,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 638.6000000014901,
+          "text": "Reconstructing sortie… 39%"
+        },
+        {
+          "atMs": 648.4000000022352,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 659.5,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 669.9000000022352,
+          "text": "Reconstructing sortie… 41%"
+        },
+        {
+          "atMs": 679.8000000007451,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 690.4000000022352,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 701.2000000029802,
+          "text": "Reconstructing sortie… 43%"
+        },
+        {
+          "atMs": 712.2000000029802,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 723.2000000029802,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 735.4000000022352,
+          "text": "Reconstructing sortie… 45%"
+        },
+        {
+          "atMs": 746.1000000014901,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 756.2000000029802,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 768.1000000014901,
+          "text": "Reconstructing sortie… 47%"
+        },
+        {
+          "atMs": 778.4000000022352,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 789,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 799.3000000007451,
+          "text": "Reconstructing sortie… 49%"
+        },
+        {
+          "atMs": 810.9000000022352,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 822.8000000007451,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 833,
+          "text": "Reconstructing sortie… 51%"
+        },
+        {
+          "atMs": 843.4000000022352,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 853.7000000029802,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 865.9000000022352,
+          "text": "Reconstructing sortie… 53%"
+        },
+        {
+          "atMs": 876.1000000014901,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 886.3000000007451,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 896.3000000007451,
+          "text": "Reconstructing sortie… 55%"
+        },
+        {
+          "atMs": 907.9000000022352,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 918.5,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 928.3000000007451,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 938.6000000014901,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 952.1000000014901,
+          "text": "Reconstructing sortie… 58%"
+        },
+        {
+          "atMs": 962.6000000014901,
+          "text": "Reconstructing sortie… 59%"
+        },
+        {
+          "atMs": 972.7000000029802,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 986.2000000029802,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 995.8000000007451,
+          "text": "Reconstructing sortie… 61%"
+        },
+        {
+          "atMs": 1006,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1016.8000000007451,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1026.4000000022352,
+          "text": "Reconstructing sortie… 63%"
+        },
+        {
+          "atMs": 1037.300000000745,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1047.5,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1057.9000000022352,
+          "text": "Reconstructing sortie… 65%"
+        },
+        {
+          "atMs": 1067.6000000014901,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1077.1000000014901,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1087.7000000029802,
+          "text": "Reconstructing sortie… 67%"
+        },
+        {
+          "atMs": 1097.800000000745,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1108.800000000745,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1120.9000000022352,
+          "text": "Reconstructing sortie… 69%"
+        },
+        {
+          "atMs": 1130.4000000022352,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1140.300000000745,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1150.7000000029802,
+          "text": "Reconstructing sortie… 71%"
+        },
+        {
+          "atMs": 1161.7000000029802,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1171.7000000029802,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1181.6000000014901,
+          "text": "Reconstructing sortie… 73%"
+        },
+        {
+          "atMs": 1192.5,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1203.300000000745,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1216.9000000022352,
+          "text": "Reconstructing sortie… 75%"
+        },
+        {
+          "atMs": 1226.4000000022352,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1237.300000000745,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1247.1000000014901,
+          "text": "Reconstructing sortie… 77%"
+        },
+        {
+          "atMs": 1257.5,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1270.1000000014901,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1279.5,
+          "text": "Reconstructing sortie… 79%"
+        },
+        {
+          "atMs": 1289.9000000022352,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1301.4000000022352,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1314.1000000014901,
+          "text": "Reconstructing sortie… 81%"
+        },
+        {
+          "atMs": 1324.7000000029802,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1336.1000000014901,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1346.4000000022352,
+          "text": "Reconstructing sortie… 83%"
+        },
+        {
+          "atMs": 1356,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1366.1000000014901,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1377.1000000014901,
+          "text": "Reconstructing sortie… 85%"
+        },
+        {
+          "atMs": 1386.6000000014901,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1396.2000000029802,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1406.1000000014901,
+          "text": "Reconstructing sortie… 87%"
+        },
+        {
+          "atMs": 1415.300000000745,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1426,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1436.300000000745,
+          "text": "Reconstructing sortie… 89%"
+        },
+        {
+          "atMs": 1446.9000000022352,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1458.1000000014901,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1468.5,
+          "text": "Reconstructing sortie… 91%"
+        },
+        {
+          "atMs": 1478.7000000029802,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1488.300000000745,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1499.6000000014901,
+          "text": "Reconstructing sortie… 93%"
+        },
+        {
+          "atMs": 1510.300000000745,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1521.2000000029802,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1531.7000000029802,
+          "text": "Reconstructing sortie… 95%"
+        },
+        {
+          "atMs": 1541.800000000745,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1553.1000000014901,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1563.6000000014901,
+          "text": "Reconstructing sortie… 97%"
+        },
+        {
+          "atMs": 1574.800000000745,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1584.800000000745,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1595.800000000745,
+          "text": "Reconstructing sortie… 99%"
+        },
+        {
+          "atMs": 1605.9000000022352,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 1613.7000000029802,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        16.599999999998545,
+        33.400000000001455,
+        16.69999999999891,
+        16.600000000000364,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.600000000000364,
+        16.80000000000109,
+        16.599999999998545,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.80000000000109,
+        16.599999999998545,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.600000000000364,
+        16.80000000000109,
+        16.599999999998545,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.600000000000364,
+        16.799999999999272,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.700000000000728,
+        16.69999999999891
+      ],
+      "longTasks": [
+        {
+          "startTime": 14901.89999999851,
+          "duration": 99
+        }
+      ]
+    },
+    {
+      "name": "five minute continuous aim",
+      "repetition": 3,
+      "ticks": 18000,
+      "commandRuns": 18000,
+      "bytes": 2934278,
+      "totalMs": 1707.0999999977648,
+      "progress": [
+        {
+          "atMs": 0.19999999925494194,
+          "text": "Validating save…"
+        },
+        {
+          "atMs": 79.59999999776483,
+          "text": "Reconstructing sortie… 0%"
+        },
+        {
+          "atMs": 85.39999999850988,
+          "text": "Reconstructing sortie… 1%"
+        },
+        {
+          "atMs": 90.79999999701977,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 96.19999999925494,
+          "text": "Reconstructing sortie… 2%"
+        },
+        {
+          "atMs": 101.29999999701977,
+          "text": "Reconstructing sortie… 3%"
+        },
+        {
+          "atMs": 107.19999999925494,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 112.59999999776483,
+          "text": "Reconstructing sortie… 4%"
+        },
+        {
+          "atMs": 124.09999999776483,
+          "text": "Reconstructing sortie… 5%"
+        },
+        {
+          "atMs": 133.89999999850988,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 144.5,
+          "text": "Reconstructing sortie… 6%"
+        },
+        {
+          "atMs": 155.19999999925494,
+          "text": "Reconstructing sortie… 7%"
+        },
+        {
+          "atMs": 165.89999999850988,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 175.39999999850988,
+          "text": "Reconstructing sortie… 8%"
+        },
+        {
+          "atMs": 185.29999999701977,
+          "text": "Reconstructing sortie… 9%"
+        },
+        {
+          "atMs": 194.79999999701977,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 204.39999999850988,
+          "text": "Reconstructing sortie… 10%"
+        },
+        {
+          "atMs": 214.59999999776483,
+          "text": "Reconstructing sortie… 11%"
+        },
+        {
+          "atMs": 224.29999999701977,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 235.59999999776483,
+          "text": "Reconstructing sortie… 12%"
+        },
+        {
+          "atMs": 247.09999999776483,
+          "text": "Reconstructing sortie… 13%"
+        },
+        {
+          "atMs": 257.3999999985099,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 267.19999999925494,
+          "text": "Reconstructing sortie… 14%"
+        },
+        {
+          "atMs": 277.3999999985099,
+          "text": "Reconstructing sortie… 15%"
+        },
+        {
+          "atMs": 287.29999999701977,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 297.79999999701977,
+          "text": "Reconstructing sortie… 16%"
+        },
+        {
+          "atMs": 308.5,
+          "text": "Reconstructing sortie… 17%"
+        },
+        {
+          "atMs": 318.5999999977648,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 330.29999999701977,
+          "text": "Reconstructing sortie… 18%"
+        },
+        {
+          "atMs": 340.8999999985099,
+          "text": "Reconstructing sortie… 19%"
+        },
+        {
+          "atMs": 351.3999999985099,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 361,
+          "text": "Reconstructing sortie… 20%"
+        },
+        {
+          "atMs": 373.0999999977648,
+          "text": "Reconstructing sortie… 21%"
+        },
+        {
+          "atMs": 382.69999999925494,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 392.5999999977648,
+          "text": "Reconstructing sortie… 22%"
+        },
+        {
+          "atMs": 402.3999999985099,
+          "text": "Reconstructing sortie… 23%"
+        },
+        {
+          "atMs": 412.5999999977648,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 422.5999999977648,
+          "text": "Reconstructing sortie… 24%"
+        },
+        {
+          "atMs": 432.79999999701977,
+          "text": "Reconstructing sortie… 25%"
+        },
+        {
+          "atMs": 442.69999999925494,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 452.3999999985099,
+          "text": "Reconstructing sortie… 26%"
+        },
+        {
+          "atMs": 463.0999999977648,
+          "text": "Reconstructing sortie… 27%"
+        },
+        {
+          "atMs": 472.79999999701977,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 482.69999999925494,
+          "text": "Reconstructing sortie… 28%"
+        },
+        {
+          "atMs": 492.29999999701977,
+          "text": "Reconstructing sortie… 29%"
+        },
+        {
+          "atMs": 502.0999999977648,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 511.79999999701977,
+          "text": "Reconstructing sortie… 30%"
+        },
+        {
+          "atMs": 521.6999999992549,
+          "text": "Reconstructing sortie… 31%"
+        },
+        {
+          "atMs": 532.1999999992549,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 542.2999999970198,
+          "text": "Reconstructing sortie… 32%"
+        },
+        {
+          "atMs": 552.0999999977648,
+          "text": "Reconstructing sortie… 33%"
+        },
+        {
+          "atMs": 561.8999999985099,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 571.7999999970198,
+          "text": "Reconstructing sortie… 34%"
+        },
+        {
+          "atMs": 581.3999999985099,
+          "text": "Reconstructing sortie… 35%"
+        },
+        {
+          "atMs": 592,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 602.7999999970198,
+          "text": "Reconstructing sortie… 36%"
+        },
+        {
+          "atMs": 612.8999999985099,
+          "text": "Reconstructing sortie… 37%"
+        },
+        {
+          "atMs": 622.8999999985099,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 634.6999999992549,
+          "text": "Reconstructing sortie… 38%"
+        },
+        {
+          "atMs": 645.5,
+          "text": "Reconstructing sortie… 39%"
+        },
+        {
+          "atMs": 654.7999999970198,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 665,
+          "text": "Reconstructing sortie… 40%"
+        },
+        {
+          "atMs": 674.3999999985099,
+          "text": "Reconstructing sortie… 41%"
+        },
+        {
+          "atMs": 685,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 695.0999999977648,
+          "text": "Reconstructing sortie… 42%"
+        },
+        {
+          "atMs": 705.2999999970198,
+          "text": "Reconstructing sortie… 43%"
+        },
+        {
+          "atMs": 715.5,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 728.6999999992549,
+          "text": "Reconstructing sortie… 44%"
+        },
+        {
+          "atMs": 739.5,
+          "text": "Reconstructing sortie… 45%"
+        },
+        {
+          "atMs": 750.1999999992549,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 762.8999999985099,
+          "text": "Reconstructing sortie… 46%"
+        },
+        {
+          "atMs": 773.5999999977648,
+          "text": "Reconstructing sortie… 47%"
+        },
+        {
+          "atMs": 784,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 797,
+          "text": "Reconstructing sortie… 48%"
+        },
+        {
+          "atMs": 806.5999999977648,
+          "text": "Reconstructing sortie… 49%"
+        },
+        {
+          "atMs": 815.8999999985099,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 825.2999999970198,
+          "text": "Reconstructing sortie… 50%"
+        },
+        {
+          "atMs": 834.5999999977648,
+          "text": "Reconstructing sortie… 51%"
+        },
+        {
+          "atMs": 843.7999999970198,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 855.2999999970198,
+          "text": "Reconstructing sortie… 52%"
+        },
+        {
+          "atMs": 864.5999999977648,
+          "text": "Reconstructing sortie… 53%"
+        },
+        {
+          "atMs": 873.7999999970198,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 883.5999999977648,
+          "text": "Reconstructing sortie… 54%"
+        },
+        {
+          "atMs": 892.6999999992549,
+          "text": "Reconstructing sortie… 55%"
+        },
+        {
+          "atMs": 903.0999999977648,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 912.3999999985099,
+          "text": "Reconstructing sortie… 56%"
+        },
+        {
+          "atMs": 921.8999999985099,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 931.5,
+          "text": "Reconstructing sortie… 57%"
+        },
+        {
+          "atMs": 940.7999999970198,
+          "text": "Reconstructing sortie… 58%"
+        },
+        {
+          "atMs": 951.5999999977648,
+          "text": "Reconstructing sortie… 59%"
+        },
+        {
+          "atMs": 960.7999999970198,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 970.1999999992549,
+          "text": "Reconstructing sortie… 60%"
+        },
+        {
+          "atMs": 980.7999999970198,
+          "text": "Reconstructing sortie… 61%"
+        },
+        {
+          "atMs": 990.5999999977648,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1000.0999999977648,
+          "text": "Reconstructing sortie… 62%"
+        },
+        {
+          "atMs": 1009.5999999977648,
+          "text": "Reconstructing sortie… 63%"
+        },
+        {
+          "atMs": 1022.0999999977648,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1031.699999999255,
+          "text": "Reconstructing sortie… 64%"
+        },
+        {
+          "atMs": 1042.0999999977648,
+          "text": "Reconstructing sortie… 65%"
+        },
+        {
+          "atMs": 1051.8999999985099,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1062.8999999985099,
+          "text": "Reconstructing sortie… 66%"
+        },
+        {
+          "atMs": 1074.0999999977648,
+          "text": "Reconstructing sortie… 67%"
+        },
+        {
+          "atMs": 1084.5,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1093.8999999985099,
+          "text": "Reconstructing sortie… 68%"
+        },
+        {
+          "atMs": 1103.7999999970198,
+          "text": "Reconstructing sortie… 69%"
+        },
+        {
+          "atMs": 1114.7999999970198,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1124.3999999985099,
+          "text": "Reconstructing sortie… 70%"
+        },
+        {
+          "atMs": 1134.0999999977648,
+          "text": "Reconstructing sortie… 71%"
+        },
+        {
+          "atMs": 1143.7999999970198,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1153.3999999985099,
+          "text": "Reconstructing sortie… 72%"
+        },
+        {
+          "atMs": 1162.699999999255,
+          "text": "Reconstructing sortie… 73%"
+        },
+        {
+          "atMs": 1173.5999999977648,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1184,
+          "text": "Reconstructing sortie… 74%"
+        },
+        {
+          "atMs": 1197,
+          "text": "Reconstructing sortie… 75%"
+        },
+        {
+          "atMs": 1206.699999999255,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1217,
+          "text": "Reconstructing sortie… 76%"
+        },
+        {
+          "atMs": 1228.5,
+          "text": "Reconstructing sortie… 77%"
+        },
+        {
+          "atMs": 1238.2999999970198,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1248,
+          "text": "Reconstructing sortie… 78%"
+        },
+        {
+          "atMs": 1257.2999999970198,
+          "text": "Reconstructing sortie… 79%"
+        },
+        {
+          "atMs": 1267.0999999977648,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1279.5,
+          "text": "Reconstructing sortie… 80%"
+        },
+        {
+          "atMs": 1288.8999999985099,
+          "text": "Reconstructing sortie… 81%"
+        },
+        {
+          "atMs": 1300.0999999977648,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1314.7999999970198,
+          "text": "Reconstructing sortie… 82%"
+        },
+        {
+          "atMs": 1325.8999999985099,
+          "text": "Reconstructing sortie… 83%"
+        },
+        {
+          "atMs": 1336.199999999255,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1347.5,
+          "text": "Reconstructing sortie… 84%"
+        },
+        {
+          "atMs": 1356.7999999970198,
+          "text": "Reconstructing sortie… 85%"
+        },
+        {
+          "atMs": 1367.3999999985099,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1378.0999999977648,
+          "text": "Reconstructing sortie… 86%"
+        },
+        {
+          "atMs": 1387.7999999970198,
+          "text": "Reconstructing sortie… 87%"
+        },
+        {
+          "atMs": 1397.3999999985099,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1406.8999999985099,
+          "text": "Reconstructing sortie… 88%"
+        },
+        {
+          "atMs": 1417.199999999255,
+          "text": "Reconstructing sortie… 89%"
+        },
+        {
+          "atMs": 1429.8999999985099,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1439.8999999985099,
+          "text": "Reconstructing sortie… 90%"
+        },
+        {
+          "atMs": 1450.699999999255,
+          "text": "Reconstructing sortie… 91%"
+        },
+        {
+          "atMs": 1460.2999999970198,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1469.7999999970198,
+          "text": "Reconstructing sortie… 92%"
+        },
+        {
+          "atMs": 1480.7999999970198,
+          "text": "Reconstructing sortie… 93%"
+        },
+        {
+          "atMs": 1490.8999999985099,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1502,
+          "text": "Reconstructing sortie… 94%"
+        },
+        {
+          "atMs": 1514,
+          "text": "Reconstructing sortie… 95%"
+        },
+        {
+          "atMs": 1524.2999999970198,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1534.7999999970198,
+          "text": "Reconstructing sortie… 96%"
+        },
+        {
+          "atMs": 1546.2999999970198,
+          "text": "Reconstructing sortie… 97%"
+        },
+        {
+          "atMs": 1556.199999999255,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1566.0999999977648,
+          "text": "Reconstructing sortie… 98%"
+        },
+        {
+          "atMs": 1576.7999999970198,
+          "text": "Reconstructing sortie… 99%"
+        },
+        {
+          "atMs": 1586.199999999255,
+          "text": "Reconstructing sortie… 100%"
+        },
+        {
+          "atMs": 1590.8999999985099,
+          "text": "Reconstructing sortie… 100%"
+        }
+      ],
+      "frames": [
+        66.70000000000073,
+        33.29999999999927,
+        50,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.600000000000364,
+        16.599999999998545,
+        16.80000000000109,
+        16.69999999999891,
+        16.600000000000364,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.600000000000364,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.69999999999891,
+        16.600000000000364,
+        16.700000000000728,
+        16.700000000000728,
+        16.69999999999709,
+        16.600000000002183,
+        16.700000000000728,
+        16.69999999999709,
+        16.600000000002183,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.599999999998545,
+        16.799999999999272,
+        16.600000000002183,
+        16.700000000000728,
+        16.599999999998545,
+        16.599999999998545,
+        16.80000000000291,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.599999999998545,
+        16.799999999999272,
+        16.600000000002183,
+        16.599999999998545,
+        16.799999999999272,
+        16.600000000002183,
+        16.599999999998545,
+        16.799999999999272,
+        16.600000000002183,
+        16.700000000000728,
+        16.69999999999709,
+        16.600000000002183,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728,
+        16.700000000000728,
+        16.700000000000728,
+        16.599999999998545,
+        16.700000000000728
+      ],
+      "longTasks": [
+        {
+          "startTime": 15615.5,
+          "duration": 78
+        },
+        {
+          "startTime": 15696.199999999255,
+          "duration": 76
+        },
+        {
+          "startTime": 17283.79999999702,
+          "duration": 116
+        }
+      ]
+    }
+  ]
+}

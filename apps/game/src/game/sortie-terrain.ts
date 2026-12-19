@@ -4,11 +4,13 @@ import {
   applyBlast,
   compareChunkKeys,
   meshChunk,
+  meshMergedSurface,
   StructureSupport,
   surfaceHeight,
   traceSegment,
   type ChunkMesh,
   type CollapseResult,
+  type MergedSurfaceMesh,
   type StructureDefinition,
   type VoxelHit,
   type VoxelWorld,
@@ -38,6 +40,12 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     const snapshot = this.world.captureMeshSnapshot(key);
     if (snapshot) return meshChunk(snapshot);
     return { positions: new Float32Array(), indices: new Uint32Array(), colors: new Float32Array() };
+  }
+
+  meshCollisionChunk(key: string): MergedSurfaceMesh {
+    const snapshot = this.world.captureMeshSnapshot(key);
+    if (snapshot) return meshMergedSurface(snapshot);
+    return { positions: new Float32Array(), indices: new Uint32Array() };
   }
 
   surfaceHeight(x: number, z: number): number | undefined {

@@ -11,6 +11,7 @@ export interface GameplayFrameTelemetrySample {
   readonly simulationSteps: number;
   readonly droppedTimeMs: number;
   readonly meshGenerationMs: number;
+  readonly collisionGeometryMs: number;
   readonly meshUpdateMs: number;
   readonly colliderRebuildMs: number;
   readonly dirtyChunks: number;
@@ -23,6 +24,7 @@ export interface GameplayResourceObservation {
   readonly allocatedBodies: number;
   readonly movingBodies: number;
   readonly trackedBytes: number;
+  readonly collisionGeometryBytes: number;
 }
 
 export interface GameplayTelemetrySnapshot {
@@ -35,6 +37,7 @@ export interface GameplayTelemetrySnapshot {
     gameCpu: Readonly<TimingSummary>;
     simulation: Readonly<TimingSummary>;
     meshGeneration: Readonly<TimingSummary>;
+    collisionGeometry: Readonly<TimingSummary>;
     meshUpdate: Readonly<TimingSummary>;
     colliderRebuild: Readonly<TimingSummary>;
     debrisSpawn: Readonly<TimingSummary>;
@@ -47,6 +50,7 @@ export interface GameplayTelemetrySnapshot {
     droppedFrameCount: number;
     totalDirtyChunks: number;
     peakDirtyChunks: number;
+    peakCollisionGeometryMs: number;
     peakRebuildMs: number;
     peakDestructionFrameMs: number;
   }>;
@@ -58,6 +62,8 @@ export interface GameplayTelemetrySnapshot {
     peakMovingBodies: number;
     currentTrackedBytes: number;
     peakTrackedBytes: number;
+    currentCollisionGeometryBytes: number;
+    peakCollisionGeometryBytes: number;
   }>;
 }
 
@@ -74,6 +80,7 @@ export class GameplayTelemetry {
   #droppedFrameCount = 0;
   #totalDirtyChunks = 0;
   #peakDirtyChunks = 0;
+  #peakCollisionGeometryMs = 0;
   #peakRebuildMs = 0;
   #peakDestructionFrameMs = 0;
   #resourceObservations = 0;
@@ -83,6 +90,8 @@ export class GameplayTelemetry {
   #peakMovingBodies = 0;
   #currentTrackedBytes = 0;
   #peakTrackedBytes = 0;
+  #currentCollisionGeometryBytes = 0;
+  #peakCollisionGeometryBytes = 0;
 
   constructor(capacity = DEFAULT_GAMEPLAY_TELEMETRY_CAPACITY) {
     assertInteger('capacity', capacity);
@@ -103,7 +112,9 @@ export class GameplayTelemetry {
     if (sample.droppedTimeMs > 0) this.#droppedFrameCount += 1;
     this.#totalDirtyChunks += sample.dirtyChunks;
     this.#peakDirtyChunks = Math.max(this.#peakDirtyChunks, sample.dirtyChunks);
-    const rebuildMs = sample.meshGenerationMs + sample.meshUpdateMs + sample.colliderRebuildMs;
+    this.#peakCollisionGeometryMs = Math.max(this.#peakCollisionGeometryMs, sample.collisionGeometryMs);
+    const rebuildMs =
+      sample.meshGenerationMs + sample.collisionGeometryMs + sample.meshUpdateMs + sample.colliderRebuildMs;
     this.#peakRebuildMs = Math.max(this.#peakRebuildMs, rebuildMs);
     this.#peakDestructionFrameMs = Math.max(this.#peakDestructionFrameMs, rebuildMs + sample.debrisSpawnMs);
   }
@@ -112,8 +123,12 @@ export class GameplayTelemetry {
     assertInteger('allocatedBodies', observation.allocatedBodies);
     assertInteger('movingBodies', observation.movingBodies);
     assertInteger('trackedBytes', observation.trackedBytes);
+    assertInteger('collisionGeometryBytes', observation.collisionGeometryBytes);
     if (observation.movingBodies > observation.allocatedBodies) {
       throw new RangeError('movingBodies cannot exceed allocatedBodies.');
+    }
+    if (observation.collisionGeometryBytes > observation.trackedBytes) {
+      throw new RangeError('collisionGeometryBytes cannot exceed trackedBytes.');
     }
     this.#resourceObservations += 1;
     this.#currentAllocatedBodies = observation.allocatedBodies;
@@ -122,6 +137,11 @@ export class GameplayTelemetry {
     this.#peakMovingBodies = Math.max(this.#peakMovingBodies, observation.movingBodies);
     this.#currentTrackedBytes = observation.trackedBytes;
     this.#peakTrackedBytes = Math.max(this.#peakTrackedBytes, observation.trackedBytes);
+    this.#currentCollisionGeometryBytes = observation.collisionGeometryBytes;
+    this.#peakCollisionGeometryBytes = Math.max(
+      this.#peakCollisionGeometryBytes,
+      observation.collisionGeometryBytes,
+    );
   }
 
   snapshot(): GameplayTelemetrySnapshot {
@@ -137,6 +157,7 @@ export class GameplayTelemetry {
         gameCpu: summarizeTimings(values((sample) => sample.gameCpuMs)),
         simulation: summarizeTimings(values((sample) => sample.simulationMs)),
         meshGeneration: summarizeTimings(values((sample) => sample.meshGenerationMs)),
+        collisionGeometry: summarizeTimings(values((sample) => sample.collisionGeometryMs)),
         meshUpdate: summarizeTimings(values((sample) => sample.meshUpdateMs)),
         colliderRebuild: summarizeTimings(values((sample) => sample.colliderRebuildMs)),
         debrisSpawn: summarizeTimings(values((sample) => sample.debrisSpawnMs)),
@@ -149,6 +170,7 @@ export class GameplayTelemetry {
         droppedFrameCount: this.#droppedFrameCount,
         totalDirtyChunks: this.#totalDirtyChunks,
         peakDirtyChunks: this.#peakDirtyChunks,
+        peakCollisionGeometryMs: this.#peakCollisionGeometryMs,
         peakRebuildMs: this.#peakRebuildMs,
         peakDestructionFrameMs: this.#peakDestructionFrameMs,
       },
@@ -160,6 +182,8 @@ export class GameplayTelemetry {
         peakMovingBodies: this.#peakMovingBodies,
         currentTrackedBytes: this.#currentTrackedBytes,
         peakTrackedBytes: this.#peakTrackedBytes,
+        currentCollisionGeometryBytes: this.#currentCollisionGeometryBytes,
+        peakCollisionGeometryBytes: this.#peakCollisionGeometryBytes,
       },
     });
   }
@@ -175,6 +199,7 @@ export class GameplayTelemetry {
     this.#droppedFrameCount = 0;
     this.#totalDirtyChunks = 0;
     this.#peakDirtyChunks = 0;
+    this.#peakCollisionGeometryMs = 0;
     this.#peakRebuildMs = 0;
     this.#peakDestructionFrameMs = 0;
     this.#resourceObservations = 0;
@@ -184,6 +209,8 @@ export class GameplayTelemetry {
     this.#peakMovingBodies = 0;
     this.#currentTrackedBytes = 0;
     this.#peakTrackedBytes = 0;
+    this.#currentCollisionGeometryBytes = 0;
+    this.#peakCollisionGeometryBytes = 0;
   }
 
   #orderedFrames(): GameplayFrameTelemetrySample[] {
@@ -203,6 +230,7 @@ function assertFrameSample(sample: GameplayFrameTelemetrySample): void {
   assertInteger('simulationSteps', sample.simulationSteps);
   assertDuration('droppedTimeMs', sample.droppedTimeMs);
   assertDuration('meshGenerationMs', sample.meshGenerationMs);
+  assertDuration('collisionGeometryMs', sample.collisionGeometryMs);
   assertDuration('meshUpdateMs', sample.meshUpdateMs);
   assertDuration('colliderRebuildMs', sample.colliderRebuildMs);
   assertInteger('dirtyChunks', sample.dirtyChunks);

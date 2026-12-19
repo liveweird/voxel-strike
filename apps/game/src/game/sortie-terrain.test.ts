@@ -37,15 +37,29 @@ describe('authoritative sortie integration', () => {
     );
     const terrain = new SortieTerrain(world, structures);
     const before = terrain.meshChunk('1,0,0');
+    const collisionBefore = terrain.meshCollisionChunk('1,0,0');
     expect(terrain.traceTerrain({ x: 16.5, y: 4, z: 5.5 }, { x: 16.5, y: 0, z: 5.5 })).toBeDefined();
     const commit = terrain.destroyTerrain({ center: { x: 15.5, y: 0.5, z: 5.5 }, radius: 0.6, strength: 1 });
     expect(commit.removedVoxels).toHaveLength(4);
     expect(commit.fragments).toHaveLength(1);
     expect(commit.dirtyChunks).toEqual(['0,0,0', '1,0,0']);
     expect(before.indices.length).toBeGreaterThan(0);
+    expect(collisionBefore.positions.length).toBeGreaterThan(0);
+    expect(collisionBefore.indices.length).toBeGreaterThan(0);
     expect(terrain.meshChunk('1,0,0').indices).toHaveLength(0);
+    expect(terrain.meshCollisionChunk('1,0,0').indices).toHaveLength(0);
     expect(terrain.traceTerrain({ x: 16.5, y: 4, z: 5.5 }, { x: 16.5, y: 0, z: 5.5 })).toBeUndefined();
     expect(terrain.continueDestruction()).toBeUndefined();
+  });
+
+  it('derives a smaller positive collider surface from ordinary generated terrain', () => {
+    const terrain = createSortieRuntime(42).terrain;
+    const visible = terrain.meshChunk('0,0,0');
+    const collision = terrain.meshCollisionChunk('0,0,0');
+
+    expect(collision.positions.length).toBeGreaterThan(0);
+    expect(collision.indices.length).toBeGreaterThan(0);
+    expect(collision.indices.length).toBeLessThan(visible.indices.length);
   });
 
   it.each([0, 42, 0xffff_ffff])(

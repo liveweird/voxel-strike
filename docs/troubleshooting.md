@@ -80,7 +80,7 @@ Mute and volume are local browser preferences, separate from the sortie save. A 
 
 Open the pause menu and select 75% or 50% render resolution if the desktop renderer needs more headroom. The default 100% setting renders one pixel per CSS pixel. HUD text remains at browser resolution. Training and sorties share the local preference; the fixed-resolution benchmark retains its own controlled render buffer.
 
-Append `?perf=1` to an ordinary sortie URL, for example `http://localhost:5173/?perf=1`. The opt-in panel keeps a 600-frame timing window and displays frame interval, game/render CPU, tick and physics costs, peak rebuild and debris time, dropped time, tracked buffers and body counts. The JSON reports separate mesh generation, mesh update, collider reconstruction and debris setup timings. Use **Export performance JSON** during flight, from pause or at debrief.
+Append `?perf=1` to an ordinary sortie URL, for example `http://localhost:5173/?perf=1`. The opt-in panel keeps a 600-frame timing window and displays frame interval, game/render CPU, tick and physics costs, peak rebuild and debris time, dropped time, tracked buffers and body counts. The JSON reports separate visible mesh generation, merged collision geometry generation, mesh update, collider reconstruction and debris setup timings. Rare collision-generation work has a cumulative peak, and tracked bytes include the extra position/index buffers. Use **Export performance JSON** during flight, from pause or at debrief.
 
 Restarting or deploying clears the counters. Paused, hidden and restoring frames do not enter the timing window. Total browser and GPU memory, GPU execution and display scan-out are outside these counters.
 
