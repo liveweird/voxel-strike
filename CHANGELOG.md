@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Versioned canonical sortie save contract with bounded run-length encoded command streams, generator and rules identities, UTC capture time and semantic validation for replay reconstruction.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

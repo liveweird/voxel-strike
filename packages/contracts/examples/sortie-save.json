@@ -1,0 +1,41 @@
+{
+  "formatVersion": "1.0.0",
+  "generatorId": "desert-sortie-generator",
+  "generatorVersion": "0.1.0",
+  "rulesVersion": "0.3.0",
+  "seed": 2147483647,
+  "missionId": "first-sortie",
+  "playerId": "local-pilot",
+  "lastTick": 5,
+  "commandRuns": [
+    {
+      "count": 2,
+      "input": {
+        "flight": {
+          "move": { "x": 0.5, "z": -0.75 },
+          "aim": { "x": 1, "z": 0 },
+          "hover": false,
+          "firePrimary": false,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": { "x": 48.5, "y": 4, "z": 72.5 }
+      }
+    },
+    {
+      "count": 3,
+      "input": {
+        "flight": {
+          "move": { "x": 0, "z": 0 },
+          "aim": { "x": 0.75, "z": 0.25 },
+          "hover": true,
+          "firePrimary": true,
+          "fireSecondary": false,
+          "interact": false
+        },
+        "aimPoint": null
+      }
+    }
+  ],
+  "savedAt": "2026-12-19T02:30:00Z"
+}

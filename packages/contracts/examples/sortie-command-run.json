@@ -1,0 +1,14 @@
+{
+  "count": 2,
+  "input": {
+    "flight": {
+      "move": { "x": 0.5, "z": -0.75 },
+      "aim": { "x": 1, "z": 0 },
+      "hover": false,
+      "firePrimary": false,
+      "fireSecondary": false,
+      "interact": false
+    },
+    "aimPoint": { "x": 48.5, "y": 4, "z": 72.5 }
+  }
+}

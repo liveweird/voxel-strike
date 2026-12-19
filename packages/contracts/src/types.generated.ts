@@ -43,6 +43,22 @@ export type NullableStableId = StableId | null;
  */
 export type PositiveSafeInteger = number;
 export type SortieEvent = CombatEvent | ObjectiveCompleted | SortieCompleted;
+/**
+ * Number of consecutive ticks sharing one canonical sortie input.
+ */
+export type ReplayRunCount = number;
+/**
+ * Unsigned 32-bit integer used as a deterministic generator seed.
+ */
+export type Uint32 = number;
+/**
+ * Replay tick or command count bounded to the supported 20-minute sortie duration.
+ */
+export type ReplayTick = number;
+/**
+ * ISO 8601 UTC timestamp used only for save-list display, never simulation state.
+ */
+export type UtcTimestamp = string;
 
 /**
  * Version 1.0.0 serialized boundaries for the Voxel Strike simulation.
@@ -66,6 +82,8 @@ export interface VoxelStrikeContracts {
   sortieSnapshot?: SortieSnapshot;
   sortieCompleted?: SortieCompleted;
   sortieEvent?: SortieEvent;
+  sortieCommandRun?: SortieCommandRun;
+  sortieSave?: SortieSave;
 }
 /**
  * Voxel material data. Identifier zero is reserved for an empty voxel.
@@ -412,4 +430,29 @@ export interface SortieCompleted {
   tick: Tick;
   sequence: EventSequence;
   missionId: StableId;
+}
+/**
+ * Run-length encoded canonical sortie input applied for one or more consecutive ticks.
+ */
+export interface SortieCommandRun {
+  count: ReplayRunCount;
+  input: SortieInput;
+}
+/**
+ * Canonical deterministic replay record from which authoritative sortie state is reconstructed.
+ */
+export interface SortieSave {
+  formatVersion: FormatVersion;
+  generatorId: StableId;
+  generatorVersion: SemanticVersion;
+  rulesVersion: SemanticVersion;
+  seed: Uint32;
+  missionId: StableId;
+  playerId: StableId;
+  lastTick: ReplayTick;
+  /**
+   * @maxItems 72000
+   */
+  commandRuns: SortieCommandRun[];
+  savedAt: UtcTimestamp;
 }

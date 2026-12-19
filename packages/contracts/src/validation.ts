@@ -2,6 +2,7 @@ import Ajv2020, { type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.
 
 import contractsSchema from '../schema/contracts.schema.json';
 import { CONTRACT_SCHEMA_ID } from './conventions.js';
+import { areSortieInputsEqual } from './sortie-input.js';
 import type {
   CombatEvent,
   CombatSnapshot,
@@ -15,9 +16,11 @@ import type {
   PlayerResources,
   ProjectileSnapshot,
   SortieCommand,
+  SortieCommandRun,
   SortieCompleted,
   SortieEvent,
   SortieInput,
+  SortieSave,
   SortieSnapshot,
   StableId,
   SupplySnapshot,
@@ -44,6 +47,8 @@ export interface ContractTypes {
   SortieSnapshot: SortieSnapshot;
   SortieCompleted: SortieCompleted;
   SortieEvent: SortieEvent;
+  SortieCommandRun: SortieCommandRun;
+  SortieSave: SortieSave;
 }
 
 export type ContractName = keyof ContractTypes;
@@ -80,6 +85,8 @@ const validators = {
   SortieSnapshot: compileContract<SortieSnapshot>('SortieSnapshot'),
   SortieCompleted: compileContract<SortieCompleted>('SortieCompleted'),
   SortieEvent: compileContract<SortieEvent>('SortieEvent'),
+  SortieCommandRun: compileContract<SortieCommandRun>('SortieCommandRun'),
+  SortieSave: compileContract<SortieSave>('SortieSave'),
 } satisfies { [Name in ContractName]: ValidateFunction<ContractTypes[Name]> };
 
 function formatIssue(error: ErrorObject): string {
@@ -241,6 +248,47 @@ function validateSortieSnapshotSemantics(snapshot: SortieSnapshot): string[] {
   return issues;
 }
 
+function isValidUtcCalendarDate(timestamp: string): boolean {
+  const [date] = timestamp.split('T');
+  const [yearText, monthText, dayText] = date?.split('-') ?? [];
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  return Number.isInteger(year) && day >= 1 && day <= (daysInMonth[month - 1] ?? 0);
+}
+
+function validateSortieSaveSemantics(save: SortieSave): string[] {
+  const issues: string[] = [];
+  const totalCommands = save.commandRuns.reduce((total, run) => total + run.count, 0);
+
+  if (totalCommands !== save.lastTick) {
+    issues.push('$.commandRuns counts must sum exactly to lastTick');
+  }
+
+  if ((save.commandRuns.length === 0) !== (save.lastTick === 0)) {
+    issues.push('$.commandRuns must be empty exactly when lastTick is zero');
+  }
+
+  if (totalCommands > 72000) {
+    issues.push('$.commandRuns total must not exceed 72000 ticks');
+  }
+
+  for (let index = 1; index < save.commandRuns.length; index += 1) {
+    if (areSortieInputsEqual(save.commandRuns[index - 1].input, save.commandRuns[index].input)) {
+      issues.push(`$.commandRuns/${index} must merge with the adjacent command run before it`);
+    }
+  }
+
+  if (!isValidUtcCalendarDate(save.savedAt)) {
+    issues.push('$.savedAt must contain a valid UTC calendar date');
+  }
+
+  return issues;
+}
+
 function validationIssues<Name extends ContractName>(contractName: Name, value: unknown): readonly string[] {
   const validator = validators[contractName] as ValidateFunction<ContractTypes[Name]>;
   if (!validator(value)) {
@@ -261,6 +309,10 @@ function validationIssues<Name extends ContractName>(contractName: Name, value: 
 
   if (contractName === 'SortieSnapshot') {
     return validateSortieSnapshotSemantics(value as SortieSnapshot);
+  }
+
+  if (contractName === 'SortieSave') {
+    return validateSortieSaveSemantics(value as SortieSave);
   }
 
   return [];

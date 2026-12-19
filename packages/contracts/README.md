@@ -39,6 +39,9 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
   extraction progress, and the active, failed, or succeeded sortie status.
 - `SortieEvent` unifies `CombatEvent`, the existing `ObjectiveCompleted`, and the additive
   `SortieCompleted` terminal event without changing any existing event payload.
+- `SortieSave` is the canonical local-save and export/import record. It identifies the generator,
+  generator version, rules version, seed, mission, and player, then stores deterministic
+  `SortieInput` values as run-length encoded `SortieCommandRun` entries.
 
 `validateContract(name, value)` is a type predicate. `assertContract(name, value)` throws a
 `ContractValidationError` with path-based issues. Use either only at an untrusted boundary such
@@ -77,6 +80,21 @@ interaction duration. Objective IDs are unique within a sortie snapshot.
 A sortie succeeds exactly when every objective is complete and extraction progress reaches its
 required duration. Failed combat and failed sortie status occur together; active and succeeded
 sorties contain active combat state.
+
+## Save and replay conventions
+
+- Reconstruct authoritative world, mission, and runtime state from the named generator version,
+  rules version, seed, and canonical command runs. A save does not serialize derived meshes,
+  collision shapes, particles, or cosmetic debris.
+- `lastTick` equals the sum of all command-run counts. Command runs are empty exactly at tick zero.
+  Both individual runs and the full replay are bounded to 72,000 ticks (20 minutes at 60 Hz).
+- Adjacent runs must have different inputs; equal adjacent inputs are merged into one canonical run.
+  Use `areSortieInputsEqual` in recorders so construction and boundary validation share exact,
+  property-order-independent value equality.
+- `savedAt` is required display metadata in ISO 8601 UTC form with a literal `Z`. It never affects
+  deterministic simulation or replay output.
+- Treat imported save JSON as untrusted input and validate `SortieSave` once at the boundary before
+  selecting a compatible generator and rules implementation.
 
 ## Versioning and generation
 
