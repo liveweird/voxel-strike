@@ -130,6 +130,24 @@ describe('objective progress semantics', () => {
       ).toBe(false);
     },
   );
+
+  it('requires interactive completion to match its required hover duration', () => {
+    expect(
+      validateContract('ObjectiveProgress', {
+        ...objectiveProgress,
+        status: 'complete',
+        completedCount: 1,
+        interactionTicks: 0,
+      }),
+    ).toBe(false);
+    expect(
+      validateContract('ObjectiveProgress', {
+        ...objectiveProgress,
+        interactionTicks: objectiveProgress.requiredInteractionTicks,
+      }),
+    ).toBe(false);
+    expect(validateContract('SortieSnapshot', { ...sortieSnapshot, extractionTicks: 1 })).toBe(false);
+  });
 });
 
 describe('sortie snapshot semantics', () => {

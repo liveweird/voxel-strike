@@ -108,6 +108,7 @@ export interface CombatFrame {
 
 export interface CombatSession {
   getSnapshot(): CombatSnapshot;
+  getClearance(): number;
   step(command: SortieCommand): CombatFrame;
 }
 

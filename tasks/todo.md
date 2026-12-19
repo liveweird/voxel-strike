@@ -86,6 +86,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **4.1 Objective lifecycle and rescue**
   - Implement mission briefing, objective transitions, rescue hover and extraction, failure and debriefing using an authored scenario fixture.
   - Acceptance: recorded input sequences exercise success, failure and rescue; objectives cannot complete twice; the HUD reflects simulation outcomes.
+  - Progress: mission wrapper and runtime contracts implemented; 11 dedicated mission tests plus 21 runtime contract tests cover real combat-objective progression, stable rescue/retrieve and extraction, failure precedence, reference and ground-position validation, and mutation isolation. The browser mission HUD and complete sortie path are next.
   - Dependencies: 3.2. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
 - [ ] **4.2 Saves, restart and mission E2E**
   - Implement versioned local saves, imported/exported state, resilient storage and restart. Cover the complete mission with browser tests.

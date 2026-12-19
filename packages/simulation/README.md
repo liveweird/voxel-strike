@@ -64,3 +64,14 @@ so mission progress and presentation can consume the same authoritative state.
 bounded destruction continuation. Each tick validates the command, advances flight/fuel, drains
 pending support work, advances existing projectiles, fires player weapons, updates ground threats,
 processes resupply and adjudicates terminal failure. See the [combat rules](../../docs/gameplay/combat.md).
+
+## Sortie API
+
+`createSortieSession(mission, combat, environment, config?)` wraps a combat session with the mission
+definition and extraction lifecycle. It validates world bounds, spawn, ground targets and destroy
+references before starting. `step(command)` returns a `SortieSnapshot`, ordered `SortieEvent`s and
+the combat frame's committed terrain changes. Objective interactions require uninterrupted low hover
+and stable horizontal/vertical motion. Their clearance uses the combat session's rotor-footprint
+query. The mission definition stores original ground positions; interactions follow the current
+authoritative terrain after edits. Once all required objectives complete, hold the extraction
+interaction to succeed. Combat failure takes precedence and both terminal outcomes stop future ticks.

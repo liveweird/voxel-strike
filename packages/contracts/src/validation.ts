@@ -191,6 +191,9 @@ function validateObjectiveProgressSemantics(progress: ObjectiveProgress, path = 
     if (progress.requiredInteractionTicks === 0) {
       issues.push(`${path}.requiredInteractionTicks must be positive for ${progress.type}`);
     }
+    if (countIsComplete !== (progress.interactionTicks === progress.requiredInteractionTicks)) {
+      issues.push(`${path}.completion must match the required interaction duration`);
+    }
   }
 
   return issues;
@@ -215,9 +218,14 @@ function validateSortieSnapshotSemantics(snapshot: SortieSnapshot): string[] {
     issues.push('$.extractionTicks must not exceed requiredExtractionTicks');
   }
 
+  const allObjectivesComplete = snapshot.objectives.every((objective) => objective.status === 'complete');
+  if ((!allObjectivesComplete || snapshot.status === 'failed') && snapshot.extractionTicks !== 0) {
+    issues.push(
+      '$.extractionTicks must be zero unless all objectives are complete and the sortie has not failed',
+    );
+  }
   const successRequirementsMet =
-    snapshot.objectives.every((objective) => objective.status === 'complete') &&
-    snapshot.extractionTicks === snapshot.requiredExtractionTicks;
+    allObjectivesComplete && snapshot.extractionTicks === snapshot.requiredExtractionTicks;
   if ((snapshot.status === 'succeeded') !== successRequirementsMet) {
     issues.push(
       '$.status must be succeeded exactly when every objective and the extraction requirement are complete',

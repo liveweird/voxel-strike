@@ -1,0 +1,351 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  SIMULATION_TICKS_PER_SECOND,
+  assertContract,
+  type CombatSnapshot,
+  type MissionDefinition,
+  type MissionObjective,
+  type ObjectiveCompleted,
+  type ObjectiveProgress,
+  type SortieCommand,
+  type SortieCompleted,
+  type SortieEvent,
+  type SortieSnapshot,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
+
+import type { CombatFrame, CombatSession } from '../combat/types.js';
+import type { FlightEnvironment } from '../types.js';
+import type { MissionConfig, MissionFrame, SortieSession } from './types.js';
+
+export const DEFAULT_MISSION_CONFIG: Readonly<MissionConfig> = Object.freeze({
+  objectiveInteractionTicks: Math.round(SIMULATION_TICKS_PER_SECOND * 1.5),
+  extractionInteractionTicks: Math.round(SIMULATION_TICKS_PER_SECOND * 1.5),
+  interactionRadius: 5,
+  maximumHorizontalSpeed: 1.6,
+  maximumVerticalSpeed: 1,
+  maximumClearance: 4.5,
+});
+
+interface MutableMissionState {
+  combat: CombatSnapshot;
+  objectives: ObjectiveProgress[];
+  status: SortieSnapshot['status'];
+  extractionTicks: number;
+}
+
+/** Adds mission objectives and extraction to one authoritative combat session. */
+export function createSortieSession(
+  definition: MissionDefinition,
+  combat: CombatSession,
+  environment: FlightEnvironment,
+  tuning: Readonly<MissionConfig> = DEFAULT_MISSION_CONFIG,
+): SortieSession {
+  const mission = structuredClone(definition);
+  const config = { ...tuning };
+  assertContract('MissionDefinition', mission);
+  validateConfig(config);
+  const initialCombat = combat.getSnapshot();
+  assertContract('CombatSnapshot', initialCombat);
+  validateMissionEnvironment(mission, initialCombat, environment);
+  validateDestroyReferences(mission, initialCombat);
+
+  const state: MutableMissionState = {
+    combat: structuredClone(initialCombat),
+    objectives: mission.objectives.map((objective) => initialProgress(objective, initialCombat, config)),
+    status: initialCombat.status === 'failed' ? 'failed' : 'active',
+    extractionTicks: 0,
+  };
+
+  return {
+    getSnapshot: () => snapshotOf(mission, state, config),
+    step(command): MissionFrame {
+      if (state.status !== 'active') {
+        throw new RangeError(`Cannot advance a terminal ${state.status} sortie.`);
+      }
+
+      // Combat owns command validation and changes no state when validation fails.
+      const combatFrame = combat.step(command);
+      state.combat = structuredClone(combatFrame.snapshot);
+      const events: SortieEvent[] = combatFrame.events.map((event) => structuredClone(event));
+      let sequence = nextEventSequence(events);
+
+      if (combatFrame.snapshot.status === 'failed') {
+        state.status = 'failed';
+        state.extractionTicks = 0;
+        return frameOf(mission, state, config, combatFrame, events);
+      }
+
+      const clearance = combat.getClearance();
+
+      for (let index = 0; index < mission.objectives.length; index += 1) {
+        const objective = mission.objectives[index];
+        const progress = state.objectives[index];
+        if (!objective || !progress || progress.status === 'complete') continue;
+
+        const completed = updateObjective(
+          progress,
+          objective,
+          combatFrame.snapshot,
+          command,
+          environment,
+          clearance,
+          config,
+        );
+        if (completed) {
+          events.push(objectiveCompleted(mission.id, objective.id, command.tick, sequence));
+          sequence += 1;
+        }
+      }
+
+      const objectivesComplete = state.objectives.every(({ status }) => status === 'complete');
+      if (
+        objectivesComplete &&
+        stableInteraction(
+          combatFrame.snapshot,
+          command,
+          mission.extractionPosition,
+          environment,
+          clearance,
+          config,
+        )
+      ) {
+        state.extractionTicks = Math.min(config.extractionInteractionTicks, state.extractionTicks + 1);
+      } else {
+        state.extractionTicks = 0;
+      }
+
+      if (objectivesComplete && state.extractionTicks === config.extractionInteractionTicks) {
+        state.status = 'succeeded';
+        events.push(sortieCompleted(mission.id, command.tick, sequence));
+      }
+
+      return frameOf(mission, state, config, combatFrame, events);
+    },
+  };
+}
+
+function initialProgress(
+  objective: MissionObjective,
+  combat: CombatSnapshot,
+  config: Readonly<MissionConfig>,
+): ObjectiveProgress {
+  if (objective.type === 'destroy') {
+    const completedCount = destroyedTargetCount(objective, combat);
+    return {
+      id: objective.id,
+      type: objective.type,
+      status: completedCount === objective.requiredCount ? 'complete' : 'pending',
+      completedCount,
+      requiredCount: objective.requiredCount,
+      interactionTicks: 0,
+      requiredInteractionTicks: 0,
+    };
+  }
+
+  return {
+    id: objective.id,
+    type: objective.type,
+    status: 'pending',
+    completedCount: 0,
+    requiredCount: 1,
+    interactionTicks: 0,
+    requiredInteractionTicks: config.objectiveInteractionTicks,
+  };
+}
+
+function updateObjective(
+  progress: ObjectiveProgress,
+  objective: MissionObjective,
+  combat: CombatSnapshot,
+  command: SortieCommand,
+  environment: FlightEnvironment,
+  clearance: number,
+  config: Readonly<MissionConfig>,
+): boolean {
+  if (objective.type === 'destroy') {
+    progress.completedCount = destroyedTargetCount(objective, combat);
+    if (progress.completedCount === progress.requiredCount) progress.status = 'complete';
+    return progress.status === 'complete';
+  }
+
+  if (stableInteraction(combat, command, objective.pickupPosition, environment, clearance, config)) {
+    progress.interactionTicks = Math.min(progress.requiredInteractionTicks, progress.interactionTicks + 1);
+  } else {
+    progress.interactionTicks = 0;
+  }
+  if (progress.interactionTicks === progress.requiredInteractionTicks) {
+    progress.completedCount = 1;
+    progress.status = 'complete';
+  }
+  return progress.status === 'complete';
+}
+
+function destroyedTargetCount(
+  objective: Extract<MissionObjective, { type: 'destroy' }>,
+  combat: CombatSnapshot,
+): number {
+  const armorById = new Map(combat.threats.map(({ id, armor }) => [id, armor]));
+  return Math.min(
+    objective.requiredCount,
+    objective.targetIds.filter((id) => armorById.get(id) === 0).length,
+  );
+}
+
+function stableInteraction(
+  combat: CombatSnapshot,
+  command: SortieCommand,
+  target: Readonly<WorldVector3>,
+  environment: FlightEnvironment,
+  clearance: number,
+  config: Readonly<MissionConfig>,
+): boolean {
+  const { flight } = combat;
+  const surface = environment.surfaceHeight(flight.position.x, flight.position.z);
+  if (surface === undefined || !Number.isFinite(surface)) return false;
+  const horizontalDistance = Math.hypot(flight.position.x - target.x, flight.position.z - target.z);
+  const horizontalSpeed = Math.hypot(flight.velocity.x, flight.velocity.z);
+  return (
+    command.input.flight.interact &&
+    flight.hoverActive &&
+    horizontalDistance <= config.interactionRadius &&
+    horizontalSpeed <= config.maximumHorizontalSpeed &&
+    Math.abs(flight.velocity.y) <= config.maximumVerticalSpeed &&
+    clearance >= 0 &&
+    clearance <= config.maximumClearance
+  );
+}
+
+function validateDestroyReferences(mission: MissionDefinition, combat: CombatSnapshot): void {
+  const threatIds = new Set(combat.threats.map(({ id }) => id));
+  for (const objective of mission.objectives) {
+    if (objective.type !== 'destroy') continue;
+    for (const id of objective.targetIds) {
+      if (!threatIds.has(id)) {
+        throw new RangeError(`Destroy objective ${objective.id} references unknown threat ${id}.`);
+      }
+    }
+  }
+}
+
+function validateMissionEnvironment(
+  mission: MissionDefinition,
+  combat: CombatSnapshot,
+  environment: FlightEnvironment,
+): void {
+  const { bounds } = environment;
+  if (
+    bounds.minX !== 0 ||
+    bounds.minZ !== 0 ||
+    bounds.maxX !== mission.worldSize.x ||
+    bounds.maxZ !== mission.worldSize.z
+  ) {
+    throw new RangeError('Mission world size must match the flight environment bounds.');
+  }
+  const spawn = combat.flight.position;
+  if (
+    spawn.x !== mission.spawnPosition.x ||
+    spawn.z !== mission.spawnPosition.z ||
+    spawn.y < mission.spawnPosition.y
+  ) {
+    throw new RangeError('Combat spawn must match the mission spawn position and safe altitude.');
+  }
+  const groundTargets = [
+    mission.extractionPosition,
+    ...mission.objectives.flatMap((objective) =>
+      objective.type === 'destroy' ? [] : [objective.pickupPosition],
+    ),
+  ];
+  for (const target of groundTargets) {
+    const surface = environment.surfaceHeight(target.x, target.z);
+    if (surface === undefined || !Number.isFinite(surface) || Math.abs(target.y - surface) > 1e-6) {
+      throw new RangeError(
+        'Mission pickup and extraction positions must start on the authoritative ground surface.',
+      );
+    }
+  }
+}
+
+function validateConfig(config: Readonly<MissionConfig>): void {
+  for (const [label, value] of [
+    ['objectiveInteractionTicks', config.objectiveInteractionTicks],
+    ['extractionInteractionTicks', config.extractionInteractionTicks],
+  ] as const) {
+    if (!Number.isSafeInteger(value) || value <= 0 || value > 3600) {
+      throw new RangeError(`Mission ${label} must be an integer from 1 through 3600.`);
+    }
+  }
+  for (const [label, value] of [
+    ['interactionRadius', config.interactionRadius],
+    ['maximumHorizontalSpeed', config.maximumHorizontalSpeed],
+    ['maximumVerticalSpeed', config.maximumVerticalSpeed],
+    ['maximumClearance', config.maximumClearance],
+  ] as const) {
+    if (!Number.isFinite(value) || value <= 0 || value > 128) {
+      throw new RangeError(`Mission ${label} must be finite and in (0, 128].`);
+    }
+  }
+}
+
+function objectiveCompleted(
+  missionId: string,
+  objectiveId: string,
+  tick: number,
+  sequence: number,
+): ObjectiveCompleted {
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'objective-completed',
+    eventId: `objective-completed-${tick}-${sequence}`,
+    tick,
+    sequence,
+    missionId,
+    objectiveId,
+  };
+}
+
+function sortieCompleted(missionId: string, tick: number, sequence: number): SortieCompleted {
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'sortie-completed',
+    eventId: `sortie-completed-${tick}-${sequence}`,
+    tick,
+    sequence,
+    missionId,
+  };
+}
+
+function nextEventSequence(events: readonly SortieEvent[]): number {
+  return events.reduce((highest, event) => Math.max(highest, event.sequence), -1) + 1;
+}
+
+function snapshotOf(
+  mission: MissionDefinition,
+  state: Readonly<MutableMissionState>,
+  config: Readonly<MissionConfig>,
+): SortieSnapshot {
+  return structuredClone({
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    missionId: mission.id,
+    combat: state.combat,
+    objectives: state.objectives,
+    status: state.status,
+    extractionTicks: state.extractionTicks,
+    requiredExtractionTicks: config.extractionInteractionTicks,
+  } satisfies SortieSnapshot);
+}
+
+function frameOf(
+  mission: MissionDefinition,
+  state: Readonly<MutableMissionState>,
+  config: Readonly<MissionConfig>,
+  combatFrame: CombatFrame,
+  events: readonly SortieEvent[],
+): MissionFrame {
+  return {
+    snapshot: snapshotOf(mission, state, config),
+    events: events.map((event) => structuredClone(event)),
+    dirtyChunks: [...combatFrame.dirtyChunks],
+    destructionCommits: combatFrame.destructionCommits.map((commit) => structuredClone(commit)),
+  };
+}

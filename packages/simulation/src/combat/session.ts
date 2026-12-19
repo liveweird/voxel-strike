@@ -92,6 +92,7 @@ export function createCombatSession(
 
   return {
     getSnapshot: () => snapshotOf(state),
+    getClearance: () => getFlightClearance(state.flight, environment, sessionConfig.flight),
     step(command): CombatFrame {
       validateCommand(command, state);
       const events: CombatEvent[] = [];
