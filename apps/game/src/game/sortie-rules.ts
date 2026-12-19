@@ -1,0 +1,209 @@
+import {
+  CURRENT_SAVE_FORMAT_VERSION,
+  LEGACY_SAVE_FORMAT_VERSION,
+  type Difficulty,
+} from '@voxel-strike/contracts';
+import { type CombatConfig, type FlightConfig, type MissionConfig } from '@voxel-strike/simulation';
+import {
+  GENERATOR_ID,
+  GENERATOR_VERSION,
+  LATEST_GENERATOR_VERSION,
+  isSortieGeneratorVersion,
+  type SortieGeneratorVersion,
+} from '@voxel-strike/generation';
+
+export { LEGACY_SAVE_FORMAT_VERSION, CURRENT_SAVE_FORMAT_VERSION };
+export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
+export const LATEST_SORTIE_RULES_VERSION = '1.1.0';
+export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
+export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
+
+export type SortieSaveFormatVersion = typeof LEGACY_SAVE_FORMAT_VERSION | typeof CURRENT_SAVE_FORMAT_VERSION;
+export type SortieRulesVersion = typeof LEGACY_SORTIE_RULES_VERSION | typeof LATEST_SORTIE_RULES_VERSION;
+
+export interface SortieRuntimeDescriptor {
+  readonly saveFormatVersion: SortieSaveFormatVersion;
+  readonly seed: number;
+  readonly generatorId: typeof GENERATOR_ID;
+  readonly generatorVersion: SortieGeneratorVersion;
+  readonly rulesVersion: SortieRulesVersion;
+  readonly difficulty: Difficulty;
+}
+
+export interface SortieRules {
+  readonly descriptor: SortieRuntimeDescriptor;
+  readonly combat: Readonly<CombatConfig>;
+  readonly mission: Readonly<MissionConfig>;
+}
+
+const LEGACY_FLIGHT_CONFIG: Readonly<FlightConfig> = deepFreeze({
+  maxHorizontalSpeed: 24,
+  horizontalAcceleration: 18,
+  horizontalBraking: 12,
+  hoverMaxHorizontalSpeed: 4,
+  hoverHorizontalAcceleration: 30,
+  yawRateRadiansPerSecond: Math.PI * 1.5,
+  normalClearance: 9,
+  hoverClearance: 3.25,
+  footprintRadius: 3.75,
+  boundaryMargin: 1,
+  terrainLookaheadSeconds: 0.75,
+  terrainProbeSpacing: 0.5,
+  maxClimbSpeed: 10,
+  maxDescentSpeed: 6,
+  verticalAcceleration: 18,
+});
+
+const LEGACY_MISSION_CONFIG: Readonly<MissionConfig> = deepFreeze({
+  objectiveInteractionTicks: 90,
+  extractionInteractionTicks: 90,
+  interactionRadius: 5,
+  maximumHorizontalSpeed: 1.6,
+  maximumVerticalSpeed: 1,
+  maximumClearance: 4.5,
+});
+
+const PRESET_THREAT_TUNING: Readonly<
+  Record<Difficulty, Pick<CombatConfig['threat'], 'projectileDamage' | 'windupTicks' | 'cooldownTicks'>>
+> = deepFreeze({
+  relaxed: { projectileDamage: 8, windupTicks: 75, cooldownTicks: 120 },
+  standard: { projectileDamage: 12, windupTicks: 45, cooldownTicks: 90 },
+  veteran: { projectileDamage: 16, windupTicks: 35, cooldownTicks: 75 },
+});
+
+const LEGACY_COMBAT_CONFIG = createCombatConfig({ projectileDamage: 12, windupTicks: 45, cooldownTicks: 90 });
+
+const COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [difficulty, createCombatConfig(PRESET_THREAT_TUNING[difficulty])]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
+export function legacySortieDescriptor(seed: number): SortieRuntimeDescriptor {
+  return freezeDescriptor({
+    saveFormatVersion: LEGACY_SAVE_FORMAT_VERSION,
+    seed,
+    generatorId: GENERATOR_ID,
+    generatorVersion: GENERATOR_VERSION,
+    rulesVersion: LEGACY_SORTIE_RULES_VERSION,
+    difficulty: DEFAULT_DIFFICULTY,
+  });
+}
+
+export function latestSortieDescriptor(
+  seed: number,
+  difficulty: Difficulty = DEFAULT_DIFFICULTY,
+  generatorVersion: SortieGeneratorVersion = LATEST_GENERATOR_VERSION,
+): SortieRuntimeDescriptor {
+  return freezeDescriptor({
+    saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
+    seed,
+    generatorId: GENERATOR_ID,
+    generatorVersion,
+    rulesVersion: LATEST_SORTIE_RULES_VERSION,
+    difficulty,
+  });
+}
+
+/** Validate a descriptor completely before callers generate a voxel world. */
+export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieRules {
+  assertUint32(descriptor.seed);
+  if (descriptor.generatorId !== GENERATOR_ID) {
+    throw new RangeError(`Unsupported sortie generator ${descriptor.generatorId}.`);
+  }
+  if (!isSortieGeneratorVersion(descriptor.generatorVersion)) {
+    throw new RangeError(`Unsupported generator version ${descriptor.generatorVersion}.`);
+  }
+  if (!isDifficulty(descriptor.difficulty)) {
+    throw new RangeError(`Unsupported sortie difficulty ${String(descriptor.difficulty)}.`);
+  }
+
+  if (descriptor.saveFormatVersion === LEGACY_SAVE_FORMAT_VERSION) {
+    if (
+      descriptor.generatorVersion !== GENERATOR_VERSION ||
+      descriptor.rulesVersion !== LEGACY_SORTIE_RULES_VERSION ||
+      descriptor.difficulty !== DEFAULT_DIFFICULTY
+    ) {
+      throw new RangeError(
+        'Legacy sortie saves require generator 1.0.0, rules 1.0.0 and standard difficulty.',
+      );
+    }
+  } else if (descriptor.saveFormatVersion === CURRENT_SAVE_FORMAT_VERSION) {
+    if (descriptor.rulesVersion !== LATEST_SORTIE_RULES_VERSION) {
+      throw new RangeError(
+        `Save format ${CURRENT_SAVE_FORMAT_VERSION} requires sortie rules ${LATEST_SORTIE_RULES_VERSION}.`,
+      );
+    }
+  } else {
+    throw new RangeError(`Unsupported sortie save format ${String(descriptor.saveFormatVersion)}.`);
+  }
+
+  const resolved = freezeDescriptor(descriptor);
+  return Object.freeze({
+    descriptor: resolved,
+    combat:
+      resolved.saveFormatVersion === LEGACY_SAVE_FORMAT_VERSION
+        ? LEGACY_COMBAT_CONFIG
+        : COMBAT_BY_DIFFICULTY[resolved.difficulty],
+    mission: LEGACY_MISSION_CONFIG,
+  });
+}
+
+export function isDifficulty(value: string): value is Difficulty {
+  return value === 'relaxed' || value === 'standard' || value === 'veteran';
+}
+
+function createCombatConfig(
+  threatTuning: Pick<CombatConfig['threat'], 'projectileDamage' | 'windupTicks' | 'cooldownTicks'>,
+): Readonly<CombatConfig> {
+  return deepFreeze({
+    flight: LEGACY_FLIGHT_CONFIG,
+    cannon: {
+      range: 70,
+      damage: 18,
+      cooldownTicks: 6,
+      terrainBlastRadius: 1.4,
+      terrainBlastStrength: 0.3,
+    },
+    rocket: {
+      speedPerTick: 1.2,
+      lifetimeTicks: 90,
+      cooldownTicks: 30,
+      activeLimit: 4,
+      blastRadius: 5,
+      blastStrength: 0.9,
+      maximumDamage: 70,
+    },
+    threat: {
+      detectionRange: 52,
+      windupTicks: threatTuning.windupTicks,
+      cooldownTicks: threatTuning.cooldownTicks,
+      projectileSpeedPerTick: 0.65,
+      projectileLifetimeTicks: 150,
+      projectileDamage: threatTuning.projectileDamage,
+      playerCollisionRadius: 1.8,
+      supportTolerance: 0.25,
+      activeProjectileLimit: 12,
+    },
+    defaultAimDistance: 28,
+    muzzleOffsetY: -1,
+    supplyMaximumSpeed: 1.6,
+    supplyMaximumClearance: 4.5,
+  });
+}
+
+function freezeDescriptor(descriptor: SortieRuntimeDescriptor): SortieRuntimeDescriptor {
+  return Object.freeze({ ...descriptor });
+}
+
+function assertUint32(value: number): void {
+  if (!Number.isSafeInteger(value) || value < 0 || value > 0xffff_ffff) {
+    throw new RangeError('Sortie seed must be an unsigned 32-bit integer.');
+  }
+}
+
+function deepFreeze<T>(value: T): Readonly<T> {
+  if (value === null || typeof value !== 'object') return value;
+  for (const nested of Object.values(value)) deepFreeze(nested);
+  return Object.freeze(value);
+}

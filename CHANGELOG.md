@@ -7,6 +7,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Repeatable bundled native CPU microbenchmarks for voxel surface queries, 16³/32³ chunk snapshots and meshes, and authoritative flight/combat ticks using immutable reference inputs.
+- Strict legacy/current save-format contracts, immutable versioned sortie descriptors and three deterministic difficulty presets, with preserved v0.5 replay and continuation behavior. Generator 1.1.0 adds three constrained desert arrangements and alternative turret target pairs.
 
 ## [0.6.0] - 2026-12-19
 

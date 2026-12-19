@@ -1,12 +1,11 @@
-import { DEFAULT_COMBAT_CONFIG, DEFAULT_FLIGHT_CONFIG, type CombatConfig } from '@voxel-strike/simulation';
+import type { CombatConfig, MissionConfig } from '@voxel-strike/simulation';
 
-export const SORTIE_COMBAT_CONFIG: Readonly<CombatConfig> = Object.freeze({
-  ...DEFAULT_COMBAT_CONFIG,
-  flight: Object.freeze({
-    ...DEFAULT_FLIGHT_CONFIG,
-    normalClearance: 9,
-    hoverClearance: 3.25,
-    footprintRadius: 3.75,
-    boundaryMargin: 1,
-  }),
-});
+import { legacySortieDescriptor, resolveSortieRules } from './sortie-rules.js';
+
+const legacyRules = resolveSortieRules(legacySortieDescriptor(0));
+
+/** Published v0.5 combat configuration retained for existing consumers and legacy replays. */
+export const SORTIE_COMBAT_CONFIG: Readonly<CombatConfig> = legacyRules.combat;
+
+/** Published v0.5 mission configuration, now explicit so simulation defaults cannot drift replays. */
+export const SORTIE_MISSION_CONFIG: Readonly<MissionConfig> = legacyRules.mission;

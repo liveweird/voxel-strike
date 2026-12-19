@@ -2,6 +2,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   areSortieInputsEqual,
   assertContract,
+  type Difficulty,
   type SortieCommand,
   type SortieCommandRun,
   type SortieInput,
@@ -12,9 +13,10 @@ import {
 } from '@voxel-strike/contracts';
 import {
   GENERATOR_ID,
-  GENERATOR_VERSION,
+  LATEST_GENERATOR_VERSION,
   generateSortie,
   type GeneratedSortie,
+  type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import {
   createCombatSession,
@@ -32,16 +34,28 @@ import type {
   VoxelWorldStats,
 } from '@voxel-strike/voxels';
 
-import { SORTIE_COMBAT_CONFIG } from './sortie-config.js';
+import {
+  CURRENT_SAVE_FORMAT_VERSION,
+  DEFAULT_DIFFICULTY,
+  LEGACY_SAVE_FORMAT_VERSION,
+  LEGACY_SORTIE_RULES_VERSION,
+  type LATEST_SORTIE_RULES_VERSION,
+  latestSortieDescriptor,
+  legacySortieDescriptor,
+  resolveSortieRules,
+  type SortieRuntimeDescriptor,
+} from './sortie-rules.js';
 import { SortieTerrain } from './sortie-terrain.js';
 
-export const SORTIE_RULES_VERSION = '1.0.0';
+/** Compatibility alias for published legacy consumers. */
+export const SORTIE_RULES_VERSION = LEGACY_SORTIE_RULES_VERSION;
 export const MAX_REPLAY_TICKS = 72_000;
 
 export interface SortieRecordingIdentity {
   readonly seed: number;
   readonly missionId: string;
   readonly playerId: string;
+  readonly descriptor?: SortieRuntimeDescriptor;
 }
 
 export type DeepReadonly<T> = T extends (...arguments_: never[]) => unknown
@@ -81,6 +95,7 @@ export interface SortieTerrainView {
 
 /** The only mutation capability is recorded, authoritative `step`. */
 export interface SortieRuntime {
+  readonly descriptor: SortieRuntimeDescriptor;
   readonly generated: SortiePresentation;
   readonly terrain: SortieTerrainView;
   readonly snapshot: SortieSnapshot;
@@ -93,11 +108,20 @@ export interface SortieRuntime {
 /** Run-length encoded successful inputs for one deterministic sortie. */
 export class SortieRecorder {
   readonly #identity: SortieRecordingIdentity;
+  readonly #descriptor: SortieRuntimeDescriptor;
   readonly #runs: Array<{ count: number; input: SortieInput }> = [];
   #currentTick = 0;
 
   constructor(identity: SortieRecordingIdentity) {
     this.#identity = deepFreeze({ ...identity });
+    this.#descriptor = resolveSortieRules(
+      identity.descriptor ?? legacySortieDescriptor(identity.seed),
+    ).descriptor;
+    if (this.#descriptor.seed !== identity.seed) {
+      throw new RangeError(
+        `Replay descriptor seed ${this.#descriptor.seed} does not match recording seed ${identity.seed}.`,
+      );
+    }
   }
 
   get currentTick(): number {
@@ -111,11 +135,10 @@ export class SortieRecorder {
   }
 
   getSave(savedAt = new Date().toISOString()): SortieSave {
-    const save: SortieSave = {
-      formatVersion: CONTRACT_FORMAT_VERSION,
-      generatorId: GENERATOR_ID,
-      generatorVersion: GENERATOR_VERSION,
-      rulesVersion: SORTIE_RULES_VERSION,
+    const common = {
+      generatorId: this.#descriptor.generatorId,
+      generatorVersion: this.#descriptor.generatorVersion,
+      rulesVersion: this.#descriptor.rulesVersion,
       seed: this.#identity.seed,
       missionId: this.#identity.missionId,
       playerId: this.#identity.playerId,
@@ -123,6 +146,14 @@ export class SortieRecorder {
       commandRuns: this.#runs.map(cloneRun),
       savedAt,
     };
+    const save: SortieSave =
+      this.#descriptor.saveFormatVersion === LEGACY_SAVE_FORMAT_VERSION
+        ? { formatVersion: LEGACY_SAVE_FORMAT_VERSION, ...common }
+        : {
+            formatVersion: CURRENT_SAVE_FORMAT_VERSION,
+            difficulty: this.#descriptor.difficulty,
+            ...common,
+          };
     assertContract('SortieSave', save);
     return save;
   }
@@ -162,6 +193,7 @@ class RuntimeSortieRecorder extends SortieRecorder {
 }
 
 class AuthoritativeSortieRuntime implements SortieRuntime {
+  readonly descriptor: SortieRuntimeDescriptor;
   readonly generated: SortiePresentation;
   readonly terrain: SortieTerrainView;
   readonly #combat: CombatSession;
@@ -169,16 +201,19 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
   readonly #recorder: RuntimeSortieRecorder;
   #removedVoxels = 0;
 
-  constructor(seed: number) {
-    const generated = generateSortie(seed);
+  constructor(descriptor: SortieRuntimeDescriptor) {
+    const rules = resolveSortieRules(descriptor);
+    const generated = generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
     const terrain = new SortieTerrain(generated.world, generated.structures);
-    this.#combat = createCombatSession(generated.combat, terrain, SORTIE_COMBAT_CONFIG);
-    this.#session = createSortieSession(generated.mission, this.#combat, terrain);
+    this.#combat = createCombatSession(generated.combat, terrain, rules.combat);
+    this.#session = createSortieSession(generated.mission, this.#combat, terrain, rules.mission);
     this.#recorder = new RuntimeSortieRecorder({
-      seed,
+      seed: rules.descriptor.seed,
       missionId: generated.mission.id,
       playerId: generated.combat.playerId,
+      descriptor: rules.descriptor,
     });
+    this.descriptor = rules.descriptor;
     this.generated = createPresentation(generated);
     this.terrain = createTerrainView(terrain);
     Object.freeze(this);
@@ -213,7 +248,21 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
 }
 
 export function createSortieRuntime(seed: number): SortieRuntime {
-  return new AuthoritativeSortieRuntime(seed);
+  return createSortieRuntimeFromDescriptor(legacySortieDescriptor(seed));
+}
+
+/** Create a newly deployed sortie using the latest save/rules format. */
+export function createLatestSortieRuntime(
+  seed: number,
+  difficulty: Difficulty = DEFAULT_DIFFICULTY,
+  generatorVersion: SortieGeneratorVersion = LATEST_GENERATOR_VERSION,
+): SortieRuntime {
+  return createSortieRuntimeFromDescriptor(latestSortieDescriptor(seed, difficulty, generatorVersion));
+}
+
+/** Restart or reconstruct a new runtime using an already resolved identity. */
+export function createSortieRuntimeFromDescriptor(descriptor: SortieRuntimeDescriptor): SortieRuntime {
+  return new AuthoritativeSortieRuntime(descriptor);
 }
 
 /** Validate untrusted persistence data, regenerate its world and replay every authoritative input. */
@@ -247,9 +296,8 @@ export async function restoreSortieAsync(
 function* replaySortie(value: unknown): Generator<{ completed: number; total: number }, SortieRuntime, void> {
   assertContract('SortieSave', value);
   const save: SortieSave = structuredClone(value);
-  validateReplayIdentity(save);
-
-  const runtime = new AuthoritativeSortieRuntime(save.seed);
+  const descriptor = sortieDescriptorFromSave(save);
+  const runtime = new AuthoritativeSortieRuntime(descriptor);
   if (runtime.generated.mission.id !== save.missionId) {
     throw new RangeError(
       `Saved mission ${save.missionId} does not match generated mission ${runtime.generated.mission.id}.`,
@@ -325,16 +373,29 @@ function createTerrainView(terrain: SortieTerrain): SortieTerrainView {
   });
 }
 
-function validateReplayIdentity(save: SortieSave): void {
+export function sortieDescriptorFromSave(save: SortieSave): SortieRuntimeDescriptor {
   if (save.generatorId !== GENERATOR_ID) {
     throw new RangeError(`Unsupported sortie generator ${save.generatorId}.`);
   }
-  if (save.generatorVersion !== GENERATOR_VERSION) {
-    throw new RangeError(`Unsupported generator version ${save.generatorVersion}.`);
-  }
-  if (save.rulesVersion !== SORTIE_RULES_VERSION) {
-    throw new RangeError(`Unsupported sortie rules version ${save.rulesVersion}.`);
-  }
+  const descriptor: SortieRuntimeDescriptor =
+    save.formatVersion === LEGACY_SAVE_FORMAT_VERSION
+      ? {
+          saveFormatVersion: LEGACY_SAVE_FORMAT_VERSION,
+          seed: save.seed,
+          generatorId: GENERATOR_ID,
+          generatorVersion: save.generatorVersion as SortieGeneratorVersion,
+          rulesVersion: save.rulesVersion as typeof LEGACY_SORTIE_RULES_VERSION,
+          difficulty: DEFAULT_DIFFICULTY,
+        }
+      : {
+          saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
+          seed: save.seed,
+          generatorId: GENERATOR_ID,
+          generatorVersion: save.generatorVersion as SortieGeneratorVersion,
+          rulesVersion: save.rulesVersion as typeof LATEST_SORTIE_RULES_VERSION,
+          difficulty: save.difficulty,
+        };
+  return resolveSortieRules(descriptor).descriptor;
 }
 
 function cloneRun(run: SortieCommandRun): SortieCommandRun {

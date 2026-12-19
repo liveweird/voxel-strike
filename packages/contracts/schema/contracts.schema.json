@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.0.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.1.0",
   "title": "VoxelStrikeContracts",
-  "description": "Version 1.0.0 serialized boundaries for the Voxel Strike simulation.",
+  "description": "Schema revision 1.1.0 for the Voxel Strike simulation, with legacy and current sortie save formats.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -52,6 +52,11 @@
     "FormatVersion": {
       "type": "string",
       "const": "1.0.0"
+    },
+    "Difficulty": {
+      "description": "Player-selected deterministic rules preset stored in current sortie saves.",
+      "type": "string",
+      "enum": ["relaxed", "standard", "veteran"]
     },
     "Tick": {
       "description": "Monotonic 60 Hz simulation tick, starting at zero.",
@@ -705,8 +710,8 @@
         "input": { "$ref": "#/$defs/SortieInput" }
       }
     },
-    "SortieSave": {
-      "description": "Canonical deterministic replay record from which authoritative sortie state is reconstructed.",
+    "LegacySortieSave": {
+      "description": "Legacy save format published with Voxel Strike v0.5.0. Difficulty was implicit in the rules version.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -722,7 +727,7 @@
         "savedAt"
       ],
       "properties": {
-        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "formatVersion": { "const": "1.0.0" },
         "generatorId": { "$ref": "#/$defs/StableId" },
         "generatorVersion": { "$ref": "#/$defs/SemanticVersion" },
         "rulesVersion": { "$ref": "#/$defs/SemanticVersion" },
@@ -737,6 +742,45 @@
         },
         "savedAt": { "$ref": "#/$defs/UtcTimestamp" }
       }
+    },
+    "CurrentSortieSave": {
+      "description": "Current deterministic replay record with an explicit rules difficulty preset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "generatorId",
+        "generatorVersion",
+        "rulesVersion",
+        "difficulty",
+        "seed",
+        "missionId",
+        "playerId",
+        "lastTick",
+        "commandRuns",
+        "savedAt"
+      ],
+      "properties": {
+        "formatVersion": { "const": "2.0.0" },
+        "generatorId": { "$ref": "#/$defs/StableId" },
+        "generatorVersion": { "$ref": "#/$defs/SemanticVersion" },
+        "rulesVersion": { "$ref": "#/$defs/SemanticVersion" },
+        "difficulty": { "$ref": "#/$defs/Difficulty" },
+        "seed": { "$ref": "#/$defs/Uint32" },
+        "missionId": { "$ref": "#/$defs/StableId" },
+        "playerId": { "$ref": "#/$defs/StableId" },
+        "lastTick": { "$ref": "#/$defs/ReplayTick" },
+        "commandRuns": {
+          "type": "array",
+          "maxItems": 72000,
+          "items": { "$ref": "#/$defs/SortieCommandRun" }
+        },
+        "savedAt": { "$ref": "#/$defs/UtcTimestamp" }
+      }
+    },
+    "SortieSave": {
+      "description": "Strictly versioned canonical deterministic replay record from which authoritative sortie state is reconstructed.",
+      "oneOf": [{ "$ref": "#/$defs/LegacySortieSave" }, { "$ref": "#/$defs/CurrentSortieSave" }]
     }
   }
 }

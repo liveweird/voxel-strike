@@ -1,0 +1,118 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  validateContract,
+  type Difficulty,
+  type SortieInput,
+} from '@voxel-strike/contracts';
+import { describe, expect, it } from 'vitest';
+
+import {
+  createLatestSortieRuntime,
+  createSortieRuntime,
+  createSortieRuntimeFromDescriptor,
+  restoreSortie,
+  sortieDescriptorFromSave,
+  type SortieRuntime,
+} from './sortie-replay.js';
+import { latestSortieDescriptor, legacySortieDescriptor } from './sortie-rules.js';
+
+const IDLE: SortieInput = {
+  flight: {
+    move: { x: 0, z: 0 },
+    aim: { x: 0, z: 0 },
+    hover: false,
+    firePrimary: false,
+    fireSecondary: false,
+    interact: false,
+  },
+  aimPoint: null,
+};
+
+describe('versioned sortie runtime', () => {
+  it('retains the legacy creation API and exact legacy save identity', () => {
+    const runtime = createSortieRuntime(42);
+    expect(runtime.descriptor).toEqual(legacySortieDescriptor(42));
+    expect(runtime.generated.mission.source.type).toBe('seeded');
+    if (runtime.generated.mission.source.type !== 'seeded') {
+      throw new Error('Expected seeded legacy sortie mission.');
+    }
+    expect(runtime.generated.mission.source.generatorVersion).toBe('1.0.0');
+    const save = runtime.getSave('2026-12-19T02:00:00Z');
+    expect(save).toMatchObject({
+      formatVersion: '1.0.0',
+      generatorId: 'desert-sortie-generator',
+      generatorVersion: '1.0.0',
+      rulesVersion: '1.0.0',
+      seed: 42,
+    });
+    expect('difficulty' in save).toBe(false);
+  });
+
+  it.each(['relaxed', 'standard', 'veteran'] as const)(
+    'round-trips and resumes a modern %s sortie with its descriptor',
+    (difficulty: Difficulty) => {
+      const original = createLatestSortieRuntime(91, difficulty, '1.0.0');
+      for (let tick = 0; tick < 130; tick += 1) step(original, IDLE);
+      const save = original.getSave('2026-12-19T02:00:00Z');
+      expect(validateContract('SortieSave', save)).toBe(true);
+      expect(save).toMatchObject({
+        formatVersion: '2.0.0',
+        rulesVersion: '1.1.0',
+        difficulty,
+        lastTick: 130,
+      });
+      expect(save.generatorVersion).toBe('1.0.0');
+      expect(sortieDescriptorFromSave(save)).toEqual(original.descriptor);
+      const restored = restoreSortie(save);
+      expect(restored.descriptor).toEqual(original.descriptor);
+      expect(restored.snapshot).toEqual(original.snapshot);
+      expect(restored.getSave(save.savedAt)).toEqual(save);
+      step(original, IDLE);
+      step(restored, IDLE);
+      expect(restored.snapshot).toEqual(original.snapshot);
+      expect(restored.getSave(save.savedAt)).toEqual(original.getSave(save.savedAt));
+    },
+  );
+
+  it('creates and restarts the latest varied generator through the descriptor API', () => {
+    const runtime = createLatestSortieRuntime(8, 'veteran');
+    expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'veteran', '1.1.0'));
+    expect(runtime.generated.mission.source.type).toBe('seeded');
+    if (runtime.generated.mission.source.type !== 'seeded') {
+      throw new Error('Expected seeded modern sortie mission.');
+    }
+    expect(runtime.generated.mission.source.generatorVersion).toBe('1.1.0');
+    const restarted = createSortieRuntimeFromDescriptor(runtime.descriptor);
+    expect(restarted.descriptor).toEqual(runtime.descriptor);
+    expect(restarted.snapshot).toEqual(runtime.snapshot);
+    expect(restarted.generated.mission).toEqual(runtime.generated.mission);
+    expect(() => {
+      (runtime.descriptor as { difficulty: string }).difficulty = 'relaxed';
+    }).toThrow();
+  });
+
+  it('rejects unsupported descriptors before generator work', () => {
+    expect(() =>
+      createSortieRuntimeFromDescriptor({
+        ...latestSortieDescriptor(42),
+        generatorVersion: '9.0.0' as '1.1.0',
+      }),
+    ).toThrow(/Unsupported generator version/);
+    expect(() =>
+      createSortieRuntimeFromDescriptor({
+        ...latestSortieDescriptor(42),
+        rulesVersion: '9.0.0' as '1.1.0',
+      }),
+    ).toThrow(/requires sortie rules/);
+  });
+});
+
+function step(runtime: SortieRuntime, input: SortieInput): void {
+  runtime.step({
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'sortie-input',
+    tick: runtime.snapshot.combat.tick + 1,
+    playerId: runtime.snapshot.combat.flight.playerId,
+    input,
+  });
+}

@@ -15,6 +15,9 @@ import type { GeneratedLandmark, GeneratedSortie } from './types.js';
 
 export const GENERATOR_ID = 'desert-sortie-generator';
 export const GENERATOR_VERSION = '1.0.0';
+export const LATEST_GENERATOR_VERSION = '1.1.0';
+export const SUPPORTED_GENERATOR_VERSIONS = [GENERATOR_VERSION, LATEST_GENERATOR_VERSION] as const;
+export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
 const WORLD_SIZE = 128;
 const WORLD_HEIGHT = 32;
@@ -71,26 +74,187 @@ interface StructurePlacement {
   readonly radius: number;
 }
 
-export function generateSortie(seed: number): GeneratedSortie {
+interface SortiePlacement {
+  readonly spawn: Point2;
+  readonly extraction: Point2;
+  readonly pickup: Point2;
+  readonly bunker: Point2;
+  readonly warehouse: Point2;
+  readonly tower: Point2;
+  readonly wall: Point2;
+  readonly forwardSupply: Point2;
+  readonly deepSupply: Point2;
+  readonly serviceShelter: Point2;
+}
+
+interface SortieLayout extends SortiePlacement {
+  readonly id: 'crosswind' | 'crescent' | 'diagonal';
+}
+
+type ThreatId = 'turret-north' | 'turret-south' | 'turret-watch';
+
+interface SortieAssembly {
+  readonly seed: number;
+  readonly version: SortieGeneratorVersion;
+  readonly missionId: string;
+  readonly world: VoxelWorld;
+  readonly placement: SortiePlacement;
+  readonly contentRandom: SeededRandom;
+  readonly targetIds: readonly [ThreatId, ThreatId];
+}
+
+const VARIED_LAYOUTS: readonly SortieLayout[] = Object.freeze([
+  Object.freeze({
+    id: 'crosswind',
+    spawn: { x: 20, z: 20 },
+    extraction: { x: 22, z: 40 },
+    pickup: { x: 46, z: 62 },
+    bunker: { x: 91, z: 35 },
+    warehouse: { x: 91, z: 94 },
+    tower: { x: 40, z: 93 },
+    wall: { x: 66, z: 70 },
+    forwardSupply: { x: 51, z: 27 },
+    deepSupply: { x: 108, z: 69 },
+    serviceShelter: { x: 35, z: 11 },
+  }),
+  Object.freeze({
+    id: 'crescent',
+    spawn: { x: 19, z: 105 },
+    extraction: { x: 39, z: 106 },
+    pickup: { x: 61, z: 81 },
+    bunker: { x: 95, z: 91 },
+    warehouse: { x: 94, z: 34 },
+    tower: { x: 41, z: 36 },
+    wall: { x: 69, z: 59 },
+    forwardSupply: { x: 28, z: 87 },
+    deepSupply: { x: 108, z: 62 },
+    serviceShelter: { x: 54, z: 116 },
+  }),
+  Object.freeze({
+    id: 'diagonal',
+    spawn: { x: 104, z: 19 },
+    extraction: { x: 105, z: 40 },
+    pickup: { x: 80, z: 61 },
+    bunker: { x: 35, z: 92 },
+    warehouse: { x: 94, z: 94 },
+    tower: { x: 37, z: 34 },
+    wall: { x: 60, z: 67 },
+    forwardSupply: { x: 88, z: 28 },
+    deepSupply: { x: 65, z: 107 },
+    serviceShelter: { x: 113, z: 56 },
+  }),
+]);
+
+const TARGET_PAIRS = [
+  ['turret-north', 'turret-south'],
+  ['turret-north', 'turret-watch'],
+  ['turret-south', 'turret-watch'],
+] as const;
+
+export function isSortieGeneratorVersion(value: string): value is SortieGeneratorVersion {
+  return value === GENERATOR_VERSION || value === LATEST_GENERATOR_VERSION;
+}
+
+export function generateSortie(
+  seed: number,
+  version: SortieGeneratorVersion = GENERATOR_VERSION,
+): GeneratedSortie {
+  if (!isSortieGeneratorVersion(version)) {
+    throw new RangeError(`Unsupported desert sortie generator version ${String(version)}.`);
+  }
+  return version === GENERATOR_VERSION ? generateLegacySortie(seed) : generateVariedSortie(seed);
+}
+
+function generateLegacySortie(seed: number): GeneratedSortie {
   assertSeed(seed);
   const random = new SeededRandom(seed);
+  const world = createWorld(seed);
+  const spawn = jitter(random, { x: 20, z: 20 }, 2);
+  return assembleSortie({
+    seed,
+    version: GENERATOR_VERSION,
+    missionId: `desert-sortie-${seed.toString(16).padStart(8, '0')}`,
+    world,
+    placement: {
+      spawn,
+      extraction: jitter(random, { x: 22, z: 40 }, 2),
+      pickup: jitter(random, { x: 46, z: 62 }, 3),
+      bunker: jitter(random, { x: 91, z: 35 }, 3),
+      warehouse: jitter(random, { x: 91, z: 94 }, 3),
+      tower: jitter(random, { x: 40, z: 93 }, 3),
+      wall: jitter(random, { x: 66, z: 70 }, 2),
+      forwardSupply: jitter(random, { x: 51, z: 27 }, 2),
+      deepSupply: jitter(random, { x: 108, z: 69 }, 2),
+      // This published placement intentionally follows the jittered spawn.
+      serviceShelter: { x: spawn.x + 15, z: spawn.z - 9 },
+    },
+    contentRandom: random,
+    targetIds: TARGET_PAIRS[0],
+  });
+}
+
+function generateVariedSortie(seed: number): GeneratedSortie {
+  assertSeed(seed);
+  // Layout selection is isolated from content jitter and rescue/retrieval selection so
+  // adding another layout decision cannot silently perturb the other generated content.
+  const layoutRandom = new SeededRandom((seed ^ 0x7f4a_7c15) >>> 0);
+  const contentRandom = new SeededRandom(seed);
+  const layout = VARIED_LAYOUTS[layoutRandom.integer(0, VARIED_LAYOUTS.length - 1)]!;
+  const targetIds = TARGET_PAIRS[layoutRandom.integer(0, TARGET_PAIRS.length - 1)]!;
+  const world = createWorld(seed);
+  return assembleSortie({
+    seed,
+    version: LATEST_GENERATOR_VERSION,
+    missionId: `desert-sortie-v11-${seed.toString(16).padStart(8, '0')}`,
+    world,
+    placement: {
+      spawn: jitter(contentRandom, layout.spawn, 2),
+      extraction: jitter(contentRandom, layout.extraction, 2),
+      pickup: jitter(contentRandom, layout.pickup, 3),
+      bunker: jitter(contentRandom, layout.bunker, 3),
+      warehouse: jitter(contentRandom, layout.warehouse, 3),
+      tower: jitter(contentRandom, layout.tower, 3),
+      wall: jitter(contentRandom, layout.wall, 2),
+      forwardSupply: jitter(contentRandom, layout.forwardSupply, 2),
+      deepSupply: jitter(contentRandom, layout.deepSupply, 2),
+      serviceShelter: layout.serviceShelter,
+    },
+    contentRandom,
+    targetIds,
+  });
+}
+
+function createWorld(seed: number): VoxelWorld {
   const world = new VoxelWorld({
     dimensions: { x: WORLD_SIZE, y: WORLD_HEIGHT, z: WORLD_SIZE },
     chunkSize: 16,
     materials: MATERIALS,
   });
   generateTerrain(world, seed);
+  return world;
+}
 
-  const spawn = jitter(random, { x: 20, z: 20 }, 2);
-  const extraction = jitter(random, { x: 22, z: 40 }, 2);
-  const pickup = jitter(random, { x: 46, z: 62 }, 3);
-  const bunkerCenter = jitter(random, { x: 91, z: 35 }, 3);
-  const warehouseCenter = jitter(random, { x: 91, z: 94 }, 3);
-  const towerCenter = jitter(random, { x: 40, z: 93 }, 3);
-  const wallCenter = jitter(random, { x: 66, z: 70 }, 2);
-  const forwardSupply = jitter(random, { x: 51, z: 27 }, 2);
-  const deepSupply = jitter(random, { x: 108, z: 69 }, 2);
-  const serviceShelter = { x: spawn.x + 15, z: spawn.z - 9 };
+function assembleSortie({
+  seed,
+  version,
+  missionId,
+  world,
+  placement,
+  contentRandom,
+  targetIds,
+}: SortieAssembly): GeneratedSortie {
+  const {
+    spawn,
+    extraction,
+    pickup,
+    bunker: bunkerCenter,
+    warehouse: warehouseCenter,
+    tower: towerCenter,
+    wall: wallCenter,
+    forwardSupply,
+    deepSupply,
+    serviceShelter,
+  } = placement;
 
   for (const [center, radius] of [
     [spawn, 7],
@@ -107,7 +271,6 @@ export function generateSortie(seed: number): GeneratedSortie {
     flattenPad(world, center, radius, terrainHeight(seed, center.x, center.z));
   }
 
-  // The friendly staging area and extraction site are real, destructible surface materials.
   paintHelipad(world, spawn, true);
   paintHelipad(world, extraction, false);
   paintTrack(world, spawn, extraction);
@@ -150,7 +313,7 @@ export function generateSortie(seed: number): GeneratedSortie {
       METAL,
     ),
     placeWatchTower(world, occupiedStructureCells, 'watchtower-kite', towerCenter),
-    placeLowWall(world, occupiedStructureCells, 'checkpoint-wall', wallCenter, random.boolean()),
+    placeLowWall(world, occupiedStructureCells, 'checkpoint-wall', wallCenter, contentRandom.boolean()),
   ];
   const structures = placements.map(({ definition }) => definition);
 
@@ -159,8 +322,9 @@ export function generateSortie(seed: number): GeneratedSortie {
     { id: 'turret-south', point: offset(warehouseCenter, -12, -2), armor: 75 },
     { id: 'turret-watch', point: offset(towerCenter, 8, -8), armor: 55 },
   ] as const;
-  for (const threat of threatPoints)
+  for (const threat of threatPoints) {
     flattenPad(world, threat.point, 2, terrainHeight(seed, threat.point.x, threat.point.z));
+  }
   const threats: ThreatDefinition[] = threatPoints.map(({ id, point, armor }) => {
     const radius = 1.25;
     return {
@@ -170,7 +334,6 @@ export function generateSortie(seed: number): GeneratedSortie {
       armor,
     };
   });
-
   const supplies: SupplyDefinition[] = [
     makeSupply(world, 'supply-forward', forwardSupply, {
       armor: 30,
@@ -187,7 +350,7 @@ export function generateSortie(seed: number): GeneratedSortie {
   ];
 
   const pickupPosition = groundPosition(world, pickup);
-  const secondaryObjective: MissionObjective = random.boolean()
+  const secondaryObjective: MissionObjective = contentRandom.boolean()
     ? {
         id: 'rescue-surveyor',
         type: 'rescue',
@@ -204,7 +367,7 @@ export function generateSortie(seed: number): GeneratedSortie {
     {
       id: 'silence-air-defense',
       type: 'destroy',
-      targetIds: ['turret-north', 'turret-south'],
+      targetIds: [...targetIds],
       requiredCount: 2,
     },
     secondaryObjective,
@@ -213,11 +376,11 @@ export function generateSortie(seed: number): GeneratedSortie {
   const extractionPosition = groundPosition(world, extraction);
   const mission: MissionDefinition = {
     formatVersion: CONTRACT_FORMAT_VERSION,
-    id: `desert-sortie-${seed.toString(16).padStart(8, '0')}`,
+    id: missionId,
     source: {
       type: 'seeded',
       generatorId: GENERATOR_ID,
-      generatorVersion: GENERATOR_VERSION,
+      generatorVersion: version,
     },
     seed,
     biome: 'desert',
@@ -226,7 +389,6 @@ export function generateSortie(seed: number): GeneratedSortie {
     extractionPosition,
     objectives,
   };
-
   const combat: CombatDefinition = {
     playerId: 'pilot-one',
     flightSpawn: {
@@ -251,7 +413,6 @@ export function generateSortie(seed: number): GeneratedSortie {
     threats,
     supplies,
   };
-
   const landmarks: GeneratedLandmark[] = [
     landmark(world, 'pilot-spawn', 'spawn', spawn, 7),
     landmark(world, 'sortie-extraction', 'extraction', extraction, 7),
@@ -281,15 +442,7 @@ export function generateSortie(seed: number): GeneratedSortie {
       radius: supply.radius,
     })),
   ];
-
-  return {
-    mission,
-    world,
-    structures,
-    combat,
-    materials: MATERIALS,
-    landmarks,
-  };
+  return { mission, world, structures, combat, materials: MATERIALS, landmarks };
 }
 
 function generateTerrain(world: VoxelWorld, seed: number): void {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import sortieCommandRun from '../examples/sortie-command-run.json';
 import sortieSave from '../examples/sortie-save.json';
+import legacySortieSave from '../examples/sortie-save-v1.json';
 import { areSortieInputsEqual } from '../src/sortie-input.js';
 import { assertContract, validateContract } from '../src/validation.js';
 
@@ -12,6 +13,10 @@ describe('save contract examples', () => {
 
   it('accepts a canonical deterministic sortie save', () => {
     expect(validateContract('SortieSave', sortieSave)).toBe(true);
+  });
+
+  it('accepts the documented legacy sortie save example', () => {
+    expect(validateContract('SortieSave', legacySortieSave)).toBe(true);
   });
 
   it('accepts an initial save with no commands at tick zero', () => {

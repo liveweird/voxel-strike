@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import contractsSchema from '../schema/contracts.schema.json';
+import { CONTRACT_SCHEMA_ID } from '../src/conventions.js';
 import { CONTRACT_NAMES, validateContract } from '../src/validation.js';
 import * as standaloneValidators from '../src/validators.generated.js';
 
@@ -13,6 +14,7 @@ const generatedPath = resolve(import.meta.dirname, '../src/validators.generated.
 
 describe('standalone contract validator generation', () => {
   it('exports exactly one validator for every explicit contract boundary', () => {
+    expect(CONTRACT_SCHEMA_ID).toBe(contractsSchema.$id);
     const expected = [
       'StableId',
       ...Object.values(contractsSchema.properties).map(({ $ref }) => $ref.split('/').at(-1)!),

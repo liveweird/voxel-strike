@@ -1,0 +1,194 @@
+import { validateContract, type VoxelCoordinate } from '@voxel-strike/contracts';
+import { StructureSupport, surfaceHeight, type VoxelWorld } from '@voxel-strike/voxels';
+import { describe, expect, it } from 'vitest';
+
+import {
+  GENERATOR_ID,
+  GENERATOR_VERSION,
+  LATEST_GENERATOR_VERSION,
+  SUPPORTED_GENERATOR_VERSIONS,
+  generateSortie,
+  isSortieGeneratorVersion,
+  type GeneratedSortie,
+  type SortieGeneratorVersion,
+} from '../src/index.js';
+
+const BRANCH_SEEDS = [
+  { seed: 8, layout: 'crosswind', targets: ['turret-north', 'turret-south'] },
+  { seed: 0, layout: 'crosswind', targets: ['turret-north', 'turret-watch'] },
+  { seed: 7, layout: 'crosswind', targets: ['turret-south', 'turret-watch'] },
+  { seed: 12, layout: 'crescent', targets: ['turret-north', 'turret-south'] },
+  { seed: 4, layout: 'crescent', targets: ['turret-north', 'turret-watch'] },
+  { seed: 3, layout: 'crescent', targets: ['turret-south', 'turret-watch'] },
+  { seed: 5, layout: 'diagonal', targets: ['turret-north', 'turret-south'] },
+  { seed: 1, layout: 'diagonal', targets: ['turret-north', 'turret-watch'] },
+  { seed: 2, layout: 'diagonal', targets: ['turret-south', 'turret-watch'] },
+] as const;
+
+describe('versioned desert sortie generation', () => {
+  it('keeps the published 1.0.0 generator as the default and reconstructs its golden world', () => {
+    expect(GENERATOR_VERSION).toBe('1.0.0');
+    expect(LATEST_GENERATOR_VERSION).toBe('1.1.0');
+    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0']);
+    const defaultSortie = generateSortie(91);
+    const explicitLegacy = generateSortie(91, '1.0.0');
+
+    expect(defaultSortie.mission).toEqual(explicitLegacy.mission);
+    expect(defaultSortie.combat).toEqual(explicitLegacy.combat);
+    expect(defaultSortie.structures).toEqual(explicitLegacy.structures);
+    expect(defaultSortie.landmarks).toEqual(explicitLegacy.landmarks);
+    expect(defaultSortie.world.getStats().occupiedVoxels).toBe(97_257);
+    expect(worldHash(defaultSortie.world)).toBe(346_409_609);
+    expect(defaultSortie.mission.source).toEqual({
+      type: 'seeded',
+      generatorId: GENERATOR_ID,
+      generatorVersion: '1.0.0',
+    });
+  });
+
+  it('rejects unsupported versions before validating the seed or constructing a world', () => {
+    expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
+    expect(isSortieGeneratorVersion('latest')).toBe(false);
+    expect(() => generateSortie(-1, '9.0.0' as SortieGeneratorVersion)).toThrow(
+      'Unsupported desert sortie generator version 9.0.0.',
+    );
+  });
+
+  it.each(BRANCH_SEEDS)(
+    'generates $layout layout and $targets target pair for fixed seed $seed',
+    ({ seed, layout, targets }) => {
+      const first = generateSortie(seed, LATEST_GENERATOR_VERSION);
+      const second = generateSortie(seed, LATEST_GENERATOR_VERSION);
+      expect(layoutFromSpawn(first)).toBe(layout);
+      expect(destroyTargets(first)).toEqual(targets);
+      expect(first.mission).toEqual(second.mission);
+      expect(first.combat).toEqual(second.combat);
+      expect(first.structures).toEqual(second.structures);
+      expect(first.landmarks).toEqual(second.landmarks);
+      expect(worldHash(first.world)).toBe(worldHash(second.world));
+      expect(first.mission.source).toEqual({
+        type: 'seeded',
+        generatorId: GENERATOR_ID,
+        generatorVersion: LATEST_GENERATOR_VERSION,
+      });
+      expect(first.mission.id).toBe(`desert-sortie-v11-${seed.toString(16).padStart(8, '0')}`);
+      assertPlayableLayout(first);
+    },
+  );
+});
+
+function layoutFromSpawn(sortie: GeneratedSortie): 'crosswind' | 'crescent' | 'diagonal' {
+  const { x, z } = sortie.mission.spawnPosition;
+  if (x > 90) return 'diagonal';
+  return z > 80 ? 'crescent' : 'crosswind';
+}
+
+function destroyTargets(sortie: GeneratedSortie): readonly string[] {
+  const objective = sortie.mission.objectives.find(({ type }) => type === 'destroy');
+  if (!objective || objective.type !== 'destroy')
+    throw new Error('Generated sortie lacks a destroy objective.');
+  return objective.targetIds;
+}
+
+function assertPlayableLayout(sortie: GeneratedSortie): void {
+  expect(validateContract('MissionDefinition', sortie.mission)).toBe(true);
+  expect(() => new StructureSupport(sortie.world, sortie.structures)).not.toThrow();
+  const owned = new Set<string>();
+  for (const structure of sortie.structures) {
+    expect(structure.cells.length).toBeGreaterThan(0);
+    for (const coordinate of structure.cells) {
+      expect(inBounds(coordinate, sortie.world.dimensions)).toBe(true);
+      const key = `${coordinate.x},${coordinate.y},${coordinate.z}`;
+      expect(owned.has(key), `overlapping structure cell ${key}`).toBe(false);
+      owned.add(key);
+    }
+  }
+
+  const operational = sortie.landmarks.filter(
+    ({ kind }) => kind === 'spawn' || kind === 'extraction' || kind === 'objective',
+  );
+  for (const landmark of operational) expectFlatOpenPad(sortie.world, landmark.position, 4);
+  for (let first = 0; first < operational.length; first += 1) {
+    for (let second = first + 1; second < operational.length; second += 1) {
+      expect(horizontalDistance(operational[first]!.position, operational[second]!.position)).toBeGreaterThan(
+        12,
+      );
+    }
+  }
+
+  const threatIds = new Set(sortie.combat.threats?.map(({ id }) => id));
+  expect(destroyTargets(sortie).every((id) => threatIds.has(id))).toBe(true);
+  for (const threat of sortie.combat.threats ?? []) {
+    expect(surfaceHeight(sortie.world, threat.position.x, threat.position.z)).toBe(
+      threat.position.y - threat.radius,
+    );
+  }
+
+  const secondary = sortie.mission.objectives.find(
+    (objective) => objective.type === 'rescue' || objective.type === 'retrieve',
+  );
+  expect(secondary).toBeDefined();
+  const pickup = secondary?.pickupPosition;
+  expect(pickup).toBeDefined();
+  const threatById = new Map((sortie.combat.threats ?? []).map((threat) => [threat.id, threat]));
+  const route = [
+    sortie.mission.spawnPosition,
+    ...destroyTargets(sortie).map((id) => threatById.get(id)!.position),
+    pickup!,
+    sortie.mission.extractionPosition,
+  ];
+  const routeLength = route
+    .slice(1)
+    .reduce((total, point, index) => total + horizontalDistance(route[index]!, point), 0);
+  expect(routeLength).toBeLessThan(360);
+  expect(sortie.combat.resources.fuelTicks).toBe(21_600);
+  expect(sortie.combat.resources.rockets).toBeGreaterThanOrEqual(destroyTargets(sortie).length * 2);
+  expect(sortie.combat.supplies).toHaveLength(2);
+}
+
+function expectFlatOpenPad(
+  world: VoxelWorld,
+  position: Readonly<{ x: number; y: number; z: number }>,
+  radius: number,
+): void {
+  for (let z = Math.floor(position.z) - radius; z <= Math.floor(position.z) + radius; z += 1) {
+    for (let x = Math.floor(position.x) - radius; x <= Math.floor(position.x) + radius; x += 1) {
+      expect(surfaceHeight(world, x + 0.5, z + 0.5)).toBe(position.y);
+      for (let y = Math.ceil(position.y); y < world.dimensions.y; y += 1) {
+        expect(world.getVoxel(x, y, z)).toBe(0);
+      }
+    }
+  }
+}
+
+function worldHash(world: VoxelWorld): number {
+  let hash = 0x811c_9dc5;
+  for (let z = 0; z < world.dimensions.z; z += 1) {
+    for (let y = 0; y < world.dimensions.y; y += 1) {
+      for (let x = 0; x < world.dimensions.x; x += 1) {
+        hash ^= world.getVoxel(x, y, z);
+        hash = Math.imul(hash, 0x0100_0193);
+      }
+    }
+  }
+  return hash >>> 0;
+}
+
+function inBounds(coordinate: Readonly<VoxelCoordinate>, dimensions: Readonly<VoxelCoordinate>): boolean {
+  return (
+    coordinate.x >= 0 &&
+    coordinate.x < dimensions.x &&
+    coordinate.y >= 0 &&
+    coordinate.y < dimensions.y &&
+    coordinate.z >= 0 &&
+    coordinate.z < dimensions.z
+  );
+}
+
+function horizontalDistance(
+  first: Readonly<{ x: number; z: number }>,
+  second: Readonly<{ x: number; z: number }>,
+): number {
+  return Math.hypot(first.x - second.x, first.z - second.z);
+}

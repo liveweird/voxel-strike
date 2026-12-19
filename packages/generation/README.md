@@ -1,10 +1,12 @@
 # Voxel Strike seeded sortie generation
 
 `@voxel-strike/generation` builds a complete, engine-independent desert sortie from one unsigned
-32-bit seed. Generator identity `desert-sortie-generator` version `1.0.0` fixes the terrain,
-placements, materials, mission and combat setup needed to reproduce a sortie.
+32-bit seed. Generator identity `desert-sortie-generator` and its version fix the terrain,
+placements, materials, mission and combat setup needed to reproduce a sortie. Legacy version
+`1.0.0` retains its published layout and random consumption. Version `1.1.0` adds three constrained
+arrangements and chooses a pair of required turret targets using an independent seeded stream.
 
-`generateSortie(seed)` returns the validated mission payload, authoritative `VoxelWorld`, stable
+`generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
 The 128×32×128 world uses four destructible materials and constrained non-overlapping zones for a
 bunker, warehouse, watchtower, checkpoint wall, service shelter, threats, resupply, a rescue or retrieval site,
@@ -15,6 +17,12 @@ The fixed zones bound generator failure modes while seeded jitter, terrain phase
 and secondary objective selection provide repeatable variation. Six minutes of initial fuel and
 two resupply points make the first balance pass deliberately generous. Mission pacing and material
 resistance require playtesting after combat presentation is integrated.
+
+Existing callers that omit `version` retain `1.0.0` behavior. New runtime deployments select
+the exported `LATEST_GENERATOR_VERSION` explicitly. Mission IDs and seeded source metadata
+identify the generator version. Unsupported versions are rejected before world construction.
+The legacy and current versions share deterministic assembly code while retaining version-specific
+placement and target-selection streams. Immutable v0.5 replay fixtures protect the previous behavior.
 
 Run checks through the repository container workflow after integration:
 

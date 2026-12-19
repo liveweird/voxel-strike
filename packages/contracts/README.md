@@ -41,9 +41,13 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
   extraction progress, and the active, failed, or succeeded sortie status.
 - `SortieEvent` unifies `CombatEvent`, the existing `ObjectiveCompleted`, and the additive
   `SortieCompleted` terminal event without changing any existing event payload.
+- `Difficulty` is the deterministic rules preset selected for a sortie: `relaxed`, `standard`, or
+  `veteran`.
 - `SortieSave` is the canonical local-save and export/import record. It identifies the generator,
   generator version, rules version, seed, mission, and player, then stores deterministic
-  `SortieInput` values as run-length encoded `SortieCommandRun` entries.
+  `SortieInput` values as run-length encoded `SortieCommandRun` entries. It is a strict union:
+  legacy format `1.0.0` preserves the exact published v0.5 shape without a difficulty field;
+  current format `2.0.0` requires `difficulty`.
 
 `validateContract(name, value)` is a type predicate. `assertContract(name, value)` throws a
 `ContractValidationError` with path-based issues. Use either only at an untrusted boundary such
@@ -95,16 +99,27 @@ sorties contain active combat state.
   property-order-independent value equality.
 - `savedAt` is required display metadata in ISO 8601 UTC form with a literal `Z`. It never affects
   deterministic simulation or replay output.
+- Save format `1.0.0` predates explicit difficulty. Its effective tuning remains part of the named
+  rules implementation, and adding a `difficulty` field to a legacy record is invalid. Save format
+  `2.0.0` records the selected preset explicitly. Both variants retain identical replay bounds,
+  canonical run-length encoding, timestamp rules, and generator/rules semantic-version fields.
 - Treat imported save JSON as untrusted input and validate `SortieSave` once at the boundary before
-  selecting a compatible generator and rules implementation.
+  selecting a compatible generator and rules implementation. Structural acceptance does not imply
+  that the running game supports the named generator or rules version; runtime compatibility
+  resolution remains a separate step.
 
 ## Versioning and generation
 
-The package follows repository SemVer. Serialized payloads separately carry `formatVersion`.
-Version `1.0.0` is accepted exactly: adding, changing, or removing a serialized field requires a
-new format and an explicit migration because strict validators reject unknown fields. Compatible
-package implementation fixes do not change the serialized format.
+The package follows repository SemVer. Schema revision `1.1.0` adds the strict save union.
+Serialized payloads separately carry `formatVersion`.
+Commands, snapshots, and events continue to accept format `1.0.0` exactly. Sortie saves use their
+own format evolution: strict legacy `1.0.0` and current `2.0.0` variants are discriminated by
+`formatVersion`; unknown versions and fields are rejected. Generator and rules versions remain
+Semantic Versions that identify deterministic source behavior, not save-schema versions. Adding,
+changing, or removing a serialized field requires a new format and an explicit migration.
+Compatible package implementation fixes do not change a serialized format.
 
 After changing the schema, run `pnpm generate` in the package through Docker Compose and commit
-`src/types.generated.ts`. CI runs `pnpm generate:check` and fails when generated types drift
+`src/types.generated.ts`, `src/validators.generated.js` and `src/validators.generated.d.ts`.
+CI runs `pnpm generate:check` and fails when generated types or standalone validators drift
 from the schema. Examples in `examples/` are executable fixtures validated by the test suite.

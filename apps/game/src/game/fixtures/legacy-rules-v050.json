@@ -1,0 +1,60 @@
+{
+  "combat": {
+    "flight": {
+      "maxHorizontalSpeed": 24,
+      "horizontalAcceleration": 18,
+      "horizontalBraking": 12,
+      "hoverMaxHorizontalSpeed": 4,
+      "hoverHorizontalAcceleration": 30,
+      "yawRateRadiansPerSecond": 4.71238898038469,
+      "normalClearance": 9,
+      "hoverClearance": 3.25,
+      "footprintRadius": 3.75,
+      "boundaryMargin": 1,
+      "terrainLookaheadSeconds": 0.75,
+      "terrainProbeSpacing": 0.5,
+      "maxClimbSpeed": 10,
+      "maxDescentSpeed": 6,
+      "verticalAcceleration": 18
+    },
+    "cannon": {
+      "range": 70,
+      "damage": 18,
+      "cooldownTicks": 6,
+      "terrainBlastRadius": 1.4,
+      "terrainBlastStrength": 0.3
+    },
+    "rocket": {
+      "speedPerTick": 1.2,
+      "lifetimeTicks": 90,
+      "cooldownTicks": 30,
+      "activeLimit": 4,
+      "blastRadius": 5,
+      "blastStrength": 0.9,
+      "maximumDamage": 70
+    },
+    "threat": {
+      "detectionRange": 52,
+      "windupTicks": 45,
+      "cooldownTicks": 90,
+      "projectileSpeedPerTick": 0.65,
+      "projectileLifetimeTicks": 150,
+      "projectileDamage": 12,
+      "playerCollisionRadius": 1.8,
+      "supportTolerance": 0.25,
+      "activeProjectileLimit": 12
+    },
+    "defaultAimDistance": 28,
+    "muzzleOffsetY": -1,
+    "supplyMaximumSpeed": 1.6,
+    "supplyMaximumClearance": 4.5
+  },
+  "mission": {
+    "objectiveInteractionTicks": 90,
+    "extractionInteractionTicks": 90,
+    "interactionRadius": 5,
+    "maximumHorizontalSpeed": 1.6,
+    "maximumVerticalSpeed": 1,
+    "maximumClearance": 4.5
+  }
+}

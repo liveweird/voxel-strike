@@ -48,6 +48,10 @@ export type SortieEvent = CombatEvent | ObjectiveCompleted | SortieCompleted;
  */
 export type ReplayRunCount = number;
 /**
+ * Strictly versioned canonical deterministic replay record from which authoritative sortie state is reconstructed.
+ */
+export type SortieSave = LegacySortieSave | CurrentSortieSave;
+/**
  * Unsigned 32-bit integer used as a deterministic generator seed.
  */
 export type Uint32 = number;
@@ -59,9 +63,13 @@ export type ReplayTick = number;
  * ISO 8601 UTC timestamp used only for save-list display, never simulation state.
  */
 export type UtcTimestamp = string;
+/**
+ * Player-selected deterministic rules preset stored in current sortie saves.
+ */
+export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Version 1.0.0 serialized boundaries for the Voxel Strike simulation.
+ * Schema revision 1.1.0 for the Voxel Strike simulation, with legacy and current sortie save formats.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -439,13 +447,32 @@ export interface SortieCommandRun {
   input: SortieInput;
 }
 /**
- * Canonical deterministic replay record from which authoritative sortie state is reconstructed.
+ * Legacy save format published with Voxel Strike v0.5.0. Difficulty was implicit in the rules version.
  */
-export interface SortieSave {
-  formatVersion: FormatVersion;
+export interface LegacySortieSave {
+  formatVersion: '1.0.0';
   generatorId: StableId;
   generatorVersion: SemanticVersion;
   rulesVersion: SemanticVersion;
+  seed: Uint32;
+  missionId: StableId;
+  playerId: StableId;
+  lastTick: ReplayTick;
+  /**
+   * @maxItems 72000
+   */
+  commandRuns: SortieCommandRun[];
+  savedAt: UtcTimestamp;
+}
+/**
+ * Current deterministic replay record with an explicit rules difficulty preset.
+ */
+export interface CurrentSortieSave {
+  formatVersion: '2.0.0';
+  generatorId: StableId;
+  generatorVersion: SemanticVersion;
+  rulesVersion: SemanticVersion;
+  difficulty: Difficulty;
   seed: Uint32;
   missionId: StableId;
   playerId: StableId;

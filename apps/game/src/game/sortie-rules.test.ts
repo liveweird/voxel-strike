@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+
+import legacyRules from './fixtures/legacy-rules-v050.json';
+import {
+  CURRENT_SAVE_FORMAT_VERSION,
+  DIFFICULTIES,
+  type LEGACY_SAVE_FORMAT_VERSION,
+  LEGACY_SORTIE_RULES_VERSION,
+  LATEST_SORTIE_RULES_VERSION,
+  latestSortieDescriptor,
+  legacySortieDescriptor,
+  resolveSortieRules,
+  type SortieRuntimeDescriptor,
+} from './sortie-rules.js';
+
+describe('versioned sortie rules', () => {
+  it('pins the complete published v0.5 effective tuning without depending on mutable defaults', () => {
+    const rules = resolveSortieRules(legacySortieDescriptor(42));
+    expect(rules.descriptor).toEqual({
+      saveFormatVersion: '1.0.0',
+      seed: 42,
+      generatorId: 'desert-sortie-generator',
+      generatorVersion: '1.0.0',
+      rulesVersion: '1.0.0',
+      difficulty: 'standard',
+    });
+    expect(rules.combat).toEqual(legacyRules.combat);
+    expect(rules.mission).toEqual(legacyRules.mission);
+    expectRecursivelyFrozen(rules);
+  });
+
+  it.each([
+    ['relaxed', 8, 75, 120],
+    ['standard', 12, 45, 90],
+    ['veteran', 16, 35, 75],
+  ] as const)(
+    'changes only the fixed threat pressure knobs for %s',
+    (difficulty, projectileDamage, windupTicks, cooldownTicks) => {
+      const standard = resolveSortieRules(latestSortieDescriptor(7, 'standard')).combat;
+      const rules = resolveSortieRules(latestSortieDescriptor(7, difficulty));
+      expect(rules.combat).toEqual({
+        ...standard,
+        threat: { ...standard.threat, projectileDamage, windupTicks, cooldownTicks },
+      });
+      expect(rules.descriptor.difficulty).toBe(difficulty);
+      expectRecursivelyFrozen(rules);
+    },
+  );
+
+  it('accepts both supported generators for modern saves and rejects incompatible identities', () => {
+    for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
+      expect(
+        resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
+      ).toMatchObject({
+        saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
+        generatorVersion,
+        rulesVersion: LATEST_SORTIE_RULES_VERSION,
+      });
+    }
+    const legacy = legacySortieDescriptor(1);
+    const modern = latestSortieDescriptor(1);
+    const invalid: SortieRuntimeDescriptor[] = [
+      { ...legacy, generatorVersion: '1.1.0' },
+      { ...legacy, rulesVersion: LATEST_SORTIE_RULES_VERSION },
+      { ...legacy, difficulty: 'relaxed' },
+      { ...modern, rulesVersion: LEGACY_SORTIE_RULES_VERSION },
+      { ...modern, saveFormatVersion: '9.0.0' as typeof LEGACY_SAVE_FORMAT_VERSION },
+      { ...modern, generatorId: 'other-generator' as typeof modern.generatorId },
+      { ...modern, generatorVersion: '9.0.0' as typeof modern.generatorVersion },
+      { ...modern, difficulty: 'unknown' as typeof modern.difficulty },
+      { ...modern, seed: -1 },
+    ];
+    for (const descriptor of invalid) expect(() => resolveSortieRules(descriptor)).toThrow();
+    expect(DIFFICULTIES).toEqual(['relaxed', 'standard', 'veteran']);
+  });
+});
+
+function expectRecursivelyFrozen(value: unknown): void {
+  if (value === null || typeof value !== 'object') return;
+  expect(Object.isFrozen(value)).toBe(true);
+  for (const nested of Object.values(value)) expectRecursivelyFrozen(nested);
+}
