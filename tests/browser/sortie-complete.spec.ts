@@ -94,7 +94,9 @@ test('completes a generated sortie through visible controls and reaches the succ
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('enemy fire can end a sortie and the failed debrief offers a fresh attempt', async ({ page }) => {
+test('enemy fire can end a sortie and the failed debrief offers a fresh attempt', async ({
+  page,
+}, testInfo) => {
   test.setTimeout(180_000);
   await page.clock.install();
   await page.goto('/?seed=42');
@@ -103,6 +105,7 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   });
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const held = new Set<string>();
+  let sawDamageFeedback = false;
   try {
     for (let frame = 0; frame < 360; frame += 1) {
       if ((await page.locator('#sortie-status').getAttribute('data-sortie-status')) !== 'active') break;
@@ -114,6 +117,15 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
       // Enter the defense perimeter and hold position without firing back.
       await updateKeys(page, held, distance > 12 ? movementKeys(position, waypoint) : []);
       await page.clock.fastForward(140);
+      if (
+        !sawDamageFeedback &&
+        Number(
+          await page.locator('#damage-feedback').evaluate((element: HTMLElement) => element.style.opacity),
+        ) > 0
+      ) {
+        sawDamageFeedback = true;
+        await page.screenshot({ path: testInfo.outputPath('sortie-damage-feedback.png') });
+      }
     }
   } finally {
     await updateKeys(page, held, []);
@@ -122,7 +134,14 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'failed');
   await expect(page.getByRole('dialog', { name: 'Aircraft destroyed' })).toBeVisible();
   await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '0');
+  expect(sawDamageFeedback).toBe(true);
+  expect(
+    Number(await page.locator('#damage-feedback').evaluate((element: HTMLElement) => element.style.opacity)),
+  ).toBe(0);
   await page.getByRole('button', { name: 'Restart sortie' }).click();
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
   await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '100');
+  expect(
+    Number(await page.locator('#damage-feedback').evaluate((element: HTMLElement) => element.style.opacity)),
+  ).toBe(0);
 });

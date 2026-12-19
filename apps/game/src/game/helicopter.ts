@@ -2,7 +2,9 @@ import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
@@ -52,6 +54,25 @@ export function createHelicopter(scene: Scene): HelicopterView {
   cockpitBrow.position.set(0, 0.72, 1.25);
   cockpitBrow.rotation.x = -0.12;
   cockpitBrow.material = materials.sand;
+
+  const engineDeck = register(CreateBox('engine-deck', { width: 1.28, height: 0.38, depth: 1.25 }, scene));
+  engineDeck.position.set(0, 0.72, -0.32);
+  engineDeck.material = materials.olive;
+
+  for (const side of [-1, 1]) {
+    const intake = register(
+      CreateBox(`engine-intake-${side}`, { width: 0.16, height: 0.28, depth: 0.54 }, scene),
+    );
+    intake.position.set(side * 0.66, 0.72, -0.2);
+    intake.material = materials.dark;
+
+    const armorPanel = register(
+      CreateBox(`fuselage-panel-${side}`, { width: 0.08, height: 0.48, depth: 0.92 }, scene),
+    );
+    armorPanel.position.set(side * 1.02, 0.02, 0.26);
+    armorPanel.rotation.z = side * -0.08;
+    armorPanel.material = materials.sand;
+  }
 
   const tailBoom = register(
     CreateCylinder(
@@ -124,6 +145,32 @@ export function createHelicopter(scene: Scene): HelicopterView {
   );
   rotorHub.material = materials.sand;
 
+  const rotorDisc = CreateDisc('main-rotor-blur', { radius: 2.48, tessellation: 48 }, scene);
+  rotorDisc.parent = mainRotor;
+  rotorDisc.position.y = -0.025;
+  rotorDisc.rotation.x = Math.PI / 2;
+  rotorDisc.material = materials.rotorBlur;
+  rotorDisc.isPickable = false;
+
+  const rotorEdge = CreateTorus(
+    'main-rotor-edge',
+    { diameter: 4.86, thickness: 0.025, tessellation: 48 },
+    scene,
+  );
+  rotorEdge.parent = mainRotor;
+  rotorEdge.position.y = -0.02;
+  rotorEdge.material = materials.rotorEdge;
+  rotorEdge.isPickable = false;
+
+  for (let index = 0; index < 2; index += 1) {
+    const sweep = CreateBox(`main-rotor-sweep-${index}`, { width: 4.66, height: 0.012, depth: 0.055 }, scene);
+    sweep.parent = mainRotor;
+    sweep.position.y = -0.005;
+    sweep.rotation.y = (index * Math.PI) / 2 + Math.PI / 7;
+    sweep.material = materials.rotorSweep;
+    sweep.isPickable = false;
+  }
+
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2;
     const blade = register(
@@ -144,6 +191,13 @@ export function createHelicopter(scene: Scene): HelicopterView {
   );
   tailHub.rotation.z = Math.PI / 2;
   tailHub.material = materials.sand;
+
+  const tailRotorDisc = CreateDisc('tail-rotor-blur', { radius: 0.92, tessellation: 32 }, scene);
+  tailRotorDisc.parent = tailRotor;
+  tailRotorDisc.position.x = 0.015;
+  tailRotorDisc.rotation.y = Math.PI / 2;
+  tailRotorDisc.material = materials.rotorBlur;
+  tailRotorDisc.isPickable = false;
   for (let index = 0; index < 3; index += 1) {
     const angle = (index * Math.PI * 2) / 3;
     const blade = register(
@@ -217,7 +271,10 @@ export function createHelicopter(scene: Scene): HelicopterView {
 
 function createMaterials(
   scene: Scene,
-): Record<'olive' | 'sand' | 'glass' | 'dark' | 'rotor' | 'orange', StandardMaterial> {
+): Record<
+  'olive' | 'sand' | 'glass' | 'dark' | 'rotor' | 'rotorBlur' | 'rotorEdge' | 'rotorSweep' | 'orange',
+  StandardMaterial
+> {
   const create = (name: string, diffuse: string, specular: string): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
     material.diffuseColor = Color3.FromHexString(diffuse);
@@ -228,12 +285,28 @@ function createMaterials(
   const glass = create('helicopter-glass', '#243638', '#758b81');
   glass.alpha = 0.94;
 
+  const rotorBlur = create('helicopter-rotor-blur', '#74786d', '#000000');
+  rotorBlur.alpha = 0.075;
+  rotorBlur.disableLighting = true;
+  rotorBlur.backFaceCulling = false;
+
+  const rotorEdge = create('helicopter-rotor-edge', '#9a9b8e', '#000000');
+  rotorEdge.alpha = 0.14;
+  rotorEdge.disableLighting = true;
+
+  const rotorSweep = create('helicopter-rotor-sweep', '#b4b2a1', '#000000');
+  rotorSweep.alpha = 0.18;
+  rotorSweep.disableLighting = true;
+
   return {
     olive: create('helicopter-olive', '#5b6545', '#252b1e'),
     sand: create('helicopter-sand', '#b29a66', '#3b3324'),
     glass,
     dark: create('helicopter-dark', '#272b28', '#555b55'),
     rotor: create('helicopter-rotor', '#34372f', '#11130f'),
+    rotorBlur,
+    rotorEdge,
+    rotorSweep,
     orange: create('helicopter-accent', '#d27738', '#482415'),
   };
 }

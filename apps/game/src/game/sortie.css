@@ -767,3 +767,28 @@ kbd {
   color: #f0ead8;
   padding: 7px 9px;
 }
+
+.damage-feedback {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    rgb(126 47 28 / 14%) 70%,
+    rgb(92 22 17 / 78%) 100%
+  );
+  transition: opacity 55ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .damage-feedback {
+    background: radial-gradient(
+      ellipse at center,
+      transparent 55%,
+      rgb(116 42 27 / 10%) 76%,
+      rgb(85 22 18 / 62%) 100%
+    );
+    transition: none;
+  }
+}

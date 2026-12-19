@@ -27,6 +27,7 @@ import { getRuntimeMetadata } from '../runtime-metadata';
 import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
 import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
+import { PlayerDamageFeedback } from './damage-feedback';
 import {
   configureDesertScene,
   createDesertLights,
@@ -96,6 +97,7 @@ const abort = new AbortController();
 const hud = new SortieHud();
 const map = new TacticalMap(getElement<HTMLCanvasElement>('map'));
 const targetIndicators = new TargetIndicators(getElement('target-indicators'), canvas);
+const damageFeedback = new PlayerDamageFeedback(getElement('damage-feedback'));
 const saveStore = new SortieSaveStore();
 
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true });
@@ -121,7 +123,7 @@ const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), sha
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
 const groundShadow = createGroundShadow(scene);
-const debris = new DebrisEffects(scene, shadows, { maxBodies: GAME_DEBRIS_BODY_LIMIT });
+const debris = new DebrisEffects(scene, shadows, { maxBodies: GAME_DEBRIS_BODY_LIMIT, dustStyle: 'desert' });
 const rotorWash = createRotorWash(scene);
 
 let runtime: SortieRuntime;
@@ -185,6 +187,7 @@ function installRuntime(next: SortieRuntime): void {
   visuals?.dispose();
   debris.reset();
   rotorWash.reset();
+  damageFeedback.reset();
   chunkRenderer.dispose();
   runtime = next;
   generated = next.generated;
@@ -305,6 +308,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     for (const key of frame.dirtyChunks) dirtyChunks.add(key);
     commits.push(...frame.destructionCommits);
     visuals?.consumeEvents(frame.events);
+    damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);
     audio.consumeFrame(current, frame.events, { cameraRight: { ...basis.right, y: 0 } });
     accumulator -= FIXED_STEP_SECONDS;
     steps += 1;
@@ -818,6 +822,10 @@ if (!disposed) {
     const interpolation = paused || current.status !== 'active' ? 1 : accumulator / FIXED_STEP_SECONDS;
     const rendered = interpolateFlightSnapshot(previous.combat.flight, current.combat.flight, interpolation);
     const visualDelta = paused || current.status !== 'active' ? 0 : frameSeconds;
+    damageFeedback.update(
+      visualDelta,
+      current.status !== 'active' ? 'terminal' : paused ? 'paused' : 'active',
+    );
     presentationTimeSeconds += visualDelta;
     helicopter.update(rendered, visualDelta);
     updateFollowCamera(camera, rendered, visualDelta);
@@ -876,6 +884,7 @@ function dispose(): void {
   engine.stopRenderLoop();
   visuals?.dispose();
   rotorWash.dispose();
+  damageFeedback.reset();
   debris.dispose();
   chunkRenderer.dispose();
   helicopter.dispose();

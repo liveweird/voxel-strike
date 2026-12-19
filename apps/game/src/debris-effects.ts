@@ -24,10 +24,13 @@ const MOVING_SPEED_SQUARED = 0.04;
 export const GAME_DEBRIS_BODY_LIMIT = 300;
 export const BENCHMARK_DEBRIS_BODY_LIMIT = 1_000;
 
+export type DebrisDustStyle = 'technical' | 'desert';
+
 export interface DebrisEffectsOptions {
   maxBodies: number;
   maxParticleBursts?: number;
   fragmentSize?: number;
+  dustStyle?: DebrisDustStyle;
 }
 
 export interface DebrisPosition {
@@ -55,6 +58,7 @@ export class DebrisEffects {
   readonly #maxBodies: number;
   readonly #maxParticleBursts: number;
   readonly #fragmentSize: number;
+  readonly #dustStyle: DebrisDustStyle;
   readonly #fragmentShape: PhysicsShapeBox;
   readonly #fragmentMaterial: StandardMaterial;
   readonly #burstTexture: DynamicTexture;
@@ -82,6 +86,7 @@ export class DebrisEffects {
       'maxParticleBursts',
     );
     this.#fragmentSize = positiveNumber(options.fragmentSize ?? DEFAULT_FRAGMENT_SIZE, 'fragmentSize');
+    this.#dustStyle = options.dustStyle ?? 'technical';
     this.#fragmentShape = new PhysicsShapeBox(
       Vector3.Zero(),
       Quaternion.Identity(),
@@ -89,7 +94,7 @@ export class DebrisEffects {
       scene,
     );
     this.#fragmentMaterial = createDebrisMaterial(scene);
-    this.#burstTexture = createBurstTexture(scene);
+    this.#burstTexture = createBurstTexture(scene, this.#dustStyle);
     this.#fragmentMesh = CreateBox('fragment-instances', { size: this.#fragmentSize }, scene);
     this.#fragmentMesh.material = this.#fragmentMaterial;
     this.#fragmentMesh.isPickable = false;
@@ -326,8 +331,14 @@ export class DebrisEffects {
     particles.direction1 = new Vector3(-1, 0.2, -1);
     particles.direction2 = new Vector3(1, 1.8, 1);
     particles.gravity = new Vector3(0, -10, 0);
-    particles.color1 = new Color4(1, 0.63, 0.18, 1);
-    particles.color2 = new Color4(0.45, 0.31, 0.2, 0.75);
+    if (this.#dustStyle === 'desert') {
+      particles.color1 = new Color4(0.96, 0.78, 0.52, 0.68);
+      particles.color2 = new Color4(0.68, 0.48, 0.3, 0.42);
+      particles.colorDead = new Color4(0.5, 0.36, 0.24, 0);
+    } else {
+      particles.color1 = new Color4(1, 0.63, 0.18, 1);
+      particles.color2 = new Color4(0.45, 0.31, 0.2, 0.75);
+    }
     particles.blendMode = ParticleSystem.BLENDMODE_STANDARD;
     return particles;
   }
@@ -355,13 +366,20 @@ function createDebrisMaterial(scene: Scene): StandardMaterial {
   return material;
 }
 
-function createBurstTexture(scene: Scene): DynamicTexture {
+function createBurstTexture(scene: Scene, dustStyle: DebrisDustStyle): DynamicTexture {
   const texture = new DynamicTexture('dust-particle', { width: 64, height: 64 }, scene, false);
   const context = texture.getContext();
   const gradient = context.createRadialGradient(32, 32, 2, 32, 32, 30);
-  gradient.addColorStop(0, 'rgba(255,235,185,1)');
-  gradient.addColorStop(0.4, 'rgba(233,143,54,.9)');
-  gradient.addColorStop(1, 'rgba(84,58,36,0)');
+  if (dustStyle === 'desert') {
+    gradient.addColorStop(0, 'rgba(255,255,255,.82)');
+    gradient.addColorStop(0.38, 'rgba(255,255,255,.58)');
+    gradient.addColorStop(0.72, 'rgba(255,255,255,.16)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  } else {
+    gradient.addColorStop(0, 'rgba(255,235,185,1)');
+    gradient.addColorStop(0.4, 'rgba(233,143,54,.9)');
+    gradient.addColorStop(1, 'rgba(84,58,36,0)');
+  }
   context.fillStyle = gradient;
   context.fillRect(0, 0, 64, 64);
   texture.update();
