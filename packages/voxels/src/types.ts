@@ -69,3 +69,15 @@ export interface VoxelHit {
   distance: number;
   startsInside: boolean;
 }
+
+/** A solid voxel hit by the swept center of an axis-aligned box. */
+export interface VoxelSweepHit {
+  voxel: Readonly<VoxelCoordinate>;
+  materialId: MaterialId;
+  /** Center travel fraction in the inclusive range 0..1. */
+  fraction: number;
+  /** Outward normal of the expanded voxel face, with X/Y/Z tie priority. */
+  normal: Readonly<WorldVector3>;
+  /** True when the box overlaps the voxel with positive volume at the start. */
+  startsInside: boolean;
+}

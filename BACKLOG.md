@@ -27,9 +27,11 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 
 | VS-019 | Completed | Helicopter inertia and turning drift | v0.19 introduces rules 1.3 and shared training tuning: longer coast, more turning drift, slower yaw, strong explicit hover braking and bounded visual banking. Fixed-tick trajectories, fine-grid safety, replay signatures and all 24 reference-pilot cases passed. Ordinary keyboard, synthetic gamepad and mission browser scenarios passed. Human flight-feel calibration continues in VS-008. [Calibration](docs/gameplay/flight-feel.md). |
 
+| VS-020 | Active | Helicopter collision response | Player reports sudden stops, especially around buildings, and expects a bump and damage on actual impacts. Investigate the clearance guard, distinguish flight-clearance guidance from physical contact, implement deterministic deflection and armor loss, and verify both fine voxel resolutions, damaged structures and historical replays. |
+
 ## Next active work
 
-- Improve combat effects in v0.20, mission variety and enemy encounters in v0.21, and desktop audio/difficulty/performance calibration in v0.22.
+- Correct helicopter contact response (VS-020) before the v0.20 combat-effects milestone. Then improve mission variety and enemy encounters in v0.21, and desktop audio/difficulty/performance calibration in v0.22.
 - Keep continuous sloped surfaces (VS-017) parked pending coherent geometry and collision design.
 - Finish representative target-GPU workload and chunk-edge validation (VS-007), and run the desktop calibration session for flight, audio, controller and difficulty (VS-008).
 - Monitor the page-memory signal (VS-014). Dust retention has been evaluated and remains parked (VS-012). The [milestone checklist](tasks/todo.md) records verified gameplay and persistence work alongside outstanding acceptance checks.
