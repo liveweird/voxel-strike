@@ -6,28 +6,48 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
 import type { Scene } from '@babylonjs/core/scene.js';
+import type { MergedSurfaceMesh } from '@voxel-strike/voxels';
 import { geometryByteLength, shadeVoxelColors } from './chunk-geometry';
 import type { ChunkMesh } from './voxel-world';
+
+export type ColliderTopology = 'full' | 'merged';
 
 export interface ChunkGeometrySource {
   getChunks(): readonly string[];
   meshChunk(key: string): ChunkMesh;
+  meshCollisionChunk?(key: string): MergedSurfaceMesh;
 }
 
 export interface ChunkRenderTiming {
   meshGenerationMs: number;
+  collisionGeometryMs: number;
   meshUpdateMs: number;
   colliderRebuildMs: number;
+}
+
+export interface ChunkGeometryStats {
+  renderVertices: number;
+  renderTriangles: number;
+  colliderVertices: number;
+  colliderTriangles: number;
+  collisionGeometryBytes: number;
 }
 
 interface ChunkView {
   mesh: Mesh;
   collider: PhysicsAggregate | undefined;
+  collisionMesh: Mesh | undefined;
   geometryBytes: number;
+  renderVertices: number;
+  renderTriangles: number;
+  colliderVertices: number;
+  colliderTriangles: number;
+  collisionGeometryBytes: number;
 }
 
 export interface ChunkRendererOptions {
   physicsColliders?: boolean;
+  colliderTopology?: ColliderTopology;
   shadeVoxelColors?: boolean;
 }
 
@@ -51,14 +71,28 @@ export class ChunkRenderer {
     const generatedAt = performance.now();
     const geometry = source.meshChunk(key);
     let meshGenerationMs = performance.now() - generatedAt;
+    let collisionGeometryMs = 0;
     let meshUpdateMs = 0;
     let colliderRebuildMs = 0;
+    const usesMergedCollider = this.options.physicsColliders && this.options.colliderTopology === 'merged';
+    let collisionGeometry: MergedSurfaceMesh | undefined;
+
+    if (usesMergedCollider) {
+      if (!source.meshCollisionChunk) {
+        throw new Error('Merged collider topology requires ChunkGeometrySource.meshCollisionChunk.');
+      }
+      const collisionGeometryStartedAt = performance.now();
+      collisionGeometry = source.meshCollisionChunk(key);
+      collisionGeometryMs = performance.now() - collisionGeometryStartedAt;
+    }
+
     const old = this.chunks.get(key);
 
     if (old) {
       const colliderStartedAt = performance.now();
       old.collider?.dispose();
-      if (old.collider) colliderRebuildMs += performance.now() - colliderStartedAt;
+      old.collisionMesh?.dispose();
+      if (old.collider || old.collisionMesh) colliderRebuildMs += performance.now() - colliderStartedAt;
       const updateStartedAt = performance.now();
       this.shadows.removeShadowCaster(old.mesh);
       old.mesh.dispose();
@@ -67,7 +101,7 @@ export class ChunkRenderer {
     }
 
     if (geometry.indices.length === 0) {
-      return { meshGenerationMs, meshUpdateMs, colliderRebuildMs };
+      return { meshGenerationMs, collisionGeometryMs, meshUpdateMs, colliderRebuildMs };
     }
 
     const normalsStartedAt = performance.now();
@@ -95,18 +129,51 @@ export class ChunkRenderer {
     meshUpdateMs += performance.now() - updateStartedAt;
 
     let collider: PhysicsAggregate | undefined;
+    let collisionMesh: Mesh | undefined;
+    let colliderVertices = 0;
+    let colliderTriangles = 0;
+    let collisionGeometryBytes = 0;
     if (this.options.physicsColliders) {
       const colliderStartedAt = performance.now();
-      collider = new PhysicsAggregate(mesh, PhysicsShapeType.MESH, { mass: 0 }, this.scene);
+      if (usesMergedCollider && collisionGeometry && collisionGeometry.indices.length > 0) {
+        collisionMesh = new Mesh(`voxel-collider-${key}`, this.scene);
+        collisionMesh.isVisible = false;
+        collisionMesh.isPickable = false;
+        collisionMesh.receiveShadows = false;
+        const collisionVertexData = new VertexData();
+        collisionVertexData.positions = collisionGeometry.positions;
+        collisionVertexData.indices = collisionGeometry.indices;
+        collisionVertexData.applyToMesh(collisionMesh, false);
+        collider = new PhysicsAggregate(
+          mesh,
+          PhysicsShapeType.MESH,
+          { mass: 0, mesh: collisionMesh },
+          this.scene,
+        );
+        colliderVertices = collisionGeometry.positions.length / 3;
+        colliderTriangles = collisionGeometry.indices.length / 3;
+        collisionGeometryBytes =
+          collisionGeometry.positions.byteLength + collisionGeometry.indices.byteLength;
+      } else if (!usesMergedCollider) {
+        collider = new PhysicsAggregate(mesh, PhysicsShapeType.MESH, { mass: 0 }, this.scene);
+        colliderVertices = geometry.positions.length / 3;
+        colliderTriangles = geometry.indices.length / 3;
+      }
       colliderRebuildMs += performance.now() - colliderStartedAt;
     }
 
     this.chunks.set(key, {
       mesh,
       collider,
+      collisionMesh,
       geometryBytes: geometryByteLength(geometry, normals),
+      renderVertices: geometry.positions.length / 3,
+      renderTriangles: geometry.indices.length / 3,
+      colliderVertices,
+      colliderTriangles,
+      collisionGeometryBytes,
     });
-    return { meshGenerationMs, meshUpdateMs, colliderRebuildMs };
+    return { meshGenerationMs, collisionGeometryMs, meshUpdateMs, colliderRebuildMs };
   }
 
   get trackedGeometryBytes(): number {
@@ -115,9 +182,34 @@ export class ChunkRenderer {
     return bytes;
   }
 
+  get trackedCollisionGeometryBytes(): number {
+    let bytes = 0;
+    for (const chunk of this.chunks.values()) bytes += chunk.collisionGeometryBytes;
+    return bytes;
+  }
+
+  getGeometryStats(): ChunkGeometryStats {
+    const stats: ChunkGeometryStats = {
+      renderVertices: 0,
+      renderTriangles: 0,
+      colliderVertices: 0,
+      colliderTriangles: 0,
+      collisionGeometryBytes: 0,
+    };
+    for (const chunk of this.chunks.values()) {
+      stats.renderVertices += chunk.renderVertices;
+      stats.renderTriangles += chunk.renderTriangles;
+      stats.colliderVertices += chunk.colliderVertices;
+      stats.colliderTriangles += chunk.colliderTriangles;
+      stats.collisionGeometryBytes += chunk.collisionGeometryBytes;
+    }
+    return stats;
+  }
+
   dispose(): void {
-    for (const { collider, mesh } of this.chunks.values()) {
+    for (const { collider, collisionMesh, mesh } of this.chunks.values()) {
       collider?.dispose();
+      collisionMesh?.dispose();
       this.shadows.removeShadowCaster(mesh);
       mesh.dispose();
     }

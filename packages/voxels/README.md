@@ -25,6 +25,10 @@ only affected columns. `getSurfaceCacheBytes()` reports this derived allocation 
 authoritative `getStats()` values and revisions remain unchanged by reads. Other `VoxelReadView`
 implementations continue to use the generic top-down scan. `meshChunk` consumes only a snapshot,
 keeping query and geometry work independent of storage and engine adapters.
+`meshMergedSurface` consumes the same halo snapshot and emits deterministic position/index
+buffers for the exact union of exposed voxel faces. Greedy rectangles merge coplanar faces across
+material boundaries without changing occupancy or winding. The visible mesh retains its
+per-voxel colors and detail. Collision adapters can select the merged surface independently.
 
 ## Destruction
 

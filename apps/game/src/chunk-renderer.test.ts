@@ -18,7 +18,7 @@ const topFace = {
 };
 
 describe('ChunkRenderer', () => {
-  it('uses the core outward face orientation and releases replaced meshes', () => {
+  it('keeps full topology as the default and reports visible geometry independently', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
@@ -28,7 +28,7 @@ describe('ChunkRenderer', () => {
     const renderer = new ChunkRenderer(scene, material, shadows);
     const source: ChunkGeometrySource = { getChunks: () => ['0,0,0'], meshChunk: () => topFace };
     try {
-      renderer.rebuildAll(source);
+      const timing = renderer.rebuildChunk(source, '0,0,0');
       const mesh = scene.getMeshByName('voxel-chunk-0,0,0');
       expect(mesh).toBeInstanceOf(Mesh);
       if (!(mesh instanceof Mesh)) throw new Error('Voxel chunk mesh was not created');
@@ -36,6 +36,22 @@ describe('ChunkRenderer', () => {
       expect(Array.from(mesh?.getVerticesData(VertexBuffer.NormalKind)?.slice(0, 3) ?? [])).toEqual([
         0, 1, 0,
       ]);
+      expect(Array.from(mesh.getVerticesData(VertexBuffer.PositionKind) ?? [])).toEqual(
+        Array.from(topFace.positions),
+      );
+      expect(Array.from(mesh.getIndices() ?? [])).toEqual(Array.from(topFace.indices));
+      expect(Array.from(mesh.getVerticesData(VertexBuffer.ColorKind) ?? [])).toEqual(
+        Array.from(topFace.colors),
+      );
+      expect(timing.collisionGeometryMs).toBe(0);
+      expect(renderer.getGeometryStats()).toEqual({
+        renderVertices: 4,
+        renderTriangles: 2,
+        colliderVertices: 0,
+        colliderTriangles: 0,
+        collisionGeometryBytes: 0,
+      });
+      expect(renderer.trackedCollisionGeometryBytes).toBe(0);
       renderer.rebuildChunk(source, '0,0,0');
       expect(mesh?.isDisposed()).toBe(true);
       expect(scene.meshes).toHaveLength(1);
@@ -43,7 +59,44 @@ describe('ChunkRenderer', () => {
       renderer.dispose();
       expect(scene.meshes).toHaveLength(0);
       expect(renderer.trackedGeometryBytes).toBe(0);
+      expect(renderer.trackedCollisionGeometryBytes).toBe(0);
+      expect(renderer.getGeometryStats()).toEqual({
+        renderVertices: 0,
+        renderTriangles: 0,
+        colliderVertices: 0,
+        colliderTriangles: 0,
+        collisionGeometryBytes: 0,
+      });
     } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('does not request merged collision geometry while physics is disabled', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+    const shadows = new ShadowGenerator(32, light);
+    const material = new StandardMaterial('terrain', scene);
+    const renderer = new ChunkRenderer(scene, material, shadows, { colliderTopology: 'merged' });
+    let collisionRequests = 0;
+    const source: ChunkGeometrySource = {
+      getChunks: () => ['0,0,0'],
+      meshChunk: () => topFace,
+      meshCollisionChunk: () => {
+        collisionRequests += 1;
+        return { positions: topFace.positions, indices: topFace.indices };
+      },
+    };
+    try {
+      const timing = renderer.rebuildChunk(source, '0,0,0');
+      expect(collisionRequests).toBe(0);
+      expect(timing.collisionGeometryMs).toBe(0);
+      expect(scene.meshes).toHaveLength(1);
+    } finally {
+      renderer.dispose();
       scene.dispose();
       engine.dispose();
     }
