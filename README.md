@@ -64,6 +64,8 @@ docker compose run --rm game pnpm install
 ## Planning and architecture
 
 - [Project design and architecture](tasks/plan.md)
+- [Current implementation architecture](docs/architecture.md)
+- [Troubleshooting and player handover](docs/troubleshooting.md)
 - [Development milestones](tasks/todo.md)
 - [Performance prototype and reproducible benchmark](docs/performance-prototype.md)
 - [Persistent backlog](BACKLOG.md)

@@ -1,0 +1,119 @@
+# Architecture handover
+
+This document maps the current implementation. The accepted decisions and detailed invariants remain in the linked ADRs and package guides.
+
+## Runtime and package map
+
+| Area | Public entry point | Responsibility |
+| --- | --- | --- |
+| Browser sortie | `apps/game/index.html` → `apps/game/src/game/sortie-main.ts` | Input sampling, fixed-step scheduling, save UI, Babylon scene, Havok, audio and presentation |
+| Flight range | `apps/game/flight.html` → `apps/game/src/game/main.ts` | Focused flight and low-hover training |
+| Technical range | `apps/game/benchmark.html` → `apps/game/src/main.ts` | Reproducible voxel, mesh, collider and debris workloads |
+| Contracts | `packages/contracts/src/index.ts` | Versioned commands, snapshots, events, missions and saves |
+| Simulation | `packages/simulation/src/index.ts` | Engine-independent flight, combat and mission rules at 60 ticks per second |
+| Voxels | `packages/voxels/src/index.ts` | Authoritative sparse voxel occupancy, queries, blasts, support collapse and pure meshing |
+| Generation | `packages/generation/src/index.ts` | Deterministic world, mission and combat setup from a seed and generator version |
+| Sortie composition | `apps/game/src/game/sortie-replay.ts` | Resolves a versioned descriptor, constructs the authoritative runtime, records commands and restores saves |
+| Terrain bridge | `apps/game/src/game/sortie-terrain.ts` | Connects simulation queries and destruction to voxel state and exposes chunk geometry |
+| Engine adapter | `apps/game/src/chunk-renderer.ts` | Replaces Babylon chunk meshes and matching static Havok colliders |
+
+The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
+
+```mermaid
+flowchart TD
+  Game[Browser application] --> Generation
+  Game --> Simulation
+  Game --> Voxels
+  Game --> Contracts
+  Generation --> Simulation
+  Generation --> Voxels
+  Generation --> Contracts
+  Simulation --> Voxels
+  Simulation --> Contracts
+  Voxels --> Contracts
+```
+
+The canonical serialized contract is `packages/contracts/schema/contracts.schema.json`. Generated TypeScript and standalone validators are committed under `packages/contracts/src/`. Validation belongs at untrusted boundaries such as imported saves. Internal code uses narrowed types.
+
+## Authoritative tick and terrain flow
+
+The sortie loop in `sortie-main.ts` clamps wall time, accumulates it and runs at most eight fixed 60 Hz catch-up steps per rendered frame.
+
+1. `FlightControls` samples focused keyboard, pointer and gamepad state. The browser adapter converts camera-relative movement and pointer picking into a world-space `SortieCommand` for the next tick.
+2. `AuthoritativeSortieRuntime.step` checks command sequencing and passes the command to the engine-independent sortie session.
+3. Flight, combat and mission rules advance. Their synchronous terrain queries read authoritative voxel occupancy through `SortieTerrain`, never a render mesh or Havok collider.
+4. Explosions atomically edit the voxel world. Structure support may remove unsupported fragments immediately or continue bounded collapse work on later ticks. The returned frame contains the new snapshot, ordered events, destruction commits and dirty chunk keys.
+5. The browser dispatches events to visuals and audio. It unions dirty chunks across all catch-up ticks.
+6. Before the next `scene.render()` physics step, `ChunkRenderer.rebuildChunk` synchronously regenerates each dirty chunk mesh, disposes its old collider and installs the matching mesh collider. The tactical map is invalidated from the same dirty set.
+7. Physical debris and particles are derived presentation. They do not become authoritative occupancy and are not saved.
+
+This ordering keeps newly edited occupancy, gameplay queries, visible geometry and terrain collision aligned. A future worker mesher must preserve the world-generation and chunk-revision checks described in [ADR 0003](adr/0003-voxel-storage-and-revisions.md), plus an explicit collider-freshness policy before physics advances.
+
+## Saves, replay and compatibility
+
+A save stores a versioned sortie descriptor and canonical run-length encoded `SortieInput` values. It does not store meshes, colliders, particles, cosmetic debris, camera or audio. Restore validates the record, selects an exact supported descriptor, regenerates the initial world and replays commands through the normal authoritative entry point. The live runtime is replaced only after reconstruction succeeds.
+
+| Save format | Generator versions | Rules version | Difficulty |
+| --- | --- | --- | --- |
+| `1.0.0` | `1.0.0` | `1.0.0` | Implicit Standard |
+| `2.0.0` | `1.0.0`, `1.1.0` | `1.1.0` | Explicit Relaxed, Standard or Veteran |
+| `2.0.0` | `1.2.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
+
+The current application emits format `2.0.0` for new sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and generator 1.1 and 1.2 fixtures documented beside them. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
+
+Treat these versions independently.
+
+- `formatVersion` describes the serialized shape.
+- `generatorVersion` identifies deterministic generated content.
+- `rulesVersion` identifies deterministic gameplay behavior.
+- Repository SemVer identifies the application release.
+
+A presentation-only fix can ship without a rules bump. Any change that alters generated occupancy, placement or random consumption needs a new generator version. Any change that changes an existing command stream's authoritative result needs a new rules version, with the old implementation and fixtures retained. A breaking serialized-shape change needs a new format and an explicit compatibility path. Evaluate additive fields against the existing strict schema and consumers before extending the format.
+
+## Future co-op boundary
+
+The command, snapshot and ordered event boundary is the intended seam for future co-op. Stable player IDs and tick-addressed commands already exist. The current runtime is single-player and local. There is no transport, replication, rollback, host migration or network authority implementation.
+
+Authoritative voxel edits and gameplay state belong behind the future session authority. Babylon meshes, Havok debris, particles, camera and audio remain client-derived. Cross-platform determinism and physics replication have not been established. Co-op remains parked in backlog item `VS-001` until the single-player command and state contracts are stable.
+
+## Making a safe change
+
+For gameplay, generation or destruction behavior:
+
+1. Decide whether the change alters a published command stream or generated world. Select a new rules or generator version when it does.
+2. Change engine-independent behavior in `packages/simulation`, `packages/voxels` or `packages/generation`. Keep Babylon and Havok out of those packages.
+3. Add focused invariant and deterministic replay coverage. Preserve all published compatibility fixtures.
+4. If the public boundary changes, edit the canonical schema and regenerate committed artifacts through the container.
+
+   ```sh
+   docker compose run --rm game pnpm --filter @voxel-strike/contracts generate
+   ```
+
+5. Update the relevant gameplay guide, ADR when a decision changes, `tasks/todo.md`, `CHANGELOG.md` and `BACKLOG.md` when work is parked.
+
+For rendering, audio, HUD or effects:
+
+1. Consume snapshots, ordered events and read-only terrain views in `apps/game`.
+2. Keep visual state out of saves and authoritative decisions.
+3. When changing terrain presentation, rebuild visible geometry and collision from the same voxel revision and dirty set.
+4. Cover pure adapter behavior with unit or integration tests, then reserve browser tests for critical engine and user flows.
+
+Run the complete gate from the repository root:
+
+```sh
+docker compose run --rm game pnpm check
+```
+
+Use the test pyramid and release procedure in [Engineering quality](quality.md) and the root `AGENTS.md`.
+
+## Detailed references
+
+- [Project plan](../tasks/plan.md) and [milestone checklist](../tasks/todo.md)
+- [Simulation authority and contracts](adr/0002-simulation-authority-and-contracts.md)
+- [Voxel storage and revisions](adr/0003-voxel-storage-and-revisions.md)
+- [Versioned replay saves](adr/0004-versioned-sortie-replay-saves.md)
+- [Versioned difficulty and layouts](adr/0005-versioned-difficulty-and-layouts.md)
+- [Versioned ground patrols](adr/0006-versioned-ground-patrols.md)
+- [Contract package](../packages/contracts/README.md), [simulation package](../packages/simulation/README.md), [voxel package](../packages/voxels/README.md) and [generation package](../packages/generation/README.md)
+- [Performance prototype and diagnostics](performance-prototype.md)
+- [Production packaging](production-release.md)

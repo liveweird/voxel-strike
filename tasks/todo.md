@@ -112,7 +112,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **5.3 Replayability and balance**
   - Add difficulty and encounter parameterization, seed selection and mission generation from the UI; playtest multiple seeds.
   - Acceptance: players can complete diverse generated sorties and replay specified seeds; resource requirements and session duration are calibrated.
-  - Progress: explicit versioned seed links, random seed generation, restart with the original descriptor, Relaxed/Standard/Veteran and three varied desert layouts are implemented. The deterministic reference pilot completed all nine layout and required-target pair branches across the three presets, and a controlled hostile-exposure scenario verified progressively earlier armor failure at higher difficulty. See [balance evidence](../docs/gameplay/difficulty.md). Desktop playtesting and human-session/resource calibration remain pending.
+  - Progress: explicit versioned seed links, random seed generation, restart with the original descriptor, Relaxed/Standard/Veteran and three varied desert layouts are implemented. The deterministic reference pilot completed all nine layout and required-target pair branches across the three presets, and a controlled hostile-exposure scenario verified progressively earlier armor failure at higher difficulty. Generator/rules 1.2 add a deterministic optional mobile scout. Their reference pilot completed all nine branches and both uint32 boundary seeds, and production Chromium verified moving-target destruction and restored wreck state. See [balance evidence](../docs/gameplay/difficulty.md). Desktop playtesting and human-session/resource calibration remain pending.
   - Dependencies: 5.2. Scope: medium. Paths: `packages/generation/`, `apps/game/`, `content/`.
 
 **Checkpoint:** Authored fixtures and seeded missions pass the same gameplay contracts. Seed regression suite and mission playtests show meaningful variety.
@@ -137,11 +137,12 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **7.1 Release validation and packaging**
   - Finish input/settings, save migration fixtures, difficulty tuning, performance test reports, original asset licensing and versioned static release packaging.
   - Acceptance: clean production build launches; critical E2E flows, seed checks and compatibility fixtures pass; documented performance targets and playtest gates are met.
-  - Progress: the pinned unprivileged NGINX production image passed container HTTP checks and all ten Chromium scenarios against the actual CSP-enabled server (2.3 minutes). Deterministic static archive export includes runtime license notices, a standalone Compose runner, tag/commit provenance and SHA-256 checksum. A temporary extracted archive started its own healthy server successfully. Full release and target-hardware validation remain in progress.
+  - Progress: the pinned unprivileged NGINX production v0.8 image passed container HTTP checks and all 14 Chromium scenarios against the actual CSP-enabled server. The published tag has a byte-identical independent no-cache rebuild and a checked extracted Compose runner. Deterministic static archive export includes runtime license notices, a standalone Compose runner, tag/commit provenance and SHA-256 checksum. A temporary extracted archive started its own healthy server successfully. Full release and target-hardware validation remain in progress.
   - Dependencies: 6.2. Scope: medium. Paths: `apps/game/`, `tests/`, `docs/`, release configuration.
-- [ ] **7.2 Developer and player handover**
+- [x] **7.2 Developer and player handover**
   - Refine the controls/help, architecture documentation, container commands, content authoring guide and troubleshooting notes.
   - Acceptance: a fresh checkout can build and run with the documented commands; how to play, replay a seed, and diagnose failures is clear.
+  - Evidence: clean tagged container builds and extracted-release smoke tests pass. [Current architecture](../docs/architecture.md) maps the entry points, authoritative tick and replay boundaries; [troubleshooting](../docs/troubleshooting.md) covers container startup, local save recovery, input, audio, diagnostics and release extraction. The README links both guides and the verifiable container commands.
   - Dependencies: 7.1. Scope: small. Paths: `README.md`, `AGENTS.md`, `docs/`, `apps/game/`.
 
 **Release checkpoint:** Personal first release is playable through its standard entry point and tested from generation to extraction. Future biome and cooperative features can be planned from the tested baseline.

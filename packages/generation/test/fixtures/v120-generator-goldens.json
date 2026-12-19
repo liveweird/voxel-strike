@@ -1,0 +1,129 @@
+{
+  "provenance": {
+    "sourceCommit": "037760f6a2158b9288f0bce943f17d860a3cd3ae",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.2.0",
+    "traversal": "voxel-material-z-y-x",
+    "numericNormalizationDigits": 9,
+    "hash": "fnv1a-uint32"
+  },
+  "signatures": [
+    {
+      "seed": 8,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "patrolWaypoints": ["54.5,116.5", "68.5,116.5", "68.5,104.5", "54.5,104.5"],
+      "occupiedVoxels": 98216,
+      "worldHash": 1842188111,
+      "missionHash": 2755813470,
+      "combatHash": 4287821632,
+      "structuresHash": 221453858,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 0,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-north", "turret-watch"],
+      "patrolWaypoints": ["68.5,116.5", "54.5,116.5", "54.5,104.5", "68.5,104.5"],
+      "occupiedVoxels": 96741,
+      "worldHash": 555381173,
+      "missionHash": 3679490914,
+      "combatHash": 2072799762,
+      "structuresHash": 1016215481,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 7,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-south", "turret-watch"],
+      "patrolWaypoints": ["54.5,116.5", "68.5,116.5", "68.5,104.5", "54.5,104.5"],
+      "occupiedVoxels": 97942,
+      "worldHash": 169338996,
+      "missionHash": 1157186693,
+      "combatHash": 1949508309,
+      "structuresHash": 811677532,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 12,
+      "layout": "crescent",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "patrolWaypoints": ["58.5,26.5", "58.5,16.5", "74.5,16.5", "74.5,26.5"],
+      "occupiedVoxels": 97882,
+      "worldHash": 2780718675,
+      "missionHash": 3721260166,
+      "combatHash": 3119542099,
+      "structuresHash": 275036571,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 4,
+      "layout": "crescent",
+      "destroyTargets": ["turret-north", "turret-watch"],
+      "patrolWaypoints": ["74.5,26.5", "74.5,16.5", "58.5,16.5", "58.5,26.5"],
+      "occupiedVoxels": 97429,
+      "worldHash": 2186470737,
+      "missionHash": 740518824,
+      "combatHash": 620995321,
+      "structuresHash": 3316358917,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 3,
+      "layout": "crescent",
+      "destroyTargets": ["turret-south", "turret-watch"],
+      "patrolWaypoints": ["58.5,16.5", "58.5,26.5", "74.5,26.5", "74.5,16.5"],
+      "occupiedVoxels": 98017,
+      "worldHash": 3845240477,
+      "missionHash": 243528743,
+      "combatHash": 1600863162,
+      "structuresHash": 2189531843,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 5,
+      "layout": "diagonal",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "patrolWaypoints": ["66.5,85.5", "66.5,95.5", "54.5,95.5", "54.5,85.5"],
+      "occupiedVoxels": 97664,
+      "worldHash": 3809595240,
+      "missionHash": 3599576261,
+      "combatHash": 953685910,
+      "structuresHash": 885441378,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 1,
+      "layout": "diagonal",
+      "destroyTargets": ["turret-north", "turret-watch"],
+      "patrolWaypoints": ["54.5,95.5", "66.5,95.5", "66.5,85.5", "54.5,85.5"],
+      "occupiedVoxels": 97646,
+      "worldHash": 2445758639,
+      "missionHash": 199871138,
+      "combatHash": 1111117503,
+      "structuresHash": 819545126,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 2,
+      "layout": "diagonal",
+      "destroyTargets": ["turret-south", "turret-watch"],
+      "patrolWaypoints": ["66.5,95.5", "66.5,85.5", "54.5,85.5", "54.5,95.5"],
+      "occupiedVoxels": 97556,
+      "worldHash": 3044982416,
+      "missionHash": 974973287,
+      "combatHash": 1877824320,
+      "structuresHash": 4217250098,
+      "structureCount": 5,
+      "structureCellCount": 509
+    }
+  ]
+}

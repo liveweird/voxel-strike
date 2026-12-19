@@ -6,7 +6,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Added
 
-- Generator and rules 1.2 introduce a deterministic optional mobile scout on destructible road loops, with swept terrain support checks, crater obstruction, firing windup stops, original wheeled presentation and distinct tactical markers. Historical rules and replays retain their exact versions.
+- Generator and rules 1.2 introduce a deterministic optional mobile scout on destructible road loops, with swept terrain support checks, crater obstruction, firing windup stops, original wheeled presentation and distinct tactical markers. Historical rules and replays retain their exact versions. New immutable patrol replays, generator branch signatures and automated balance runs cover both active and destroyed scout states.
 
 ### Fixed
 
