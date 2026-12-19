@@ -53,7 +53,7 @@ export function findPlayerOrTerrainImpact(
 
 /** Terrain wins exact ties. Equal-distance actors use stable identity order. */
 export function findWeaponImpact(
-  environment: CombatEnvironment,
+  environment: Pick<CombatEnvironment, 'traceTerrain'>,
   start: Readonly<WorldVector3>,
   end: Readonly<WorldVector3>,
   threats: readonly TargetableThreat[],

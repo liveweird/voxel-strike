@@ -1,0 +1,361 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  areSortieInputsEqual,
+  assertContract,
+  type SortieCommand,
+  type SortieCommandRun,
+  type SortieInput,
+  type SortieSave,
+  type SortieSnapshot,
+  type VoxelCoordinate,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
+import {
+  GENERATOR_ID,
+  GENERATOR_VERSION,
+  generateSortie,
+  type GeneratedSortie,
+} from '@voxel-strike/generation';
+import {
+  createCombatSession,
+  createSortieSession,
+  type CombatSession,
+  type MissionFrame,
+  type SortieSession,
+} from '@voxel-strike/simulation';
+import type {
+  ChunkMesh,
+  ChunkSize,
+  MaterialId,
+  VoxelHit,
+  VoxelWorld,
+  VoxelWorldStats,
+} from '@voxel-strike/voxels';
+
+import { SORTIE_COMBAT_CONFIG } from './sortie-config.js';
+import { SortieTerrain } from './sortie-terrain.js';
+
+export const SORTIE_RULES_VERSION = '1.0.0';
+export const MAX_REPLAY_TICKS = 72_000;
+
+export interface SortieRecordingIdentity {
+  readonly seed: number;
+  readonly missionId: string;
+  readonly playerId: string;
+}
+
+export type DeepReadonly<T> = T extends (...arguments_: never[]) => unknown
+  ? T
+  : T extends object
+    ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
+    : T;
+
+/** Live voxel reads without any edit capability. */
+export interface SortieWorldView {
+  readonly dimensions: Readonly<VoxelCoordinate>;
+  readonly chunkSize: ChunkSize;
+  getVoxel(x: number, y: number, z: number): MaterialId;
+  getMaterial(id: MaterialId): ReturnType<VoxelWorld['getMaterial']>;
+  isSolidMaterial(id: MaterialId): boolean;
+  getStats(): VoxelWorldStats;
+}
+
+/** Immutable generated metadata plus a narrow live view of authoritative voxels. */
+export interface SortiePresentation {
+  readonly mission: DeepReadonly<GeneratedSortie['mission']>;
+  readonly world: SortieWorldView;
+  readonly structures: DeepReadonly<GeneratedSortie['structures']>;
+  readonly combat: DeepReadonly<GeneratedSortie['combat']>;
+  readonly materials: DeepReadonly<GeneratedSortie['materials']>;
+  readonly landmarks: DeepReadonly<GeneratedSortie['landmarks']>;
+}
+
+/** Presentation terrain capability; destructive combat methods are intentionally absent. */
+export interface SortieTerrainView {
+  readonly bounds: Readonly<SortieTerrain['bounds']>;
+  surfaceHeight(x: number, z: number): number | undefined;
+  traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined;
+  getChunks(): readonly string[];
+  meshChunk(key: string): ChunkMesh;
+}
+
+/** The only mutation capability is recorded, authoritative `step`. */
+export interface SortieRuntime {
+  readonly generated: SortiePresentation;
+  readonly terrain: SortieTerrainView;
+  readonly snapshot: SortieSnapshot;
+  readonly removedVoxels: number;
+  step(command: SortieCommand): MissionFrame;
+  getClearance(): number;
+  getSave(savedAt?: string): SortieSave;
+}
+
+/** Run-length encoded successful inputs for one deterministic sortie. */
+export class SortieRecorder {
+  readonly #identity: SortieRecordingIdentity;
+  readonly #runs: Array<{ count: number; input: SortieInput }> = [];
+  #currentTick = 0;
+
+  constructor(identity: SortieRecordingIdentity) {
+    this.#identity = deepFreeze({ ...identity });
+  }
+
+  get currentTick(): number {
+    return this.#currentTick;
+  }
+
+  record(command: SortieCommand): void {
+    assertContract('SortieCommand', command);
+    this.assertSequence(command);
+    this.append(command);
+  }
+
+  getSave(savedAt = new Date().toISOString()): SortieSave {
+    const save: SortieSave = {
+      formatVersion: CONTRACT_FORMAT_VERSION,
+      generatorId: GENERATOR_ID,
+      generatorVersion: GENERATOR_VERSION,
+      rulesVersion: SORTIE_RULES_VERSION,
+      seed: this.#identity.seed,
+      missionId: this.#identity.missionId,
+      playerId: this.#identity.playerId,
+      lastTick: this.#currentTick,
+      commandRuns: this.#runs.map(cloneRun),
+      savedAt,
+    };
+    assertContract('SortieSave', save);
+    return save;
+  }
+
+  protected assertSequence(command: SortieCommand): void {
+    const expectedTick = this.#currentTick + 1;
+    if (command.tick !== expectedTick) {
+      throw new RangeError(`Replay command tick ${command.tick} must be the next tick ${expectedTick}.`);
+    }
+    if (command.playerId !== this.#identity.playerId) {
+      throw new RangeError(
+        `Replay command player ${command.playerId} does not match ${this.#identity.playerId}.`,
+      );
+    }
+    if (command.tick > MAX_REPLAY_TICKS) {
+      throw new RangeError(`Replay cannot exceed ${MAX_REPLAY_TICKS} ticks.`);
+    }
+  }
+
+  protected append(command: SortieCommand): void {
+    const input = cloneInput(command.input);
+    const previous = this.#runs.at(-1);
+    if (previous && areSortieInputsEqual(previous.input, input)) previous.count += 1;
+    else this.#runs.push({ count: 1, input });
+    this.#currentTick = command.tick;
+  }
+}
+
+class RuntimeSortieRecorder extends SortieRecorder {
+  preflight(command: SortieCommand): void {
+    this.assertSequence(command);
+  }
+
+  appendSuccessful(command: SortieCommand): void {
+    this.append(command);
+  }
+}
+
+class AuthoritativeSortieRuntime implements SortieRuntime {
+  readonly generated: SortiePresentation;
+  readonly terrain: SortieTerrainView;
+  readonly #combat: CombatSession;
+  readonly #session: SortieSession;
+  readonly #recorder: RuntimeSortieRecorder;
+  #removedVoxels = 0;
+
+  constructor(seed: number) {
+    const generated = generateSortie(seed);
+    const terrain = new SortieTerrain(generated.world, generated.structures);
+    this.#combat = createCombatSession(generated.combat, terrain, SORTIE_COMBAT_CONFIG);
+    this.#session = createSortieSession(generated.mission, this.#combat, terrain);
+    this.#recorder = new RuntimeSortieRecorder({
+      seed,
+      missionId: generated.mission.id,
+      playerId: generated.combat.playerId,
+    });
+    this.generated = createPresentation(generated);
+    this.terrain = createTerrainView(terrain);
+    Object.freeze(this);
+  }
+
+  get snapshot(): SortieSnapshot {
+    return this.#session.getSnapshot();
+  }
+
+  get removedVoxels(): number {
+    return this.#removedVoxels;
+  }
+
+  step(command: SortieCommand): MissionFrame {
+    // Lightweight sequencing/cap checks run before mutation. Combat performs the single schema validation.
+    this.#recorder.preflight(command);
+    const frame = this.#session.step(command);
+    this.#recorder.appendSuccessful(command);
+    for (const commit of frame.destructionCommits) {
+      this.#removedVoxels += commit.removedVoxels.length;
+    }
+    return frame;
+  }
+
+  getClearance(): number {
+    return this.#combat.getClearance();
+  }
+
+  getSave(savedAt?: string): SortieSave {
+    return this.#recorder.getSave(savedAt);
+  }
+}
+
+export function createSortieRuntime(seed: number): SortieRuntime {
+  return new AuthoritativeSortieRuntime(seed);
+}
+
+/** Validate untrusted persistence data, regenerate its world and replay every authoritative input. */
+export function restoreSortie(value: unknown): SortieRuntime {
+  const replay = replaySortie(value);
+  let result = replay.next();
+  while (!result.done) result = replay.next();
+  return result.value;
+}
+
+/** Restore lengthy records in bounded batches so the browser can paint loading progress. */
+export async function restoreSortieAsync(
+  value: unknown,
+  onProgress: (completed: number, total: number) => void,
+): Promise<SortieRuntime> {
+  const replay = replaySortie(value);
+  let result = replay.next();
+  while (!result.done) {
+    onProgress(result.value.completed, result.value.total);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    result = replay.next();
+  }
+  const tick = result.value.snapshot.combat.tick;
+  onProgress(tick, tick);
+  return result.value;
+}
+
+function* replaySortie(value: unknown): Generator<{ completed: number; total: number }, SortieRuntime, void> {
+  assertContract('SortieSave', value);
+  const save: SortieSave = structuredClone(value);
+  validateReplayIdentity(save);
+
+  const runtime = new AuthoritativeSortieRuntime(save.seed);
+  if (runtime.generated.mission.id !== save.missionId) {
+    throw new RangeError(
+      `Saved mission ${save.missionId} does not match generated mission ${runtime.generated.mission.id}.`,
+    );
+  }
+  if (runtime.generated.combat.playerId !== save.playerId) {
+    throw new RangeError(
+      `Saved player ${save.playerId} does not match generated player ${runtime.generated.combat.playerId}.`,
+    );
+  }
+
+  let status = runtime.snapshot.status;
+  let tick = 0;
+  for (const run of save.commandRuns) {
+    for (let offset = 0; offset < run.count; offset += 1) {
+      tick += 1;
+      if (status !== 'active') {
+        throw new RangeError(`Saved replay continues after terminal sortie tick ${tick - 1}.`);
+      }
+      const frame = runtime.step({
+        formatVersion: CONTRACT_FORMAT_VERSION,
+        type: 'sortie-input',
+        tick,
+        playerId: save.playerId,
+        input: cloneInput(run.input),
+      });
+      status = frame.snapshot.status;
+      if (tick % 120 === 0) yield { completed: tick, total: save.lastTick };
+    }
+  }
+
+  if (tick !== save.lastTick) {
+    throw new RangeError(`Saved last tick ${save.lastTick} does not match replay tick ${tick}.`);
+  }
+  return runtime;
+}
+
+function createPresentation(generated: GeneratedSortie): SortiePresentation {
+  return Object.freeze({
+    mission: deepFreeze(structuredClone(generated.mission)),
+    world: createWorldView(generated.world),
+    structures: deepFreeze(structuredClone(generated.structures)),
+    combat: deepFreeze(structuredClone(generated.combat)),
+    materials: deepFreeze(structuredClone(generated.materials)),
+    landmarks: deepFreeze(structuredClone(generated.landmarks)),
+  });
+}
+
+function createWorldView(world: VoxelWorld): SortieWorldView {
+  return Object.freeze({
+    dimensions: deepFreeze({ ...world.dimensions }),
+    chunkSize: world.chunkSize,
+    getVoxel: (x: number, y: number, z: number) => world.getVoxel(x, y, z),
+    getMaterial: (id: MaterialId) => world.getMaterial(id),
+    isSolidMaterial: (id: MaterialId) => world.isSolidMaterial(id),
+    getStats: () => {
+      const stats = world.getStats();
+      return { ...stats, dimensions: { ...stats.dimensions } };
+    },
+  });
+}
+
+function createTerrainView(terrain: SortieTerrain): SortieTerrainView {
+  return Object.freeze({
+    bounds: deepFreeze({ ...terrain.bounds }),
+    surfaceHeight: (x: number, z: number) => terrain.surfaceHeight(x, z),
+    traceTerrain: (start: Readonly<WorldVector3>, end: Readonly<WorldVector3>) => {
+      const hit = terrain.traceTerrain(start, end);
+      return hit ? deepFreeze(structuredClone(hit)) : undefined;
+    },
+    getChunks: () => terrain.getChunks(),
+    meshChunk: (key: string) => terrain.meshChunk(key),
+  });
+}
+
+function validateReplayIdentity(save: SortieSave): void {
+  if (save.generatorId !== GENERATOR_ID) {
+    throw new RangeError(`Unsupported sortie generator ${save.generatorId}.`);
+  }
+  if (save.generatorVersion !== GENERATOR_VERSION) {
+    throw new RangeError(`Unsupported generator version ${save.generatorVersion}.`);
+  }
+  if (save.rulesVersion !== SORTIE_RULES_VERSION) {
+    throw new RangeError(`Unsupported sortie rules version ${save.rulesVersion}.`);
+  }
+}
+
+function cloneRun(run: SortieCommandRun): SortieCommandRun {
+  return { count: run.count, input: cloneInput(run.input) };
+}
+
+function cloneInput(input: SortieInput): SortieInput {
+  return {
+    flight: {
+      move: { ...input.flight.move },
+      aim: { ...input.flight.aim },
+      hover: input.flight.hover,
+      firePrimary: input.flight.firePrimary,
+      fireSecondary: input.flight.fireSecondary,
+      interact: input.flight.interact,
+    },
+    aimPoint: input.aimPoint === null ? null : { ...input.aimPoint },
+  };
+}
+
+function deepFreeze<T>(value: T): DeepReadonly<T> {
+  if (value === null || typeof value !== 'object' || ArrayBuffer.isView(value)) {
+    return value as DeepReadonly<T>;
+  }
+  for (const nested of Object.values(value as Record<string, unknown>)) deepFreeze(nested);
+  return Object.freeze(value) as DeepReadonly<T>;
+}
