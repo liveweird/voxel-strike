@@ -22,6 +22,7 @@ import {
   CURRENT_SAVE_FORMAT_VERSION,
   DIFFICULTIES,
   LATEST_SORTIE_RULES_VERSION,
+  INERTIAL_SORTIE_RULES_VERSION,
   PATROL_SORTIE_RULES_VERSION,
   latestSortieDescriptor,
   resolveSortieRules,
@@ -202,8 +203,12 @@ function parseOptions(arguments_: readonly string[]): Options {
     : LATEST_GENERATOR_VERSION;
   const base = latestSortieDescriptor(0, 'standard', generatorVersion);
   const rulesVersion = values.get('--rules') ?? base.rulesVersion;
-  if (rulesVersion !== PATROL_SORTIE_RULES_VERSION && rulesVersion !== LATEST_SORTIE_RULES_VERSION) {
-    throw new Error('--rules must be 1.2.0 or 1.3.0.');
+  if (
+    rulesVersion !== PATROL_SORTIE_RULES_VERSION &&
+    rulesVersion !== INERTIAL_SORTIE_RULES_VERSION &&
+    rulesVersion !== LATEST_SORTIE_RULES_VERSION
+  ) {
+    throw new Error('--rules must be 1.2.0, 1.3.0 or 1.4.0.');
   }
   resolveSortieRules({ ...base, rulesVersion });
   return {

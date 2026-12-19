@@ -72,6 +72,16 @@ test('training coasts, carries momentum through a turn and brakes into low hover
   } finally {
     await page.keyboard.up('Space');
   }
+  const hoverPosition = await position(page);
+  await page.keyboard.down('a');
+  try {
+    await advanceFlight(page, 4);
+  } finally {
+    await page.keyboard.up('a');
+  }
+  expect(await speed(page)).toBeGreaterThan(1);
+  expect(distance(hoverPosition, await position(page))).toBeGreaterThan(0.3);
+  expect(Number(await page.locator('#altitude').getAttribute('data-flight-clearance'))).toBeLessThan(9);
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   expect(await speed(page)).toBe(0);
 });
@@ -79,6 +89,7 @@ test('training coasts, carries momentum through a turn and brakes into low hover
 for (const [rules, steering] of [
   ['1.2.0', 'Classic steering'],
   ['1.3.0', 'Inertial steering'],
+  ['1.4.0', 'Inertia + impacts'],
 ] as const) {
   test(`sortie uses the recorded ${rules} coast-down tuning`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -93,7 +104,7 @@ for (const [rules, steering] of [
     await advanceFlight(page, 10);
     const residual = await speed(page);
     const coastDistance = distance(release, await position(page));
-    if (rules === '1.3.0') {
+    if (rules !== '1.2.0') {
       expect(residual).toBeGreaterThan(5);
       expect(coastDistance).toBeGreaterThan(8);
     } else {

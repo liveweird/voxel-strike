@@ -36,6 +36,9 @@ flight state.
   by the square footprint as it sweeps along segmented lookahead paths. The configured footprint
   and margin keep all queries inside the bounds. Voxel integration should make this query
   authoritative and synchronous; rendering meshes and physics colliders are not valid sources.
+- `sweepTerrain(start, end, halfExtents)` is required for collision-enabled profiles. It sweeps a
+  world-space box against current solid voxel occupancy and reports the first contact's fraction,
+  outward normal and cell. `SortieTerrain` uses the shared bounded voxel query.
 
 `DEFAULT_FLIGHT_CONFIG` centralizes playtest tuning. Custom configurations must retain positive
 speeds, accelerations and footprint radius; voxel-aware probe spacing in `[0.25, 1]`; non-negative
@@ -44,8 +47,7 @@ clearances, lookahead and boundary margin; a bounded speed/lookahead probe dista
 `hoverClearance <= normalClearance`. The default configuration is frozen; pass a complete
 replacement to tune a scenario.
 
-`INERTIAL_FLIGHT_CONFIG` is the frozen v0.19 gameplay profile shared by the training and new
-sortie rules. It uses 14 world units/s² horizontal acceleration and 6 units/s² passive braking,
+`INERTIAL_FLIGHT_CONFIG` is the frozen rules-1.3 gameplay profile. It uses 14 world units/s² horizontal acceleration and 6 units/s² passive braking,
 with a 30 units/s² explicit hover acceleration. Its configured clearance and footprint match the
 published gameplay profile. The fixed-tick controller and `FlightInput`/`FlightSnapshot` shapes
 are identical for both profiles. Select the profile using the authoritative rules identity.
@@ -53,10 +55,14 @@ are identical for both profiles. Select the profile using the authoritative rule
 Angles follow the contract convention: heading zero is +Z, positive rotation points toward +X,
 and snapshots normalize angles to `[-pi, pi)`. A zero aim vector retains the prior aim. Horizontal
 movement normalizes input magnitude above one, accelerates toward requested velocity, and brakes
-without erasing momentum instantaneously. Terrain lookahead requests bounded vertical motion; if
-the next horizontal sweep is not clear at the next altitude, advancement is stopped before the
-obstacle while the aircraft climbs. Vertical acceleration remains bounded while approaching a
-requested altitude; the lower hover clearance is the hard safety floor during mode transitions.
+without erasing momentum instantaneously. Historical profiles use the original hard desired-clearance
+guard. `COLLISION_FLIGHT_CONFIG` combines the inertial settings with a frozen physical box and normal
+response. Desired clearance guides altitude; solid voxel contacts limit actual movement. The solver
+reflects or projects inward velocity with bounded contact iterations and keeps tangent movement.
+The virtual map limits and synthetic floor constrain movement harmlessly. `stepFlightWithImpact`
+returns the next snapshot and optional strongest inward contact speed/normal; `stepFlight` remains
+the snapshot-only entry point. New training and rules 1.4 use this profile, with combat applying
+`COLLISION_DAMAGE_CONFIG` through the existing damage event pipeline. See [ADR 0011](../../docs/adr/0011-authoritative-aircraft-contact.md).
 
 ## Combat API
 

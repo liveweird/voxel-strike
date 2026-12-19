@@ -96,6 +96,14 @@ export interface RocketConfig {
   readonly maximumDamage: number;
 }
 
+/** Armor damage from an actual inward normal-speed terrain impact. */
+export interface CollisionDamageConfig {
+  readonly minimumSpeed: number;
+  readonly damagePerSpeed: number;
+  readonly maxDamage: number;
+  readonly graceTicks: number;
+}
+
 export interface CombatConfig {
   readonly flight: Readonly<FlightConfig>;
   readonly cannon: Readonly<CannonConfig>;
@@ -105,6 +113,7 @@ export interface CombatConfig {
   readonly muzzleOffsetY: number;
   readonly supplyMaximumSpeed: number;
   readonly supplyMaximumClearance: number;
+  readonly collisionDamage?: Readonly<CollisionDamageConfig>;
 }
 
 export interface CombatFrame {
@@ -166,5 +175,6 @@ export interface CombatState {
   failureReason: 'armor-depleted' | 'fuel-exhausted' | null;
   cannonReadyAtTick: number;
   rocketReadyAtTick: number;
+  collisionDamageReadyAtTick: number;
   nextProjectileSequence: number;
 }

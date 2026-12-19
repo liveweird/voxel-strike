@@ -4,6 +4,8 @@ import {
   type Difficulty,
 } from '@voxel-strike/contracts';
 import {
+  COLLISION_DAMAGE_CONFIG,
+  COLLISION_FLIGHT_CONFIG,
   INERTIAL_FLIGHT_CONFIG,
   type CombatConfig,
   type FlightConfig,
@@ -28,7 +30,8 @@ export { LEGACY_SAVE_FORMAT_VERSION, CURRENT_SAVE_FORMAT_VERSION };
 export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
 export const VARIED_SORTIE_RULES_VERSION = '1.1.0';
 export const PATROL_SORTIE_RULES_VERSION = '1.2.0';
-export const LATEST_SORTIE_RULES_VERSION = '1.3.0';
+export const INERTIAL_SORTIE_RULES_VERSION = '1.3.0';
+export const LATEST_SORTIE_RULES_VERSION = '1.4.0';
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -37,6 +40,7 @@ export type SortieRulesVersion =
   | typeof LEGACY_SORTIE_RULES_VERSION
   | typeof VARIED_SORTIE_RULES_VERSION
   | typeof PATROL_SORTIE_RULES_VERSION
+  | typeof INERTIAL_SORTIE_RULES_VERSION
   | typeof LATEST_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
@@ -106,6 +110,19 @@ const INERTIAL_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const COLLISION_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      deepFreeze({
+        ...INERTIAL_COMBAT_BY_DIFFICULTY[difficulty],
+        flight: COLLISION_FLIGHT_CONFIG,
+        collisionDamage: COLLISION_DAMAGE_CONFIG,
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 export function legacySortieDescriptor(seed: number): SortieRuntimeDescriptor {
   return freezeDescriptor({
     saveFormatVersion: LEGACY_SAVE_FORMAT_VERSION,
@@ -162,7 +179,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
           descriptor.generatorVersion === VARIED_GENERATOR_VERSION)) ||
       (descriptor.rulesVersion === PATROL_SORTIE_RULES_VERSION &&
         isPatrolRulesGenerator(descriptor.generatorVersion)) ||
-      (descriptor.rulesVersion === LATEST_SORTIE_RULES_VERSION &&
+      ((descriptor.rulesVersion === INERTIAL_SORTIE_RULES_VERSION ||
+        descriptor.rulesVersion === LATEST_SORTIE_RULES_VERSION) &&
         isDetailedGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
@@ -174,14 +192,15 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   }
 
   const resolved = freezeDescriptor(descriptor);
+  let combat = COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === LEGACY_SORTIE_RULES_VERSION) combat = LEGACY_COMBAT_CONFIG;
+  if (resolved.rulesVersion === INERTIAL_SORTIE_RULES_VERSION)
+    combat = INERTIAL_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === LATEST_SORTIE_RULES_VERSION)
+    combat = COLLISION_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   return Object.freeze({
     descriptor: resolved,
-    combat:
-      resolved.saveFormatVersion === LEGACY_SAVE_FORMAT_VERSION
-        ? LEGACY_COMBAT_CONFIG
-        : resolved.rulesVersion === LATEST_SORTIE_RULES_VERSION
-          ? INERTIAL_COMBAT_BY_DIFFICULTY[resolved.difficulty]
-          : COMBAT_BY_DIFFICULTY[resolved.difficulty],
+    combat,
     mission: LEGACY_MISSION_CONFIG,
   });
 }
@@ -191,6 +210,7 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === LEGACY_SORTIE_RULES_VERSION ||
     value === VARIED_SORTIE_RULES_VERSION ||
     value === PATROL_SORTIE_RULES_VERSION ||
+    value === INERTIAL_SORTIE_RULES_VERSION ||
     value === LATEST_SORTIE_RULES_VERSION
   );
 }

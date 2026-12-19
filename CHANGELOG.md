@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- Clearance guidance no longer stops cruise movement when the helicopter has room to fly. New rules 1.4 resolve swept contacts against occupied voxels, rebound on impacts, preserve tangential motion and apply speed-dependent armor damage with a short grace period. Training uses the same contact response; earlier replay identities retain their published behavior.
+
 ## [0.19.0] - 2026-12-19
 
 ### Changed

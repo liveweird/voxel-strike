@@ -7,12 +7,14 @@ import {
   meshMergedSurface,
   StructureSupport,
   surfaceHeight,
+  sweepVoxelBox,
   traceSegment,
   type ChunkMesh,
   type CollapseResult,
   type MergedSurfaceMesh,
   type StructureDefinition,
   type VoxelHit,
+  type VoxelSweepHit,
   type VoxelWorld,
 } from '@voxel-strike/voxels';
 import type { ChunkGeometrySource } from '../chunk-renderer';
@@ -60,6 +62,14 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
 
   surfaceHeight(x: number, z: number): number | undefined {
     return surfaceHeight(this.world, x, z);
+  }
+
+  sweepTerrain(
+    start: Readonly<WorldVector3>,
+    end: Readonly<WorldVector3>,
+    halfExtents: Readonly<WorldVector3>,
+  ): VoxelSweepHit | undefined {
+    return sweepVoxelBox(this.world, start, end, halfExtents);
   }
 
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): VoxelHit | undefined {

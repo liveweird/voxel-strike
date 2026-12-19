@@ -36,3 +36,15 @@ export const INERTIAL_FLIGHT_CONFIG: Readonly<FlightConfig> = Object.freeze({
   maxDescentSpeed: 6,
   verticalAcceleration: 18,
 });
+
+const COLLISION_HALF_EXTENTS = Object.freeze({ x: 2.6, y: 1.5, z: 2.6 });
+
+/** Physical voxel contact response for new gameplay rules; historical tuning stays unchanged. */
+export const COLLISION_FLIGHT_CONFIG: Readonly<FlightConfig> = Object.freeze({
+  ...INERTIAL_FLIGHT_CONFIG,
+  collision: Object.freeze({
+    halfExtents: COLLISION_HALF_EXTENTS,
+    restitution: 0.35,
+    minimumBounceSpeed: 1,
+  }),
+});

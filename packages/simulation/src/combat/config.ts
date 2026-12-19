@@ -1,5 +1,12 @@
 import { DEFAULT_FLIGHT_CONFIG } from '../config.js';
-import type { CombatConfig } from './types.js';
+import type { CollisionDamageConfig, CombatConfig } from './types.js';
+
+export const COLLISION_DAMAGE_CONFIG: Readonly<CollisionDamageConfig> = Object.freeze({
+  minimumSpeed: 4,
+  damagePerSpeed: 2,
+  maxDamage: 40,
+  graceTicks: 30,
+});
 
 export const DEFAULT_COMBAT_CONFIG: Readonly<CombatConfig> = Object.freeze({
   flight: DEFAULT_FLIGHT_CONFIG,

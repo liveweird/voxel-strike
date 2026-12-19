@@ -18,11 +18,13 @@ import {
   type WorldVector2,
 } from '@voxel-strike/contracts';
 import {
-  INERTIAL_FLIGHT_CONFIG,
+  COLLISION_FLIGHT_CONFIG,
   createFlightSnapshot,
   getFlightClearance,
   stepFlight,
+  type FlightEnvironment,
 } from '@voxel-strike/simulation';
+import { sweepVoxelBox } from '@voxel-strike/voxels';
 import { ChunkRenderer } from '../chunk-renderer';
 import { VoxelWorld } from '../voxel-world';
 import { FlightControls, isFormControlTarget } from './controls';
@@ -60,7 +62,7 @@ const PICKUP_MAX_SPEED = 1.6;
 const PICKUP_SETTLE_SECONDS = 1.25;
 const CAMERA_VIEW_HEIGHT = 38;
 const SPAWN_POSITION = { x: 32, z: 32 };
-const FLIGHT_CONFIG = INERTIAL_FLIGHT_CONFIG;
+const FLIGHT_CONFIG = COLLISION_FLIGHT_CONFIG;
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
@@ -93,9 +95,11 @@ const scene = new Scene(engine);
 configureDesertScene(scene);
 
 const world = new VoxelWorld('prototype');
-const environment = {
+const environment: FlightEnvironment = {
   bounds: { minX: 0, maxX: world.size, minZ: 0, maxZ: world.size },
+  terrainCellSize: world.store.voxelSize,
   surfaceHeight: (x: number, z: number): number | undefined => world.surfaceHeight(x, z),
+  sweepTerrain: (start, end, halfExtents) => sweepVoxelBox(world.store, start, end, halfExtents),
 };
 const pickupPosition = { x: world.size * 0.76, z: world.size * 0.72 };
 const pickupSurface = world.surfaceHeight(pickupPosition.x, pickupPosition.z) ?? 0;

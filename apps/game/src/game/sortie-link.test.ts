@@ -26,7 +26,7 @@ describe('versioned sortie links', () => {
     }
   });
 
-  it('defaults seed-only links and new deployments to generator 1.6 with rules 1.3', () => {
+  it('defaults seed-only links and new deployments to generator 1.6 with rules 1.4', () => {
     const link = parseSortieLink('?seed=42');
     expect(matchesSortieLink(link, legacySortieDescriptor(42))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(42, 'relaxed'))).toBe(true);
@@ -34,7 +34,7 @@ describe('versioned sortie links', () => {
     expect(descriptorForSortieLink(link, 0)).toEqual(latestSortieDescriptor(42));
     expect(descriptorForSortieLink(link, 0)).toMatchObject({
       generatorVersion: '1.6.0',
-      rulesVersion: '1.3.0',
+      rulesVersion: '1.4.0',
     });
   });
 
@@ -45,14 +45,16 @@ describe('versioned sortie links', () => {
     ['?generator=1.3.0&difficulty=veteran', '1.3.0', '1.2.0', 'veteran'],
     ['?generator=1.4.0', '1.4.0', '1.2.0', 'standard'],
     ['?generator=1.5.0', '1.5.0', '1.2.0', 'standard'],
-    ['?generator=1.6.0', '1.6.0', '1.3.0', 'standard'],
-    ['?generator=1.7.0', '1.7.0', '1.3.0', 'standard'],
+    ['?generator=1.6.0', '1.6.0', '1.4.0', 'standard'],
+    ['?generator=1.7.0', '1.7.0', '1.4.0', 'standard'],
     ['?generator=1.6.0&rules=1.2.0', '1.6.0', '1.2.0', 'standard'],
     ['?generator=1.7.0&rules=1.2.0', '1.7.0', '1.2.0', 'standard'],
+    ['?generator=1.7.0&rules=1.3.0', '1.7.0', '1.3.0', 'standard'],
     ['?rules=1.0.0', '1.0.0', '1.0.0', 'standard'],
     ['?rules=1.1.0&difficulty=veteran', '1.1.0', '1.1.0', 'veteran'],
     ['?rules=1.2.0', '1.2.0', '1.2.0', 'standard'],
     ['?rules=1.3.0', '1.6.0', '1.3.0', 'standard'],
+    ['?rules=1.4.0', '1.6.0', '1.4.0', 'standard'],
   ] as const)(
     'completes partial compatibility identity %s',
     (search, generatorVersion, rulesVersion, difficulty) => {
@@ -86,6 +88,7 @@ describe('versioned sortie links', () => {
     '?rules=1.2.0&generator=1.0.0',
     '?rules=1.2.0&generator=1.1.0',
     '?rules=1.3.0&generator=1.5.0',
+    '?rules=1.4.0&generator=1.5.0',
   ])('reports and refuses unsupported or incompatible source links %s', (search) => {
     const link = parseSortieLink(search);
     expect(link.issue).toBeTruthy();

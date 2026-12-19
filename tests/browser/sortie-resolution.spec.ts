@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 
 // Comparable ordinary-control scenes at the same camera framing and seed. The
 // generated cells and impact point vary with the terrain detail by design.
-for (const [generator, size] of [
-  ['1.3.0', 1],
-  ['1.6.0', 0.5],
-  ['1.7.0', 0.25],
+for (const [generator, size, rules] of [
+  ['1.3.0', 1, '1.2.0'],
+  ['1.6.0', 0.5, '1.4.0'],
+  ['1.7.0', 0.25, '1.4.0'],
 ] as const) {
   test(`renders, destroys and restores terrain at ${size}-unit resolution`, async ({ page }, testInfo) => {
     test.setTimeout(size === 0.25 ? 300_000 : 180_000);
@@ -18,7 +18,9 @@ for (const [generator, size] of [
     const started = Date.now();
     const ao = process.env.VOXEL_STRIKE_AO;
     const aoParameter = ao === '0' || ao === '1' ? `&ao=${ao}` : '';
-    await page.goto(`/?seed=42&difficulty=relaxed&generator=${generator}&rules=1.2.0&perf=1${aoParameter}`);
+    await page.goto(
+      `/?seed=42&difficulty=relaxed&generator=${generator}&rules=${rules}&perf=1${aoParameter}`,
+    );
     await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', String(size));
@@ -52,6 +54,7 @@ for (const [generator, size] of [
       .click();
     const performance = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
     expect(performance.descriptor.generatorVersion).toBe(generator);
+    expect(performance.descriptor.rulesVersion).toBe(rules);
     expect(performance.ambientOcclusion.mode).toBe(ao === '0' ? 'off' : 'on');
     expect(performance.terrain.voxelSize).toBe(size);
     expect(performance.terrain.dimensions).toEqual({ x: 128 / size, y: 32 / size, z: 128 / size });

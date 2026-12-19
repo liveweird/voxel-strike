@@ -53,6 +53,8 @@ This ordering keeps newly edited occupancy, gameplay queries, visible geometry a
 
 The voxel store, chunk keys, structure ownership and removed-cell coordinates use integer grid indices. `VoxelWorld.voxelSize` determines the physical edge length. `getColumnSurfaceHeight` returns grid height; `surfaceHeight`, segment hits, explosions, visible/collision positions, and mission coordinates use world units. The flight environment exposes terrain cell width for its conservative swept footprint. Tactical maps normalize by `mission.worldSize` and convert material samples back into grid coordinates. See [ADR 0008](adr/0008-versioned-voxel-resolution.md).
 
+Rules 1.4 separate the column-based altitude guidance from the swept physical aircraft box. `SortieTerrain.sweepTerrain` delegates to the shared solid-voxel query and reflects current world edits immediately. Combat consumes the strongest inward contact speed in the tick and applies deterministic armor damage with an internal grace window. Both query and flight-step result are engine-independent; the existing damage event reaches HUD, audio and presentation through the normal sortie frame.
+
 ## Diorama presentation
 
 The flight and sortie adapters assign a single repeatable 64² grayscale texture to terrain. UVs are projected by face normal from absolute physical world coordinates, so a merged rectangle, chunk seam or voxel resolution cannot change the texture scale. The visible geometry's UV bytes count toward tracked buffers; collision geometry keeps only position and index buffers. Babylon screen-space ambient occlusion uses scene depth and normals and is owned by the gameplay scene, independent of fixed-tick terrain and physics. The optional pause preference can release the postprocess and its owned prepass. The technical performance range retains its reference rendering path.
@@ -69,8 +71,9 @@ A save stores a versioned sortie descriptor and canonical run-length encoded `So
 | `2.0.0` | `1.0.0`, `1.1.0` | `1.1.0` | Explicit Relaxed, Standard or Veteran |
 | `2.0.0` | `1.2.0`–`1.7.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
 | `2.0.0` | `1.6.0`, `1.7.0` | `1.3.0` | Explicit Relaxed, Standard or Veteran |
+| `2.0.0` | `1.6.0`, `1.7.0` | `1.4.0` | Explicit Relaxed, Standard or Veteran |
 
-The current application emits format `2.0.0` and rules `1.3.0` for new detailed sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. [ADR 0010](adr/0010-versioned-inertial-flight.md) records the flight tuning boundary. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
+The current application emits format `2.0.0` and rules `1.4.0` for new detailed sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. [ADR 0010](adr/0010-versioned-inertial-flight.md) records the flight tuning boundary; [ADR 0011](adr/0011-authoritative-aircraft-contact.md) records the physical contact response. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
 
 Treat these versions independently.
 

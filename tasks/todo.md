@@ -147,9 +147,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: fixed-tick coast-down and turn trajectories quantify the change, explicit hover and rotor clearance remain safe, and the same new flight tuning is usable in training and a fresh sortie. Version the gameplay rules, preserve exact prior replay identities, verify deterministic mission completion and ordinary keyboard/pointer/gamepad scenarios.
   - Evidence: [flight calibration](../docs/gameplay/flight-feel.md) records measured coast and turn trajectories, 24 successful rules-1.3 reference-pilot runs, both new exact replay continuation fixtures and browser training screenshots. Production Chromium verified the training pickup, paired old/new steering tests, normal controls completing two sorties, failure/restart, synthetic gamepad and historical replay protections. A compact pause-control label was shortened after an initial layout failure, and both compact menus passed the follow-up browser test. Human calibration remains VS-008.
 
-- [ ] **6.6 Helicopter collision response (VS-020)**
+- [x] **6.6 Helicopter collision response (VS-020, v0.19.1)**
   - Diagnose abrupt stationary contact under automatic clearance and implement a bounded physical response for impacts against terrain and destructible structures.
   - Acceptance: normal clearance recovery and moving away from an obstacle remain responsive; a real high-speed impact deflects the helicopter without penetration and reduces armor through the combat event pipeline. Slow contact, map boundaries, both fine grid sizes, edited geometry, old replays and ordinary mission completion receive regression checks.
+  - Evidence: [investigation](../docs/gameplay/flight-collisions.md) records the exact false stop in rules 1.3, both rules-1.4 warehouse impacts (52 → 47 armor, outward rebound), exact replay continuation, all 24 successful reference-pilot cases and the browser import/keyboard impact and damage feedback. The physical rotor/hull envelope remains an axis-aligned approximation for desktop flight-feel calibration under VS-008.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 

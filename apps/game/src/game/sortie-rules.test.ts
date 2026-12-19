@@ -48,7 +48,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new fine deployments to 1.6/1.3', () => {
+  it('keeps published generators on their rules family and defaults new fine deployments to 1.6/1.4', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -69,9 +69,9 @@ describe('versioned sortie rules', () => {
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
       generatorVersion: '1.6.0',
-      rulesVersion: '1.3.0',
+      rulesVersion: '1.4.0',
     });
-    expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.3.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -79,7 +79,7 @@ describe('versioned sortie rules', () => {
     (generatorVersion) => {
       const descriptor = latestSortieDescriptor(42, 'standard', generatorVersion);
       const previous = resolveSortieRules({ ...descriptor, rulesVersion: '1.2.0' });
-      const current = resolveSortieRules(descriptor);
+      const current = resolveSortieRules({ ...descriptor, rulesVersion: '1.3.0' });
       expect(previous.combat).toEqual(legacyRules.combat);
       expect(previous.mission).toEqual(current.mission);
       expect(current.combat.flight.horizontalBraking).toBeLessThan(previous.combat.flight.horizontalBraking);
@@ -89,6 +89,33 @@ describe('versioned sortie rules', () => {
       expect(current.combat.flight.normalClearance).toBe(previous.combat.flight.normalClearance);
       expect(current.combat.flight.footprintRadius).toBe(previous.combat.flight.footprintRadius);
       expect(current.combat).toEqual({ ...previous.combat, flight: current.combat.flight });
+      expectRecursivelyFrozen(current);
+    },
+  );
+
+  it.each(['1.6.0', '1.7.0'] as const)(
+    'adds collision response only to new rules for %s',
+    (generatorVersion) => {
+      const descriptor = latestSortieDescriptor(42, 'standard', generatorVersion);
+      const previous = resolveSortieRules({ ...descriptor, rulesVersion: '1.3.0' });
+      const current = resolveSortieRules(descriptor);
+      expect(current.descriptor.rulesVersion).toBe('1.4.0');
+      expect(current.combat.flight).toMatchObject(previous.combat.flight);
+      expect(previous.combat.flight.collision).toBeUndefined();
+      expect(previous.combat.collisionDamage).toBeUndefined();
+      expect(current.combat.flight.collision).toBeDefined();
+      expect(current.combat.collisionDamage).toEqual({
+        minimumSpeed: 4,
+        damagePerSpeed: 2,
+        maxDamage: 40,
+        graceTicks: 30,
+      });
+      expect(current.combat).toEqual({
+        ...previous.combat,
+        flight: current.combat.flight,
+        collisionDamage: current.combat.collisionDamage,
+      });
+      expect(current.mission).toEqual(previous.mission);
       expectRecursivelyFrozen(current);
     },
   );

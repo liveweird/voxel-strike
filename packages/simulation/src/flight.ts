@@ -4,10 +4,17 @@ import {
   assertContract,
   type FlightInput,
   type FlightSnapshot,
+  type WorldVector3,
 } from '@voxel-strike/contracts';
 import { DEFAULT_FLIGHT_CONFIG } from './config.js';
 import { clamp, moveAngleToward, moveToward, normalizeAngle } from './math.js';
-import type { FlightConfig, FlightEnvironment, FlightSpawn } from './types.js';
+import type {
+  FlightConfig,
+  FlightEnvironment,
+  FlightImpact,
+  FlightSpawn,
+  FlightStepResult,
+} from './types.js';
 
 const TICK_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
 const OBSTACLE_SEARCH_STEPS = 16;
@@ -18,6 +25,9 @@ const MAX_TERRAIN_COLUMNS = 16_384;
 const MAX_TUNING_VALUE = 1_000_000;
 const MAX_VERTICAL_BRAKING_TICKS = 100_000;
 const ALTITUDE_ARRIVAL_EPSILON = 1e-9;
+const MAX_COLLISION_CONTACTS = 3;
+const MAX_MOTION_ITERATIONS = 6;
+const PLANE_TIE_EPSILON = 1e-12;
 
 interface HorizontalLimits {
   readonly minX: number;
@@ -29,6 +39,15 @@ interface HorizontalLimits {
 interface HorizontalVelocity {
   readonly x: number;
   readonly z: number;
+}
+
+interface VirtualPlaneCrossing {
+  readonly fraction: number;
+  readonly stopNegativeX: boolean;
+  readonly stopPositiveX: boolean;
+  readonly stopFloor: boolean;
+  readonly stopNegativeZ: boolean;
+  readonly stopPositiveZ: boolean;
 }
 
 export function createFlightSnapshot(
@@ -81,6 +100,35 @@ export function getFlightClearance(
   assertValidConfig(config);
   assertFiniteVector(snapshot.position, 'snapshot position');
   const { x, y, z } = snapshot.position;
+  if (config.collision) {
+    if (!environment.sweepTerrain) {
+      throw new Error('FlightEnvironment.sweepTerrain is required for collision-enabled flight');
+    }
+    const physicalRadius = Math.max(config.collision.halfExtents.x, config.collision.halfExtents.z);
+    const highestBroadphaseSurface = highestSurfaceInSweptFootprint(
+      x,
+      z,
+      x,
+      z,
+      environment,
+      physicalRadius,
+      new Set<string>(),
+    );
+    const boxBottom = y - config.collision.halfExtents.y;
+    if (highestBroadphaseSurface <= boxBottom) return Math.max(0, y - highestBroadphaseSurface);
+
+    const floorCenterY = config.collision.halfExtents.y;
+    const hit = environment.sweepTerrain(
+      snapshot.position,
+      { x, y: floorCenterY, z },
+      config.collision.halfExtents,
+    );
+    if (!hit) return Math.max(0, y);
+    assertValidSweepHit(hit);
+    if (hit.startsInside) return 0;
+    const hitCenterY = y + (floorCenterY - y) * hit.fraction;
+    return Math.max(0, y - hitCenterY + config.collision.halfExtents.y);
+  }
   const surface = highestSurfaceAlongPath(x, z, x, z, environment, config);
   return Math.max(0, y - surface);
 }
@@ -90,6 +138,26 @@ export function stepFlight(
   input: FlightInput,
   environment: FlightEnvironment,
   config: Readonly<FlightConfig> = DEFAULT_FLIGHT_CONFIG,
+): FlightSnapshot {
+  return stepFlightWithImpact(previous, input, environment, config).snapshot;
+}
+
+/** Advances one deterministic tick and reports the strongest solid terrain contact. */
+export function stepFlightWithImpact(
+  previous: FlightSnapshot,
+  input: FlightInput,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig> = DEFAULT_FLIGHT_CONFIG,
+): FlightStepResult {
+  if (!config.collision) return { snapshot: stepLegacyFlight(previous, input, environment, config) };
+  return stepCollisionFlight(previous, input, environment, config);
+}
+
+function stepLegacyFlight(
+  previous: FlightSnapshot,
+  input: FlightInput,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig>,
 ): FlightSnapshot {
   assertValidConfig(config);
   if (
@@ -214,6 +282,281 @@ export function stepFlight(
     aimRadians: canonicalNumber(aimRadians),
     hoverActive: input.hover,
   };
+}
+
+function stepCollisionFlight(
+  previous: FlightSnapshot,
+  input: FlightInput,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig>,
+): FlightStepResult {
+  assertValidConfig(config);
+  const collision = config.collision;
+  if (!collision) throw new Error('collision flight requires collision tuning');
+  if (!environment.sweepTerrain) {
+    throw new Error('FlightEnvironment.sweepTerrain is required for collision-enabled flight');
+  }
+  if (
+    !Number.isSafeInteger(previous.tick) ||
+    previous.tick < 0 ||
+    previous.tick === Number.MAX_SAFE_INTEGER
+  ) {
+    throw new RangeError('previous tick must be an incrementable non-negative safe integer');
+  }
+
+  const limits = getHorizontalLimits(environment, config);
+  const movement = normalizedInput(input.move.x, input.move.z);
+  const maximumSpeed = input.hover ? config.hoverMaxHorizontalSpeed : config.maxHorizontalSpeed;
+  const targetVelocity = { x: movement.x * maximumSpeed, z: movement.z * maximumSpeed };
+  const horizontalAcceleration = input.hover
+    ? config.hoverHorizontalAcceleration
+    : movement.magnitude === 0
+      ? config.horizontalBraking
+      : config.horizontalAcceleration;
+  const horizontalVelocity = moveHorizontalVelocity(
+    previous.velocity,
+    targetVelocity,
+    horizontalAcceleration * TICK_SECONDS,
+  );
+
+  const candidateX = previous.position.x + horizontalVelocity.x * TICK_SECONDS;
+  const candidateZ = previous.position.z + horizontalVelocity.z * TICK_SECONDS;
+  const boundedX = clamp(candidateX, limits.minX, limits.maxX);
+  const boundedZ = clamp(candidateZ, limits.minZ, limits.maxZ);
+
+  const clearance = input.hover ? config.hoverClearance : config.normalClearance;
+  const lookaheadSeconds = Math.max(config.terrainLookaheadSeconds, TICK_SECONDS);
+  const lookaheadX = clamp(
+    previous.position.x + horizontalVelocity.x * lookaheadSeconds,
+    limits.minX,
+    limits.maxX,
+  );
+  const lookaheadZ = clamp(
+    previous.position.z + horizontalVelocity.z * lookaheadSeconds,
+    limits.minZ,
+    limits.maxZ,
+  );
+  const anticipatedSurface = Math.max(
+    highestSurfaceAlongPath(
+      previous.position.x,
+      previous.position.z,
+      lookaheadX,
+      lookaheadZ,
+      environment,
+      config,
+    ),
+    highestSurfaceAlongPath(
+      previous.position.x,
+      previous.position.z,
+      boundedX,
+      boundedZ,
+      environment,
+      config,
+    ),
+  );
+  const vertical = advanceAltitude(
+    previous.position.y,
+    previous.velocity.y,
+    anticipatedSurface + clearance,
+    Number.NEGATIVE_INFINITY,
+    config,
+  );
+
+  const resolved = resolveTerrainContacts(
+    previous.position,
+    { x: candidateX, y: vertical.y, z: candidateZ },
+    { x: horizontalVelocity.x, y: vertical.velocity, z: horizontalVelocity.z },
+    environment,
+    collision,
+    limits,
+  );
+  const { position, velocity } = resolved;
+
+  const aimRadians =
+    input.aim.x === 0 && input.aim.z === 0
+      ? normalizeAngle(previous.aimRadians)
+      : normalizeAngle(Math.atan2(input.aim.x, input.aim.z));
+  const yawRadians = moveAngleToward(
+    previous.yawRadians,
+    aimRadians,
+    config.yawRateRadiansPerSecond * TICK_SECONDS,
+  );
+  const snapshot: FlightSnapshot = {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    tick: previous.tick + 1,
+    playerId: previous.playerId,
+    position: {
+      x: canonicalNumber(position.x),
+      y: canonicalNumber(position.y),
+      z: canonicalNumber(position.z),
+    },
+    velocity: {
+      x: canonicalNumber(velocity.x),
+      y: canonicalNumber(velocity.y),
+      z: canonicalNumber(velocity.z),
+    },
+    yawRadians: canonicalNumber(yawRadians),
+    aimRadians: canonicalNumber(aimRadians),
+    hoverActive: input.hover,
+  };
+  return resolved.impact ? { snapshot, impact: resolved.impact } : { snapshot };
+}
+
+function resolveTerrainContacts(
+  start: Readonly<WorldVector3>,
+  target: Readonly<WorldVector3>,
+  initialVelocity: Readonly<WorldVector3>,
+  environment: FlightEnvironment,
+  collision: NonNullable<FlightConfig['collision']>,
+  limits: HorizontalLimits,
+): { position: WorldVector3; velocity: WorldVector3; impact?: FlightImpact } {
+  if (!environment.sweepTerrain) {
+    throw new Error('FlightEnvironment.sweepTerrain is required for collision-enabled flight');
+  }
+
+  let position = { ...start };
+  let velocity = { ...initialVelocity };
+  let remainingSeconds = TICK_SECONDS;
+  let endpoint = { ...target };
+  let impact: FlightImpact | undefined;
+  let solidContacts = 0;
+
+  for (let iteration = 0; iteration < MAX_MOTION_ITERATIONS; iteration += 1) {
+    const plane = findVirtualPlaneCrossing(position, endpoint, limits, collision.halfExtents.y);
+    const segmentEnd = interpolateVector(position, endpoint, plane?.fraction ?? 1);
+    const segmentSeconds = remainingSeconds * (plane?.fraction ?? 1);
+    const hit = environment.sweepTerrain(position, segmentEnd, collision.halfExtents);
+    if (!hit) {
+      position = segmentEnd;
+      remainingSeconds -= segmentSeconds;
+      if (!plane || remainingSeconds <= 0) break;
+      velocity = stopOutwardVelocity(velocity, plane);
+      endpoint = addScaledVector(position, velocity, remainingSeconds);
+      continue;
+    }
+    assertValidSweepHit(hit);
+    if (hit.startsInside) {
+      // Exceptional authored/restored overlap: never manufacture damage or teleport the aircraft.
+      velocity = { x: 0, y: 0, z: 0 };
+      break;
+    }
+
+    position = interpolateVector(position, segmentEnd, hit.fraction);
+    remainingSeconds -= segmentSeconds * hit.fraction;
+    const inwardSpeed = Math.max(0, -dot(velocity, hit.normal));
+    if (inwardSpeed > 0) {
+      if (!impact || inwardSpeed > impact.speed) {
+        impact = { speed: inwardSpeed, normal: { ...hit.normal } };
+      }
+      const responseScale = inwardSpeed >= collision.minimumBounceSpeed ? 1 + collision.restitution : 1;
+      velocity = addScaledVector(velocity, hit.normal, inwardSpeed * responseScale);
+    }
+
+    solidContacts += 1;
+    if (remainingSeconds <= 0 || solidContacts >= MAX_COLLISION_CONTACTS) break;
+    endpoint = addScaledVector(position, velocity, remainingSeconds);
+  }
+
+  return impact ? { position, velocity, impact } : { position, velocity };
+}
+
+function findVirtualPlaneCrossing(
+  start: Readonly<WorldVector3>,
+  end: Readonly<WorldVector3>,
+  limits: HorizontalLimits,
+  floorY: number,
+): VirtualPlaneCrossing | undefined {
+  const candidates: Array<{
+    readonly fraction: number;
+    readonly axis: 'negativeX' | 'positiveX' | 'floor' | 'negativeZ' | 'positiveZ';
+  }> = [];
+  const delta = { x: end.x - start.x, y: end.y - start.y, z: end.z - start.z };
+  if (end.x < limits.minX && delta.x < 0) {
+    candidates.push({ fraction: (limits.minX - start.x) / delta.x, axis: 'negativeX' });
+  }
+  if (end.x > limits.maxX && delta.x > 0) {
+    candidates.push({ fraction: (limits.maxX - start.x) / delta.x, axis: 'positiveX' });
+  }
+  if (end.y < floorY && delta.y < 0) {
+    candidates.push({ fraction: (floorY - start.y) / delta.y, axis: 'floor' });
+  }
+  if (end.z < limits.minZ && delta.z < 0) {
+    candidates.push({ fraction: (limits.minZ - start.z) / delta.z, axis: 'negativeZ' });
+  }
+  if (end.z > limits.maxZ && delta.z > 0) {
+    candidates.push({ fraction: (limits.maxZ - start.z) / delta.z, axis: 'positiveZ' });
+  }
+  if (candidates.length === 0) return undefined;
+
+  const fraction = clamp(Math.min(...candidates.map((candidate) => candidate.fraction)), 0, 1);
+  const tiedAxes = new Set(
+    candidates
+      .filter((candidate) => Math.abs(candidate.fraction - fraction) <= PLANE_TIE_EPSILON)
+      .map((candidate) => candidate.axis),
+  );
+  return {
+    fraction,
+    stopNegativeX: tiedAxes.has('negativeX'),
+    stopPositiveX: tiedAxes.has('positiveX'),
+    stopFloor: tiedAxes.has('floor'),
+    stopNegativeZ: tiedAxes.has('negativeZ'),
+    stopPositiveZ: tiedAxes.has('positiveZ'),
+  };
+}
+
+function stopOutwardVelocity(velocity: Readonly<WorldVector3>, plane: VirtualPlaneCrossing): WorldVector3 {
+  return {
+    x: (plane.stopNegativeX && velocity.x < 0) || (plane.stopPositiveX && velocity.x > 0) ? 0 : velocity.x,
+    y: plane.stopFloor && velocity.y < 0 ? 0 : velocity.y,
+    z: (plane.stopNegativeZ && velocity.z < 0) || (plane.stopPositiveZ && velocity.z > 0) ? 0 : velocity.z,
+  };
+}
+
+function interpolateVector(
+  start: Readonly<WorldVector3>,
+  end: Readonly<WorldVector3>,
+  fraction: number,
+): WorldVector3 {
+  return {
+    x: start.x + (end.x - start.x) * fraction,
+    y: start.y + (end.y - start.y) * fraction,
+    z: start.z + (end.z - start.z) * fraction,
+  };
+}
+
+function addScaledVector(
+  vector: Readonly<WorldVector3>,
+  direction: Readonly<WorldVector3>,
+  scale: number,
+): WorldVector3 {
+  return {
+    x: vector.x + direction.x * scale,
+    y: vector.y + direction.y * scale,
+    z: vector.z + direction.z * scale,
+  };
+}
+
+function dot(left: Readonly<WorldVector3>, right: Readonly<WorldVector3>): number {
+  return left.x * right.x + left.y * right.y + left.z * right.z;
+}
+
+function assertValidSweepHit(hit: {
+  readonly fraction: number;
+  readonly normal: Readonly<WorldVector3>;
+  readonly startsInside: boolean;
+}): void {
+  const normalMagnitude = Math.abs(hit.normal.x) + Math.abs(hit.normal.y) + Math.abs(hit.normal.z);
+  if (
+    !Number.isFinite(hit.fraction) ||
+    hit.fraction < 0 ||
+    hit.fraction > 1 ||
+    ![hit.normal.x, hit.normal.y, hit.normal.z].every(Number.isFinite) ||
+    normalMagnitude !== 1 ||
+    ![hit.normal.x, hit.normal.y, hit.normal.z].every((component) => [-1, 0, 1].includes(component)) ||
+    typeof hit.startsInside !== 'boolean'
+  ) {
+    throw new RangeError('sweepTerrain returned an invalid voxel sweep hit');
+  }
 }
 
 function normalizedInput(x: number, z: number): { x: number; z: number; magnitude: number } {
@@ -441,6 +784,7 @@ function canonicalNumber(value: number): number {
 }
 
 function assertValidConfig(config: Readonly<FlightConfig>): void {
+  const collision = config.collision;
   const positive = [
     config.maxHorizontalSpeed,
     config.horizontalAcceleration,
@@ -471,7 +815,20 @@ function assertValidConfig(config: Readonly<FlightConfig>): void {
     Math.max(config.maxClimbSpeed, config.maxDescentSpeed) / (config.verticalAcceleration * TICK_SECONDS) >
       MAX_VERTICAL_BRAKING_TICKS ||
     config.hoverMaxHorizontalSpeed > config.maxHorizontalSpeed ||
-    config.hoverClearance > config.normalClearance
+    config.hoverClearance > config.normalClearance ||
+    (collision !== undefined &&
+      (![collision.halfExtents.x, collision.halfExtents.y, collision.halfExtents.z].every(
+        (value) => Number.isFinite(value) && value > 0 && value <= MAX_FOOTPRINT_RADIUS,
+      ) ||
+        collision.halfExtents.x > config.footprintRadius ||
+        collision.halfExtents.y > config.hoverClearance ||
+        collision.halfExtents.z > config.footprintRadius ||
+        !Number.isFinite(collision.restitution) ||
+        collision.restitution < 0 ||
+        collision.restitution > 1 ||
+        !Number.isFinite(collision.minimumBounceSpeed) ||
+        collision.minimumBounceSpeed < 0 ||
+        collision.minimumBounceSpeed > MAX_TUNING_VALUE))
   ) {
     throw new RangeError('flight configuration contains invalid tuning values');
   }

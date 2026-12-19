@@ -74,7 +74,7 @@ describe('versioned sortie runtime', () => {
     },
   );
 
-  it('creates, saves and restarts the latest generator 1.6 with rules 1.3 identity', () => {
+  it('creates, saves and restarts the latest generator 1.6 with rules 1.4 identity', () => {
     const runtime = createLatestSortieRuntime(8, 'veteran');
     expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'veteran', '1.6.0'));
     expect(runtime.generated.mission.source.type).toBe('seeded');
@@ -86,7 +86,7 @@ describe('versioned sortie runtime', () => {
     expect(save).toMatchObject({
       formatVersion: '2.0.0',
       generatorVersion: '1.6.0',
-      rulesVersion: '1.3.0',
+      rulesVersion: '1.4.0',
       difficulty: 'veteran',
     });
     expect(sortieDescriptorFromSave(save)).toEqual(runtime.descriptor);

@@ -75,6 +75,7 @@ import {
   latestSortieDescriptor,
   LEGACY_SORTIE_RULES_VERSION,
   LATEST_SORTIE_RULES_VERSION,
+  INERTIAL_SORTIE_RULES_VERSION,
   resolveSortieRules,
   type SortieRuntimeDescriptor,
 } from './sortie-rules';
@@ -289,8 +290,14 @@ function installRuntime(next: SortieRuntime): void {
       : generated.world.voxelSize === 0.5
         ? 'Fine terrain'
         : 'Extra fine terrain';
+  const steering =
+    rulesVersion === LATEST_SORTIE_RULES_VERSION
+      ? 'Inertia + impacts'
+      : rulesVersion === INERTIAL_SORTIE_RULES_VERSION
+        ? 'Inertial steering'
+        : 'Classic steering';
   getElement('mission-mode').textContent =
-    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName} · ${rulesVersion === LATEST_SORTIE_RULES_VERSION ? 'Inertial steering' : 'Classic steering'}`;
+    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName} · ${steering}`;
   const statusElement = getElement('sortie-status');
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;

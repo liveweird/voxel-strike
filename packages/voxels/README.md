@@ -30,6 +30,12 @@ only affected columns. `getSurfaceCacheBytes()` reports this derived allocation 
 authoritative `getStats()` values and revisions remain unchanged by reads. Other `VoxelReadView`
 implementations continue to use the generic top-down scan. `meshChunk` consumes only a snapshot,
 keeping query and geometry work independent of storage and engine adapters.
+`sweepVoxelBox(world, start, end, halfExtents)` finds the earliest solid cell contacted by an
+axis-aligned box following a world-space center segment. It returns the center travel fraction,
+outward normal and voxel identity, including an explicit positive-volume starting-overlap flag.
+Pure tangencies and moving-away contacts are ignored. Candidate cell scans are bounded and invalid
+queries throw; authoritative edits immediately affect contact results. An optional column-height
+cache skips empty or low columns without treating overhead cells as solid columns.
 `meshMergedSurface` consumes the same halo snapshot and emits deterministic position/index
 buffers for the exact union of exposed voxel faces. Greedy rectangles merge coplanar faces across
 material boundaries without changing occupancy or winding. The visible mesh retains its

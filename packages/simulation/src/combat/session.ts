@@ -9,7 +9,7 @@ import {
   type WorldVector3,
 } from '@voxel-strike/contracts';
 
-import { createFlightSnapshot, getFlightClearance, stepFlight } from '../flight.js';
+import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
 import { addScaled, distanceBetween } from './intersections.js';
 import { updateThreats } from './threats.js';
@@ -95,6 +95,7 @@ export function createCombatSession(
           : null,
     cannonReadyAtTick: 1,
     rocketReadyAtTick: 1,
+    collisionDamageReadyAtTick: 1,
     nextProjectileSequence: 1,
   };
   const capacities = cloneResources(definition.resourceCapacities);
@@ -126,9 +127,15 @@ export function createCombatSession(
         for (const key of commit.dirtyChunks) dirtyChunks.add(key);
       };
 
-      const nextFlight = stepFlight(state.flight, command.input.flight, environment, sessionConfig.flight);
+      const { snapshot: nextFlight, impact } = stepFlightWithImpact(
+        state.flight,
+        command.input.flight,
+        environment,
+        sessionConfig.flight,
+      );
       state.flight = nextFlight;
       state.resources.fuelTicks = Math.max(0, state.resources.fuelTicks - 1);
+      if (impact) applyCollisionDamage(state, impact.speed, command.tick, sessionConfig, emit);
 
       const continuedDestruction = environment.continueDestruction();
       if (continuedDestruction) commitDestruction(continuedDestruction);
@@ -347,6 +354,24 @@ function damagePlayer(state: CombatState, damage: number, emit: EventEmitter): v
   });
 }
 
+function applyCollisionDamage(
+  state: CombatState,
+  impactSpeed: number,
+  tick: number,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+): void {
+  const tuning = config.collisionDamage;
+  if (!tuning || tick < state.collisionDamageReadyAtTick || impactSpeed <= tuning.minimumSpeed) return;
+  const damage = Math.min(
+    tuning.maxDamage,
+    Math.round((impactSpeed - tuning.minimumSpeed) * tuning.damagePerSpeed),
+  );
+  if (damage <= 0 || state.resources.armor <= 0) return;
+  damagePlayer(state, damage, emit);
+  state.collisionDamageReadyAtTick = tick + tuning.graceTicks;
+}
+
 function damageThreat(state: CombatState, id: string, damage: number, emit: EventEmitter): void {
   const threat = state.threats.find((candidate) => candidate.id === id);
   if (!threat || threat.armor <= 0) return;
@@ -506,6 +531,24 @@ function validateDefinition(definition: CombatDefinition): void {
 }
 
 function validateConfig(config: Readonly<CombatConfig>): void {
+  const collisionDamage = config.collisionDamage;
+  if (
+    collisionDamage &&
+    (!config.flight.collision ||
+      !Number.isFinite(collisionDamage.minimumSpeed) ||
+      collisionDamage.minimumSpeed < 0 ||
+      !Number.isFinite(collisionDamage.damagePerSpeed) ||
+      collisionDamage.damagePerSpeed <= 0 ||
+      collisionDamage.damagePerSpeed > MAX_DAMAGE ||
+      !Number.isSafeInteger(collisionDamage.maxDamage) ||
+      collisionDamage.maxDamage <= 0 ||
+      collisionDamage.maxDamage > MAX_DAMAGE ||
+      !Number.isSafeInteger(collisionDamage.graceTicks) ||
+      collisionDamage.graceTicks < 0 ||
+      collisionDamage.graceTicks > MAX_COMBAT_TICKS)
+  ) {
+    throw new RangeError('Collision damage tuning is invalid or has no flight collision response.');
+  }
   const positive = [
     config.cannon.range,
     config.cannon.damage,
@@ -657,7 +700,17 @@ function cloneResources(resources: Readonly<PlayerResources>): PlayerResources {
 
 function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
   return {
-    flight: { ...config.flight },
+    flight: {
+      ...config.flight,
+      ...(config.flight.collision
+        ? {
+            collision: {
+              ...config.flight.collision,
+              halfExtents: { ...config.flight.collision.halfExtents },
+            },
+          }
+        : {}),
+    },
     cannon: { ...config.cannon },
     rocket: { ...config.rocket },
     threat: { ...config.threat },
@@ -665,6 +718,7 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
     muzzleOffsetY: config.muzzleOffsetY,
     supplyMaximumSpeed: config.supplyMaximumSpeed,
     supplyMaximumClearance: config.supplyMaximumClearance,
+    ...(config.collisionDamage ? { collisionDamage: { ...config.collisionDamage } } : {}),
   };
 }
 
