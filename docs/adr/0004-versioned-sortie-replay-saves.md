@@ -12,6 +12,8 @@ Store the initial generator identity and its version, the seed, the mission/play
 
 The initial replay budget is 72,000 ticks (20 minutes at 60 Hz), exceeding the first sortie's fuel supply and resupply budget. The browser stores one active local record using IndexedDB, which accommodates larger command logs without synchronous main-thread storage writes. Save automatically at periodic gameplay boundaries and allow manual export/import of a portable JSON record. A malformed import or incompatible rules/generator version must leave the running sortie intact and display an actionable error.
 
+The local record has a storage-only revision token. Each write compares its expected revision and replaces the record in one IndexedDB read-write transaction. A tab with an obsolete revision cannot overwrite a newer record. Explicit seed links to a different layout suspend autosaving until the pilot saves or deploys. Invalid local records also suspend autosave until that explicit action. Import accepts JSON files up to 32 MiB, and only validated replay state can replace a live runtime. Long replays run in 120-tick batches with progress indication and cancellation during disposal.
+
 Generator and rules versions identify deterministic behavior. Changes to terrain placement/materials, gameplay tuning or tick semantics after a release require a version increment. The first implementation accepts the current generator and rules versions exactly. Compatible presentation and engineering changes do not require a rules-version change. Add older-version reconstruction or an explicit migration when changing gameplay versions that have published saves.
 
 ## Consequences

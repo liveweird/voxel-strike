@@ -1,5 +1,5 @@
 import type { SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
-import type { GeneratedSortie } from '@voxel-strike/generation';
+import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 
 const GRID_SIZE = 32;
@@ -28,7 +28,7 @@ export class TacticalMap {
     this.#terrainDirty = true;
   }
 
-  draw(generated: GeneratedSortie, snapshot: SortieSnapshot, nowMs: number): void {
+  draw(generated: SortiePresentation, snapshot: SortieSnapshot, nowMs: number): void {
     if (this.#terrainDirty && (this.#lastRebuild === 0 || nowMs - this.#lastRebuild > 500)) {
       this.#drawTerrain(generated);
       this.#terrainDirty = false;
@@ -91,7 +91,7 @@ export class TacticalMap {
     this.#terrainDirty = true;
   }
 
-  #drawTerrain(generated: GeneratedSortie): void {
+  #drawTerrain(generated: SortiePresentation): void {
     const context = this.#backgroundContext;
     const width = this.canvas.width / GRID_SIZE;
     const height = this.canvas.height / GRID_SIZE;

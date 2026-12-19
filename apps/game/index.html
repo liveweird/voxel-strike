@@ -10,12 +10,13 @@
     <main id="app">
       <canvas
         id="game"
+        inert
         tabindex="0"
         aria-label="Voxel Strike battlefield. Use W A S D to fly, pointer to aim, left click for cannon, right click for rockets, and Space plus E for hover interactions."
       ></canvas>
       <header class="brand">
         <h1>VOXEL <span>STRIKE</span></h1>
-        <form id="seed-form" aria-label="Deploy a seeded sortie">
+        <form id="seed-form" aria-label="Deploy a seeded sortie" inert>
           <label for="seed-input">Sortie seed</label>
           <div class="seed-row">
             <input
@@ -40,6 +41,18 @@
           </div>
           <p id="seed-error" class="seed-error" role="alert" hidden></p>
         </form>
+        <section id="save-tools" class="save-tools" aria-label="Local sortie save" inert>
+          <div class="save-buttons">
+            <button id="save-now" type="button">Save</button>
+            <button id="export-save" type="button">Export</button>
+            <button id="import-save" type="button">Import</button>
+            <input id="save-file" type="file" accept=".json,application/json" hidden />
+          </div>
+          <p id="save-state" role="status" aria-live="polite" data-save-status="loading">
+            Checking local save…
+          </p>
+          <p id="save-error" class="seed-error" role="alert" hidden></p>
+        </section>
       </header>
       <section class="mission-panel" aria-labelledby="mission-title">
         <div class="panel-kicker">
@@ -106,7 +119,7 @@
           ><span class="key pickup">Objective</span><span class="key supply">Supply</span>
         </div>
       </section>
-      <nav class="actions" aria-label="Sortie actions">
+      <nav id="sortie-actions" class="actions" aria-label="Sortie actions" inert>
         <button id="pause-button" type="button">Pause</button>
         <button id="restart-button" type="button">Restart</button>
         <a href="/flight.html">Flight range</a>
@@ -134,6 +147,7 @@
           <div class="debrief-actions">
             <button id="retry-button" type="button">Restart sortie</button
             ><button id="next-button" type="button">New seed</button>
+            <button id="export-debrief" type="button">Export replay</button>
           </div>
         </div>
       </dialog>

@@ -228,12 +228,15 @@ export function restoreSortie(value: unknown): SortieRuntime {
 export async function restoreSortieAsync(
   value: unknown,
   onProgress: (completed: number, total: number) => void,
+  signal?: AbortSignal,
 ): Promise<SortieRuntime> {
+  signal?.throwIfAborted();
   const replay = replaySortie(value);
   let result = replay.next();
   while (!result.done) {
     onProgress(result.value.completed, result.value.total);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    signal?.throwIfAborted();
     result = replay.next();
   }
   const tick = result.value.snapshot.combat.tick;

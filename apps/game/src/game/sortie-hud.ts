@@ -1,5 +1,5 @@
 import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot, type WorldVector3 } from '@voxel-strike/contracts';
-import type { GeneratedSortie } from '@voxel-strike/generation';
+import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
 
@@ -40,7 +40,7 @@ export class SortieHud {
   readonly #fuelBar = getElement('fuel-bar');
   readonly #flightMode = getElement('flight-mode');
 
-  reset(generated: GeneratedSortie): void {
+  reset(generated: SortiePresentation): void {
     this.#rows.clear();
     this.#objectives.replaceChildren();
     for (const objective of generated.mission.objectives) {
@@ -57,7 +57,7 @@ export class SortieHud {
   }
 
   update(
-    generated: GeneratedSortie,
+    generated: SortiePresentation,
     snapshot: SortieSnapshot,
     clearance: number,
     basis: FlightCameraBasis,
@@ -199,7 +199,7 @@ export class SortieHud {
   }
 }
 
-function selectWaypoint(generated: GeneratedSortie, snapshot: SortieSnapshot): Waypoint {
+function selectWaypoint(generated: SortiePresentation, snapshot: SortieSnapshot): Waypoint {
   const flight = snapshot.combat.flight.position;
   for (const objective of generated.mission.objectives) {
     if (snapshot.objectives.find(({ id }) => id === objective.id)?.status === 'complete') continue;

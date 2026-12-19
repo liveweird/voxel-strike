@@ -22,6 +22,12 @@ Open [http://localhost:5173](http://localhost:5173) in your browser. The server 
 
 Enter a seed and deploy to replay a generated layout, or choose the random seed button for a fresh operation. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 
+## Save and resume
+
+The game stores one local sortie in your browser. It autosaves every two seconds of simulated flight, when paused, and on completion. **Save** requests an immediate save and displays its status. Reloading the game with the same seed or opening its base URL reconstructs the mission, resources and edited terrain. A seed link for a different layout leaves the existing local record available until you choose Save or Deploy.
+
+**Export** downloads a portable JSON replay, which **Import** validates and reconstructs. You can also export from the debrief. Imported saves require compatible generator and simulation rules versions. If storage is unavailable or another tab owns a newer save, the game reports the issue and you can still export your progress. Keep a portable export for any sortie you want to retain independently of the browser's local storage.
+
 Run checks from the repository root:
 
 ```bash
@@ -64,5 +70,6 @@ docker compose run --rm game pnpm install
 - [Authoritative voxel package](packages/voxels/README.md)
 - [Seeded sortie generator](packages/generation/README.md)
 - [Voxel world design](docs/adr/0003-voxel-storage-and-revisions.md)
+- [Versioned sortie saves](docs/adr/0004-versioned-sortie-replay-saves.md)
 
 The performance prototype's test scene and workload are designed for repeatable comparison on the same hardware/browser configuration. The larger real-GPU validation remains listed in the backlog.

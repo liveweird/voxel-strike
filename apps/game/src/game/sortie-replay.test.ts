@@ -147,6 +147,23 @@ describe('SortieRecorder', () => {
 });
 
 describe('sortie restoration', () => {
+  it('cancels asynchronous reconstruction between replay batches', async () => {
+    const original = createSortieRuntime(7);
+    for (let tick = 0; tick < 240; tick += 1) step(original, IDLE);
+    const controller = new AbortController();
+    const progress: number[] = [];
+    await expect(
+      restoreSortieAsync(
+        original.getSave(),
+        (completed) => {
+          progress.push(completed);
+          controller.abort();
+        },
+        controller.signal,
+      ),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(progress).toEqual([120]);
+  });
   it('restores in bounded batches and reports replay progress without changing the result', async () => {
     const original = createSortieRuntime(42);
     for (let tick = 0; tick < 130; tick += 1) step(original, IDLE);

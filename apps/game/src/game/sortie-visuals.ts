@@ -15,7 +15,7 @@ import type {
   ThreatSnapshot,
   WorldVector3,
 } from '@voxel-strike/contracts';
-import type { GeneratedSortie } from '@voxel-strike/generation';
+import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 
 const MAX_TRACERS = 28;
@@ -109,7 +109,7 @@ interface VisualMaterials {
 export function createSortieVisuals(
   scene: Scene,
   shadows: ShadowGenerator,
-  generated: GeneratedSortie,
+  generated: SortiePresentation,
 ): SortieVisuals {
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
@@ -431,7 +431,7 @@ function updateTurret(
   view: TurretView,
   snapshot: ThreatSnapshot | undefined,
   materials: VisualMaterials,
-  generated: GeneratedSortie,
+  generated: SortiePresentation,
   delta: number,
   timeSeconds: number,
 ): void {
@@ -755,7 +755,7 @@ function orientAlongVelocity(root: TransformNode, velocity: WorldVector3): void 
   root.rotation.set(-Math.atan2(velocity.y, horizontal), Math.atan2(velocity.x, velocity.z), 0);
 }
 
-function queryGround(generated: GeneratedSortie, x: number, z: number, fallback: number): number {
+function queryGround(generated: SortiePresentation, x: number, z: number, fallback: number): number {
   return surfaceHeight(generated.world, x, z) ?? fallback;
 }
 

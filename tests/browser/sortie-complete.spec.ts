@@ -114,6 +114,13 @@ test('completes a generated sortie through visible controls and reaches the succ
   await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
   await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath('sortie-complete.png') });
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+  const terminalTick = await page.locator('#save-state').getAttribute('data-saved-tick');
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
+  await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
+  await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
   await page.getByRole('button', { name: 'Restart sortie' }).click();
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-seed', '42');

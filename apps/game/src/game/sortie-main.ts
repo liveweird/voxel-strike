@@ -5,19 +5,13 @@ import HavokPhysics from '@babylonjs/havok';
 import {
   CONTRACT_FORMAT_VERSION,
   SIMULATION_TICKS_PER_SECOND,
+  assertContract,
+  type SortieSave,
   type SortieCommand,
   type SortieSnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { generateSortie, type GeneratedSortie } from '@voxel-strike/generation';
-import {
-  createCombatSession,
-  createSortieSession,
-  findWeaponImpact,
-  type CombatSession,
-  type DestructionCommit,
-  type SortieSession,
-} from '@voxel-strike/simulation';
+import { findWeaponImpact, type DestructionCommit } from '@voxel-strike/simulation';
 
 import { ChunkRenderer } from '../chunk-renderer';
 import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
@@ -36,9 +30,15 @@ import {
   updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
-import { SORTIE_COMBAT_CONFIG } from './sortie-config';
 import { getElement, SortieHud } from './sortie-hud';
-import { SortieTerrain } from './sortie-terrain';
+import {
+  createSortieRuntime,
+  restoreSortieAsync,
+  type SortiePresentation,
+  type SortieRuntime,
+  type SortieTerrainView,
+} from './sortie-replay';
+import { SortieSaveConflictError, SortieSaveStore } from './sortie-save-store';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { TacticalMap } from './tactical-map';
 import { TargetIndicators } from './target-indicators';
@@ -49,11 +49,16 @@ const MAX_CATCHUP_STEPS = 8;
 const VIEW_HEIGHT = 44;
 const DEFAULT_SEED = 42;
 const HUD_INTERVAL_MS = 100;
+const AUTOSAVE_TICKS = 120;
+const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const loading = getElement('loading');
 const seedInput = getElement<HTMLInputElement>('seed-input');
 const seedError = getElement('seed-error');
+const saveState = getElement('save-state');
+const saveError = getElement('save-error');
+const saveFile = getElement<HTMLInputElement>('save-file');
 const pauseDialog = getElement<HTMLDialogElement>('pause-dialog');
 const debriefDialog = getElement<HTMLDialogElement>('debrief-dialog');
 const reticle = getElement('aim-reticle');
@@ -62,6 +67,7 @@ const abort = new AbortController();
 const hud = new SortieHud();
 const map = new TacticalMap(getElement<HTMLCanvasElement>('map'));
 const targetIndicators = new TargetIndicators(getElement('target-indicators'), canvas);
+const saveStore = new SortieSaveStore();
 
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true });
 const scene = new Scene(engine);
@@ -79,10 +85,9 @@ for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false)
 const groundShadow = createGroundShadow(scene);
 const debris = new DebrisEffects(scene, shadows, { maxBodies: GAME_DEBRIS_BODY_LIMIT });
 
-let generated: GeneratedSortie;
-let terrain: SortieTerrain;
-let combat: CombatSession;
-let session: SortieSession;
+let runtime: SortieRuntime;
+let generated: SortiePresentation;
+let terrain: SortieTerrainView;
 let visuals: SortieVisuals | undefined;
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
@@ -91,21 +96,32 @@ let disposed = false;
 let accumulator = 0;
 let previousFrameTime = performance.now();
 let lastHudAt = 0;
-let removedVoxels = 0;
 let presentationTimeSeconds = 0;
+let restoring = true;
+let saveGeneration = 0;
+let lastRequestedSaveTick = -AUTOSAVE_TICKS;
+let lastSavedTick = -1;
+let autosaveEnabled = true;
 
 const controls = new FlightControls(canvas, { onPause: togglePause, onRestart: restart });
 
 function startSortie(seed: number): void {
+  if (restoring || disposed) return;
+  autosaveEnabled = true;
+  saveError.hidden = true;
+  installRuntime(createSortieRuntime(seed));
+  queueSave(true);
+}
+
+function installRuntime(next: SortieRuntime): void {
   controls.clear();
   visuals?.dispose();
   debris.reset();
   chunkRenderer.dispose();
-  generated = generateSortie(seed);
-  terrain = new SortieTerrain(generated.world, generated.structures);
-  combat = createCombatSession(generated.combat, terrain, SORTIE_COMBAT_CONFIG);
-  session = createSortieSession(generated.mission, combat, terrain);
-  current = session.getSnapshot();
+  runtime = next;
+  generated = next.generated;
+  terrain = next.terrain;
+  current = next.snapshot;
   previous = current;
   chunkRenderer.rebuildAll(terrain);
   visuals = createSortieVisuals(scene, shadows, generated);
@@ -113,14 +129,17 @@ function startSortie(seed: number): void {
   if (debriefDialog.open) debriefDialog.close();
   paused = false;
   accumulator = 0;
-  removedVoxels = 0;
   presentationTimeSeconds = 0;
+  saveGeneration += 1;
+  lastRequestedSaveTick = -AUTOSAVE_TICKS;
+  lastSavedTick = -1;
+  saveState.dataset.savedTick = '-1';
   scene.physicsEnabled = true;
   pauseButton.disabled = false;
   pauseButton.textContent = 'Pause';
-  seedInput.value = String(seed);
+  seedInput.value = String(generated.mission.seed);
   const url = new URL(window.location.href);
-  url.searchParams.set('seed', String(seed));
+  url.searchParams.set('seed', String(generated.mission.seed));
   window.history.replaceState({}, '', url);
   seedError.hidden = true;
   map.reset();
@@ -134,6 +153,7 @@ function startSortie(seed: number): void {
   lastHudAt = 0;
   updateHud(previousFrameTime);
   canvas.focus({ preventScroll: true });
+  if (current.status !== 'active') finishSortie();
 }
 
 function pointerTarget(): WorldVector3 | null {
@@ -152,7 +172,6 @@ function pointerTarget(): WorldVector3 | null {
 
 function applyDestruction(commits: readonly DestructionCommit[]): void {
   for (const commit of commits) {
-    removedVoxels += commit.removedVoxels.length;
     if (commit.removedVoxels.length === 0) continue;
     const count = Math.min(GAME_DEBRIS_BODY_LIMIT, commit.removedVoxels.length);
     const positions = Array.from({ length: count }, (_, index) => {
@@ -183,7 +202,7 @@ function advanceSimulation(frameSeconds: number): void {
       playerId: flight.playerId,
       input: { flight: input, aimPoint: controls.aimSource === 'pointer' ? target : null },
     };
-    const frame = session.step(command);
+    const frame = runtime.step(command);
     previous = current;
     current = frame.snapshot;
     for (const key of frame.dirtyChunks) dirtyChunks.add(key);
@@ -198,11 +217,19 @@ function advanceSimulation(frameSeconds: number): void {
   for (const key of dirtyChunks) chunkRenderer.rebuildChunk(terrain, key);
   if (dirtyChunks.size > 0) map.invalidateTerrain();
   applyDestruction(commits);
+  if (steps > 0) queueSave(false);
   if (current.status !== 'active') finishSortie();
 }
 
 function updateHud(nowMs: number): void {
-  hud.update(generated, current, combat.getClearance(), getCameraBasis(camera), paused, removedVoxels);
+  hud.update(
+    generated,
+    current,
+    runtime.getClearance(),
+    getCameraBasis(camera),
+    paused,
+    runtime.removedVoxels,
+  );
   map.draw(generated, current, nowMs);
   lastHudAt = nowMs;
 }
@@ -215,12 +242,124 @@ function updateReticle(): void {
   reticle.style.top = `${pointer.y}px`;
 }
 
+function showSaveStatus(status: 'saving' | 'saved' | 'error', message: string): void {
+  saveState.dataset.saveStatus = status;
+  if (saveState.textContent !== message) saveState.textContent = message;
+}
+
+function showSaveError(message: string): void {
+  saveError.textContent = message;
+  saveError.hidden = false;
+}
+
+function queueSave(force: boolean): void {
+  if (restoring || disposed || !autosaveEnabled) return;
+  const tick = current.combat.tick;
+  if (!force && tick - lastRequestedSaveTick < AUTOSAVE_TICKS) return;
+  if (force && tick === lastSavedTick) return;
+  lastRequestedSaveTick = tick;
+  const generation = saveGeneration;
+  let save: SortieSave;
+  try {
+    save = runtime.getSave();
+  } catch (error) {
+    showSaveStatus('error', error instanceof Error ? error.message : 'Unable to prepare save.');
+    return;
+  }
+  if (force || saveState.dataset.saveStatus !== 'saved') showSaveStatus('saving', 'Saving sortie…');
+  void saveStore
+    .save(save)
+    .then(() => {
+      if (disposed || generation !== saveGeneration) return;
+      lastSavedTick = Math.max(lastSavedTick, tick);
+      saveState.dataset.savedTick = String(lastSavedTick);
+      if (tick >= lastRequestedSaveTick) showSaveStatus('saved', 'Autosaved locally');
+    })
+    .catch((error: unknown) => {
+      if (!disposed && generation === saveGeneration) {
+        if (error instanceof SortieSaveConflictError) {
+          autosaveEnabled = false;
+          showSaveStatus('error', 'Autosave paused');
+          showSaveError(error.message);
+        } else showSaveStatus('error', error instanceof Error ? error.message : 'Local save unavailable.');
+      }
+    });
+}
+
+function exportSave(): void {
+  if (restoring || disposed) return;
+  try {
+    const save = runtime.getSave();
+    const blob = new Blob([JSON.stringify(save)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `voxel-strike-${save.seed}-tick${save.lastTick}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  } catch (error) {
+    showSaveStatus('error', error instanceof Error ? error.message : 'Unable to export save.');
+  }
+}
+
+function restoreProgress(completed: number, total: number): void {
+  if (disposed) return;
+  loading.textContent =
+    total > 0 ? `Reconstructing sortie… ${Math.floor((completed / total) * 100)}%` : 'Reconstructing sortie…';
+}
+
+function setRestorePending(pending: boolean): void {
+  restoring = pending;
+  canvas.inert = pending;
+  getElement('seed-form').inert = pending;
+  getElement('save-tools').inert = pending;
+  getElement('sortie-actions').inert = pending;
+  if (!pending && !paused && current.status === 'active') canvas.focus({ preventScroll: true });
+}
+
+async function importSave(file: File): Promise<void> {
+  if (restoring || disposed) return;
+  if (file.size > MAX_IMPORT_BYTES) {
+    showSaveError('Save file exceeds the 32 MiB import limit.');
+    return;
+  }
+  setRestorePending(true);
+  saveError.hidden = true;
+  controls.clear();
+  scene.physicsEnabled = false;
+  loading.textContent = 'Validating save…';
+  loading.hidden = false;
+  try {
+    const value: unknown = JSON.parse(await file.text());
+    const restored = await restoreSortieAsync(value, restoreProgress, abort.signal);
+    if (disposed) return;
+    autosaveEnabled = true;
+    installRuntime(restored);
+    setRestorePending(false);
+    queueSave(true);
+  } catch (error) {
+    if (!disposed) showSaveError(error instanceof Error ? error.message : 'Unable to import save.');
+  } finally {
+    if (!disposed) {
+      setRestorePending(false);
+      loading.hidden = true;
+      previousFrameTime = performance.now();
+      accumulator = 0;
+      scene.physicsEnabled = !paused && current.status === 'active';
+      if (!paused && current.status === 'active') canvas.focus({ preventScroll: true });
+    }
+  }
+}
+
 function finishSortie(): void {
   if (debriefDialog.open) return;
   controls.clear();
   accumulator = 0;
   pauseButton.disabled = true;
   scene.physicsEnabled = false;
+  queueSave(true);
   const success = current.status === 'succeeded';
   getElement('debrief-kicker').textContent = success ? 'Sortie secured' : 'Sortie lost';
   getElement('debrief-title').textContent = success
@@ -238,7 +377,7 @@ function finishSortie(): void {
 }
 
 function setPaused(next: boolean): void {
-  if (current.status !== 'active' || next === paused) return;
+  if (restoring || disposed || current.status !== 'active' || next === paused) return;
   paused = next;
   accumulator = 0;
   controls.clear();
@@ -246,6 +385,7 @@ function setPaused(next: boolean): void {
   scene.physicsEnabled = !paused;
   pauseButton.textContent = paused ? 'Resume' : 'Pause';
   if (paused) {
+    queueSave(true);
     pauseDialog.showModal();
     getElement<HTMLButtonElement>('resume-button').focus();
   } else {
@@ -258,9 +398,11 @@ function togglePause(): void {
   setPaused(!paused);
 }
 function restart(): void {
+  if (restoring || disposed) return;
   startSortie(generated.mission.seed);
 }
 function randomSortie(): void {
+  if (restoring || disposed) return;
   const randomSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
   startSortie(randomSeed === generated.mission.seed ? (randomSeed + 1) >>> 0 : randomSeed);
 }
@@ -272,6 +414,7 @@ getElement<HTMLFormElement>('seed-form').addEventListener(
   'submit',
   (event) => {
     event.preventDefault();
+    if (restoring || disposed) return;
     const seed = seedInput.valueAsNumber;
     if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) {
       seedError.textContent = 'Enter a whole number from 0 to 4,294,967,295.';
@@ -283,6 +426,34 @@ getElement<HTMLFormElement>('seed-form').addEventListener(
   { signal: abort.signal },
 );
 getElement('random-seed').addEventListener('click', randomSortie, { signal: abort.signal });
+getElement('save-now').addEventListener(
+  'click',
+  () => {
+    if (restoring || disposed) return;
+    autosaveEnabled = true;
+    saveError.hidden = true;
+    queueSave(true);
+  },
+  { signal: abort.signal },
+);
+getElement('export-save').addEventListener('click', exportSave, { signal: abort.signal });
+getElement('export-debrief').addEventListener('click', exportSave, { signal: abort.signal });
+getElement('import-save').addEventListener(
+  'click',
+  () => {
+    if (!restoring && !disposed) saveFile.click();
+  },
+  { signal: abort.signal },
+);
+saveFile.addEventListener(
+  'change',
+  () => {
+    const file = saveFile.files?.[0];
+    saveFile.value = '';
+    if (file) void importSave(file);
+  },
+  { signal: abort.signal },
+);
 getElement('next-button').addEventListener('click', randomSortie, { signal: abort.signal });
 getElement('retry-button').addEventListener('click', restart, { signal: abort.signal });
 getElement('restart-button').addEventListener('click', restart, { signal: abort.signal });
@@ -317,41 +488,89 @@ window.addEventListener(
   { signal: abort.signal },
 );
 window.addEventListener('resize', resize, { signal: abort.signal });
+document.addEventListener(
+  'visibilitychange',
+  () => {
+    if (document.visibilityState === 'hidden' && runtime) queueSave(true);
+  },
+  { signal: abort.signal },
+);
 window.addEventListener('beforeunload', dispose, { signal: abort.signal });
 
 const requestedSeed = new URLSearchParams(location.search).get('seed');
-const seed =
+const explicitSeed =
   requestedSeed !== null && /^\d+$/.test(requestedSeed) && Number(requestedSeed) <= 0xffff_ffff
     ? Number(requestedSeed)
-    : DEFAULT_SEED;
-startSortie(seed);
-resize();
-loading.hidden = true;
-engine.runRenderLoop(() => {
-  const nowMs = performance.now();
-  const frameSeconds = Math.min(Math.max((nowMs - previousFrameTime) / 1000, 0), MAX_FRAME_SECONDS);
-  previousFrameTime = nowMs;
-  if (!paused && current.status === 'active') advanceSimulation(frameSeconds);
-  const interpolation = paused || current.status !== 'active' ? 1 : accumulator / FIXED_STEP_SECONDS;
-  const rendered = interpolateFlightSnapshot(previous.combat.flight, current.combat.flight, interpolation);
-  const visualDelta = paused || current.status !== 'active' ? 0 : frameSeconds;
-  presentationTimeSeconds += visualDelta;
-  helicopter.update(rendered, visualDelta);
-  updateFollowCamera(camera, rendered, visualDelta);
-  updateGroundShadow(groundShadow, rendered, (x, z) => terrain.surfaceHeight(x, z));
-  visuals?.update(current, visualDelta, presentationTimeSeconds);
-  debris.updateInstances();
-  updateReticle();
-  if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
-  scene.render();
-  targetIndicators.update(current.combat.threats, terrain, scene, camera, engine);
-});
+    : undefined;
+const seed = explicitSeed ?? DEFAULT_SEED;
+let loaded = false;
+try {
+  const saved = await saveStore.load();
+  if (saved !== undefined) assertContract('SortieSave', saved);
+  if (!disposed && saved !== undefined && (explicitSeed === undefined || saved.seed === explicitSeed)) {
+    const restored = await restoreSortieAsync(saved, restoreProgress, abort.signal);
+    if (!disposed) {
+      installRuntime(restored);
+      loaded = true;
+      lastSavedTick = restored.snapshot.combat.tick;
+      lastRequestedSaveTick = lastSavedTick;
+      saveState.dataset.savedTick = String(lastSavedTick);
+      showSaveStatus('saved', 'Local sortie restored');
+    }
+  } else if (!disposed && saved !== undefined) {
+    autosaveEnabled = false;
+    showSaveStatus('error', 'Autosave paused');
+    showSaveError(
+      `A local sortie for seed ${saved.seed} already exists. Choose Save or Deploy to replace it.`,
+    );
+  }
+} catch (error) {
+  if (!disposed) {
+    autosaveEnabled = false;
+    showSaveStatus('error', 'Autosave paused');
+    showSaveError(
+      `${error instanceof Error ? error.message : 'Unable to restore local save.'} Choose Save or Deploy to start a new local record.`,
+    );
+  }
+} finally {
+  restoring = false;
+}
+if (!disposed && !loaded) {
+  if (autosaveEnabled) startSortie(seed);
+  else installRuntime(createSortieRuntime(seed));
+}
+if (!disposed) {
+  setRestorePending(false);
+  resize();
+  loading.hidden = true;
+  engine.runRenderLoop(() => {
+    const nowMs = performance.now();
+    const frameSeconds = Math.min(Math.max((nowMs - previousFrameTime) / 1000, 0), MAX_FRAME_SECONDS);
+    previousFrameTime = nowMs;
+    if (restoring) return;
+    if (!paused && current.status === 'active') advanceSimulation(frameSeconds);
+    const interpolation = paused || current.status !== 'active' ? 1 : accumulator / FIXED_STEP_SECONDS;
+    const rendered = interpolateFlightSnapshot(previous.combat.flight, current.combat.flight, interpolation);
+    const visualDelta = paused || current.status !== 'active' ? 0 : frameSeconds;
+    presentationTimeSeconds += visualDelta;
+    helicopter.update(rendered, visualDelta);
+    updateFollowCamera(camera, rendered, visualDelta);
+    updateGroundShadow(groundShadow, rendered, (x, z) => terrain.surfaceHeight(x, z));
+    visuals?.update(current, visualDelta, presentationTimeSeconds);
+    debris.updateInstances();
+    updateReticle();
+    if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
+    scene.render();
+    targetIndicators.update(current.combat.threats, terrain, scene, camera, engine);
+  });
+}
 
 if (import.meta.hot) import.meta.hot.dispose(dispose);
 function dispose(): void {
   if (disposed) return;
   disposed = true;
   abort.abort();
+  saveStore.close();
   controls.dispose();
   engine.stopRenderLoop();
   visuals?.dispose();

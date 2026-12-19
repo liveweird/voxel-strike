@@ -617,3 +617,35 @@ kbd {
   height: 3px;
   background: #e78365;
 }
+
+.save-tools {
+  pointer-events: auto;
+  margin-top: 6px;
+  width: 240px;
+  padding: 8px 10px 7px;
+  background: var(--panel);
+  border-left: 2px solid var(--green);
+}
+.save-buttons {
+  display: flex;
+  gap: 5px;
+}
+.save-buttons button {
+  flex: 1;
+  min-height: 28px;
+  padding: 5px 7px;
+  font-size: 10px;
+}
+#save-state {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#save-state[data-save-status='saved'] {
+  color: var(--green);
+}
+#save-state[data-save-status='error'] {
+  color: #ffb59a;
+}

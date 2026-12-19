@@ -89,9 +89,10 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
   - Acceptance: recorded input sequences exercise success, failure and rescue; objectives cannot complete twice; the HUD reflects simulation outcomes.
   - Evidence: mission wrapper and runtime contracts implemented; 11 dedicated mission tests plus 21 runtime contract tests cover real combat-objective progression, stable rescue/retrieve and extraction, failure precedence, reference and ground-position validation, and mutation isolation. Chromium completed seed 42 using actual keyboard and pointer controls, reached the success debrief, and separately reached an enemy-fire failure debrief. Both terminal flows restart successfully.
   - Dependencies: 3.2. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
-- [ ] **4.2 Saves, restart and mission E2E**
+- [x] **4.2 Saves, restart and mission E2E**
   - Implement versioned local saves, imported/exported state, resilient storage and restart. Cover the complete mission with browser tests.
   - Acceptance: reload restores edited chunks, resources and mission progress; invalid saves are handled; a browser test reaches the debriefing.
+  - Evidence: canonical replay contracts and private authoritative recording reconstruct exact voxel occupancy, snapshots and terminal status. Asynchronous batches report progress and cancel on disposal. IndexedDB uses transactional revision checks across tabs. Production Chromium verified rocket damage and ammunition across reload and import, portable command counts, malformed record preservation, seed link safeguards, conflicting tabs and successful terminal restoration. The complete eight-scenario browser suite passed in 2.2 minutes.
   - Dependencies: 4.1. Scope: medium. Paths: `packages/contracts/`, `apps/game/`, `tests/scenarios/`.
 
 **Checkpoint:** A complete small mission works through the ordinary game entry point, including destruction, rescue, extraction, failure and restart.

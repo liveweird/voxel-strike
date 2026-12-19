@@ -1,7 +1,6 @@
 import { Matrix, Vector3, type ArcRotateCamera, type Engine, type Scene } from '@babylonjs/core';
 import type { ThreatSnapshot } from '@voxel-strike/contracts';
-import type { GeneratedSortie } from '@voxel-strike/generation';
-import type { SortieTerrain } from './sortie-terrain';
+import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 
 interface TargetView {
   element: HTMLElement;
@@ -18,7 +17,7 @@ export class TargetIndicators {
     private readonly canvas: HTMLCanvasElement,
   ) {}
 
-  reset(generated: GeneratedSortie): void {
+  reset(generated: SortiePresentation): void {
     this.#views.clear();
     this.container.replaceChildren();
     for (const threat of generated.combat.threats ?? []) {
@@ -35,7 +34,7 @@ export class TargetIndicators {
 
   update(
     threats: readonly ThreatSnapshot[],
-    terrain: SortieTerrain,
+    terrain: SortieTerrainView,
     scene: Scene,
     camera: ArcRotateCamera,
     engine: Engine,
