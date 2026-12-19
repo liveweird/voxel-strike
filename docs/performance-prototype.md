@@ -13,6 +13,7 @@ The second prototype adds a deterministic 192×192-voxel representative desert f
 - Frame time uses run-local callback intervals. The first partial callback is discarded so fixture reset work does not enter the sampled window.
 - Physics time comes from Babylon `SceneInstrumentation` and is recorded per rendered frame.
 - Burst setup is separated into voxel data edits, mesh geometry generation (including normals), engine mesh updates and physics collider reconstruction. The total also includes debris creation or relaunch and GPU particle setup.
+- The technical range additionally records `rigidDebrisSetupMs` for body-pool allocation/relaunch and instance setup, and `dustSetupMs` for synchronous GPU particle system emit/start setup. These intervals are included in the existing total burst time. Deferred GPU work continues in later rendering, and the same workload revision and geometry remain comparable across exports.
 - Visible latency measures from detonation to completion of the corresponding `scene.render()` call, while display scan-out and GPU execution latency require separate instrumentation.
 - Tracked memory sums allocated voxel-array and surface-cache bytes, logical mesh vertex/index/normal/color buffer bytes and debris instance-matrix bytes. The browser, engine and GPU-driver allocations are outside this metric.
 
@@ -248,3 +249,14 @@ docker compose run --build --rm -v "$PWD/artifacts/performance:/output" \
 docker compose run --rm -v "$PWD/artifacts/performance:/output" \
   e2e node scripts/profile-session.mjs --mode idle --cycles 16 --output /output/session-idle.json
 ```
+
+### Paired idle and destruction comparison
+
+The exact v0.15.0 production candidate (`1c75787a15d0ddae6b60c64228f2460f9809287b`) completed one isolated 16-cycle destruction run and one subsequent isolated 16-cycle idle control using revision 3. Both reports completed successfully with exact saved-tick acknowledgement, zero browser errors and identical reset current/peak tracked bytes (8,252,232), collision bytes (279,000), bodies (zero) and destruction work peaks (zero). The destruction workload removed 65 voxels and retained 65 live allocated bodies in each pre-reset sample. The idle control had zero edits and zero bodies throughout. Active live sample ticks were 70–93 for destruction and 105–117 for idle; the reset cycle count is the comparison unit.
+
+| Workload | Baseline post-GC JS heap (MB) | Cycle 1 (MB) | Cycle 8 (MB) | Cycle 16 (MB) | Cycle 8–16 growth (MB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Destruction | 16.736 | 17.777 | 20.142 | 20.732 | 0.591 |
+| Idle | 16.730 | 17.293 | 19.391 | 19.649 | 0.258 |
+
+The destruction run finished approximately 1.083 MB above the idle control. Its backing-storage sample increased by approximately 135 kB after the first cycle, then stayed near that level; idle backing storage was stable. Both retained one document and 83 JavaScript event listeners throughout. DOM nodes varied modestly across the resets. Both page heaps grew more slowly after the first eight cycles, and the project-tracked lifecycle counters stayed exact. The extra observed JavaScript heap in the destruction path warrants retaining-path analysis if longer sessions demonstrate meaningful continuing growth. Raw evidence: [destruction](performance-results/2026-12-19-v0150-session-destruction-16.json), [idle control](performance-results/2026-12-19-v0150-session-idle-16.json).

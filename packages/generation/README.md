@@ -3,8 +3,8 @@
 `@voxel-strike/generation` builds a complete, engine-independent desert sortie from one unsigned
 32-bit seed. Generator identity `desert-sortie-generator` and its version fix the terrain,
 placements, materials, mission and combat setup needed to reproduce a sortie. Legacy version
-`1.0.0` retains its published layout and random consumption. Version `1.1.0` adds three constrained
-arrangements and chooses a pair of required turret targets using an independent seeded stream. Version
+`1.0.0` retains its published layout and random consumption. Version `1.1.0` introduces a three-layout
+selection and chooses a pair of required turret targets using an independent seeded stream. Version
 `1.2.0` adds one mobile scout on a graded four-waypoint road loop. Its initial corner and direction use
 a separate seeded stream, so the published 1.1 layout, content stream and objectives remain unchanged.
 Version `1.3.0` expands selection to four layouts. The new southeast-entry ridge outpost includes a low,
