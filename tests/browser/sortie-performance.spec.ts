@@ -99,7 +99,13 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   expect(measurements.work.totalDirtyChunks).toBeGreaterThan(0);
   expect(measurements.work.peakDestructionFrameMs).toBeGreaterThan(0);
   expect(measurements.timingsMs.collisionGeometry.p99).toBeGreaterThanOrEqual(0);
-  expect(measurements.work.peakCollisionGeometryMs).toBeGreaterThan(0);
+  // Fast mesh generation can complete within one browser timer quantum.
+  expect(measurements.work.peakCollisionGeometryMs).toBeGreaterThanOrEqual(
+    measurements.timingsMs.collisionGeometry.p99,
+  );
+  expect(measurements.work.peakDestructionFrameMs).toBeGreaterThanOrEqual(
+    measurements.work.peakCollisionGeometryMs,
+  );
   expect(measurements.work.totalDroppedTimeMs).toBeGreaterThanOrEqual(0);
   expect(measurements.resources.peakAllocatedBodies).toBeGreaterThan(0);
   expect(measurements.resources.peakMovingBodies).toBeLessThanOrEqual(
