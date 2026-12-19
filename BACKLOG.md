@@ -1,0 +1,17 @@
+# Voxel Strike backlog
+
+This is the persistent register of deferred decisions, ideas and work. The [milestone checklist](tasks/todo.md) tracks active delivery work. When an item is parked, record its reason and what would justify revisiting it. Move an item into the milestone checklist when its work is scheduled, and update its status here.
+
+| ID | Status | Item | Reason parked / revisit condition |
+| --- | --- | --- | --- |
+| VS-001 | Parked | Cooperative multiplayer | Establish the single-player simulation and public command/state contracts first. Revisit after a complete sortie is playable and decide the multiplayer scope. |
+| VS-002 | Parked | Additional biomes | Polish the first desert biome and its procedural sortie generation. Revisit after the first playable release. |
+| VS-003 | Parked | Rust/WebAssembly voxel processing | Initial TypeScript and Havok benchmark results are encouraging. Revisit when profiling identifies a voxel CPU bottleneck. |
+| VS-004 | Parked | WebGPU rendering path | The prototype uses WebGL2. Revisit if the representative benchmark or visual features justify a comparison. |
+| VS-005 | Parked | Native desktop build with Godot and Jolt | Browser-first development is convenient for the personal game. Revisit if the browser misses calibrated performance goals or native distribution becomes desired. |
+| VS-006 | Parked | Production bundle-size optimization | The first Vite build reports a large entry chunk. Address as part of the production loading and quality work. |
+
+## Next active work
+
+- Finish stack validation using production-scale scenes, separate physics and collision profiling, memory and repeated benchmark runs.
+- Complete the engineering foundation and initial contracts, then implement the playable flight prototype. See the [milestone checklist](tasks/todo.md) for acceptance criteria and dependencies.
