@@ -276,6 +276,7 @@ async function advanceIdleCycle(page, timeoutMs) {
   await expect
     .poll(async () => Number(await page.locator('#sortie-status').getAttribute('data-tick')), {
       timeout: timeoutMs,
+      intervals: [50],
     })
     .toBeGreaterThanOrEqual(initialTick + 60);
 }
@@ -368,7 +369,7 @@ export function assertLiveState(live, cycle, mode = 'destruction') {
   }
 }
 
-function sessionResult(options, baseline, cycles, browserErrors, complete, failure) {
+export function sessionResult(options, baseline, cycles, browserErrors, complete, failure) {
   return {
     schemaVersion: 1,
     complete,
@@ -393,7 +394,7 @@ function sessionResult(options, baseline, cycles, browserErrors, complete, failu
   };
 }
 
-async function writeSessionResult(output, result) {
+export async function writeSessionResult(output, result) {
   await mkdir(dirname(output), { recursive: true });
   const temporary = `${output}.tmp`;
   await writeFile(temporary, `${JSON.stringify(result, null, 2)}\n`);

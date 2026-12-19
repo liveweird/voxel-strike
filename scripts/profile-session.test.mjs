@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { access, mkdtemp, readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
   assertLiveState,
   assertResetState,
   parseSessionOptions,
+  sessionResult,
   validateMemorySample,
+  writeSessionResult,
 } from './profile-session.mjs';
 
 describe('session profile options', () => {
@@ -156,6 +161,25 @@ describe('browser memory sample validation', () => {
     ]) {
       assert.throws(() => validateMemorySample(invalid));
     }
+  });
+});
+
+describe('durable partial session output', () => {
+  it('atomically records incomplete checkpoints and a complete final envelope', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'voxel-strike-session-'));
+    const output = join(directory, 'session.json');
+    const options = { cycles: 2, mode: 'destruction' };
+    const baseline = { telemetry: { runtime: { gameVersion: '0.15.0' } } };
+    const partial = sessionResult(options, baseline, [{ cycle: 1 }], [], false, null);
+    await writeSessionResult(output, partial);
+    assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), partial);
+    await assert.rejects(() => access(`${output}.tmp`));
+
+    const complete = sessionResult(options, baseline, [{ cycle: 1 }, { cycle: 2 }], [], true, null);
+    await writeSessionResult(output, complete);
+    assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), complete);
+    assert.equal(complete.complete, true);
+    assert.equal(complete.workload.completedCycles, 2);
   });
 });
 
