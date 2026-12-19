@@ -1,4 +1,4 @@
-import type { ChunkMesh, Vec3, VoxelWorldProfile } from './voxel-world';
+import type { Vec3, VoxelWorldProfile } from './voxel-world';
 
 export const BENCHMARK_DURATION_MS = 8_000;
 export const BENCHMARK_WIDTH = 1_920;
@@ -113,10 +113,6 @@ export function percentile(values: readonly number[], fraction: number): number 
   const boundedFraction = Math.min(1, Math.max(0, fraction));
   const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * boundedFraction) - 1));
   return sorted[index] ?? 0;
-}
-
-export function geometryByteLength(mesh: ChunkMesh, normals: Float32Array): number {
-  return mesh.positions.byteLength + mesh.indices.byteLength + mesh.colors.byteLength + normals.byteLength;
 }
 
 export function formatBytes(bytes: number): string {

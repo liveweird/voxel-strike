@@ -11,14 +11,12 @@ import {
   GPUParticleSystem,
   HavokPlugin,
   HemisphericLight,
-  Mesh,
+  type Mesh,
   MeshBuilder,
   ParticleSystem,
-  PhysicsAggregate,
   PhysicsBody,
   PhysicsMotionType,
   PhysicsShapeBox,
-  PhysicsShapeType,
   Quaternion,
   Scene,
   SceneInstrumentation,
@@ -26,7 +24,6 @@ import {
   StandardMaterial,
   TransformNode,
   Vector3,
-  VertexData,
 } from '@babylonjs/core';
 import HavokPhysics from '@babylonjs/havok';
 import {
@@ -37,21 +34,15 @@ import {
   type BurstTiming,
   canCompleteRun,
   formatBytes,
-  geometryByteLength,
   nextDueStage,
   sampleFrameInterval,
   summarizeTimings,
 } from './benchmark';
+import { ChunkRenderer } from './chunk-renderer';
 import { VoxelWorld, type Vec3, type VoxelWorldProfile } from './voxel-world';
 
 const FRAME_SAMPLE_CAPACITY = 1_200;
 const BLAST_RADIUS = 4.25;
-
-interface ChunkView {
-  mesh: Mesh;
-  collider: PhysicsAggregate;
-  geometryBytes: number;
-}
 
 interface FragmentBody {
   node: TransformNode;
@@ -112,12 +103,14 @@ scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
 const camera = createCamera();
 const shadowGenerator = createLights();
 const terrainMaterial = createTerrainMaterial();
+const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator, {
+  physicsColliders: true,
+});
 const debrisMaterial = createDebrisMaterial();
 const burstTexture = createBurstTexture();
 
 let selectedProfile: VoxelWorldProfile = 'representative';
 let world = new VoxelWorld(selectedProfile);
-const chunks = new Map<string, ChunkView>();
 const fragments: FragmentBody[] = [];
 const frameSamples: number[] = [];
 const particleBursts = new Set<GPUParticleSystem>();
@@ -141,7 +134,7 @@ let lastCameraRadius = camera.radius;
 let fixedBenchmarkResolution = false;
 
 resetCamera();
-rebuildAllChunks();
+chunkRenderer.rebuildAll(world);
 wireControls();
 updateTelemetry();
 
@@ -269,66 +262,6 @@ function createDebrisMesh(): Mesh {
   return mesh;
 }
 
-function rebuildAllChunks(): void {
-  disposeChunks();
-  for (const key of world.getChunks()) rebuildChunk(key);
-}
-
-function rebuildChunk(
-  key: string,
-): Pick<BurstTiming, 'meshGenerationMs' | 'meshUpdateMs' | 'colliderRebuildMs'> {
-  const generatedAt = performance.now();
-  const geometry = world.meshChunk(key);
-  let meshGenerationMs = performance.now() - generatedAt;
-  const old = chunks.get(key);
-  let colliderRebuildMs = 0;
-  let meshUpdateMs = 0;
-  if (old) {
-    const colliderStartedAt = performance.now();
-    old.collider.dispose();
-    colliderRebuildMs += performance.now() - colliderStartedAt;
-    const updateStartedAt = performance.now();
-    old.mesh.dispose();
-    meshUpdateMs += performance.now() - updateStartedAt;
-    chunks.delete(key);
-  }
-
-  if (geometry.indices.length === 0) return { meshGenerationMs, meshUpdateMs, colliderRebuildMs };
-
-  const normalsStartedAt = performance.now();
-  const normals = new Float32Array(geometry.positions.length);
-  VertexData.ComputeNormals(geometry.positions, geometry.indices, normals, { useRightHandedSystem: true });
-  meshGenerationMs += performance.now() - normalsStartedAt;
-
-  const updateStartedAt = performance.now();
-  const mesh = new Mesh(`voxel-chunk-${key}`, scene);
-  const vertexData = new VertexData();
-  vertexData.positions = geometry.positions;
-  vertexData.indices = geometry.indices;
-  vertexData.colors = geometry.colors;
-  vertexData.normals = normals;
-  vertexData.applyToMesh(mesh, false);
-  mesh.material = terrainMaterial;
-  mesh.receiveShadows = true;
-  mesh.isPickable = true;
-  shadowGenerator.addShadowCaster(mesh);
-  meshUpdateMs += performance.now() - updateStartedAt;
-
-  const colliderStartedAt = performance.now();
-  const collider = new PhysicsAggregate(mesh, PhysicsShapeType.MESH, { mass: 0 }, scene);
-  colliderRebuildMs += performance.now() - colliderStartedAt;
-  chunks.set(key, { mesh, collider, geometryBytes: geometryByteLength(geometry, normals) });
-  return { meshGenerationMs, meshUpdateMs, colliderRebuildMs };
-}
-
-function disposeChunks(): void {
-  for (const { collider, mesh } of chunks.values()) {
-    collider.dispose();
-    mesh.dispose();
-  }
-  chunks.clear();
-}
-
 function detonate(
   centers: readonly Vec3[],
   requestedBodies: number,
@@ -350,7 +283,7 @@ function detonate(
   let meshUpdateMs = 0;
   let colliderRebuildMs = 0;
   for (const key of [...dirtyChunks].sort()) {
-    const timing = rebuildChunk(key);
+    const timing = chunkRenderer.rebuildChunk(world, key);
     meshGenerationMs += timing.meshGenerationMs;
     meshUpdateMs += timing.meshUpdateMs;
     colliderRebuildMs += timing.colliderRebuildMs;
@@ -503,7 +436,7 @@ function resetRange(): void {
   setControlsDisabled(false);
   disposeParticleBursts();
   disposeFragments();
-  disposeChunks();
+  chunkRenderer.dispose();
   world = new VoxelWorld(selectedProfile);
   resetCamera();
   lastEditMs = 0;
@@ -513,7 +446,7 @@ function resetRange(): void {
   lastVisibleLatencyMs = 0;
   lastPeakBurstMs = 0;
   pendingVisibleBurst = undefined;
-  rebuildAllChunks();
+  chunkRenderer.rebuildAll(world);
   frameSamples.length = 0;
   setStatus('Ready', false);
   updateTelemetry();
@@ -747,7 +680,7 @@ function getTrackedMemory(): {
   totalTrackedBytes: number;
 } {
   const allocatedVoxelBytes = world.getStats().allocatedVoxelBytes;
-  const meshTypedBufferBytes = [...chunks.values()].reduce((total, chunk) => total + chunk.geometryBytes, 0);
+  const meshTypedBufferBytes = chunkRenderer.trackedGeometryBytes;
   const fragmentMatrixBytes = debrisMatrices.byteLength;
   return {
     allocatedVoxelBytes,

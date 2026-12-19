@@ -43,15 +43,15 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 
 ## Milestone 2 — Voxel world and destruction
 
-- [ ] **2.1 Chunk and spatial-query model**
+- [x] **2.1 Chunk and spatial-query model**
   - Introduce integer coordinates, material IDs, chunk storage, terrain generation fixture, occupancy, surface height, and ray/swept queries.
   - Acceptance: property tests cover indexing, world/chunk boundaries, material queries and representative ray hits.
-  - Progress: the independent `packages/voxels` implementation passed 45 tests and lint/type checks for storage, chunk coordinates, meshing, surface heights and segment hits. Integrating the desert fixture with the shared store is next.
+  - Evidence: the independent `packages/voxels` implementation passed 45 tests and lint/type checks for storage, chunk coordinates, meshing, surface heights and segment hits. Both technical-range fixtures use the shared store and passed existing occupancy, mesh and blast tests.
   - Dependencies: 0.3. Scope: medium. Paths: `packages/voxels/`, `tests/scenarios/`.
-- [ ] **2.2 Chunk geometry and revisions**
+- [x] **2.2 Chunk geometry and revisions**
   - Integrate exposed-surface mesh generation and chunk rendering, dirty revisions, neighbor invalidation and worker jobs as measurements warrant.
   - Acceptance: adjacent chunks have correct shared-face geometry, visible edits propagate and outdated mesh jobs cannot overwrite newer geometry.
-  - Progress: atomic edits invalidate face neighbors with revision stamps; meshing consumes independent halo snapshots. Browser rendering integration will use synchronous mesh replacement until measured worker work is warranted.
+  - Evidence: atomic edits invalidate face neighbors with revision stamps; meshing consumes independent halo snapshots. Shared Babylon renderer synchronously replaces meshes and optional colliders. Production Chromium verified both performance workloads, reset and exported burst results after integration (34.4 s). Worker jobs remain a measured optimization.
   - Dependencies: 2.1. Scope: medium. Paths: `packages/voxels/`, `apps/game/`.
 - [ ] **2.3 Blast and collapse behavior**
   - Implement material-aware localized blasts and structure support rules, with Havok rigid bodies for selected larger fragments and props, GPU debris effects, pooled bodies and synchronized terrain colliders.

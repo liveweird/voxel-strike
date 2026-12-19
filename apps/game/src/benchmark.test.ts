@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BENCHMARK_SCENARIOS,
-  formatBytes,
-  geometryByteLength,
   canCompleteRun,
+  formatBytes,
   nextDueStage,
   percentile,
   sampleFrameInterval,
   summarizeTimings,
 } from './benchmark';
+import { geometryByteLength } from './chunk-geometry';
 
 describe('benchmark contracts', () => {
   it('keeps the original fixture sequence and adds simultaneous representative bursts', () => {

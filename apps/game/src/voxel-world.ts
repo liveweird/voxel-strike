@@ -1,26 +1,21 @@
-export type ChunkKey = string;
+import { CONTRACT_FORMAT_VERSION, type MaterialDefinition, type WorldVector3 } from '@voxel-strike/contracts';
+import {
+  VoxelWorld as VoxelStore,
+  meshChunk,
+  surfaceHeight,
+  traceSegment,
+  type ChunkMesh,
+  type VoxelEdit,
+  type VoxelHit,
+} from '@voxel-strike/voxels';
 
-export type Vec3 = {
-  x: number;
-  y: number;
-  z: number;
-};
-
-export type ChunkMesh = {
-  positions: Float32Array;
-  indices: Uint32Array;
-  colors: Float32Array;
-};
+export type { ChunkKey, ChunkMesh } from '@voxel-strike/voxels';
+export type Vec3 = WorldVector3;
 
 export type BlastResult = {
   dirtyChunks: string[];
   removedCount: number;
   debrisPositions: Vec3[];
-};
-
-type Face = {
-  neighbor: readonly [number, number, number];
-  vertices: readonly (readonly [number, number, number])[];
 };
 
 export type VoxelWorldProfile = 'prototype' | 'representative';
@@ -39,238 +34,120 @@ const PROFILE_SIZE: Readonly<Record<VoxelWorldProfile, number>> = {
 };
 const WORLD_HEIGHT = 32;
 const MAX_DEBRIS_POSITIONS = 256;
-const AIR = 0;
 const SAND = 1;
 const STRUCTURE = 2;
 
-const MATERIAL_COLORS: Readonly<Record<number, readonly [number, number, number, number]>> = {
-  [SAND]: [0.72, 0.48, 0.24, 1],
-  [STRUCTURE]: [0.46, 0.5, 0.47, 1],
-};
-
-// Every face is counter-clockwise when viewed from outside in a right-handed,
-// Y-up coordinate system.
-const FACES: readonly Face[] = [
+const FIXTURE_MATERIALS: readonly MaterialDefinition[] = [
   {
-    neighbor: [1, 0, 0],
-    vertices: [
-      [1, 0, 0],
-      [1, 1, 0],
-      [1, 1, 1],
-      [1, 0, 1],
-    ],
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    id: SAND,
+    key: 'sand',
+    solid: true,
+    blastResistance: 0,
+    color: { r: 0.72, g: 0.48, b: 0.24, a: 1 },
   },
   {
-    neighbor: [-1, 0, 0],
-    vertices: [
-      [0, 0, 1],
-      [0, 1, 1],
-      [0, 1, 0],
-      [0, 0, 0],
-    ],
-  },
-  {
-    neighbor: [0, 1, 0],
-    vertices: [
-      [0, 1, 1],
-      [1, 1, 1],
-      [1, 1, 0],
-      [0, 1, 0],
-    ],
-  },
-  {
-    neighbor: [0, -1, 0],
-    vertices: [
-      [0, 0, 0],
-      [1, 0, 0],
-      [1, 0, 1],
-      [0, 0, 1],
-    ],
-  },
-  {
-    neighbor: [0, 0, 1],
-    vertices: [
-      [1, 0, 1],
-      [1, 1, 1],
-      [0, 1, 1],
-      [0, 0, 1],
-    ],
-  },
-  {
-    neighbor: [0, 0, -1],
-    vertices: [
-      [0, 0, 0],
-      [0, 1, 0],
-      [1, 1, 0],
-      [1, 0, 0],
-    ],
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    id: STRUCTURE,
+    key: 'structure',
+    solid: true,
+    blastResistance: 0,
+    color: { r: 0.46, g: 0.5, b: 0.47, a: 1 },
   },
 ];
 
+/** Deterministic technical-range fixture over the shared authoritative voxel store. */
 export class VoxelWorld {
-  readonly chunkSize = 16;
   readonly size: number;
   readonly height = WORLD_HEIGHT;
-
-  private readonly chunks = new Map<ChunkKey, Uint8Array>();
-  private occupiedVoxels = 0;
+  readonly store: VoxelStore;
 
   constructor(readonly profile: VoxelWorldProfile = 'prototype') {
     this.size = PROFILE_SIZE[profile];
+    this.store = new VoxelStore({
+      dimensions: { x: this.size, y: this.height, z: this.size },
+      materials: FIXTURE_MATERIALS,
+    });
     this.generateTerrain();
     this.generateStructures();
   }
 
+  get chunkSize(): number {
+    return this.store.chunkSize;
+  }
+
   getChunks(): readonly string[] {
-    return [...this.chunks.keys()].sort(compareChunkKeys);
+    return this.store.getChunks();
   }
 
   getStats(): VoxelWorldStats {
+    const stats = this.store.getStats();
     return {
       worldSize: this.size,
       worldHeight: this.height,
-      chunkCount: this.chunks.size,
-      allocatedVoxelBytes: this.chunks.size * this.chunkSize ** 3,
-      occupiedVoxels: this.occupiedVoxels,
+      chunkCount: stats.chunkCount,
+      allocatedVoxelBytes: stats.allocatedVoxelBytes,
+      occupiedVoxels: stats.occupiedVoxels,
     };
   }
 
   getVoxel(x: number, y: number, z: number): number {
-    if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(z)) {
-      return AIR;
-    }
+    return this.store.getVoxel(x, y, z);
+  }
 
-    const chunkX = Math.floor(x / this.chunkSize);
-    const chunkY = Math.floor(y / this.chunkSize);
-    const chunkZ = Math.floor(z / this.chunkSize);
-    const chunk = this.chunks.get(toChunkKey(chunkX, chunkY, chunkZ));
+  surfaceHeight(x: number, z: number): number | undefined {
+    return surfaceHeight(this.store, x, z);
+  }
 
-    if (!chunk) {
-      return AIR;
-    }
-
-    const localX = positiveModulo(x, this.chunkSize);
-    const localY = positiveModulo(y, this.chunkSize);
-    const localZ = positiveModulo(z, this.chunkSize);
-    return chunk[this.toIndex(localX, localY, localZ)] ?? AIR;
+  traceSegment(start: Vec3, end: Vec3): VoxelHit | undefined {
+    return traceSegment(this.store, start, end);
   }
 
   meshChunk(key: string): ChunkMesh {
-    const chunk = this.chunks.get(key);
-    const chunkCoordinate = parseChunkKey(key);
-    if (!chunk || !chunkCoordinate) {
-      return emptyMesh();
-    }
-
-    const positions: number[] = [];
-    const indices: number[] = [];
-    const colors: number[] = [];
-    const originX = chunkCoordinate.x * this.chunkSize;
-    const originY = chunkCoordinate.y * this.chunkSize;
-    const originZ = chunkCoordinate.z * this.chunkSize;
-
-    for (let localZ = 0; localZ < this.chunkSize; localZ += 1) {
-      for (let localY = 0; localY < this.chunkSize; localY += 1) {
-        for (let localX = 0; localX < this.chunkSize; localX += 1) {
-          const material = chunk[this.toIndex(localX, localY, localZ)] ?? AIR;
-          if (material === AIR) {
-            continue;
-          }
-
-          const x = originX + localX;
-          const y = originY + localY;
-          const z = originZ + localZ;
-
-          for (const face of FACES) {
-            if (this.getVoxel(x + face.neighbor[0], y + face.neighbor[1], z + face.neighbor[2]) !== AIR) {
-              continue;
-            }
-
-            const firstVertex = positions.length / 3;
-            const color = MATERIAL_COLORS[material] ?? MATERIAL_COLORS[SAND];
-            for (const vertex of face.vertices) {
-              positions.push(x + vertex[0], y + vertex[1], z + vertex[2]);
-              colors.push(...color);
-            }
-            indices.push(
-              firstVertex,
-              firstVertex + 1,
-              firstVertex + 2,
-              firstVertex,
-              firstVertex + 2,
-              firstVertex + 3,
-            );
-          }
-        }
-      }
-    }
-
-    return {
-      positions: new Float32Array(positions),
-      indices: new Uint32Array(indices),
-      colors: new Float32Array(colors),
-    };
+    const snapshot = this.store.captureMeshSnapshot(key);
+    if (snapshot) return meshChunk(snapshot);
+    return { positions: new Float32Array(), indices: new Uint32Array(), colors: new Float32Array() };
   }
 
+  // The benchmark's original zero-resistance spherical workload.
   blast(center: Vec3, radius: number): BlastResult {
     if (!isFiniteVec3(center) || !Number.isFinite(radius) || radius <= 0) {
       return { dirtyChunks: [], removedCount: 0, debrisPositions: [] };
     }
-
-    const radiusSquared = radius * radius;
-    const dirtyChunks = new Set<ChunkKey>();
+    const edits: VoxelEdit[] = [];
     const debrisPositions: Vec3[] = [];
-    let removedCount = 0;
-
-    // Clamp to the finite fixture before iterating. Besides avoiding empty work,
-    // this keeps very large but finite blast inputs from creating unbounded loops.
     const minX = Math.max(0, Math.floor(center.x - radius - 0.5));
     const maxX = Math.min(this.size - 1, Math.ceil(center.x + radius - 0.5));
     const minY = Math.max(0, Math.floor(center.y - radius - 0.5));
     const maxY = Math.min(this.height - 1, Math.ceil(center.y + radius - 0.5));
     const minZ = Math.max(0, Math.floor(center.z - radius - 0.5));
     const maxZ = Math.min(this.size - 1, Math.ceil(center.z + radius - 0.5));
-
     for (let z = minZ; z <= maxZ; z += 1) {
       for (let y = minY; y <= maxY; y += 1) {
         for (let x = minX; x <= maxX; x += 1) {
-          const dx = x + 0.5 - center.x;
-          const dy = y + 0.5 - center.y;
-          const dz = z + 0.5 - center.z;
-          if (dx * dx + dy * dy + dz * dz > radiusSquared) {
-            continue;
-          }
-
-          const material = this.getVoxel(x, y, z);
-          if (material === AIR) {
-            continue;
-          }
-
-          this.setVoxel(x, y, z, AIR);
-          removedCount += 1;
-          if (debrisPositions.length < MAX_DEBRIS_POSITIONS) {
+          if (Math.hypot(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z) > radius) continue;
+          if (this.store.getVoxel(x, y, z) === 0) continue;
+          edits.push({ coordinate: { x, y, z }, materialId: 0 });
+          if (debrisPositions.length < MAX_DEBRIS_POSITIONS)
             debrisPositions.push({ x: x + 0.5, y: y + 0.5, z: z + 0.5 });
-          }
-          this.markDirtyChunks(x, y, z, dirtyChunks);
         }
       }
     }
-
-    return {
-      dirtyChunks: [...dirtyChunks].sort(compareChunkKeys),
-      removedCount,
-      debrisPositions,
-    };
+    const result = this.store.applyEdits(edits);
+    return { dirtyChunks: [...result.dirtyChunks], removedCount: result.changedVoxelCount, debrisPositions };
   }
 
   private generateTerrain(): void {
+    // Commit one row at a time to bound generation's temporary edit allocations.
     for (let z = 0; z < this.size; z += 1) {
+      const edits: VoxelEdit[] = [];
       for (let x = 0; x < this.size; x += 1) {
         const height = terrainHeight(x, z);
         for (let y = 0; y < height; y += 1) {
-          this.setVoxel(x, y, z, SAND);
+          edits.push({ coordinate: { x, y, z }, materialId: SAND });
         }
       }
+      this.store.applyEdits(edits);
     }
   }
 
@@ -297,70 +174,16 @@ export class VoxelWorld {
   }
 
   private fillStructure(minX: number, maxX: number, minZ: number, maxZ: number, topY: number): void {
+    const edits: VoxelEdit[] = [];
     for (let z = minZ; z <= maxZ; z += 1) {
       for (let x = minX; x <= maxX; x += 1) {
         const baseY = terrainHeight(x, z);
         for (let y = baseY; y < topY; y += 1) {
-          this.setVoxel(x, y, z, STRUCTURE);
+          edits.push({ coordinate: { x, y, z }, materialId: STRUCTURE });
         }
       }
     }
-  }
-
-  private setVoxel(x: number, y: number, z: number, material: number): void {
-    const chunkX = Math.floor(x / this.chunkSize);
-    const chunkY = Math.floor(y / this.chunkSize);
-    const chunkZ = Math.floor(z / this.chunkSize);
-    const key = toChunkKey(chunkX, chunkY, chunkZ);
-    let chunk = this.chunks.get(key);
-
-    if (!chunk) {
-      if (material === AIR) {
-        return;
-      }
-      chunk = new Uint8Array(this.chunkSize ** 3);
-      this.chunks.set(key, chunk);
-    }
-
-    const localX = positiveModulo(x, this.chunkSize);
-    const localY = positiveModulo(y, this.chunkSize);
-    const localZ = positiveModulo(z, this.chunkSize);
-    const index = this.toIndex(localX, localY, localZ);
-    const previous = chunk[index] ?? AIR;
-    if (previous === material) {
-      return;
-    }
-    if (previous === AIR && material !== AIR) this.occupiedVoxels += 1;
-    if (previous !== AIR && material === AIR) this.occupiedVoxels -= 1;
-    chunk[index] = material;
-  }
-
-  private markDirtyChunks(x: number, y: number, z: number, dirty: Set<ChunkKey>): void {
-    const chunkX = Math.floor(x / this.chunkSize);
-    const chunkY = Math.floor(y / this.chunkSize);
-    const chunkZ = Math.floor(z / this.chunkSize);
-    const localX = positiveModulo(x, this.chunkSize);
-    const localY = positiveModulo(y, this.chunkSize);
-    const localZ = positiveModulo(z, this.chunkSize);
-
-    dirty.add(toChunkKey(chunkX, chunkY, chunkZ));
-    if (localX === 0) this.addExistingChunk(chunkX - 1, chunkY, chunkZ, dirty);
-    if (localX === this.chunkSize - 1) this.addExistingChunk(chunkX + 1, chunkY, chunkZ, dirty);
-    if (localY === 0) this.addExistingChunk(chunkX, chunkY - 1, chunkZ, dirty);
-    if (localY === this.chunkSize - 1) this.addExistingChunk(chunkX, chunkY + 1, chunkZ, dirty);
-    if (localZ === 0) this.addExistingChunk(chunkX, chunkY, chunkZ - 1, dirty);
-    if (localZ === this.chunkSize - 1) this.addExistingChunk(chunkX, chunkY, chunkZ + 1, dirty);
-  }
-
-  private addExistingChunk(chunkX: number, chunkY: number, chunkZ: number, dirty: Set<ChunkKey>): void {
-    const key = toChunkKey(chunkX, chunkY, chunkZ);
-    if (this.chunks.has(key)) {
-      dirty.add(key);
-    }
-  }
-
-  private toIndex(localX: number, localY: number, localZ: number): number {
-    return localX + this.chunkSize * (localY + this.chunkSize * localZ);
+    this.store.applyEdits(edits);
   }
 }
 
@@ -372,41 +195,4 @@ function terrainHeight(x: number, z: number): number {
 
 function isFiniteVec3(value: Vec3): boolean {
   return Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.z);
-}
-
-function positiveModulo(value: number, divisor: number): number {
-  return ((value % divisor) + divisor) % divisor;
-}
-
-function toChunkKey(x: number, y: number, z: number): ChunkKey {
-  return `${x},${y},${z}`;
-}
-
-function parseChunkKey(key: string): Vec3 | undefined {
-  const parts = key.split(',');
-  if (parts.length !== 3) {
-    return undefined;
-  }
-
-  const values = parts.map(Number);
-  if (!values.every(Number.isInteger)) {
-    return undefined;
-  }
-
-  return { x: values[0]!, y: values[1]!, z: values[2]! };
-}
-
-function compareChunkKeys(a: ChunkKey, b: ChunkKey): number {
-  const parsedA = parseChunkKey(a);
-  const parsedB = parseChunkKey(b);
-  if (!parsedA || !parsedB) return a.localeCompare(b);
-  return parsedA.x - parsedB.x || parsedA.y - parsedB.y || parsedA.z - parsedB.z;
-}
-
-function emptyMesh(): ChunkMesh {
-  return {
-    positions: new Float32Array(),
-    indices: new Uint32Array(),
-    colors: new Float32Array(),
-  };
 }
