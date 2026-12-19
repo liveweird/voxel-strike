@@ -1,0 +1,180 @@
+# Voxel Strike — proposed design and development plan
+
+Status: Draft for discussion. The repository is greenfield. This plan records the current proposal and the decisions that still need validation.
+
+## 1. Game concept
+
+Voxel Strike is a single-player, isometric helicopter action game for personal enjoyment. The goal is to deliver approachable tactical combat, satisfying flight, and visually striking miniature military environments where explosions change the actual geometry of the world. The first release emphasizes seeded, self-contained sorties with mixed objectives and extraction.
+
+### Reference games
+
+- **Desert Strike: Return to the Gulf (1992).** The open isometric battlefield, momentum-based helicopter controls, limited fuel, armor and ammunition, supply pickups, hover-based rescues, mission briefings and tactical map are the important design precedents. Its default control mode uses the helicopter's heading and momentum at a fixed low altitude. [Original Genesis manual, hosted by Sega](https://www.sega.jp/genesismini2/assets/manual/pdf/US_Desert-Strike.pdf)
+- **Comanche: Maximum Overkill (1992).** Voxel Space created rich, continuous-looking terrain suitable for low-altitude helicopter flight. Hills and valleys could provide terrain masking. Its underlying terrain representation used elevation and color maps. Voxel Strike will extend that inspiration with a volumetric world in which terrain and structures can both be edited in three dimensions. [Technical reconstruction of Voxel Space](https://github.com/s-macke/VoxelSpace), [contemporary Computer Gaming World review](https://manuals.plus/m/5d3dcd65a868508ffe11ef7ddb54d9600516da0e52b08b57a640336b6bd8c770)
+- **Modern genre context.** Cleared Hot demonstrates the contemporary appeal of isometric helicopter action and tactical physics interactions. Voxel Strike's distinctive mechanic will be permanent changes to the playable terrain and buildings during a mission. [Cleared Hot Steam page](https://store.steampowered.com/app/1710820/Cleared_Hot/)
+
+### Design pillars
+
+1. **Flight feel.** Independent movement and aiming, inertia, responsive steering, readable banking and smooth camera motion. Automatic terrain clearance and a contextual hover action make low-altitude flight and rescues approachable.
+2. **Tactical choices.** Weapons have different ranges and ammunition costs. Players plan routes around threats, resupply points and objectives. Terrain changes can create new lines of sight and attack routes.
+3. **Meaningful destruction.** Localized blasts remove actual 3D voxels. Walls open, hills develop craters, and collision and visibility update consistently.
+4. **Visual character.** Stylized military dioramas with a coherent material palette, discernible silhouettes, dramatic lighting, rotor shadows, dust, smoke, and carefully controlled debris. The game uses an orthographic three-quarter camera, with zoom and camera easing.
+5. **Replayable sorties.** Seeded battlefields, objective combinations, resource placements and enemy distribution offer variety. Each mission has an understandable goal and clear outcome.
+
+### Proposed initial play loop
+
+Generate a mission from a seed → brief the pilot → fly into the area → reconnoiter → fight, rescue or retrieve → resupply as needed → reach extraction → receive a debriefing → generate the next sortie.
+
+The first end-to-end slice should exercise flight, one cannon and one explosive weapon, ground threats, limited fuel/ammo/armor, one rescue or pickup, ordered or optional objectives, failure/restart, extraction and a reproducible seed. A small authored fixture will serve as the development and test scenario before generalizing the content pipeline.
+
+The confirmed direction includes independently controlled aiming, automatic terrain clearance and contextual rescue hover, one polished arid/desert biome, and localized destruction of 3D volumetric terrain and buildings. Unsupported structure fragments collapse locally, with hundreds of physically simulated fragments and objects during large explosions and smaller debris handled through GPU effects. Future cooperative multiplayer is a design constraint on the simulation boundary. Flight parameters, camera framing and rescue behavior will be tuned through playtesting.
+
+## 2. Recommended stack
+
+Browser-first desktop game served as a static application. The existing browser provides the interactive GPU runtime. All development, dependency installation, content conversion, automated testing and packaging run in containers. This is especially practical for a personal game on macOS, where Docker Desktop's documented Linux-container GPU passthrough is for Windows/WSL2. [Docker GPU documentation](https://docs.docker.com/desktop/features/gpu)
+
+| Area | Proposed technology |
+| --- | --- |
+| Language/runtime | TypeScript with strict compiler options, Node.js LTS for tool execution |
+| Game rendering | Babylon.js, WebGL2 baseline, WebGPU evaluated during the performance prototype, orthographic camera |
+| Build and package management | Vite, pnpm workspaces, committed lockfile |
+| Interface and audio | Accessible HTML/CSS for menus/HUD, Babylon/Web Audio for spatial effects |
+| World | Custom chunked voxel store, packed typed arrays, worker-based meshing and spatial queries |
+| Rigid-body physics | Havok WebAssembly via Babylon Physics V2, with a simulation-owned physics boundary |
+| Compute-intensive voxel operations | TypeScript baseline, with Rust-to-WebAssembly as an implementation option for profiled bottlenecks |
+| Effects | GPU particles and instanced debris, bounded rigid-body pools for physical fragments and props |
+| Content | JSON Schema 2020-12 mission/material definitions, glTF 2.0 for original non-voxel models, deterministic asset/generation tools |
+| Persistence | IndexedDB for local saves and settings, versioned import/export |
+| Tests | Vitest, fast-check, Playwright with its pinned container image |
+| Quality | TypeScript checks, ESLint, Prettier, module-boundary checks, dependency/security scanning |
+| Delivery | OCI/Docker images, Docker Compose, GitHub Actions, versioned static builds |
+
+Babylon.js supports WebGL and WebGPU rendering paths and custom mesh geometry. [Renderer documentation](https://doc.babylonjs.com/setup/support/webGPU/), [custom mesh documentation](https://doc.babylonjs.com/features/featuresDeepDive/mesh/creation/custom/custom)
+
+Havok's browser implementation performs physics calculations in WebAssembly. Babylon's GPU particle system can move smaller effects' animation and rendering to the GPU. These are first-class components of the proposed stack because the desired combat workload includes hundreds of simulated fragments and objects. [Havok integration](https://doc.babylonjs.com/features/featuresDeepDive/physics/havokPlugin/), [GPU particles](https://doc.babylonjs.com/features/featuresDeepDive/particles/particle_system/gpu_particles)
+
+The stack decision is conditional on a representative rendering, destruction and physics benchmark in the existing browser on target hardware. Keep the public simulation/voxel interfaces independent of engine types so we can change hot-path implementations. WebAssembly is a suitable compilation target for Rust and interoperates with JavaScript, with actual gains depending on the workload and data-transfer costs. [WebAssembly concepts](https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Concepts)
+
+If native desktop distribution becomes a priority, evaluate Godot 4 with C# and its headless export workflow. The platform choice matters because Godot 4 C# currently cannot be exported to the browser. [Godot C# documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html), [command line documentation](https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html)
+
+## 3. Architecture
+
+A modular application with a portable simulation core and a browser presentation layer. The initial local authority owns the game's state. Every gameplay mutation takes place at a simulation tick. The renderer consumes snapshots, voxel updates and events, and interpolates movement. Rendering, input, and persistence depend on the simulation's public contracts.
+
+```mermaid
+flowchart LR
+    Input[Input and controls] --> Commands[Typed commands]
+    Commands --> Sim[Fixed-tick simulation]
+    Content[Validated mission, seed, materials] --> Sim
+    Sim <--> World[Authoritative voxel world]
+    Sim --> View[Snapshots and events]
+    World --> Changes[Revisioned chunk snapshots]
+    Changes --> Workers[Meshing workers]
+    Workers --> Render[Babylon renderer]
+    View --> Render
+    View --> UI[HUD and audio]
+    Sim --> Save[Versioned save adapter]
+```
+
+| Proposed directory | Responsibility |
+| --- | --- |
+| `packages/contracts/` | Public commands, snapshots, events, content and save schemas, worker messages |
+| `packages/simulation/` | Flight, combat, AI, rescue, logistics, mission lifecycle, seed and tick sequencing |
+| `packages/voxels/` | Material state, chunk addressing, blast edits, collision queries, mesh generation |
+| `packages/generation/` | Seeded terrain, encounter and mission generation, validation |
+| `apps/game/` | Input adapter, Babylon presentation, audio, HUD, lifecycle and storage adapters |
+| `content/` | Original models, materials, mission templates, sounds, asset provenance |
+| `tools/content/` | Content validation and conversion |
+| `tests/scenarios/` | Integration fixtures, recorded input sequences, generation and performance scenes |
+| `docs/` | Product and technical documentation, ADRs, developer/agent guidance |
+
+The workspace starts small and these packages gain concrete boundaries as features are implemented. Prefer cohesive feature modules with typed value objects and explicit dependency direction. Reuse shared spatial queries, validation and rules. Avoid engine objects in the gameplay core. Use composition for behaviors and infrastructure adapters. Keep abstractions proportionate to concrete use cases.
+
+### Voxel engine
+
+- Bounded mission worlds with true integer-coordinate voxels, locally dense 8-bit material arrays in sparse chunks. Start benchmarking at 32³ cells per chunk and choose world dimensions and voxel resolution after measurement.
+- Generate one renderable mesh per chunk from exposed faces. Add greedy merging for compatible faces as measurements warrant. Materials define solidity, blast resistance and appearance.
+- On impact, the simulation edits the occupied voxels, increments affected chunk revisions, and invalidates affected neighboring boundaries. Collision and line-of-sight queries use the edited occupancy immediately. Use swept projectile collision to avoid tunneling through thin walls.
+- Meshing can consume immutable snapshots including the required neighbor data. Results carry revisions, and stale results are discarded. Coalesce work and prioritize visible chunks within bounded update budgets.
+- Store only authoritative state. Render geometry is reconstructible. Use bounded connectivity checks within affected structures to identify fragments disconnected from their foundation or other supports. Remove detached fragments from authoritative occupancy and create rigid bodies for selected larger fragments, with smaller fragments presented as GPU-driven debris. Define stable support rules around neighboring terrain and structure bounds so the check can handle blasts beneath foundations.
+- Kinematic flight uses fixed-step acceleration, damping, yaw and terrain clearance with simple gameplay collision volumes. Seeded randomness and stable tick order enable reproducible scenarios. Render-only effects may use independent randomness.
+
+### Rigid-body physics and effects
+
+The physics workload includes hundreds of active fragments and objects during large explosions. Use the existing Havok WebAssembly solver for rigid bodies, simple colliders or compound shapes, reusable shapes and body pools, sleeping settled bodies, and bounded contact processing. Simulated fragments that affect gameplay belong to the simulation; cosmetic particles and small debris run on the GPU. Terrain occupancy is authoritative for voxel queries, and the physics adapter must keep rigid-body terrain colliders synchronized with committed edits. Test collision behavior during simultaneous blast, mesh and collider updates. [Babylon physics performance guidance](https://doc.babylonjs.com/features/featuresDeepDive/physics/perfTips/)
+
+Move mesh generation to workers, use transferable buffers for geometry, and profile voxel editing, connectivity and spatial queries before deciding whether to implement a Rust/Wasm kernel. Batch data exchanges across that boundary. [Transferable objects](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects)
+
+### Procedural generation
+
+Generate terrain from a seed, place structures and encounter zones using constrained templates, then select and position compatible objectives, resources and extraction points. Validate world bounds, references, accessibility, threat/resource budgets, and objective dependencies. Include the generator and content version alongside the seed. Capture failed seeds as regression fixtures. The initial release uses one visually consistent arid/desert biome and a small set of objective templates.
+
+### Contract-first interfaces
+
+Use explicit contracts before implementing each boundary. External serialized data uses JSON Schema Draft 2020-12, schema-derived TypeScript types and runtime validation. Internal calls use strongly typed functions and domain interfaces. Worker messages separate typed-array payloads from versioned metadata. [JSON Schema specification](https://json-schema.org/draft/2020-12)
+
+Document coordinates, units, commands, preconditions, event ordering, errors, payload limits, compatibility and migration behavior. Example representative messages are `FlightInput`, `FireWeapon`, `Interact`, `WorldSnapshot`, `VoxelChunkChanged`, and `ObjectiveCompleted`. Content and saves carry explicit format versions. CI validates schemas, examples and generated types. The simulation applies commands in a defined order and reports events through stable public contracts.
+
+Single-player can operate entirely offline after loading the game. If future network interfaces warrant HTTP or asynchronous specifications, use OpenAPI or AsyncAPI respectively, for their actual interface types. Retain the local authority boundary so a future cooperative session can use an authoritative host, remote command inputs, state snapshots and revisioned chunk changes. Multiplayer synchronization, prediction, reconnect and bandwidth behavior deserve their own implementation milestone.
+
+## 4. Engineering and quality
+
+### Container-first workflow
+
+- Pin toolchain and base image versions, install dependencies from the lockfile, and track container configuration in Git. Build dev, test and production images using multi-stage Dockerfiles. Use Compose for local services and isolated volumes for dependency caches.
+- Keep toolchains, package managers, engines, test browser binaries, and content utilities inside containers. The host needs an existing container runtime and browser. Any extra native tools need explicit approval. Keep the checkout and declared output directories as the host-visible working files.
+- Standardize a short set of documented container commands for development, formatting, checking, testing, content validation, benchmarking and building. CI runs the same commands and tests production artifacts.
+- Keep Git changes small and reviewable. Require successful checks before merging. Record architecture decisions that affect public contracts, performance, data compatibility or ownership boundaries.
+
+### Test pyramid
+
+| Layer | Example checks | Execution |
+| --- | --- | --- |
+| Unit and property tests (largest layer) | Flight invariants, damage bounds, chunk indexing and boundary edits, spatial queries, deterministic generation, resource accounting, objective transitions | Vitest and fast-check in containers |
+| Contract tests | Current and supported legacy save fixtures, schema validation, generated-type drift, invalid data rejection, worker message compatibility | CI and local container commands |
+| Integration tests | Fire → impact → voxel edit → immediate line-of-sight change, objective completion, stale mesh rejection, seed + commands replay, save/load after destruction | Headless simulation and adapters |
+| End-to-end tests (small critical set) | Launch, controls, combat/rescue, mission outcome, save recovery, restart | Playwright in a matching versioned container image |
+| Visual checks | Fixed-seed, fixed-camera screenshots with controlled time; inspect HUD, terrain seams, lighting, debris and damage | Controlled browser rendering in CI and real-GPU review |
+| Performance and playtesting | Frame budget, explosion latency, worker queue, memory, generated mission pacing, controller/mouse feel | Repeatable benchmarks plus real-hardware playtests |
+
+CI should check formatting, types, lint, dependency boundaries, contracts, relevant tests, build, E2E smoke tests, security and dependency findings. Use risk-based coverage reporting, especially explicit tests for critical mutation rules. Store Playwright failure traces and benchmark reports. Treat screenshots as controlled visual regression fixtures. Playwright's Docker image supplies browsers and their operating system dependencies. [Playwright Docker guidance](https://playwright.dev/docs/docker)
+
+Proposed initial performance targets are 60 FPS at 1080p on the agreed target machine, p95 frame time at or below 16.7 ms, p99 at or below 33.3 ms, and p95 visible destruction response at or below 100 ms under a documented representative workload. Run an early benchmark with a representative diorama, moving camera, repeated chunk-boundary explosions, updated collision shapes, lighting and GPU particles. Sweep active rigid-body counts through 100, 300, 500 and a 1,000-body stress tier; calibrate the expected normal and peak workloads from the results. Record hardware, browser, renderer, physics step, mesh/collider update times, frame-time percentiles and memory. Compare TypeScript and Rust/Wasm voxel kernels only where profiles establish a relevant CPU bottleneck. If the browser path misses the workload with insufficient headroom after bounded optimization, compare the same workload in a native Godot/Jolt prototype before committing to the production stack. Container software rendering can test correctness. GPU performance should be measured on target hardware.
+
+### Documentation
+
+Use Markdown, Mermaid diagrams and machine-readable schemas. Keep `README.md` focused on running and developing the project, `AGENTS.md` focused on repo conventions and workflow, and `docs/` focused on gameplay rules, architecture, sequence diagrams, contracts, voxel operations, generation, content authoring, testing and performance. Maintain short numbered ADRs for consequential decisions with context, tradeoffs and outcome. Link code and tests to their documented invariants. Update docs and contracts in the same change as behavior.
+
+## 5. Delivery plan
+
+The detailed work list is in [todo.md](todo.md). Milestones follow dependency order and address high-uncertainty work early.
+
+| Milestone | Outcome | Acceptance gate |
+| --- | --- | --- |
+| 0. Foundation and stack validation | Minimal container workflow, representative destruction/physics benchmark, then repo conventions, baseline contracts and automated quality gates | Documented measured stack decision; a fresh checkout builds and tests using container commands |
+| 1. Playable flight prototype | Orthographic camera, acceleration and braking, independent aim, terrain clearance, contextual hover | A small course is fun and responsive to fly; flight parameters are tuned via playtest |
+| 2. Destructible-world prototype | Volumetric chunks, dynamic meshes, blast edits, collision and lighting | Real destruction across chunk boundaries, no stale mesh regressions, repeatable performance scene |
+| 3. Integrated combat sandbox | Flight, weapons, basic targets and ground threats, voxel interactions | Destroying cover changes gameplay; resources, hit detection, and enemy behavior are tested |
+| 4. Mission slice | Briefing, objectives, logistics, rescue, extraction, failure, local save/restart | A complete mission can be played from launch through debriefing |
+| 5. Seeded replayability | Procedural terrain, encounter/objective templates, solvability and seed regression checks | Diverse seeded sorties can be completed; failing generators report reproducible seeds |
+| 6. Art and game feel | Cohesive biome, model/asset pipeline, audio, lighting, VFX, accessible HUD | Visually polished playable build with stable performance and readable action |
+| 7. First release | Balance, settings, save robustness, documentation, release packaging | Fresh runs, mission completion, restart, procedural variation and benchmark acceptance pass |
+
+## 6. Risks to resolve early
+
+| Risk | Mitigation |
+| --- | --- |
+| Chunk remeshing or GPU uploads cause frame stalls | Measure on the target machine during the destruction prototype, bound queues, prioritize visibility and tune mesh resolution |
+| Visual damage diverges from collision | One authoritative voxel model with revisioned derived meshes and integration tests |
+| Procedural missions become repetitive or unplayable | Constrained authored templates, validation, stable generation versions and seed-focused property tests |
+| Structural collapse grows into a costly physics system | Define gameplay semantics, cap local connectivity/debris work and profile representative explosions |
+| Flight feels awkward despite correct mechanics | Early camera/input variants and frequent manual playtests |
+| Content production becomes a bottleneck | One polished art reference scene and repeatable containerized conversion workflow |
+
+## 7. Open decisions
+
+- Input bindings for keyboard/mouse and controller, movement tuning, terrain-clearance and contextual hover behavior.
+- Exact local support and debris behavior after collapse.
+- Hardware and browser support targets, world dimensions, visual voxel resolution and performance budgets.
+- First-release objective and enemy archetypes, play session length and difficulty progression.
+
+Next checkpoint is to confirm these design choices, then establish the container and CI foundation. This is a proposal; the technology choices and numerical performance targets still require validation in the prototypes.

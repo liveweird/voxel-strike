@@ -1,0 +1,129 @@
+# Voxel Strike — proposed milestone checklist
+
+Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependency. Paths, budgets and precise implementation work packages will be finalized when their milestone begins. Each task includes a verification gate.
+
+## Milestone 0 — Container and engineering foundation
+
+- [x] **0.1 Reproducible development environment**
+  - Establish the pinned Docker/Compose environment, pnpm workspace, lockfile, standard commands and minimal Babylon/Vite application.
+  - Acceptance: a clean checkout launches a simple 3D scene in the existing browser using container commands; checks and production build run with containerized tooling.
+  - Evidence: pinned Node/pnpm container, locked workspace dependencies, running local Vite service, eight voxel tests, strict type checking and production build passed. A clean multi-stage container build from the frozen lockfile also passed.
+  - Dependencies: none. Scope: medium. Paths: root, `apps/game/`.
+- [ ] **0.1a Validate the performance-sensitive stack**
+  - Build a representative destruction and physics benchmark with Babylon, Havok WebAssembly, dynamic voxel chunk edits and colliders, GPU particles and a sweep of 100, 300, 500 and 1,000 active rigid bodies.
+  - Acceptance: record frame-time percentiles, physics time, remeshing/collider latency, memory and destruction response on the target hardware; confirm the viable workload and document the stack decision. Evaluate a Rust/Wasm voxel kernel for measured CPU bottlenecks, and compare a native Godot/Jolt prototype if the browser cannot meet the desired load.
+  - Progress: the browser prototype completed the initial 100/300/500/1,000-body runs at 1920×1080 on the target machine. See [measurements and remaining validation](../docs/performance-prototype.md).
+  - Dependencies: 0.1. Scope: medium. Paths: `tests/scenarios/`, `docs/`.
+- [ ] **0.2 Quality gates and repository conventions**
+  - Add strict type checks, formatting/lint, initial test runner, GitHub Actions, browser smoke tests and `README.md`/`AGENTS.md`/architecture documentation.
+  - Acceptance: CI and local container commands run equivalent checks; deliberate failing checks cause a failed pipeline; built artifacts are verified.
+  - Dependencies: 0.1a. Scope: medium. Paths: root, `.github/`, `docs/`, `tests/`.
+- [ ] **0.3 Initial public contracts**
+  - Specify coordinates, ticks, input commands, material and mission definitions, simulation snapshots and events. Set up schema validation and generated types.
+  - Acceptance: valid sample content passes, malformed data is rejected, generated types are checked for drift, unit and ordering conventions are documented.
+  - Dependencies: 0.1a. Scope: medium. Paths: `packages/contracts/`, `docs/`.
+
+**Checkpoint:** The performance workload and stack decision are documented. Fresh-checkout container workflow, production build and automated checks pass. The first architecture decisions and contracts are recorded.
+
+## Milestone 1 — Flight and camera
+
+- [ ] **1.1 Fixed-tick flight controller**
+  - Implement independent aiming and horizontal acceleration, inertia, damping, yaw and automatic terrain clearance on a small fixture.
+  - Acceptance: deterministic input fixtures give reproducible motion; movement range, braking and clearance invariants pass tests.
+  - Dependencies: 0.3. Scope: medium. Paths: `packages/simulation/`, `tests/scenarios/`.
+- [ ] **1.2 Playable camera and input**
+  - Connect the controller to an original helicopter placeholder, eased orthographic camera, keyboard/mouse and gamepad input. Prototype contextual rescue hover.
+  - Acceptance: a pilot can fly a course, aim independently, hover over a marked pickup and pause/restart. Playtest movement and camera readability.
+  - Dependencies: 1.1. Scope: medium. Paths: `apps/game/`, `tests/scenarios/`.
+
+**Checkpoint:** Input and flight tests pass, and the course feels responsive during playtesting.
+
+## Milestone 2 — Voxel world and destruction
+
+- [ ] **2.1 Chunk and spatial-query model**
+  - Introduce integer coordinates, material IDs, chunk storage, terrain generation fixture, occupancy, surface height, and ray/swept queries.
+  - Acceptance: property tests cover indexing, world/chunk boundaries, material queries and representative ray hits.
+  - Dependencies: 0.3. Scope: medium. Paths: `packages/voxels/`, `tests/scenarios/`.
+- [ ] **2.2 Chunk geometry and revisions**
+  - Integrate exposed-surface mesh generation and chunk rendering, dirty revisions, neighbor invalidation and worker jobs as measurements warrant.
+  - Acceptance: adjacent chunks have correct shared-face geometry, visible edits propagate and outdated mesh jobs cannot overwrite newer geometry.
+  - Dependencies: 2.1. Scope: medium. Paths: `packages/voxels/`, `apps/game/`.
+- [ ] **2.3 Blast and collapse behavior**
+  - Implement material-aware localized blasts and structure support rules, with Havok rigid bodies for selected larger fragments and props, GPU debris effects, pooled bodies and synchronized terrain colliders.
+  - Acceptance: blasts remove correct voxels across chunk edges, collision and sightlines change consistently with the committed edit, and affected structure fragments collapse according to support rules. Large debris collides appropriately with the edited terrain, and measured workloads respect the calibrated physics and effects budgets.
+  - Dependencies: 2.1, 2.2. Scope: medium. Paths: `packages/voxels/`, `packages/simulation/`, `apps/game/`.
+- [ ] **2.4 Integrate and benchmark real flight over destructible terrain**
+  - Combine flight and voxel prototypes in a representative scene. Measure frame times, memory, mesh latency and blast queues; calibrate chunk size, voxel resolution and budgets.
+  - Acceptance: reproducible performance scene and recorded hardware metrics; repeated blasts and flight interactions meet revised budgets.
+  - Dependencies: 1.2, 2.3. Scope: medium. Paths: `tests/scenarios/`, `docs/`.
+
+**Checkpoint:** Voxel destruction, spatial queries and flight work together with stable visuals and acceptable performance on the agreed hardware. Tasks 1.1–1.2 and 2.1–2.2 can proceed in parallel after contract agreement.
+
+## Milestone 3 — Combat sandbox
+
+- [ ] **3.1 Weapons, damage and supplies**
+  - Implement a cannon, an explosive weapon, ammo and fuel usage, armor and supply interactions. Connect impacts to voxel damage.
+  - Acceptance: weapons respect cooldown/ammo constraints, hit tests reflect current occupancy, damage and resources are accounted for consistently.
+  - Dependencies: 2.4. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
+- [ ] **3.2 Ground threats and encounter logic**
+  - Add a small number of enemy archetypes, patrol or guard behavior, detection, targeting and attack logic.
+  - Acceptance: enemies react to the pilot, cover blocks appropriate line-of-sight queries, destroying cover changes engagement behavior.
+  - Dependencies: 3.1. Scope: medium. Paths: `packages/simulation/`, `content/`.
+
+**Checkpoint:** A small encounter is playable with meaningful weapon, resource and terrain decisions. Automated simulation integration tests pass.
+
+## Milestone 4 — End-to-end mission
+
+- [ ] **4.1 Objective lifecycle and rescue**
+  - Implement mission briefing, objective transitions, rescue hover and extraction, failure and debriefing using an authored scenario fixture.
+  - Acceptance: recorded input sequences exercise success, failure and rescue; objectives cannot complete twice; the HUD reflects simulation outcomes.
+  - Dependencies: 3.2. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
+- [ ] **4.2 Saves, restart and mission E2E**
+  - Implement versioned local saves, imported/exported state, resilient storage and restart. Cover the complete mission with browser tests.
+  - Acceptance: reload restores edited chunks, resources and mission progress; invalid saves are handled; a browser test reaches the debriefing.
+  - Dependencies: 4.1. Scope: medium. Paths: `packages/contracts/`, `apps/game/`, `tests/scenarios/`.
+
+**Checkpoint:** A complete small mission works through the ordinary game entry point, including destruction, rescue, extraction, failure and restart.
+
+## Milestone 5 — Procedural sorties
+
+- [ ] **5.1 Seeded desert terrain and structures**
+  - Generate bounded landscapes and place original structure templates, with deterministic seeds and a generator version.
+  - Acceptance: repeat generation yields equivalent state for the same version/seed; generation checks cover bounds and template placement.
+  - Dependencies: 2.4. Scope: medium. Paths: `packages/generation/`, `content/`.
+- [ ] **5.2 Mission generation and validation**
+  - Generate mixed compatible objectives, threats, resupply, rescue and extraction placements. Validate objective dependencies, accessibility and resource budgets.
+  - Acceptance: a seed suite produces valid missions, failures report reproducible seeds, and sample sorties are playable end-to-end.
+  - Dependencies: 4.2, 5.1. Scope: medium. Paths: `packages/generation/`, `packages/contracts/`, `content/`, `tests/scenarios/`.
+- [ ] **5.3 Replayability and balance**
+  - Add difficulty and encounter parameterization, seed selection and mission generation from the UI; playtest multiple seeds.
+  - Acceptance: players can complete diverse generated sorties and replay specified seeds; resource requirements and session duration are calibrated.
+  - Dependencies: 5.2. Scope: medium. Paths: `packages/generation/`, `apps/game/`, `content/`.
+
+**Checkpoint:** Authored fixtures and seeded missions pass the same gameplay contracts. Seed regression suite and mission playtests show meaningful variety.
+
+## Milestone 6 — Art, audio and game feel
+
+- [ ] **6.1 Desert diorama art direction**
+  - Establish a reference scene and original model/material pipeline, lighting, miniature silhouettes and consistent scale.
+  - Acceptance: original reference scene demonstrates readability and art direction, asset source and license information is recorded, conversion is reproducible in containers.
+  - Dependencies: 2.4. Scope: medium. Paths: `content/`, `tools/content/`, `apps/game/`.
+- [ ] **6.2 Presentation polish**
+  - Add impact effects, bounded debris, rotor wash, spatial audio, camera feedback, objective markers and accessible HUD.
+  - Acceptance: representative visual scenes and audio events are reviewed, controls and status are legible, performance remains within calibrated budgets.
+  - Dependencies: 5.3, 6.1. Scope: medium. Paths: `apps/game/`, `content/`.
+
+**Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
+
+## Milestone 7 — First release
+
+- [ ] **7.1 Release validation and packaging**
+  - Finish input/settings, save migration fixtures, difficulty tuning, performance test reports, original asset licensing and versioned static release packaging.
+  - Acceptance: clean production build launches; critical E2E flows, seed checks and compatibility fixtures pass; documented performance targets and playtest gates are met.
+  - Dependencies: 6.2. Scope: medium. Paths: `apps/game/`, `tests/`, `docs/`, release configuration.
+- [ ] **7.2 Developer and player handover**
+  - Refine the controls/help, architecture documentation, container commands, content authoring guide and troubleshooting notes.
+  - Acceptance: a fresh checkout can build and run with the documented commands; how to play, replay a seed, and diagnose failures is clear.
+  - Dependencies: 7.1. Scope: small. Paths: `README.md`, `AGENTS.md`, `docs/`, `apps/game/`.
+
+**Release checkpoint:** Personal first release is playable through its standard entry point and tested from generation to extraction. Future biome and cooperative features can be planned from the tested baseline.
