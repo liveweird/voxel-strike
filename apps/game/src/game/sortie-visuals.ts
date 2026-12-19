@@ -1,13 +1,14 @@
-import {
-  Color3,
-  type Mesh,
-  MeshBuilder,
-  StandardMaterial,
-  TransformNode,
-  type AbstractMesh,
-  type Scene,
-  type ShadowGenerator,
-} from '@babylonjs/core';
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type {
   ProjectileSnapshot,
   SortieEvent,
@@ -354,7 +355,7 @@ function createTurret(
   const root = new TransformNode(`turret-${id}`, scene);
   root.position.set(x, groundY, z);
   const armoredParts: Mesh[] = [];
-  const base = MeshBuilder.CreateCylinder(
+  const base = CreateCylinder(
     `turret-base-${id}`,
     { height: 0.5, diameterTop: 1.8, diameterBottom: 2.35, tessellation: 8 },
     scene,
@@ -367,7 +368,7 @@ function createTurret(
   const swivel = new TransformNode(`turret-swivel-${id}`, scene);
   swivel.parent = root;
   swivel.position.y = 0.62;
-  const housing = MeshBuilder.CreateSphere(`turret-housing-${id}`, { diameter: 1.55, segments: 6 }, scene);
+  const housing = CreateSphere(`turret-housing-${id}`, { diameter: 1.55, segments: 6 }, scene);
   housing.parent = swivel;
   housing.scaling.set(1, 0.65, 1.05);
   housing.position.y = 0.35;
@@ -375,7 +376,7 @@ function createTurret(
   housing.convertToFlatShadedMesh();
   armoredParts.push(housing);
 
-  const barrel = MeshBuilder.CreateCylinder(
+  const barrel = CreateCylinder(
     `turret-barrel-${id}`,
     { height: 2.1, diameter: 0.18, tessellation: 8 },
     scene,
@@ -386,28 +387,20 @@ function createTurret(
   barrel.material = materials.dark;
   armoredParts.push(barrel);
 
-  const shield = MeshBuilder.CreateBox(
-    `turret-shield-${id}`,
-    { width: 1.25, height: 0.58, depth: 0.16 },
-    scene,
-  );
+  const shield = CreateBox(`turret-shield-${id}`, { width: 1.25, height: 0.58, depth: 0.16 }, scene);
   shield.parent = swivel;
   shield.position.set(0, 0.32, 0.78);
   shield.material = materials.olive;
   armoredParts.push(shield);
 
-  const coil = MeshBuilder.CreateCylinder(
-    `turret-windup-${id}`,
-    { height: 0.3, diameter: 0.34, tessellation: 8 },
-    scene,
-  );
+  const coil = CreateCylinder(`turret-windup-${id}`, { height: 0.3, diameter: 0.34, tessellation: 8 }, scene);
   coil.parent = swivel;
   coil.position.set(0, 0.38, 0.96);
   coil.rotation.x = Math.PI / 2;
   coil.material = materials.hostile;
   coil.setEnabled(false);
 
-  const beam = MeshBuilder.CreateBox(`turret-aim-${id}`, { width: 0.055, height: 0.045, depth: 1 }, scene);
+  const beam = CreateBox(`turret-aim-${id}`, { width: 0.055, height: 0.045, depth: 1 }, scene);
   beam.material = materials.hostileBeam;
   beam.isPickable = false;
   beam.setEnabled(false);
@@ -484,21 +477,13 @@ function createSupply(
   const crate = new TransformNode(`supply-crate-${id}`, scene);
   crate.parent = root;
   crate.position.y = 0.55;
-  const box = MeshBuilder.CreateBox(`supply-box-${id}`, { width: 1.7, height: 1.05, depth: 1.25 }, scene);
+  const box = CreateBox(`supply-box-${id}`, { width: 1.7, height: 1.05, depth: 1.25 }, scene);
   box.parent = crate;
   box.material = materials.olive;
-  const bandX = MeshBuilder.CreateBox(
-    `supply-band-x-${id}`,
-    { width: 1.82, height: 0.14, depth: 1.34 },
-    scene,
-  );
+  const bandX = CreateBox(`supply-band-x-${id}`, { width: 1.82, height: 0.14, depth: 1.34 }, scene);
   bandX.parent = crate;
   bandX.material = materials.supply;
-  const bandZ = MeshBuilder.CreateBox(
-    `supply-band-z-${id}`,
-    { width: 0.18, height: 1.14, depth: 1.34 },
-    scene,
-  );
+  const bandZ = CreateBox(`supply-band-z-${id}`, { width: 0.18, height: 1.14, depth: 1.34 }, scene);
   bandZ.parent = crate;
   bandZ.material = materials.supply;
   return { id, root, crate, ring, x, z, groundY, collected: false };
@@ -521,7 +506,7 @@ function createObjective(
   subject.parent = root;
 
   if (type === 'rescue') {
-    const body = MeshBuilder.CreateCylinder(
+    const body = CreateCylinder(
       `rescue-body-${id}`,
       { height: 1.05, diameterTop: 0.48, diameterBottom: 0.68, tessellation: 7 },
       scene,
@@ -529,24 +514,16 @@ function createObjective(
     body.parent = subject;
     body.position.y = 0.58;
     body.material = materials.rescue;
-    const head = MeshBuilder.CreateSphere(`rescue-head-${id}`, { diameter: 0.4, segments: 6 }, scene);
+    const head = CreateSphere(`rescue-head-${id}`, { diameter: 0.4, segments: 6 }, scene);
     head.parent = subject;
     head.position.y = 1.34;
     head.material = materials.sand;
   } else {
-    const fieldCase = MeshBuilder.CreateBox(
-      `retrieve-case-${id}`,
-      { width: 1.05, height: 0.48, depth: 0.76 },
-      scene,
-    );
+    const fieldCase = CreateBox(`retrieve-case-${id}`, { width: 1.05, height: 0.48, depth: 0.76 }, scene);
     fieldCase.parent = subject;
     fieldCase.position.y = 0.3;
     fieldCase.material = materials.dark;
-    const stripe = MeshBuilder.CreateBox(
-      `retrieve-stripe-${id}`,
-      { width: 1.1, height: 0.08, depth: 0.8 },
-      scene,
-    );
+    const stripe = CreateBox(`retrieve-stripe-${id}`, { width: 1.1, height: 0.08, depth: 0.8 }, scene);
     stripe.parent = subject;
     stripe.position.y = 0.54;
     stripe.material = materials.objective;
@@ -565,18 +542,14 @@ function createExtraction(
   root.position.set(x, groundY + 0.08, z);
   const ring = createRing(scene, 'extraction-ring', 8.5, 0.24, materials.inactive);
   ring.parent = root;
-  const crossA = MeshBuilder.CreateBox(
-    'extraction-cross-a',
-    { width: 5.2, height: 0.06, depth: 0.25 },
-    scene,
-  );
+  const crossA = CreateBox('extraction-cross-a', { width: 5.2, height: 0.06, depth: 0.25 }, scene);
   crossA.parent = root;
   crossA.position.y = 0.04;
   crossA.material = materials.inactive;
   const crossB = crossA.clone('extraction-cross-b');
   crossB.parent = root;
   crossB.rotation.y = Math.PI / 2;
-  const beacon = MeshBuilder.CreateCylinder(
+  const beacon = CreateCylinder(
     'extraction-beacon',
     { height: 12, diameterTop: 0.8, diameterBottom: 6.5, tessellation: 20 },
     scene,
@@ -597,7 +570,7 @@ function createProjectile(
   const root = new TransformNode(`projectile-${projectile.id}`, scene);
   const shadowMeshes: AbstractMesh[] = [];
   if (projectile.kind === 'rocket') {
-    const body = MeshBuilder.CreateCylinder(
+    const body = CreateCylinder(
       `rocket-body-${projectile.id}`,
       { height: 1.15, diameter: 0.2, tessellation: 8 },
       scene,
@@ -606,7 +579,7 @@ function createProjectile(
     body.rotation.x = Math.PI / 2;
     body.material = materials.rocket;
     shadowMeshes.push(body);
-    const nose = MeshBuilder.CreateCylinder(
+    const nose = CreateCylinder(
       `rocket-nose-${projectile.id}`,
       { height: 0.34, diameterTop: 0, diameterBottom: 0.2, tessellation: 8 },
       scene,
@@ -616,7 +589,7 @@ function createProjectile(
     nose.rotation.x = Math.PI / 2;
     nose.material = materials.sand;
     shadowMeshes.push(nose);
-    const flame = MeshBuilder.CreateCylinder(
+    const flame = CreateCylinder(
       `rocket-flame-${projectile.id}`,
       { height: 0.48, diameterTop: 0.17, diameterBottom: 0, tessellation: 7 },
       scene,
@@ -626,14 +599,10 @@ function createProjectile(
     flame.rotation.x = Math.PI / 2;
     flame.material = materials.rocketFlame;
   } else {
-    const round = MeshBuilder.CreateSphere(
-      `enemy-round-${projectile.id}`,
-      { diameter: 0.24, segments: 6 },
-      scene,
-    );
+    const round = CreateSphere(`enemy-round-${projectile.id}`, { diameter: 0.24, segments: 6 }, scene);
     round.parent = root;
     round.material = materials.projectile;
-    const tail = MeshBuilder.CreateBox(
+    const tail = CreateBox(
       `enemy-round-tail-${projectile.id}`,
       { width: 0.06, height: 0.06, depth: 0.85 },
       scene,
@@ -688,11 +657,7 @@ function syncProjectiles(
 
 function createTracerPool(scene: Scene, material: StandardMaterial): TransientView[] {
   return Array.from({ length: MAX_TRACERS }, (_, index) => {
-    const mesh = MeshBuilder.CreateBox(
-      `combat-tracer-${index}`,
-      { width: 0.045, height: 0.045, depth: 1 },
-      scene,
-    );
+    const mesh = CreateBox(`combat-tracer-${index}`, { width: 0.045, height: 0.045, depth: 1 }, scene);
     mesh.material = material;
     mesh.isPickable = false;
     mesh.setEnabled(false);
@@ -702,7 +667,7 @@ function createTracerPool(scene: Scene, material: StandardMaterial): TransientVi
 
 function createImpactPool(scene: Scene, material: StandardMaterial): TransientView[] {
   return Array.from({ length: MAX_IMPACT_FLASHES }, (_, index) => {
-    const mesh = MeshBuilder.CreateSphere(`combat-impact-${index}`, { diameter: 1, segments: 6 }, scene);
+    const mesh = CreateSphere(`combat-impact-${index}`, { diameter: 1, segments: 6 }, scene);
     mesh.material = material;
     mesh.isPickable = false;
     mesh.setEnabled(false);
@@ -732,7 +697,7 @@ function createRing(
   thickness: number,
   material: StandardMaterial,
 ): Mesh {
-  const ring = MeshBuilder.CreateTorus(name, { diameter, thickness, tessellation: 36 }, scene);
+  const ring = CreateTorus(name, { diameter, thickness, tessellation: 36 }, scene);
   ring.material = material;
   ring.isPickable = false;
   return ring;

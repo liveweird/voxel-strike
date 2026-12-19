@@ -102,3 +102,18 @@ Two successive runs on the same pinned ARM64 container used the unchanged benchm
 | 300 recorded combat ticks | 227.60 ms | 31.13 ms | 31.43 ms | 7.3× |
 
 Recorded authoritative combat now averages about 0.104 ms per tick for this workload. The pre-captured mesh workload was unchanged, and its small timing difference is within normal run variation. Focus the next profiling pass on mesh installation, collider reconstruction and actual GPU/Havok timing. The measured CPU bottlenecks no longer justify a Rust/Wasm implementation at this point; VS-003 remains parked pending further evidence. Published legacy and modern replay fixtures guard the authoritative results.
+
+
+### Production loading footprint
+
+The checked Vite build originally traversed the Babylon package barrel and transformed 3,227 modules. Narrow module imports now select the actual renderer, geometry builders, materials, lights, physics and particles used by the game. Explicit side-effect registration loads scene picking, joined physics and the Havok v2 integration, as well as the WebGL2 GPU particle backend and scene particle component. ESLint guards the application against importing the full engine barrel again.
+
+| Built JavaScript output (Vite reports decimal kB) | Before | After |
+| --- | ---: | ---: |
+| Transformed modules | 3,227 | 653 |
+| Largest shared chunk | 5,725.68 kB | 1,264.61 kB |
+| Largest shared chunk, gzip estimate | 1,248.86 kB | 246.29 kB |
+| Total JS across all build chunks | 8,190.61 kB | 2,582.14 kB |
+| Total gzip estimate across all JS chunks | 1,966.46 kB | 590.73 kB |
+
+These are build-output totals for all three entry points and dynamically loaded shader modules. Actual transfer for a particular entry depends on requests, compression and caching. Production browser regression checks exercise pointer picking, physics respawn and debris, shader loading, low-hover particles, audio, saves and complete sorties after narrowing imports.

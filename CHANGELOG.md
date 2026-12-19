@@ -6,6 +6,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Changed
 
+- Narrow Babylon module imports and explicit physics, picking and particle registrations reduce production JavaScript output and startup download size. ESLint guards against reintroducing the full engine barrel.
+
 - Direct chunk-row and neighbor-face copies, lazy invalidated column-height caching, and allocation-free hot voxel reads substantially reduce measured snapshot and authoritative simulation costs while preserving replay outcomes. Technical-range memory reporting includes surface-cache allocation.
 
 ## [0.7.0] - 2026-12-19

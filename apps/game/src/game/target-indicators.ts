@@ -1,4 +1,7 @@
-import { Matrix, Vector3, type ArcRotateCamera, type Engine, type Scene } from '@babylonjs/core';
+import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
+import type { Engine } from '@babylonjs/core/Engines/engine.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 

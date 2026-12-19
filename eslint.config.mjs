@@ -24,6 +24,18 @@ export default tseslint.config(
       globals: globals.browser,
     },
     rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@babylonjs/core',
+              message:
+                'Import the specific Babylon module and required runtime registrations to keep the production bundle small.',
+            },
+          ],
+        },
+      ],
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { fixStyle: 'inline-type-imports', prefer: 'type-imports' },

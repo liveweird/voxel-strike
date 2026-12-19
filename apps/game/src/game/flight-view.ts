@@ -1,18 +1,17 @@
-import {
-  ArcRotateCamera,
-  Camera,
-  Color3,
-  Color4,
-  DirectionalLight,
-  HemisphericLight,
-  MeshBuilder,
-  Scene,
-  ShadowGenerator,
-  StandardMaterial,
-  Vector3,
-  type Engine,
-  type Mesh,
-} from '@babylonjs/core';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
+// Pointer targeting requires Babylon's scene picking registration.
+import '@babylonjs/core/Culling/ray.js';
+import { Camera } from '@babylonjs/core/Cameras/camera.js';
+import type { Engine } from '@babylonjs/core/Engines/engine.js';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot, WorldVector2, WorldVector3 } from '@voxel-strike/contracts';
 
 export interface FlightCameraBasis {
@@ -128,7 +127,7 @@ export function createGroundShadow(scene: Scene): GroundShadowView {
   material.disableLighting = true;
   material.backFaceCulling = false;
   material.zOffset = -2;
-  const node = MeshBuilder.CreateDisc('helicopter-ground-shadow', { radius: 2.5, tessellation: 32 }, scene);
+  const node = CreateDisc('helicopter-ground-shadow', { radius: 2.5, tessellation: 32 }, scene);
   node.rotation.x = Math.PI / 2;
   node.scaling.set(1.2, 0.68, 1);
   node.material = material;

@@ -1,11 +1,12 @@
-import {
-  Color4,
-  DynamicTexture,
-  GPUParticleSystem,
-  ParticleSystem,
-  Vector3,
-  type Scene,
-} from '@babylonjs/core';
+import { Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import { GPUParticleSystem } from '@babylonjs/core/Particles/gpuParticleSystem.js';
+// The WebGL2 backend and scene particle component are registered independently.
+import '@babylonjs/core/Particles/webgl2ParticleSystem.js';
+import '@babylonjs/core/Particles/particleSystemComponent.js';
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot } from '@voxel-strike/contracts';
 
 const PARTICLE_CAPACITY = 900;

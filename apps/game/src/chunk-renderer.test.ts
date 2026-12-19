@@ -1,14 +1,12 @@
-import {
-  DirectionalLight,
-  Material,
-  Mesh,
-  NullEngine,
-  Scene,
-  ShadowGenerator,
-  StandardMaterial,
-  Vector3,
-  VertexBuffer,
-} from '@babylonjs/core';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Material } from '@babylonjs/core/Materials/material.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Scene } from '@babylonjs/core/scene.js';
 import { describe, expect, it } from 'vitest';
 
 import { ChunkRenderer, type ChunkGeometrySource } from './chunk-renderer';

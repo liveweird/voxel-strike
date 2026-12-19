@@ -1,21 +1,21 @@
-import {
-  Color3,
-  Color4,
-  DynamicTexture,
-  GPUParticleSystem,
-  type Mesh,
-  MeshBuilder,
-  ParticleSystem,
-  PhysicsBody,
-  PhysicsMotionType,
-  PhysicsShapeBox,
-  Quaternion,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
-  type Scene,
-  type ShadowGenerator,
-} from '@babylonjs/core';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import '@babylonjs/core/Meshes/thinInstanceMesh.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { GPUParticleSystem } from '@babylonjs/core/Particles/gpuParticleSystem.js';
+// The WebGL2 backend and scene particle component are registered independently.
+import '@babylonjs/core/Particles/webgl2ParticleSystem.js';
+import '@babylonjs/core/Particles/particleSystemComponent.js';
+import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
+import { PhysicsMotionType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
+import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody.js';
+import { PhysicsShapeBox } from '@babylonjs/core/Physics/v2/physicsShape.js';
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 
 export const DEFAULT_FRAGMENT_SIZE = 0.72;
 const DEFAULT_MAX_PARTICLE_BURSTS = 8;
@@ -90,7 +90,7 @@ export class DebrisEffects {
     );
     this.#fragmentMaterial = createDebrisMaterial(scene);
     this.#burstTexture = createBurstTexture(scene);
-    this.#fragmentMesh = MeshBuilder.CreateBox('fragment-instances', { size: this.#fragmentSize }, scene);
+    this.#fragmentMesh = CreateBox('fragment-instances', { size: this.#fragmentSize }, scene);
     this.#fragmentMesh.material = this.#fragmentMaterial;
     this.#fragmentMesh.isPickable = false;
     this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);

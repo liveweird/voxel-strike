@@ -1,6 +1,12 @@
 import './sortie.css';
 
-import { Engine, HavokPlugin, Matrix, Scene, Vector3 } from '@babylonjs/core';
+import { Engine } from '@babylonjs/core/Engines/engine.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
+// Scene-level physics methods and the Havok v2 implementation register separately.
+import '@babylonjs/core/Physics/joinedPhysicsEngineComponent.js';
+import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
+import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import {
   CONTRACT_FORMAT_VERSION,

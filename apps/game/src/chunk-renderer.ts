@@ -1,13 +1,11 @@
-import {
-  Material,
-  Mesh,
-  PhysicsAggregate,
-  PhysicsShapeType,
-  VertexData,
-  type Scene,
-  type ShadowGenerator,
-  type StandardMaterial,
-} from '@babylonjs/core';
+import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import { Material } from '@babylonjs/core/Materials/material.js';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
+import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import { geometryByteLength, shadeVoxelColors } from './chunk-geometry';
 import type { ChunkMesh } from './voxel-world';
 

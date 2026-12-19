@@ -1,20 +1,22 @@
 import './styles.css';
 
-import {
-  ArcRotateCamera,
-  Camera,
-  Color3,
-  Color4,
-  DirectionalLight,
-  Engine,
-  HavokPlugin,
-  HemisphericLight,
-  Scene,
-  SceneInstrumentation,
-  ShadowGenerator,
-  StandardMaterial,
-  Vector3,
-} from '@babylonjs/core';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
+// Pointer targeting requires Babylon's scene picking registration.
+import '@babylonjs/core/Culling/ray.js';
+import { Camera } from '@babylonjs/core/Cameras/camera.js';
+import { Engine } from '@babylonjs/core/Engines/engine.js';
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation.js';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
+// Scene-level physics methods and the Havok v2 implementation register separately.
+import '@babylonjs/core/Physics/joinedPhysicsEngineComponent.js';
+import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
+import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import {
   BENCHMARK_DURATION_MS,

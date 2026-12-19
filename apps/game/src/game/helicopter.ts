@@ -1,12 +1,12 @@
-import {
-  Color3,
-  MeshBuilder,
-  StandardMaterial,
-  TransformNode,
-  type AbstractMesh,
-  type Mesh,
-  type Scene,
-} from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot } from '@voxel-strike/contracts';
 
 const MAX_BANK_RADIANS = 0.2;
@@ -36,29 +36,25 @@ export function createHelicopter(scene: Scene): HelicopterView {
     return mesh;
   };
 
-  const body = register(MeshBuilder.CreateSphere('helicopter-fuselage', { diameter: 2, segments: 8 }, scene));
+  const body = register(CreateSphere('helicopter-fuselage', { diameter: 2, segments: 8 }, scene));
   body.scaling.set(1.05, 0.68, 1.48);
   body.position.set(0, 0.02, 0.34);
   body.material = materials.olive;
   body.convertToFlatShadedMesh();
 
-  const cockpit = register(
-    MeshBuilder.CreateSphere('helicopter-cockpit', { diameter: 1.5, segments: 6 }, scene),
-  );
+  const cockpit = register(CreateSphere('helicopter-cockpit', { diameter: 1.5, segments: 6 }, scene));
   cockpit.scaling.set(0.82, 0.6, 0.9);
   cockpit.position.set(0, 0.18, 1.25);
   cockpit.material = materials.glass;
   cockpit.convertToFlatShadedMesh();
 
-  const cockpitBrow = register(
-    MeshBuilder.CreateBox('cockpit-brow', { width: 1.5, height: 0.14, depth: 0.32 }, scene),
-  );
+  const cockpitBrow = register(CreateBox('cockpit-brow', { width: 1.5, height: 0.14, depth: 0.32 }, scene));
   cockpitBrow.position.set(0, 0.72, 1.25);
   cockpitBrow.rotation.x = -0.12;
   cockpitBrow.material = materials.sand;
 
   const tailBoom = register(
-    MeshBuilder.CreateCylinder(
+    CreateCylinder(
       'tail-boom',
       { height: 3.2, diameterTop: 0.55, diameterBottom: 0.2, tessellation: 6 },
       scene,
@@ -68,44 +64,32 @@ export function createHelicopter(scene: Scene): HelicopterView {
   tailBoom.rotation.x = Math.PI / 2;
   tailBoom.material = materials.olive;
 
-  const tailFin = register(
-    MeshBuilder.CreateBox('tail-fin', { width: 0.14, height: 1.05, depth: 0.75 }, scene),
-  );
+  const tailFin = register(CreateBox('tail-fin', { width: 0.14, height: 1.05, depth: 0.75 }, scene));
   tailFin.position.set(0, 0.62, -3.44);
   tailFin.rotation.x = -0.28;
   tailFin.material = materials.sand;
 
-  const tailPlane = register(
-    MeshBuilder.CreateBox('tail-plane', { width: 1.35, height: 0.1, depth: 0.55 }, scene),
-  );
+  const tailPlane = register(CreateBox('tail-plane', { width: 1.35, height: 0.1, depth: 0.55 }, scene));
   tailPlane.position.set(0, 0.28, -3.24);
   tailPlane.material = materials.olive;
 
   for (const side of [-1, 1]) {
     const stubWing = register(
-      MeshBuilder.CreateBox(`stub-wing-${side}`, { width: 1.35, height: 0.12, depth: 0.62 }, scene),
+      CreateBox(`stub-wing-${side}`, { width: 1.35, height: 0.12, depth: 0.62 }, scene),
     );
     stubWing.position.set(side * 1.0, -0.1, 0.2);
     stubWing.rotation.z = side * -0.1;
     stubWing.material = materials.olive;
 
     const weaponPod = register(
-      MeshBuilder.CreateCylinder(
-        `weapon-pod-${side}`,
-        { height: 1.12, diameter: 0.3, tessellation: 8 },
-        scene,
-      ),
+      CreateCylinder(`weapon-pod-${side}`, { height: 1.12, diameter: 0.3, tessellation: 8 }, scene),
     );
     weaponPod.position.set(side * 1.42, -0.32, 0.3);
     weaponPod.rotation.x = Math.PI / 2;
     weaponPod.material = materials.dark;
 
     const skid = register(
-      MeshBuilder.CreateCylinder(
-        `landing-skid-${side}`,
-        { height: 3.05, diameter: 0.11, tessellation: 6 },
-        scene,
-      ),
+      CreateCylinder(`landing-skid-${side}`, { height: 3.05, diameter: 0.11, tessellation: 6 }, scene),
     );
     skid.position.set(side * 0.77, -0.88, 0.12);
     skid.rotation.x = Math.PI / 2;
@@ -113,7 +97,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
 
     for (const z of [-0.62, 0.76]) {
       const strut = register(
-        MeshBuilder.CreateCylinder(
+        CreateCylinder(
           `landing-strut-${side}-${z}`,
           { height: 0.78, diameter: 0.09, tessellation: 6 },
           scene,
@@ -126,7 +110,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
   }
 
   const mast = register(
-    MeshBuilder.CreateCylinder('main-rotor-mast', { height: 0.62, diameter: 0.18, tessellation: 8 }, scene),
+    CreateCylinder('main-rotor-mast', { height: 0.62, diameter: 0.18, tessellation: 8 }, scene),
   );
   mast.position.set(0, 1.02, -0.08);
   mast.material = materials.dark;
@@ -135,7 +119,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
   mainRotor.parent = attitude;
   mainRotor.position.set(0, 1.34, -0.08);
   const rotorHub = register(
-    MeshBuilder.CreateCylinder('main-rotor-hub', { height: 0.16, diameter: 0.42, tessellation: 8 }, scene),
+    CreateCylinder('main-rotor-hub', { height: 0.16, diameter: 0.42, tessellation: 8 }, scene),
     mainRotor,
   );
   rotorHub.material = materials.sand;
@@ -143,7 +127,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2;
     const blade = register(
-      MeshBuilder.CreateBox(`main-rotor-blade-${index}`, { width: 2.35, height: 0.045, depth: 0.16 }, scene),
+      CreateBox(`main-rotor-blade-${index}`, { width: 2.35, height: 0.045, depth: 0.16 }, scene),
       mainRotor,
     );
     blade.position.set(Math.cos(angle) * 1.28, 0, -Math.sin(angle) * 1.28);
@@ -155,7 +139,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
   tailRotor.parent = attitude;
   tailRotor.position.set(0.14, 0.36, -3.52);
   const tailHub = register(
-    MeshBuilder.CreateCylinder('tail-rotor-hub', { height: 0.28, diameter: 0.22, tessellation: 8 }, scene),
+    CreateCylinder('tail-rotor-hub', { height: 0.28, diameter: 0.22, tessellation: 8 }, scene),
     tailRotor,
   );
   tailHub.rotation.z = Math.PI / 2;
@@ -163,7 +147,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
   for (let index = 0; index < 3; index += 1) {
     const angle = (index * Math.PI * 2) / 3;
     const blade = register(
-      MeshBuilder.CreateBox(`tail-rotor-blade-${index}`, { width: 0.08, height: 0.92, depth: 0.07 }, scene),
+      CreateBox(`tail-rotor-blade-${index}`, { width: 0.08, height: 0.92, depth: 0.07 }, scene),
       tailRotor,
     );
     blade.position.set(0, Math.cos(angle) * 0.46, Math.sin(angle) * 0.46);
@@ -174,27 +158,18 @@ export function createHelicopter(scene: Scene): HelicopterView {
   const turret = new TransformNode('nose-turret', scene);
   turret.parent = attitude;
   turret.position.set(0, -0.62, 1.12);
-  const turretPod = register(
-    MeshBuilder.CreateSphere('nose-turret-pod', { diameter: 0.48, segments: 6 }, scene),
-    turret,
-  );
+  const turretPod = register(CreateSphere('nose-turret-pod', { diameter: 0.48, segments: 6 }, scene), turret);
   turretPod.material = materials.dark;
   turretPod.convertToFlatShadedMesh();
   const turretBarrel = register(
-    MeshBuilder.CreateCylinder(
-      'nose-turret-barrel',
-      { height: 0.82, diameter: 0.09, tessellation: 8 },
-      scene,
-    ),
+    CreateCylinder('nose-turret-barrel', { height: 0.82, diameter: 0.09, tessellation: 8 }, scene),
     turret,
   );
   turretBarrel.position.z = 0.46;
   turretBarrel.rotation.x = Math.PI / 2;
   turretBarrel.material = materials.dark;
 
-  const accent = register(
-    MeshBuilder.CreateBox('fuselage-accent', { width: 0.62, height: 0.08, depth: 0.34 }, scene),
-  );
+  const accent = register(CreateBox('fuselage-accent', { width: 0.62, height: 0.08, depth: 0.34 }, scene));
   accent.position.set(0, 0.65, 0.22);
   accent.material = materials.orange;
 

@@ -1,16 +1,15 @@
 import './styles.css';
 
-import {
-  Color3,
-  Engine,
-  Matrix,
-  MeshBuilder,
-  Plane,
-  Scene,
-  StandardMaterial,
-  TransformNode,
-  Vector3,
-} from '@babylonjs/core';
+import { Engine } from '@babylonjs/core/Engines/engine.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Plane } from '@babylonjs/core/Maths/math.plane.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { Scene } from '@babylonjs/core/scene.js';
 import {
   SIMULATION_TICKS_PER_SECOND,
   type FlightInput,
@@ -339,7 +338,7 @@ function createPickupMarker(
   amber.diffuseColor = Color3.FromHexString('#e79532');
   amber.emissiveColor = Color3.FromHexString('#c76b20').scale(0.65);
   amber.specularColor = Color3.FromHexString('#513218');
-  const ring = MeshBuilder.CreateTorus(
+  const ring = CreateTorus(
     'pickup-ring',
     { diameter: PICKUP_RADIUS * 1.65, thickness: 0.22, tessellation: 40 },
     targetScene,
@@ -353,7 +352,7 @@ function createPickupMarker(
   beaconMaterial.emissiveColor = Color3.FromHexString('#d56d23');
   beaconMaterial.alpha = 0.13;
   beaconMaterial.backFaceCulling = false;
-  const beacon = MeshBuilder.CreateCylinder(
+  const beacon = CreateCylinder(
     'pickup-beacon',
     { height: 13, diameterTop: 1.1, diameterBottom: 6.5, tessellation: 24 },
     targetScene,
@@ -365,11 +364,7 @@ function createPickupMarker(
 
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2 + Math.PI / 4;
-    const lamp = MeshBuilder.CreateSphere(
-      `pickup-lamp-${index}`,
-      { diameter: 0.38, segments: 8 },
-      targetScene,
-    );
+    const lamp = CreateSphere(`pickup-lamp-${index}`, { diameter: 0.38, segments: 8 }, targetScene);
     lamp.parent = root;
     lamp.position.set(Math.cos(angle) * 3.2, 0.22, Math.sin(angle) * 3.2);
     lamp.material = amber;
