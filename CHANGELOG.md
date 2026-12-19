@@ -6,6 +6,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Added
 
+- Detailed sortie debrief showing seed, active difficulty, resources, disabled threats, edited terrain and the optional scout outcome.
+
 - Refined original helicopter panels and translucent rotor sweeps, warmer soft-edged gameplay blast dust, and bounded reduced-motion-aware player damage feedback.
 
 - Standard gamepad Start pause/resume with edge-triggered input, connection/focus handling and held-action suppression across resume.

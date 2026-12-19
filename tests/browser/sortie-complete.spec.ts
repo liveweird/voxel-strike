@@ -76,6 +76,18 @@ test('completes a generated sortie through visible controls and reaches the succ
   }
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'succeeded');
   await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
+  await expect(page.locator('#debrief-summary')).toContainText('Seed 42 · Standard');
+  await expect(page.locator('#debrief-armor')).toHaveText(
+    (await page.locator('#armor').getAttribute('data-resource-armor'))!,
+  );
+  await expect(page.locator('#debrief-cannon')).toHaveText(
+    (await page.locator('#cannon-ammo').getAttribute('data-resource-cannon'))!,
+  );
+  await expect(page.locator('#debrief-terrain')).toHaveText(
+    (await page.locator('#terrain-edits').getAttribute('data-removed-voxels'))!,
+  );
+  await expect(page.locator('#debrief-scout-row')).toBeVisible();
+  const debriefScout = await page.locator('#debrief-scout').textContent();
   await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath('sortie-complete.png') });
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -83,6 +95,7 @@ test('completes a generated sortie through visible controls and reaches the succ
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
+  await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
   await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
   await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
   await page.getByRole('button', { name: 'Restart sortie' }).click();
@@ -134,6 +147,7 @@ test('enemy fire can end a sortie and the failed debrief offers a fresh attempt'
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'failed');
   await expect(page.getByRole('dialog', { name: 'Aircraft destroyed' })).toBeVisible();
   await expect(page.locator('#armor')).toHaveAttribute('data-resource-armor', '0');
+  await expect(page.locator('#debrief-armor')).toHaveText('0');
   expect(sawDamageFeedback).toBe(true);
   expect(
     Number(await page.locator('#damage-feedback').evaluate((element: HTMLElement) => element.style.opacity)),

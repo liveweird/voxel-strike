@@ -594,8 +594,22 @@ function finishSortie(): void {
       : 'Fuel exhausted';
   const completed = current.objectives.filter(({ status }) => status === 'complete').length;
   const seconds = Math.floor(current.combat.tick / SIMULATION_TICKS_PER_SECOND);
+  const { difficulty, seed } = runtime.descriptor;
+  const preset = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   getElement('debrief-summary').textContent =
-    `${completed}/${current.objectives.length} objectives • ${seconds}s flight time • ${current.combat.resources.armor} armor remaining`;
+    `Seed ${seed} · ${preset} · ${completed}/${current.objectives.length} objectives · ${seconds}s flight time`;
+  const { resources, threats } = current.combat;
+  getElement('debrief-armor').textContent = String(resources.armor);
+  getElement('debrief-fuel').textContent = `${Math.ceil(resources.fuelTicks / SIMULATION_TICKS_PER_SECOND)}s`;
+  getElement('debrief-cannon').textContent = String(resources.cannonAmmo);
+  getElement('debrief-rockets').textContent = String(resources.rockets);
+  getElement('debrief-threats').textContent =
+    `${threats.filter(({ armor }) => armor === 0).length}/${threats.length}`;
+  getElement('debrief-terrain').textContent = String(runtime.removedVoxels);
+  const scoutId = generated.combat.threats?.find((threat) => threat.patrol?.kind === 'scout-loop')?.id;
+  const scout = threats.find(({ id }) => id === scoutId);
+  getElement('debrief-scout-row').hidden = scout === undefined;
+  if (scout) getElement('debrief-scout').textContent = scout.armor === 0 ? 'Disabled' : 'Active';
   updateHud(performance.now());
   debriefDialog.showModal();
   getElement<HTMLButtonElement>('retry-button').focus();
