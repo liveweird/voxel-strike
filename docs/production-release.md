@@ -29,15 +29,15 @@ docker compose --profile production stop production
 After versions, changelog, tag name and the full release checks agree, create the annotated local tag. The release script exports the exact tag commit using Git's archive format as the Docker build context. Working-tree changes and untracked files cannot enter the artifact. The pinned packaging stage verifies all workspace versions and the changelog, and archive metadata uses a fixed epoch and embeds the commit SHA. Use the actual release version in the command.
 
 ```sh
-sh scripts/build-static-release.sh v0.6.0 artifacts
+sh scripts/build-static-release.sh v0.8.0 artifacts
 ```
 
 This produces two files.
 
-- `artifacts/voxel-strike-0.6.0-static.tar.gz`
-- `artifacts/voxel-strike-0.6.0-static.tar.gz.sha256`
+- `artifacts/voxel-strike-0.8.0-static.tar.gz`
+- `artifacts/voxel-strike-0.8.0-static.tar.gz.sha256`
 
-The archive contains one `voxel-strike-0.6.0/` root with `dist/`, runtime notices, README, changelog, server configuration, a pinned standalone Compose service, `RELEASE.json` identifying the tag and commit, and `RUN.md`. The packaging stage rejects missing entry pages, symbolic links, unpinned server images, version drift, invalid revisions and invalid epochs. From the extracted directory, `docker compose up --wait` launches the prebuilt game on localhost without a development toolchain.
+The archive contains one `voxel-strike-0.8.0/` root with `dist/`, runtime notices, README, changelog, server configuration, a pinned standalone Compose service, `RELEASE.json` identifying the tag and commit, and `RUN.md`. The packaging stage rejects missing entry pages, symbolic links, unpinned server images, version drift, invalid revisions and invalid epochs. From the extracted directory, `docker compose up --wait` launches the prebuilt game on localhost without a development toolchain.
 
 Verify the archive in the pinned tooling image.
 
@@ -45,20 +45,28 @@ Verify the archive in the pinned tooling image.
 docker run --rm \
   -v "$PWD/artifacts:/artifacts:ro" \
   node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 \
-  sh -ec 'cd /artifacts && sha256sum -c voxel-strike-0.6.0-static.tar.gz.sha256 && tar -tzf voxel-strike-0.6.0-static.tar.gz'
+  sh -ec 'cd /artifacts && sha256sum -c voxel-strike-0.8.0-static.tar.gz.sha256 && tar -tzf voxel-strike-0.8.0-static.tar.gz'
 ```
 
-Build the same artifact twice from the tagged commit and compare the checksum files before release.
+Build an independent second artifact from the exact annotated tag and compare the archive and checksum before publication.
+
+```sh
+VOXEL_STRIKE_RELEASE_NO_CACHE=1 sh scripts/build-static-release.sh v0.8.0 artifacts/repeat
+docker run --rm \
+  -v "$PWD/artifacts:/artifacts:ro" \
+  node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 \
+  sh -ec 'cd /artifacts && cmp voxel-strike-0.8.0-static.tar.gz repeat/voxel-strike-0.8.0-static.tar.gz && cmp voxel-strike-0.8.0-static.tar.gz.sha256 repeat/voxel-strike-0.8.0-static.tar.gz.sha256'
+```
 
 ## GitHub release attachment
 
 Create the annotated tag and GitHub Release only after the repository's normal release checks pass. Attach both exact files without `--clobber`. Published version assets are immutable.
 
 ```sh
-gh release upload v0.6.0 \
-  artifacts/voxel-strike-0.6.0-static.tar.gz \
-  artifacts/voxel-strike-0.6.0-static.tar.gz.sha256
-gh release view v0.6.0 --json tagName,isDraft,isPrerelease,assets
+gh release upload v0.8.0 \
+  artifacts/voxel-strike-0.8.0-static.tar.gz \
+  artifacts/voxel-strike-0.8.0-static.tar.gz.sha256
+gh release view v0.8.0 --json tagName,isDraft,isPrerelease,assets
 ```
 
 The Quality workflow starts the same checked production image, verifies its response headers and executes the critical browser scenarios against it. Release publication attaches the verified archive and checksum to the exact annotated tag. Static hosting requires an origin root with the current absolute asset paths.
