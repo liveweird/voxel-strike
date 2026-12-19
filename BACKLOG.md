@@ -23,10 +23,13 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-016 | Completed | First diorama lighting and shading pass | Warmer directional sun, reduced cooler fill, stronger filtered shadows, matte terrain and partition-independent tint passed post-lighting visual and destruction/save comparison at both fine resolutions. Further contact/ambient occlusion is VS-018. |
 | VS-017 | Parked | Continuous sloped terrain surfaces | Fine voxels reduce stair-step size. Investigate sloped surface extraction only with coherent collision, aiming and authoritative destruction semantics; compare to the finer stepped terrain visually and in benchmarks. |
 
-| VS-018 | Parked | Contact and ambient occlusion | Compare a coherent terrain contact/shading method that works with greedy merged faces, with representative real-GPU costs and visual evidence. Revisit alongside VS-007 after the player reviews the new lighting. |
+| VS-018 | Active | Contact and ambient occlusion | Player approved the first lighting pass. Compare a coherent contact/shading method with greedy merged faces, using visual and representative performance evidence in v0.18. |
+
+| VS-019 | Planned | Helicopter inertia and turning drift | Player feedback: releasing movement input stops the helicopter and settles into hover too quickly; direction changes have too little lateral drift. Revisit in flight-feel release 0.21. Tune acceleration, braking, heading changes and hover capture using reproducible coast-down/turn trajectories and keyboard/gamepad playtests. Keep clearance safe and version authoritative flight rules for existing replays. |
 
 ## Next active work
 
-- Collect player feedback on the finer terrain and lighting. Revisit sloped terrain and contact/ambient occlusion (VS-017/018) with visual and target-GPU evidence.
+- Deliver v0.18 ambient/contact shading, terrain textures and richer destructible structures. Player confirmed the v0.17 terrain and lighting look much better.
+- Plan the steering inertia and turning-drift calibration (VS-019) for the flight-feel release. Keep continuous sloped surfaces (VS-017) parked pending coherent geometry and collision design.
 - Finish representative target-GPU workload and chunk-edge validation (VS-007), and run the desktop calibration session for flight, audio, controller and difficulty (VS-008).
 - Monitor the page-memory signal (VS-014). Dust retention has been evaluated and remains parked (VS-012). The [milestone checklist](tasks/todo.md) records verified gameplay and persistence work alongside outstanding acceptance checks.

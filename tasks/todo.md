@@ -136,6 +136,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Progress: checked production comparison passed all three resolution scenarios (ordinary input/destruction, save restoration and reset). Actual Havok fine seam rays and historical generation/replay fixtures pass. Both densities completed the seed 42/43 Standard reference-pilot runs. [Measured and visual evidence](../docs/performance-results/2026-12-19-voxel-resolution/README.md) supports Fine as the default and Extra fine as opt-in.
   - Evidence: immutable fine-generator and full edited-world replay signatures pin both new versions. The initial lighting pass removed greedy-rectangle grain streaks and adjusted sun, sky, shadows and matte terrain; both fine resolutions passed the post-lighting production destruction/save comparison. Extra-to-Fine redeployment and reset passed. Additional continuous sloped surfaces and ambient/contact occlusion remain tracked in VS-017/018; representative native GPU explosion testing remains VS-007.
 
+- [ ] **6.4 Diorama surface depth and building details (v0.18)**
+  - Implement measured ambient/contact shading and coherent world-space terrain grain; enrich the original destructible buildings using versioned generation.
+  - Acceptance: shading respects current geometry after craters, no seams or large stripe artifacts; terrain grain remains continuous across merged rectangles; architectural details use real voxel occupancy, ownership and support. Preserve existing generator/replay fixtures and measure representative Fine and Extra fine scenes.
+  - Player feedback: v0.17 looks much better. Steering inertia and turning drift are scheduled separately in VS-019.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
