@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { BENCHMARK_SCENARIOS } from './benchmark';
 import { VoxelWorld } from './voxel-world';
 
 describe('VoxelWorld', () => {
@@ -13,6 +14,40 @@ describe('VoxelWorld', () => {
     expect(first.getVoxel(48, 8, 48)).toBeGreaterThan(0);
     expect(first.getVoxel(-1, 0, 0)).toBe(0);
     expect(first.getVoxel(96, 0, 0)).toBe(0);
+    expect(first.getStats().allocatedVoxelBytes).toBe(first.getStats().chunkCount * first.chunkSize ** 3);
+    expect(first.getStats().occupiedVoxels).toBeGreaterThan(0);
+  });
+
+  it('creates a reproducible 192 square representative fixture with blastable compounds', () => {
+    const first = new VoxelWorld('representative');
+    const second = new VoxelWorld('representative');
+
+    expect(first.size).toBe(192);
+    expect(first.getChunks()).toEqual(second.getChunks());
+    expect(first.getStats()).toEqual(second.getStats());
+    expect(first.getVoxel(91, 12, 91)).toBeGreaterThan(0);
+    expect(first.getVoxel(191, 0, 191)).toBeGreaterThan(0);
+    expect(first.getVoxel(192, 0, 0)).toBe(0);
+  });
+
+  it('tracks authoritative occupancy through representative edits and repeated blasts', () => {
+    const world = new VoxelWorld('representative');
+    const occupiedBefore = world.getStats().occupiedVoxels;
+    const first = world.blast({ x: 91, y: 12, z: 91 }, 4.25);
+
+    expect(first.removedCount).toBeGreaterThan(0);
+    expect(world.getStats().occupiedVoxels).toBe(occupiedBefore - first.removedCount);
+    expect(world.blast({ x: 91, y: 12, z: 91 }, 4.25).removedCount).toBe(0);
+  });
+
+  it('removes real voxels at every representative scripted blast center in sequence', () => {
+    const world = new VoxelWorld('representative');
+
+    for (const stage of BENCHMARK_SCENARIOS.representative.stages) {
+      for (const center of stage.centers) {
+        expect(world.blast(center, 4.25).removedCount).toBeGreaterThan(0);
+      }
+    }
   });
 
   it('meshes exposed faces with valid vertex, color and index buffers', () => {

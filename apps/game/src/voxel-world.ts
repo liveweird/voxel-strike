@@ -6,13 +6,13 @@ export type Vec3 = {
   z: number;
 };
 
-type ChunkMesh = {
+export type ChunkMesh = {
   positions: Float32Array;
   indices: Uint32Array;
   colors: Float32Array;
 };
 
-type BlastResult = {
+export type BlastResult = {
   dirtyChunks: string[];
   removedCount: number;
   debrisPositions: Vec3[];
@@ -23,7 +23,20 @@ type Face = {
   vertices: readonly (readonly [number, number, number])[];
 };
 
-const WORLD_SIZE = 96;
+export type VoxelWorldProfile = 'prototype' | 'representative';
+
+export type VoxelWorldStats = {
+  worldSize: number;
+  worldHeight: number;
+  chunkCount: number;
+  allocatedVoxelBytes: number;
+  occupiedVoxels: number;
+};
+
+const PROFILE_SIZE: Readonly<Record<VoxelWorldProfile, number>> = {
+  prototype: 96,
+  representative: 192,
+};
 const WORLD_HEIGHT = 32;
 const MAX_DEBRIS_POSITIONS = 256;
 const AIR = 0;
@@ -96,16 +109,30 @@ const FACES: readonly Face[] = [
 
 export class VoxelWorld {
   readonly chunkSize = 16;
+  readonly size: number;
+  readonly height = WORLD_HEIGHT;
 
   private readonly chunks = new Map<ChunkKey, Uint8Array>();
+  private occupiedVoxels = 0;
 
-  constructor() {
+  constructor(readonly profile: VoxelWorldProfile = 'prototype') {
+    this.size = PROFILE_SIZE[profile];
     this.generateTerrain();
     this.generateStructures();
   }
 
   getChunks(): readonly string[] {
     return [...this.chunks.keys()].sort(compareChunkKeys);
+  }
+
+  getStats(): VoxelWorldStats {
+    return {
+      worldSize: this.size,
+      worldHeight: this.height,
+      chunkCount: this.chunks.size,
+      allocatedVoxelBytes: this.chunks.size * this.chunkSize ** 3,
+      occupiedVoxels: this.occupiedVoxels,
+    };
   }
 
   getVoxel(x: number, y: number, z: number): number {
@@ -198,11 +225,11 @@ export class VoxelWorld {
     // Clamp to the finite fixture before iterating. Besides avoiding empty work,
     // this keeps very large but finite blast inputs from creating unbounded loops.
     const minX = Math.max(0, Math.floor(center.x - radius - 0.5));
-    const maxX = Math.min(WORLD_SIZE - 1, Math.ceil(center.x + radius - 0.5));
+    const maxX = Math.min(this.size - 1, Math.ceil(center.x + radius - 0.5));
     const minY = Math.max(0, Math.floor(center.y - radius - 0.5));
-    const maxY = Math.min(WORLD_HEIGHT - 1, Math.ceil(center.y + radius - 0.5));
+    const maxY = Math.min(this.height - 1, Math.ceil(center.y + radius - 0.5));
     const minZ = Math.max(0, Math.floor(center.z - radius - 0.5));
-    const maxZ = Math.min(WORLD_SIZE - 1, Math.ceil(center.z + radius - 0.5));
+    const maxZ = Math.min(this.size - 1, Math.ceil(center.z + radius - 0.5));
 
     for (let z = minZ; z <= maxZ; z += 1) {
       for (let y = minY; y <= maxY; y += 1) {
@@ -237,8 +264,8 @@ export class VoxelWorld {
   }
 
   private generateTerrain(): void {
-    for (let z = 0; z < WORLD_SIZE; z += 1) {
-      for (let x = 0; x < WORLD_SIZE; x += 1) {
+    for (let z = 0; z < this.size; z += 1) {
+      for (let x = 0; x < this.size; x += 1) {
         const height = terrainHeight(x, z);
         for (let y = 0; y < height; y += 1) {
           this.setVoxel(x, y, z, SAND);
@@ -253,6 +280,20 @@ export class VoxelWorld {
     this.fillStructure(49, 56, 42, 47, 18);
     this.fillStructure(43, 48, 51, 57, 16);
     this.fillStructure(56, 61, 52, 57, 13);
+    if (this.profile === 'representative') {
+      this.generateCompound(96, 96, 0);
+      this.generateCompound(144, 48, 1);
+      this.generateCompound(48, 144, 2);
+      this.generateCompound(144, 144, 3);
+    }
+  }
+
+  private generateCompound(centerX: number, centerZ: number, variant: number): void {
+    const rise = variant % 3;
+    this.fillStructure(centerX - 10, centerX - 3, centerZ - 8, centerZ - 2, 15 + rise);
+    this.fillStructure(centerX + 1, centerX + 8, centerZ - 10, centerZ - 5, 18 - rise);
+    this.fillStructure(centerX - 7, centerX - 1, centerZ + 2, centerZ + 9, 14 + rise);
+    this.fillStructure(centerX + 3, centerX + 10, centerZ + 1, centerZ + 7, 16 + (variant % 2));
   }
 
   private fillStructure(minX: number, maxX: number, minZ: number, maxZ: number, topY: number): void {
@@ -284,7 +325,14 @@ export class VoxelWorld {
     const localX = positiveModulo(x, this.chunkSize);
     const localY = positiveModulo(y, this.chunkSize);
     const localZ = positiveModulo(z, this.chunkSize);
-    chunk[this.toIndex(localX, localY, localZ)] = material;
+    const index = this.toIndex(localX, localY, localZ);
+    const previous = chunk[index] ?? AIR;
+    if (previous === material) {
+      return;
+    }
+    if (previous === AIR && material !== AIR) this.occupiedVoxels += 1;
+    if (previous !== AIR && material === AIR) this.occupiedVoxels -= 1;
+    chunk[index] = material;
   }
 
   private markDirtyChunks(x: number, y: number, z: number, dirty: Set<ChunkKey>): void {

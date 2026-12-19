@@ -4,6 +4,14 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Expanded representative desert benchmark, simultaneous blast stages, detailed physics and mesh/collider timing, tracked buffer memory and local JSON result export.
+
+### Fixed
+
+- Benchmark completion waits for every scripted burst and render measurement, with run-local frame sampling and frozen measurement exports.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

@@ -6,12 +6,24 @@ Determine whether the proposed desktop-browser stack can support a destructible 
 
 The production targets remain provisional. The initial benchmark aims for a 1920×1080 render buffer, p95 frame time at or below 16.7 ms and p99 at or below 33.3 ms. Measure explosion latency, including voxel edits, collider reconstruction and debris setup, separately from steady-state rendering.
 
+## Expanded validation range
+
+The second prototype adds a deterministic 192×192-voxel representative desert fixture with more structures, while retaining the original 96×96 reference. Both currently use 16³ (4,096-voxel) chunks. The larger scenario executes four stages and six actual terrain/structure blasts, including two paired bursts. The same rigid-body pool is relaunched at each stage. A 16³/32³ comparison is queued for the voxel-core and hardware profiling work.
+
+- Frame time uses run-local callback intervals. The first partial callback is discarded so fixture reset work does not enter the sampled window.
+- Physics time comes from Babylon `SceneInstrumentation` and is recorded per rendered frame.
+- Burst setup is separated into voxel data edits, mesh geometry generation (including normals), engine mesh updates and physics collider reconstruction. The total also includes debris creation or relaunch and GPU particle setup.
+- Visible latency measures from detonation to completion of the corresponding `scene.render()` call, while display scan-out and GPU execution latency require separate instrumentation.
+- Tracked memory sums allocated voxel-array bytes, logical mesh vertex/index/normal/color buffer bytes and debris instance-matrix bytes. The browser, engine and GPU-driver allocations are outside this metric.
+
+The **Export JSON** button saves completed run snapshots locally, including scenario and resolution, scheduled and actual stage execution times, all burst measurements, allocated and observed peak-moving body counts, and final and peak tracked buffer bytes. A run completes only after all scheduled stages have executed and each burst has a recorded render-completion latency. Background stalls therefore extend the run and appear in actual stage execution timing.
+
 ## Reproduce
 
 1. Start the server with `docker compose up --build -d`.
 2. Open `http://localhost:5173` in the desktop browser, with graphics acceleration enabled.
-3. Use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the voxel fixture and runs a fixed sequence of blasts for eight seconds.
-4. Record the displayed render resolution, body counts, frame-time percentiles and destruction timing. Keep the viewport, browser, hardware and background workload consistent. Repeat each workload before making a stack decision.
+3. Choose the 96² reference or 192² representative profile, then use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the fixture and runs its fixed sequence of blasts over at least eight seconds.
+4. Export the completed JSON results. Record the device, browser, graphics driver/renderer, and background workload separately. Repeat each workload before making a stack decision.
 5. Use **Reset range** to restore the interactive test scene. Click on terrain or structures to inspect local destruction.
 
 Record the machine and browser versions, renderer and exact sample conditions alongside results.
@@ -30,6 +42,10 @@ Record the machine and browser versions, renderer and exact sample conditions al
 Frame percentiles are the browser's completed-run measurements. Moving means linear velocity above the defined threshold at an observed instant. Burst setup measures synchronous CPU work including voxel editing, collider reconstruction, pool creation/relaunch and particle setup. Movement, rendering and settling continue after setup. These single runs establish an encouraging initial signal on this high-performance machine. Repeat runs, separate physics and mesh/collider profiling, memory measurements, and a production-scale map with more varied objects and materials are still needed to complete the stack validation gate.
 
 Decision at this stage: continue the browser-first TypeScript/Babylon/Havok prototype. The observed workload gives no present reason to introduce Rust/Wasm voxel code, but the decision remains open as terrain scale and simulation complexity increase.
+
+### Expanded range measurement status
+
+The desktop browser became unavailable during unattended development. Deterministic voxel tests and the containerized production-build Chromium smoke test passed for both profiles, including all scripted stages and exported measurement integrity. Container software rendering establishes functionality and export integrity, while representative real-GPU performance numbers remain pending. The initial hardware results support proceeding with the portable gameplay simulation and container quality foundation while this measurement is outstanding.
 
 ## Automated correctness checks
 

@@ -10,6 +10,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-004 | Parked | WebGPU rendering path | The prototype uses WebGL2. Revisit if the representative benchmark or visual features justify a comparison. |
 | VS-005 | Parked | Native desktop build with Godot and Jolt | Browser-first development is convenient for the personal game. Revisit if the browser misses calibrated performance goals or native distribution becomes desired. |
 | VS-006 | Parked | Production bundle-size optimization | The first Vite build reports a large entry chunk. Address as part of the production loading and quality work. |
+| VS-007 | Waiting for GPU access | Representative 192² real-hardware benchmark and 16³/32³ chunk-size sweep | The desktop browser became unavailable during unattended development. Re-run both profiles and compare chunk sizes on the target GPU before final world-scale budgeting. Initial 96² real-hardware results and containerized correctness checks support continued implementation. |
 
 ## Next active work
 
