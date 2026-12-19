@@ -15,3 +15,5 @@ Voxel Strike uses original procedural artwork and synthesized sounds. Its helico
 Models and textures are created programmatically in the browser, and sound effects use Web Audio synthesis. The UI uses system fonts. The asset pipeline needs no external model or audio editor and runs through the pinned development/build container.
 
 The production build includes notices from its exact installed runtime components. Babylon.js Core uses Apache-2.0, Havok's distributed npm package uses MIT, and Ajv and its `fast-deep-equal` helper use MIT according to their package metadata. The build copies their distributed license and notice files to `dist/third-party/`, which is included in the production container and static release archive.
+
+Gameplay physical fragment colors derive from the original material definitions in `packages/generation/src/sortie.ts`, sampled through `apps/game/src/game/debris-fragments.ts` and rendered by the bounded `apps/game/src/debris-effects.ts` adapter.

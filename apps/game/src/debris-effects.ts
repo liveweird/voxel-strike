@@ -16,6 +16,7 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody.js';
 import { PhysicsShapeBox } from '@babylonjs/core/Physics/v2/physicsShape.js';
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import type { Scene } from '@babylonjs/core/scene.js';
+import type { RgbaColor } from '@voxel-strike/contracts';
 
 export const DEFAULT_FRAGMENT_SIZE = 0.72;
 const DEFAULT_MAX_PARTICLE_BURSTS = 8;
@@ -31,12 +32,17 @@ export interface DebrisEffectsOptions {
   maxParticleBursts?: number;
   fragmentSize?: number;
   dustStyle?: DebrisDustStyle;
+  fragmentColors?: boolean;
 }
 
 export interface DebrisPosition {
   x: number;
   y: number;
   z: number;
+}
+
+export interface DebrisFragment extends DebrisPosition {
+  readonly color?: Readonly<RgbaColor>;
 }
 
 interface FragmentBody {
@@ -59,6 +65,7 @@ export class DebrisEffects {
   readonly #maxParticleBursts: number;
   readonly #fragmentSize: number;
   readonly #dustStyle: DebrisDustStyle;
+  readonly #usesFragmentColors: boolean;
   readonly #fragmentShape: PhysicsShapeBox;
   readonly #fragmentMaterial: StandardMaterial;
   readonly #burstTexture: DynamicTexture;
@@ -66,6 +73,7 @@ export class DebrisEffects {
   readonly #fragments: FragmentBody[] = [];
   readonly #particleSlots: ParticleBurstSlot[] = [];
   #matrices = new Float32Array(16);
+  #colors: Float32Array | undefined;
   #bodyCursor = 0;
   #particleCursor = 0;
   #blastSequence = 0;
@@ -87,18 +95,24 @@ export class DebrisEffects {
     );
     this.#fragmentSize = positiveNumber(options.fragmentSize ?? DEFAULT_FRAGMENT_SIZE, 'fragmentSize');
     this.#dustStyle = options.dustStyle ?? 'technical';
+    this.#usesFragmentColors = options.fragmentColors ?? false;
     this.#fragmentShape = new PhysicsShapeBox(
       Vector3.Zero(),
       Quaternion.Identity(),
       new Vector3(this.#fragmentSize, this.#fragmentSize, this.#fragmentSize),
       scene,
     );
-    this.#fragmentMaterial = createDebrisMaterial(scene);
+    this.#fragmentMaterial = createDebrisMaterial(scene, this.#usesFragmentColors);
     this.#burstTexture = createBurstTexture(scene, this.#dustStyle);
     this.#fragmentMesh = CreateBox('fragment-instances', { size: this.#fragmentSize }, scene);
     this.#fragmentMesh.material = this.#fragmentMaterial;
     this.#fragmentMesh.isPickable = false;
     this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);
+    if (this.#usesFragmentColors) {
+      this.#colors = new Float32Array(4);
+      writeFragmentColor(this.#colors, 0, DEFAULT_FRAGMENT_COLOR);
+      this.#fragmentMesh.thinInstanceSetBuffer('color', this.#colors, 4, false);
+    }
     shadows.addShadowCaster(this.#fragmentMesh);
   }
 
@@ -116,6 +130,10 @@ export class DebrisEffects {
 
   get trackedMatrixBytes(): number {
     return this.#fragments.length === 0 ? 0 : this.#matrices.byteLength;
+  }
+
+  get trackedColorBytes(): number {
+    return this.#fragments.length === 0 ? 0 : (this.#colors?.byteLength ?? 0);
   }
 
   /** Ensures a reusable body pool, clamped to the configured upper bound. */
@@ -189,11 +207,11 @@ export class DebrisEffects {
   /** Launches ring-reused bodies from authoritative removed-voxel centers. */
   spawnBlast(
     center: DebrisPosition,
-    positions: readonly DebrisPosition[],
-    bodyCount = positions.length,
+    fragments: readonly DebrisFragment[],
+    bodyCount = fragments.length,
   ): void {
     this.#assertActive();
-    const requested = Math.min(nonNegativeInteger(bodyCount, 'bodyCount'), positions.length);
+    const requested = Math.min(nonNegativeInteger(bodyCount, 'bodyCount'), fragments.length);
     const launchCount = Math.min(requested, this.#maxBodies);
     const previousBodyCount = this.#fragments.length;
     this.ensure(previousBodyCount + launchCount);
@@ -203,20 +221,20 @@ export class DebrisEffects {
     this.#blastSequence += 1;
 
     for (let index = 0; index < launchCount; index += 1) {
-      const position = positions[index];
-      if (!position || this.#fragments.length === 0) continue;
+      const source = fragments[index];
+      if (!source || this.#fragments.length === 0) continue;
       const fragmentIndex = this.#bodyCursor % this.#fragments.length;
       this.#bodyCursor = (this.#bodyCursor + 1) % this.#fragments.length;
       const fragment = this.#fragments[fragmentIndex];
       if (!fragment) continue;
-      fragment.node.position.set(position.x, position.y, position.z);
+      fragment.node.position.set(source.x, source.y, source.z);
       fragment.node.rotationQuaternion?.set(0, 0, 0, 1);
       fragment.body.disablePreStep = false;
 
-      const deltaX = position.x - center.x;
-      const deltaZ = position.z - center.z;
+      const deltaX = source.x - center.x;
+      const deltaZ = source.z - center.z;
       const horizontalLength = Math.hypot(deltaX, deltaZ);
-      const seed = positionSeed(position, index + sequence * 1_009);
+      const seed = positionSeed(source, index + sequence * 1_009);
       const fallbackAngle = seededUnit(seed + 5) * Math.PI * 2;
       const directionX = horizontalLength > 0.001 ? deltaX / horizontalLength : Math.cos(fallbackAngle);
       const directionZ = horizontalLength > 0.001 ? deltaZ / horizontalLength : Math.sin(fallbackAngle);
@@ -231,9 +249,12 @@ export class DebrisEffects {
           (seededUnit(seed + 43) - 0.5) * 12,
         ),
       );
+      if (this.#colors)
+        writeFragmentColor(this.#colors, fragmentIndex, source.color ?? DEFAULT_FRAGMENT_COLOR);
       activated.push(fragment);
     }
 
+    if (activated.length > 0 && this.#colors) this.#fragmentMesh.thinInstanceBufferUpdated('color');
     if (activated.length > 0) this.#disablePreStepAfterRender(activated);
     this.#emitParticleBurst(center);
   }
@@ -261,6 +282,11 @@ export class DebrisEffects {
     this.#blastSequence = 0;
     this.#matrices = new Float32Array(16);
     this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);
+    if (this.#colors) {
+      this.#colors = new Float32Array(4);
+      writeFragmentColor(this.#colors, 0, DEFAULT_FRAGMENT_COLOR);
+      this.#fragmentMesh.thinInstanceSetBuffer('color', this.#colors, 4, false);
+    }
   }
 
   dispose(): void {
@@ -277,6 +303,15 @@ export class DebrisEffects {
   #resizeInstanceBuffer(): void {
     this.#matrices = new Float32Array(Math.max(1, this.#fragments.length) * 16);
     this.#fragmentMesh.thinInstanceSetBuffer('matrix', this.#matrices, 16, false);
+    if (this.#colors) {
+      const nextColors = new Float32Array(Math.max(1, this.#fragments.length) * 4);
+      nextColors.set(this.#colors.subarray(0, nextColors.length));
+      for (let index = this.#colors.length / 4; index < this.#fragments.length; index += 1) {
+        writeFragmentColor(nextColors, index, DEFAULT_FRAGMENT_COLOR);
+      }
+      this.#colors = nextColors;
+      this.#fragmentMesh.thinInstanceSetBuffer('color', this.#colors, 4, false);
+    }
   }
 
   #disablePreStepAfterRender(fragments: readonly FragmentBody[]): void {
@@ -359,9 +394,19 @@ export class DebrisEffects {
   }
 }
 
-function createDebrisMaterial(scene: Scene): StandardMaterial {
+const DEFAULT_FRAGMENT_COLOR: Readonly<RgbaColor> = Object.freeze({ r: 0.67, g: 0.44, b: 0.26, a: 1 });
+
+function writeFragmentColor(buffer: Float32Array, index: number, color: Readonly<RgbaColor>): void {
+  const offset = index * 4;
+  buffer[offset] = color.r;
+  buffer[offset + 1] = color.g;
+  buffer[offset + 2] = color.b;
+  buffer[offset + 3] = color.a;
+}
+
+function createDebrisMaterial(scene: Scene, usesFragmentColors: boolean): StandardMaterial {
   const material = new StandardMaterial('debris-material', scene);
-  material.diffuseColor = Color3.FromHexString('#aa7042');
+  material.diffuseColor = usesFragmentColors ? Color3.White() : Color3.FromHexString('#aa7042');
   material.specularColor = new Color3(0.08, 0.06, 0.04);
   return material;
 }

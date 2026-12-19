@@ -6,7 +6,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Added
 
-- Repeatable broad seed-sortie diagnostic using the authoritative reference pilot, with two matching 357-case sweeps and raw result evidence.
+- Repeatable broad seed-sortie diagnostic using the authoritative reference pilot, with three matching 357-case sweeps and raw result evidence.
+- Material-colored physical voxel fragments use one opaque shared thin-instance color buffer, preserving the original fixed physics budget and technical-range workload.
 
 ### Changed
 

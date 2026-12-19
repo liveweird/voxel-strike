@@ -28,6 +28,7 @@ import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-tel
 import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
 import { PlayerDamageFeedback } from './damage-feedback';
+import { selectDebrisFragments } from './debris-fragments';
 import {
   configureDesertScene,
   createDesertLights,
@@ -124,7 +125,11 @@ const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), sha
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
 const groundShadow = createGroundShadow(scene);
-const debris = new DebrisEffects(scene, shadows, { maxBodies: GAME_DEBRIS_BODY_LIMIT, dustStyle: 'desert' });
+const debris = new DebrisEffects(scene, shadows, {
+  maxBodies: GAME_DEBRIS_BODY_LIMIT,
+  dustStyle: 'desert',
+  fragmentColors: true,
+});
 const rotorWash = createRotorWash(scene);
 
 let runtime: SortieRuntime;
@@ -266,13 +271,12 @@ function pointerTarget(): WorldVector3 | null {
 function applyDestruction(commits: readonly DestructionCommit[]): void {
   for (const commit of commits) {
     if (commit.removedVoxels.length === 0) continue;
-    const count = Math.min(GAME_DEBRIS_BODY_LIMIT, commit.removedVoxels.length);
-    const positions = Array.from({ length: count }, (_, index) => {
-      const voxel =
-        commit.removedVoxels[Math.floor((index * commit.removedVoxels.length) / count)]!.coordinate;
-      return { x: voxel.x + 0.5, y: voxel.y + 0.5, z: voxel.z + 0.5 };
+    const fragments = selectDebrisFragments(commit.removedVoxels, GAME_DEBRIS_BODY_LIMIT, (materialId) => {
+      const material = generated.world.getMaterial(materialId);
+      if (!material) throw new Error(`Removed voxel uses unknown material ${materialId}.`);
+      return material.color;
     });
-    debris.spawnBlast(commit.center, positions);
+    debris.spawnBlast(commit.center, fragments);
   }
 }
 
@@ -440,7 +444,8 @@ function observePerformanceResources(): void {
       generated.world.getSurfaceCacheBytes() +
       chunkRenderer.trackedGeometryBytes +
       collisionGeometryBytes +
-      debris.trackedMatrixBytes,
+      debris.trackedMatrixBytes +
+      debris.trackedColorBytes,
   });
 }
 

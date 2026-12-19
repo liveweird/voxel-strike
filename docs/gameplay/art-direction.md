@@ -35,3 +35,11 @@ All game artwork is original procedural geometry or synthesized texture data. Se
 
 
 The helicopter model includes restrained engine and side-panel detail plus translucent main and tail rotor sweeps. The sweep meshes are fixed presentation geometry and do not cast shadows. Gameplay explosions use soft procedural dust with warm translucent color and a fading alpha lifecycle. The technical range retains its fixed revision-2 particle appearance for controlled measurements. Player damage adds a short bounded edge vignette driven by authoritative damage events. Reduced-motion mode limits the effect and removes its CSS transition.
+
+
+Physical gameplay fragments now retain the authored sand, rock, concrete and equipment colors of the exact removed voxels. One opaque, shared thin-instance RGBA buffer reuses the bounded rigid-body pool, with up to 4,800 tracked color bytes for 300 fragments. The original size, movement, collision shape and GPU dust remain the gameplay effect model. The technical range retains its fixed material for comparable measurements. Production Chromium destruction screenshots show warm sand fragments and darker concrete/equipment fragments in the same blast, while actual Babylon/Havok tests verify ring reuse, shader instance colors and opaque material mode.
+
+
+### Desktop viewport review
+
+The exact v0.11.0 production build (`f1de73b91d35a7b8265eeed731e2621bc51697b1`) was exercised in pinned Chromium at 1920×1080, 1440×900, 1024×768, 1024×600, 800×600 and 760×600. An ordinary seed-42 sortie, pause menu and enemy-fire failure debrief were visually reviewed at each size (18 screenshots). Every visible reviewed HUD region remained contained without peer-panel overlap or clipping, with the helicopter and immediate play area visible. The pause and debrief cards remained fully contained at all sizes with initial Resume or Restart focus. Browser console and page error counts were zero. Heights of 600 px hide the keyboard hint, and the 760 px layout also hides the tactical map while preserving primary controls and the mission waypoint. This is the lower reviewed desktop boundary. [Viewport measurements](viewport-results/2026-12-19-v0110-desktop.json) preserve the inspected geometry and focus evidence. Real desktop graphics and controller/audio feel remain separate acceptance checks.

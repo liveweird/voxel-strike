@@ -136,7 +136,7 @@ The measurement fields have distinct scopes.
 | Visible mesh generation, collision geometry generation, mesh update, collider rebuild | Separate measurements for the union of dirty chunks; cumulative collision-generation peak captures rare destruction frames |
 | Debris spawn | Synchronous presentation setup for committed destruction events |
 | Dropped simulation time | Wall time exceeding the frame clamp plus whole fixed ticks discarded after the catch-up limit |
-| Tracked bytes | Allocated voxel and cached column arrays, visible and collision geometry buffers, and debris instance matrices |
+| Tracked bytes | Allocated voxel and cached column arrays, visible and collision geometry buffers, and gameplay debris instance matrices/colors |
 | Bodies | Allocated and moving Havok fragments observed at low frequency and on destruction frames |
 
 Paused, hidden and restoring render frames do not enter the timing window. The final active frame is included. Resource observations are initialized after world reconstruction even for restored terminal sorties, then updated every 500 ms or after terrain edits. Tracked bytes cover the named project buffers. Total browser and driver memory require separate measurement. Game/render CPU reports synchronous host work, including driver stalls. GPU execution and scan-out duration require target-hardware instrumentation.

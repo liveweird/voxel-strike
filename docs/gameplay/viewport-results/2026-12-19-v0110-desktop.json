@@ -1,0 +1,2521 @@
+{
+  "baseURL": "http://production:8080",
+  "capturedAt": "2026-12-19T04:55:06.920Z",
+  "errors": [],
+  "results": [
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "state": "sortie",
+      "elements": [
+        {
+          "selector": ".brand",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 28,
+            "y": 24,
+            "width": 305.125,
+            "height": 230.078125,
+            "right": 333.125,
+            "bottom": 254.078125
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".mission-panel",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 1534,
+            "y": 24,
+            "width": 358,
+            "height": 319.1875,
+            "right": 1892,
+            "bottom": 343.1875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".resources",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 28,
+            "y": 898,
+            "width": 390,
+            "height": 147,
+            "right": 418,
+            "bottom": 1045
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".tactical-map",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 1664,
+            "y": 719,
+            "width": 228,
+            "height": 279,
+            "right": 1892,
+            "bottom": 998
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "nav.actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 1481.3125,
+            "y": 1009,
+            "width": 410.6875,
+            "height": 36,
+            "right": 1892,
+            "bottom": 1045
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".controls-hint",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 776.921875,
+            "y": 1061,
+            "width": 366.15625,
+            "height": 11,
+            "right": 1143.078125,
+            "bottom": 1072
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#aim-reticle",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [],
+      "activeElement": {
+        "tag": "CANVAS",
+        "id": "game",
+        "text": ""
+      }
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "state": "pause",
+      "elements": [
+        {
+          "selector": "#pause-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080,
+            "right": 1920,
+            "bottom": 1080
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#pause-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 740,
+            "y": 382,
+            "width": 440,
+            "height": 316,
+            "right": 1180,
+            "bottom": 698
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#resume-button",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 905.078125,
+            "y": 632,
+            "width": 109.828125,
+            "height": 36,
+            "right": 1014.90625,
+            "bottom": 668
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#render-scale",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 845,
+            "y": 574,
+            "width": 230,
+            "height": 38,
+            "right": 1075,
+            "bottom": 612
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "clip",
+          "overflowY": "clip"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#pause-dialog .dialog-card"
+          ],
+          "area": 139040
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#render-scale"
+          ],
+          "area": 8740
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#render-scale"
+          ],
+          "area": 8740
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "resume-button",
+        "text": "Resume flight"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "sortie",
+      "elements": [
+        {
+          "selector": ".brand",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 28,
+            "y": 24,
+            "width": 305.125,
+            "height": 230.078125,
+            "right": 333.125,
+            "bottom": 254.078125
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".mission-panel",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 1054,
+            "y": 24,
+            "width": 358,
+            "height": 319.1875,
+            "right": 1412,
+            "bottom": 343.1875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".resources",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 28,
+            "y": 718,
+            "width": 390,
+            "height": 147,
+            "right": 418,
+            "bottom": 865
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".tactical-map",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 1184,
+            "y": 539,
+            "width": 228,
+            "height": 279,
+            "right": 1412,
+            "bottom": 818
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "nav.actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 1001.3125,
+            "y": 829,
+            "width": 410.6875,
+            "height": 36,
+            "right": 1412,
+            "bottom": 865
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".controls-hint",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 536.921875,
+            "y": 881,
+            "width": 366.15625,
+            "height": 11,
+            "right": 903.078125,
+            "bottom": 892
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#aim-reticle",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [],
+      "activeElement": {
+        "tag": "CANVAS",
+        "id": "game",
+        "text": ""
+      }
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "pause",
+      "elements": [
+        {
+          "selector": "#pause-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 900,
+            "right": 1440,
+            "bottom": 900
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#pause-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 292,
+            "width": 440,
+            "height": 316,
+            "right": 940,
+            "bottom": 608
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#resume-button",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 665.078125,
+            "y": 542,
+            "width": 109.828125,
+            "height": 36,
+            "right": 774.90625,
+            "bottom": 578
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#render-scale",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 605,
+            "y": 484,
+            "width": 230,
+            "height": 38,
+            "right": 835,
+            "bottom": 522
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "clip",
+          "overflowY": "clip"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#pause-dialog .dialog-card"
+          ],
+          "area": 139040
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#render-scale"
+          ],
+          "area": 8740
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#render-scale"
+          ],
+          "area": 8740
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "resume-button",
+        "text": "Resume flight"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "state": "sortie",
+      "elements": [
+        {
+          "selector": ".brand",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 14,
+            "y": 14,
+            "width": 247.3125,
+            "height": 221.34375,
+            "right": 261.3125,
+            "bottom": 235.34375
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".mission-panel",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 690,
+            "y": 14,
+            "width": 320,
+            "height": 335.6875,
+            "right": 1010,
+            "bottom": 349.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".resources",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 14,
+            "y": 586,
+            "width": 345,
+            "height": 147,
+            "right": 359,
+            "bottom": 733
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".tactical-map",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 830,
+            "y": 455,
+            "width": 180,
+            "height": 231,
+            "right": 1010,
+            "bottom": 686
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "nav.actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 599.3125,
+            "y": 697,
+            "width": 410.6875,
+            "height": 36,
+            "right": 1010,
+            "bottom": 733
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".controls-hint",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 344.859375,
+            "y": 750,
+            "width": 334.28125,
+            "height": 10,
+            "right": 679.140625,
+            "bottom": 760
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#aim-reticle",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [],
+      "activeElement": {
+        "tag": "CANVAS",
+        "id": "game",
+        "text": ""
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "state": "pause",
+      "elements": [
+        {
+          "selector": "#pause-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 768,
+            "right": 1024,
+            "bottom": 768
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#pause-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 292,
+            "y": 226,
+            "width": 440,
+            "height": 316,
+            "right": 732,
+            "bottom": 542
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#resume-button",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 457.078125,
+            "y": 476,
+            "width": 109.828125,
+            "height": 36,
+            "right": 566.90625,
+            "bottom": 512
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#render-scale",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 397,
+            "y": 418,
+            "width": 230,
+            "height": 38,
+            "right": 627,
+            "bottom": 456
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "clip",
+          "overflowY": "clip"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#pause-dialog .dialog-card"
+          ],
+          "area": 139040
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#render-scale"
+          ],
+          "area": 8740
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#render-scale"
+          ],
+          "area": 8740
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "resume-button",
+        "text": "Resume flight"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 600
+      },
+      "state": "sortie",
+      "elements": [
+        {
+          "selector": ".brand",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 14,
+            "y": 12,
+            "width": 247.3125,
+            "height": 221.34375,
+            "right": 261.3125,
+            "bottom": 233.34375
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".mission-panel",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 690,
+            "y": 12,
+            "width": 320,
+            "height": 254.1875,
+            "right": 1010,
+            "bottom": 266.1875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".resources",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 14,
+            "y": 441,
+            "width": 345,
+            "height": 147,
+            "right": 359,
+            "bottom": 588
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".tactical-map",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 855,
+            "y": 332,
+            "width": 155,
+            "height": 206,
+            "right": 1010,
+            "bottom": 538
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "nav.actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 599.3125,
+            "y": 552,
+            "width": 410.6875,
+            "height": 36,
+            "right": 1010,
+            "bottom": 588
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".controls-hint",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#aim-reticle",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [],
+      "activeElement": {
+        "tag": "CANVAS",
+        "id": "game",
+        "text": ""
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 600
+      },
+      "state": "pause",
+      "elements": [
+        {
+          "selector": "#pause-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 600,
+            "right": 1024,
+            "bottom": 600
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#pause-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 292,
+            "y": 142,
+            "width": 440,
+            "height": 316,
+            "right": 732,
+            "bottom": 458
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#resume-button",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 457.078125,
+            "y": 392,
+            "width": 109.828125,
+            "height": 36,
+            "right": 566.90625,
+            "bottom": 428
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#render-scale",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 397,
+            "y": 334,
+            "width": 230,
+            "height": 38,
+            "right": 627,
+            "bottom": 372
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "clip",
+          "overflowY": "clip"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#pause-dialog .dialog-card"
+          ],
+          "area": 139040
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#render-scale"
+          ],
+          "area": 8740
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#render-scale"
+          ],
+          "area": 8740
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "resume-button",
+        "text": "Resume flight"
+      }
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600
+      },
+      "state": "sortie",
+      "elements": [
+        {
+          "selector": ".brand",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 14,
+            "y": 12,
+            "width": 240,
+            "height": 213.1875,
+            "right": 254,
+            "bottom": 225.1875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".mission-panel",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 466,
+            "y": 12,
+            "width": 320,
+            "height": 254.1875,
+            "right": 786,
+            "bottom": 266.1875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".resources",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 14,
+            "y": 441,
+            "width": 345,
+            "height": 147,
+            "right": 359,
+            "bottom": 588
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".tactical-map",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 631,
+            "y": 332,
+            "width": 155,
+            "height": 206,
+            "right": 786,
+            "bottom": 538
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "nav.actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 375.3125,
+            "y": 552,
+            "width": 410.6875,
+            "height": 36,
+            "right": 786,
+            "bottom": 588
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".controls-hint",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#aim-reticle",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [],
+      "activeElement": {
+        "tag": "CANVAS",
+        "id": "game",
+        "text": ""
+      }
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600
+      },
+      "state": "pause",
+      "elements": [
+        {
+          "selector": "#pause-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 800,
+            "height": 600,
+            "right": 800,
+            "bottom": 600
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#pause-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 180,
+            "y": 142,
+            "width": 440,
+            "height": 316,
+            "right": 620,
+            "bottom": 458
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#resume-button",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 345.078125,
+            "y": 392,
+            "width": 109.828125,
+            "height": 36,
+            "right": 454.90625,
+            "bottom": 428
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#render-scale",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 285,
+            "y": 334,
+            "width": 230,
+            "height": 38,
+            "right": 515,
+            "bottom": 372
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "clip",
+          "overflowY": "clip"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#pause-dialog .dialog-card"
+          ],
+          "area": 139040
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#render-scale"
+          ],
+          "area": 8740
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#render-scale"
+          ],
+          "area": 8740
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "resume-button",
+        "text": "Resume flight"
+      }
+    },
+    {
+      "viewport": {
+        "width": 760,
+        "height": 600
+      },
+      "state": "sortie",
+      "elements": [
+        {
+          "selector": ".brand",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 10,
+            "y": 10,
+            "width": 240,
+            "height": 208.953125,
+            "right": 250,
+            "bottom": 218.953125
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".mission-panel",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 475,
+            "y": 118,
+            "width": 275,
+            "height": 326.6875,
+            "right": 750,
+            "bottom": 444.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".resources",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 10,
+            "y": 403,
+            "width": 300,
+            "height": 140,
+            "right": 310,
+            "bottom": 543
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".tactical-map",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "nav.actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 10,
+            "y": 554,
+            "width": 740,
+            "height": 36,
+            "right": 750,
+            "bottom": 590
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".controls-hint",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#aim-reticle",
+          "present": true,
+          "visible": false,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0,
+            "right": 0,
+            "bottom": 0
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [],
+      "activeElement": {
+        "tag": "CANVAS",
+        "id": "game",
+        "text": ""
+      }
+    },
+    {
+      "viewport": {
+        "width": 760,
+        "height": 600
+      },
+      "state": "pause",
+      "elements": [
+        {
+          "selector": "#pause-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 760,
+            "height": 600,
+            "right": 760,
+            "bottom": 600
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#pause-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 160,
+            "y": 142,
+            "width": 440,
+            "height": 316,
+            "right": 600,
+            "bottom": 458
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#resume-button",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 325.078125,
+            "y": 392,
+            "width": 109.828125,
+            "height": 36,
+            "right": 434.90625,
+            "bottom": 428
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": "#render-scale",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 265,
+            "y": 334,
+            "width": 230,
+            "height": 38,
+            "right": 495,
+            "bottom": 372
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "clip",
+          "overflowY": "clip"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#pause-dialog .dialog-card"
+          ],
+          "area": 139040
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog",
+            "#render-scale"
+          ],
+          "area": 8740
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#resume-button"
+          ],
+          "area": 3953.8125
+        },
+        {
+          "selectors": [
+            "#pause-dialog .dialog-card",
+            "#render-scale"
+          ],
+          "area": 8740
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "resume-button",
+        "text": "Resume flight"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "state": "debrief",
+      "elements": [
+        {
+          "selector": "#debrief-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1920,
+            "height": 1080,
+            "right": 1920,
+            "bottom": 1080
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 740,
+            "y": 319.3125,
+            "width": 440,
+            "height": 441.375,
+            "right": 1180,
+            "bottom": 760.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-summary",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 770,
+            "y": 427.3125,
+            "width": 380,
+            "height": 38.375,
+            "right": 1150,
+            "bottom": 465.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-stats",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 770,
+            "y": 485.6875,
+            "width": 380,
+            "height": 189,
+            "right": 1150,
+            "bottom": 674.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 770,
+            "y": 694.6875,
+            "width": 380,
+            "height": 36,
+            "right": 1150,
+            "bottom": 730.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-dialog .dialog-card"
+          ],
+          "area": 194205
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "retry-button",
+        "text": "Restart sortie"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "debrief",
+      "elements": [
+        {
+          "selector": "#debrief-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 900,
+            "right": 1440,
+            "bottom": 900
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 500,
+            "y": 229.3125,
+            "width": 440,
+            "height": 441.375,
+            "right": 940,
+            "bottom": 670.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-summary",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 530,
+            "y": 337.3125,
+            "width": 380,
+            "height": 38.375,
+            "right": 910,
+            "bottom": 375.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-stats",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 530,
+            "y": 395.6875,
+            "width": 380,
+            "height": 189,
+            "right": 910,
+            "bottom": 584.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 530,
+            "y": 604.6875,
+            "width": 380,
+            "height": 36,
+            "right": 910,
+            "bottom": 640.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-dialog .dialog-card"
+          ],
+          "area": 194205
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "retry-button",
+        "text": "Restart sortie"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "state": "debrief",
+      "elements": [
+        {
+          "selector": "#debrief-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 768,
+            "right": 1024,
+            "bottom": 768
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 292,
+            "y": 163.3125,
+            "width": 440,
+            "height": 441.375,
+            "right": 732,
+            "bottom": 604.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-summary",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 322,
+            "y": 271.3125,
+            "width": 380,
+            "height": 38.375,
+            "right": 702,
+            "bottom": 309.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-stats",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 322,
+            "y": 329.6875,
+            "width": 380,
+            "height": 189,
+            "right": 702,
+            "bottom": 518.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 322,
+            "y": 538.6875,
+            "width": 380,
+            "height": 36,
+            "right": 702,
+            "bottom": 574.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-dialog .dialog-card"
+          ],
+          "area": 194205
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "retry-button",
+        "text": "Restart sortie"
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 600
+      },
+      "state": "debrief",
+      "elements": [
+        {
+          "selector": "#debrief-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 600,
+            "right": 1024,
+            "bottom": 600
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 292,
+            "y": 79.3125,
+            "width": 440,
+            "height": 441.375,
+            "right": 732,
+            "bottom": 520.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-summary",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 322,
+            "y": 187.3125,
+            "width": 380,
+            "height": 38.375,
+            "right": 702,
+            "bottom": 225.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-stats",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 322,
+            "y": 245.6875,
+            "width": 380,
+            "height": 189,
+            "right": 702,
+            "bottom": 434.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 322,
+            "y": 454.6875,
+            "width": 380,
+            "height": 36,
+            "right": 702,
+            "bottom": 490.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-dialog .dialog-card"
+          ],
+          "area": 194205
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "retry-button",
+        "text": "Restart sortie"
+      }
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600
+      },
+      "state": "debrief",
+      "elements": [
+        {
+          "selector": "#debrief-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 800,
+            "height": 600,
+            "right": 800,
+            "bottom": 600
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 180,
+            "y": 79.3125,
+            "width": 440,
+            "height": 441.375,
+            "right": 620,
+            "bottom": 520.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-summary",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 210,
+            "y": 187.3125,
+            "width": 380,
+            "height": 38.375,
+            "right": 590,
+            "bottom": 225.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-stats",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 210,
+            "y": 245.6875,
+            "width": 380,
+            "height": 189,
+            "right": 590,
+            "bottom": 434.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 210,
+            "y": 454.6875,
+            "width": 380,
+            "height": 36,
+            "right": 590,
+            "bottom": 490.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-dialog .dialog-card"
+          ],
+          "area": 194205
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "retry-button",
+        "text": "Restart sortie"
+      }
+    },
+    {
+      "viewport": {
+        "width": 760,
+        "height": 600
+      },
+      "state": "debrief",
+      "elements": [
+        {
+          "selector": "#debrief-dialog",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 760,
+            "height": 600,
+            "right": 760,
+            "bottom": 600
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-dialog .dialog-card",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 160,
+            "y": 79.3125,
+            "width": 440,
+            "height": 441.375,
+            "right": 600,
+            "bottom": 520.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "auto",
+          "overflowY": "auto"
+        },
+        {
+          "selector": "#debrief-summary",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 190,
+            "y": 187.3125,
+            "width": 380,
+            "height": 38.375,
+            "right": 570,
+            "bottom": 225.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-stats",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 190,
+            "y": 245.6875,
+            "width": 380,
+            "height": 189,
+            "right": 570,
+            "bottom": 434.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        },
+        {
+          "selector": ".debrief-actions",
+          "present": true,
+          "visible": true,
+          "rect": {
+            "x": 190,
+            "y": 454.6875,
+            "width": 380,
+            "height": 36,
+            "right": 570,
+            "bottom": 490.6875
+          },
+          "contained": true,
+          "clippedX": false,
+          "clippedY": false,
+          "overflowX": "visible",
+          "overflowY": "visible"
+        }
+      ],
+      "overlaps": [
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-dialog .dialog-card"
+          ],
+          "area": 194205
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            "#debrief-summary"
+          ],
+          "area": 14582.5
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-stats"
+          ],
+          "area": 71820
+        },
+        {
+          "selectors": [
+            "#debrief-dialog .dialog-card",
+            ".debrief-actions"
+          ],
+          "area": 13680
+        }
+      ],
+      "activeElement": {
+        "tag": "BUTTON",
+        "id": "retry-button",
+        "text": "Restart sortie"
+      }
+    }
+  ]
+}
