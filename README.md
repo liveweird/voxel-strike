@@ -20,7 +20,7 @@ Run the checked production build locally with `docker compose --profile producti
 
 ## Play a sortie
 
-Choose **Terrain detail** before deploying a new sortie. Fine uses 0.5-unit cells (generator 1.4), Extra fine uses 0.25-unit cells (generator 1.5). Both retain the 128×32×128 physical world. Restart and saved records retain their original detail. Compare seed 42 in [Classic](http://localhost:5173/?seed=42&generator=1.3.0), [Fine](http://localhost:5173/?seed=42&generator=1.4.0) and [Extra fine](http://localhost:5173/?seed=42&generator=1.5.0).
+Choose **Terrain detail** before deploying a new sortie. Fine uses 0.5-unit cells (generator 1.4), Extra fine uses 0.25-unit cells (generator 1.5). Both retain the 128×32×128 physical world. Restart and saved records retain their original detail. Compare seed 42 in [Classic](http://localhost:5173/?seed=42&generator=1.3.0), [Fine](http://localhost:5173/?seed=42&generator=1.4.0) and [Extra fine](http://localhost:5173/?seed=42&generator=1.5.0). See the [matched terrain and lighting screenshots](docs/performance-results/2026-12-19-voxel-resolution/README.md) for the visual comparison and measurements.
 
 - **WASD** — camera-relative flight and automatic terrain clearance.
 - **Pointer** — independent aiming against terrain and ground threats. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. The cannon cue reports the current line of fire and range. **Left click** fires the cannon, **right click** launches a rocket.

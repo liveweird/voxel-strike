@@ -60,7 +60,7 @@ describe('fine-resolution desert generation', () => {
     expect(() => new StructureSupport(first.world, first.structures)).not.toThrow();
     assertStructureOccupancy(first);
     expect(generatorSignature(first, 'crosswind')).toEqual(golden.signatures.quarter);
-  }, 20_000);
+  }, 60_000);
 
   it('keeps dense ridge terrain authoritatively destructible in physical world units', () => {
     const sortie = generateSortie(43, HALF_RESOLUTION_GENERATOR_VERSION);

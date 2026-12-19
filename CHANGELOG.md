@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-19
+
 ### Added
 
 - Fine and Extra fine terrain detail choices for new sorties, with 0.5- and 0.25-unit destructible cells in generator versions 1.4 and 1.5. The world footprint and mission coordinates retain their original physical scale.
@@ -228,7 +230,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.16.1...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.17.0...master
+[0.17.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.17.0
 [0.16.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.1
 [0.16.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.0
 [0.15.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.15.0

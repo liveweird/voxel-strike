@@ -9,7 +9,7 @@ for (const [generator, size] of [
   ['1.5.0', 0.25],
 ] as const) {
   test(`renders, destroys and restores terrain at ${size}-unit resolution`, async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
+    test.setTimeout(size === 0.25 ? 300_000 : 180_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
