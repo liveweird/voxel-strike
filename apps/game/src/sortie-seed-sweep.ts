@@ -4,7 +4,12 @@ import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
 import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
-import { GENERATOR_ID, LATEST_GENERATOR_VERSION } from '@voxel-strike/generation';
+import {
+  GENERATOR_ID,
+  LATEST_GENERATOR_VERSION,
+  PATROL_GENERATOR_VERSION,
+  RIDGE_GENERATOR_VERSION,
+} from '@voxel-strike/generation';
 
 import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
@@ -15,7 +20,7 @@ import {
   LATEST_SORTIE_RULES_VERSION,
 } from './game/sortie-rules.js';
 
-const WORKLOAD_ID = 'latest-sortie-reference-pilot-seed-sweep-v1';
+const WORKLOAD_ID = 'sortie-reference-pilot-seed-sweep-v2';
 const DEFAULT_SEQUENTIAL_SEEDS = 100;
 const MAX_EXPLICIT_SEEDS = 500;
 const DEFAULT_OUTPUT = '/output/voxel-strike-sortie-seed-sweep.json';
@@ -52,7 +57,10 @@ interface Options {
   readonly output: string;
   readonly seeds: readonly number[];
   readonly difficulties: readonly Difficulty[];
+  readonly generatorVersion: SweepGeneratorVersion;
 }
+
+type SweepGeneratorVersion = typeof PATROL_GENERATOR_VERSION | typeof RIDGE_GENERATOR_VERSION;
 
 const options = parseOptions(process.argv.slice(2));
 const results: SweepCaseResult[] = [];
@@ -66,7 +74,7 @@ for (const seed of options.seeds) {
     const startedAt = performance.now();
     try {
       const { runtime, metrics } = flyReferenceSortie(
-        createLatestSortieRuntime(seed, difficulty, LATEST_GENERATOR_VERSION),
+        createLatestSortieRuntime(seed, difficulty, options.generatorVersion),
       );
       const snapshot = runtime.snapshot;
       const result: SweepCaseResult = {
@@ -91,13 +99,15 @@ for (const seed of options.seeds) {
       };
       results.push(result);
       const reason = validateCompletedResult(runtime, metrics, snapshot, result);
-      if (reason) failures.push(failure(seed, difficulty, reason));
+      if (reason) failures.push(failure(seed, difficulty, options.generatorVersion, reason));
     } catch (error) {
-      failures.push(failure(seed, difficulty, describeError(error)));
+      failures.push(failure(seed, difficulty, options.generatorVersion, describeError(error)));
     }
     completedRuns += 1;
     if (completedRuns % 25 === 0 || completedRuns === runCount) {
-      process.stderr.write(`Completed ${completedRuns}/${runCount} latest-sortie reference runs.\n`);
+      process.stderr.write(
+        `Completed ${completedRuns}/${runCount} generator ${options.generatorVersion} reference runs.\n`,
+      );
     }
   }
 }
@@ -111,6 +121,7 @@ const report = {
     id: WORKLOAD_ID,
     seeds: options.seeds,
     difficulties: options.difficulties,
+    generatorVersion: options.generatorVersion,
     seedCount: options.seeds.length,
     runCount,
   },
@@ -121,7 +132,7 @@ const report = {
     architecture: process.arch,
     saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
     generatorId: GENERATOR_ID,
-    generatorVersion: LATEST_GENERATOR_VERSION,
+    generatorVersion: options.generatorVersion,
     rulesVersion: LATEST_SORTIE_RULES_VERSION,
   },
   summary: {
@@ -162,7 +173,7 @@ function parseOptions(arguments_: readonly string[]): Options {
     values.set(option, value);
   }
   for (const option of values.keys()) {
-    if (!['--output', '--seeds', '--difficulties'].includes(option)) {
+    if (!['--output', '--seeds', '--difficulties', '--generator'].includes(option)) {
       throw new Error(`Unknown option ${option}.`);
     }
   }
@@ -174,7 +185,17 @@ function parseOptions(arguments_: readonly string[]): Options {
     difficulties: values.has('--difficulties')
       ? parseDifficulties(values.get('--difficulties')!)
       : [...DIFFICULTIES],
+    generatorVersion: values.has('--generator')
+      ? parseGeneratorVersion(values.get('--generator')!)
+      : LATEST_GENERATOR_VERSION,
   };
+}
+
+function parseGeneratorVersion(value: string): SweepGeneratorVersion {
+  if (value !== PATROL_GENERATOR_VERSION && value !== RIDGE_GENERATOR_VERSION) {
+    throw new Error(`--generator must be ${PATROL_GENERATOR_VERSION} or ${RIDGE_GENERATOR_VERSION}.`);
+  }
+  return value;
 }
 
 function parseSeeds(value: string): readonly number[] {
@@ -227,7 +248,7 @@ function validateCompletedResult(
   if (
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
     descriptor.generatorId !== GENERATOR_ID ||
-    descriptor.generatorVersion !== LATEST_GENERATOR_VERSION ||
+    descriptor.generatorVersion !== options.generatorVersion ||
     descriptor.rulesVersion !== LATEST_SORTIE_RULES_VERSION ||
     descriptor.seed !== result.seed ||
     descriptor.difficulty !== result.difficulty ||
@@ -251,7 +272,12 @@ function validateCompletedResult(
   return undefined;
 }
 
-function failure(seed: number, difficulty: Difficulty, reason: string): SweepFailure {
+function failure(
+  seed: number,
+  difficulty: Difficulty,
+  generatorVersion: SweepGeneratorVersion,
+  reason: string,
+): SweepFailure {
   return {
     seed,
     difficulty,
@@ -260,7 +286,8 @@ function failure(seed: number, difficulty: Difficulty, reason: string): SweepFai
       'mkdir -p artifacts/performance && docker compose run --rm ' +
       '-v "$PWD/artifacts/performance:/output" game ' +
       'pnpm --filter @voxel-strike/game sweep:sorties -- ' +
-      `--seeds ${seed} --difficulties ${difficulty} --output /output/reproduction.json`,
+      `--generator ${generatorVersion} --seeds ${seed} --difficulties ${difficulty} ` +
+      '--output /output/reproduction.json',
   };
 }
 

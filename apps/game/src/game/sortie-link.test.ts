@@ -10,6 +10,7 @@ describe('versioned sortie links', () => {
       latestSortieDescriptor(91, 'relaxed', '1.0.0'),
       latestSortieDescriptor(99, 'veteran', '1.1.0'),
       latestSortieDescriptor(7, 'standard', '1.2.0'),
+      latestSortieDescriptor(8, 'standard', '1.3.0'),
     ];
     for (const descriptor of descriptors) {
       const url = writeSortieLink(new URL('http://localhost:5173/?perf=1'), descriptor);
@@ -21,7 +22,7 @@ describe('versioned sortie links', () => {
     }
   });
 
-  it('defaults seed-only links and new deployments to generator/rules 1.2', () => {
+  it('defaults seed-only links and new deployments to generator 1.3 with rules 1.2', () => {
     const link = parseSortieLink('?seed=42');
     expect(matchesSortieLink(link, legacySortieDescriptor(42))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(42, 'relaxed'))).toBe(true);
@@ -33,6 +34,7 @@ describe('versioned sortie links', () => {
     ['?generator=1.0.0&difficulty=veteran', '1.0.0', '1.1.0', 'veteran'],
     ['?generator=1.1.0', '1.1.0', '1.1.0', 'standard'],
     ['?generator=1.2.0&difficulty=relaxed', '1.2.0', '1.2.0', 'relaxed'],
+    ['?generator=1.3.0&difficulty=veteran', '1.3.0', '1.2.0', 'veteran'],
     ['?rules=1.0.0', '1.0.0', '1.0.0', 'standard'],
     ['?rules=1.1.0&difficulty=veteran', '1.1.0', '1.1.0', 'veteran'],
     ['?rules=1.2.0', '1.2.0', '1.2.0', 'standard'],
@@ -65,6 +67,7 @@ describe('versioned sortie links', () => {
     '?rules=1.0.0&difficulty=veteran',
     '?rules=1.0.0&generator=1.1.0',
     '?rules=1.1.0&generator=1.2.0',
+    '?rules=1.1.0&generator=1.3.0',
     '?rules=1.2.0&generator=1.0.0',
     '?rules=1.2.0&generator=1.1.0',
   ])('reports and refuses unsupported or incompatible source links %s', (search) => {
@@ -83,5 +86,11 @@ describe('versioned sortie links', () => {
     }
     expect(parseSortieLink('?seed=4294967295').seed).toBe(0xffff_ffff);
     expect(parseSortieLink('?seed=0').seed).toBe(0);
+  });
+
+  it('keeps rules-only 1.2 links on historical generator 1.2 while matching a local 1.3 save', () => {
+    const link = parseSortieLink('?seed=42&rules=1.2.0');
+    expect(descriptorForSortieLink(link, 0)).toEqual(latestSortieDescriptor(42, 'standard', '1.2.0'));
+    expect(matchesSortieLink(link, latestSortieDescriptor(42, 'standard', '1.3.0'))).toBe(true);
   });
 });

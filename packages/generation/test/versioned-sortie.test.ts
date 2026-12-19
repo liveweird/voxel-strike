@@ -6,6 +6,7 @@ import {
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
+  PATROL_GENERATOR_VERSION,
   SUPPORTED_GENERATOR_VERSIONS,
   VARIED_GENERATOR_VERSION,
   generateSortie,
@@ -30,8 +31,9 @@ describe('versioned desert sortie generation', () => {
   it('keeps the published 1.0.0 generator as the default and reconstructs its golden world', () => {
     expect(GENERATOR_VERSION).toBe('1.0.0');
     expect(VARIED_GENERATOR_VERSION).toBe('1.1.0');
-    expect(LATEST_GENERATOR_VERSION).toBe('1.2.0');
-    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0', '1.2.0']);
+    expect(PATROL_GENERATOR_VERSION).toBe('1.2.0');
+    expect(LATEST_GENERATOR_VERSION).toBe('1.3.0');
+    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0', '1.2.0', '1.3.0']);
     const defaultSortie = generateSortie(91);
     const explicitLegacy = generateSortie(91, '1.0.0');
 
@@ -52,6 +54,7 @@ describe('versioned desert sortie generation', () => {
     expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.2.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.3.0')).toBe(true);
     expect(isSortieGeneratorVersion('latest')).toBe(false);
     expect(() => generateSortie(-1, '9.0.0' as SortieGeneratorVersion)).toThrow(
       'Unsupported desert sortie generator version 9.0.0.',

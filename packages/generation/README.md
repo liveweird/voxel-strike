@@ -7,6 +7,8 @@ placements, materials, mission and combat setup needed to reproduce a sortie. Le
 arrangements and chooses a pair of required turret targets using an independent seeded stream. Version
 `1.2.0` adds one mobile scout on a graded four-waypoint road loop. Its initial corner and direction use
 a separate seeded stream, so the published 1.1 layout, content stream and objectives remain unchanged.
+Version `1.3.0` expands selection to four layouts. The new southeast-entry ridge outpost includes a low,
+stepped destructible-rock ridge with a broad gap; the three earlier layouts remain unchanged within 1.3.
 
 `generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
@@ -14,7 +16,7 @@ The 128×32×128 world uses four destructible materials and constrained non-over
 bunker, warehouse, watchtower, checkpoint wall, service shelter, threats, resupply, a rescue or retrieval site,
 spawn and extraction. Operational pads are flattened and kept clear. Helipad markings, tire tracks
 and sandstone outcrops are actual voxel materials, and generated structures remain true occupied voxels.
-The 1.2 scout roads are bounded, flat rock-surfaced corridors made from the same authoritative destructible
+The 1.2 and 1.3 scout roads are bounded, flat rock-surfaced corridors made from the same authoritative destructible
 voxels; grading occurs before structure placement and does not overlap structures or operational pads.
 
 The fixed zones bound generator failure modes while seeded jitter, terrain phases, wall orientation
@@ -26,8 +28,9 @@ Existing callers that omit `version` retain `1.0.0` behavior. New runtime deploy
 the exported `LATEST_GENERATOR_VERSION` explicitly. Mission IDs and seeded source metadata
 identify the generator version. Unsupported versions are rejected before world construction.
 The legacy and current versions share deterministic assembly code while retaining version-specific
-placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies published 1.1 content;
-`LATEST_GENERATOR_VERSION` selects 1.2. Immutable compatibility fixtures protect previous behavior.
+placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies published 1.1 content,
+`PATROL_GENERATOR_VERSION` pins published 1.2 content and `RIDGE_GENERATOR_VERSION` identifies 1.3, and `LATEST_GENERATOR_VERSION` selects it.
+Immutable compatibility fixtures protect previous behavior.
 
 Run checks through the repository container workflow after integration:
 

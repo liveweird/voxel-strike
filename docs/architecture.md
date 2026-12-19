@@ -57,9 +57,9 @@ A save stores a versioned sortie descriptor and canonical run-length encoded `So
 | --- | --- | --- | --- |
 | `1.0.0` | `1.0.0` | `1.0.0` | Implicit Standard |
 | `2.0.0` | `1.0.0`, `1.1.0` | `1.1.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.2.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
+| `2.0.0` | `1.2.0`, `1.3.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
 
-The current application emits format `2.0.0` for new sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and generator 1.1 and 1.2 fixtures documented beside them. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
+The current application emits format `2.0.0` for new sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
 
 Treat these versions independently.
 

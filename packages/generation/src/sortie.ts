@@ -23,11 +23,14 @@ export const LEGACY_GENERATOR_VERSION = '1.0.0';
 /** Compatibility alias for the original default generator. */
 export const GENERATOR_VERSION = LEGACY_GENERATOR_VERSION;
 export const VARIED_GENERATOR_VERSION = '1.1.0';
-export const LATEST_GENERATOR_VERSION = '1.2.0';
+export const PATROL_GENERATOR_VERSION = '1.2.0';
+export const RIDGE_GENERATOR_VERSION = '1.3.0';
+export const LATEST_GENERATOR_VERSION = RIDGE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
-  LATEST_GENERATOR_VERSION,
+  PATROL_GENERATOR_VERSION,
+  RIDGE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -100,7 +103,7 @@ interface SortiePlacement {
 }
 
 interface SortieLayout extends SortiePlacement {
-  readonly id: 'crosswind' | 'crescent' | 'diagonal';
+  readonly id: 'crosswind' | 'crescent' | 'diagonal' | 'ridge-outpost';
 }
 
 type ThreatId = 'turret-north' | 'turret-south' | 'turret-watch';
@@ -168,6 +171,23 @@ const VARIED_LAYOUTS: readonly SortieLayout[] = Object.freeze([
   }),
 ]);
 
+const RIDGE_LAYOUTS: readonly SortieLayout[] = Object.freeze([
+  ...VARIED_LAYOUTS,
+  Object.freeze({
+    id: 'ridge-outpost',
+    spawn: { x: 106, z: 106 },
+    extraction: { x: 86, z: 110 },
+    pickup: { x: 70, z: 91 },
+    bunker: { x: 31, z: 35 },
+    warehouse: { x: 35, z: 91 },
+    tower: { x: 90, z: 36 },
+    wall: { x: 65, z: 65 },
+    forwardSupply: { x: 94, z: 90 },
+    deepSupply: { x: 23, z: 67 },
+    serviceShelter: { x: 115, z: 78 },
+  }),
+]);
+
 const TARGET_PAIRS = [
   ['turret-north', 'turret-south'],
   ['turret-north', 'turret-watch'],
@@ -202,6 +222,15 @@ const PATROL_ROADS: Readonly<Record<SortieLayout['id'], PatrolRoad>> = Object.fr
     ] as const),
     elevationPoint: Object.freeze({ x: 60, z: 90 }),
   }),
+  'ridge-outpost': Object.freeze({
+    waypoints: Object.freeze([
+      Object.freeze({ x: 50.5, z: 106.5 }),
+      Object.freeze({ x: 63.5, z: 106.5 }),
+      Object.freeze({ x: 63.5, z: 117.5 }),
+      Object.freeze({ x: 50.5, z: 117.5 }),
+    ] as const),
+    elevationPoint: Object.freeze({ x: 57, z: 112 }),
+  }),
 });
 
 const PATROL_RADIUS = 1.25;
@@ -209,11 +238,7 @@ const PATROL_ROAD_RADIUS = 2.5;
 const PATROL_SPEED_PER_TICK = 0.06;
 
 export function isSortieGeneratorVersion(value: string): value is SortieGeneratorVersion {
-  return (
-    value === LEGACY_GENERATOR_VERSION ||
-    value === VARIED_GENERATOR_VERSION ||
-    value === LATEST_GENERATOR_VERSION
-  );
+  return SUPPORTED_GENERATOR_VERSIONS.some((version) => value === version);
 }
 
 export function generateSortie(
@@ -228,8 +253,9 @@ export function generateSortie(
       return generateLegacySortie(seed);
     case VARIED_GENERATOR_VERSION:
       return generateVariedSortie(seed);
-    case LATEST_GENERATOR_VERSION:
-      return generatePatrolSortie(seed);
+    case PATROL_GENERATOR_VERSION:
+    case RIDGE_GENERATOR_VERSION:
+      return generatePatrolSortie(seed, version);
   }
 }
 
@@ -292,19 +318,25 @@ function generateVariedSortie(seed: number): GeneratedSortie {
   });
 }
 
-function generatePatrolSortie(seed: number): GeneratedSortie {
+function generatePatrolSortie(
+  seed: number,
+  version: typeof PATROL_GENERATOR_VERSION | typeof RIDGE_GENERATOR_VERSION,
+): GeneratedSortie {
   assertSeed(seed);
-  // Keep the published 1.1 layout and content streams byte-for-byte unchanged.
+  // Published 1.2 keeps its original three-layout table and independent random streams.
+  const layouts = version === PATROL_GENERATOR_VERSION ? VARIED_LAYOUTS : RIDGE_LAYOUTS;
+  const missionPrefix = version === PATROL_GENERATOR_VERSION ? 'desert-sortie-v12' : 'desert-sortie-v13';
   const layoutRandom = new SeededRandom((seed ^ 0x7f4a_7c15) >>> 0);
   const contentRandom = new SeededRandom(seed);
-  const layout = VARIED_LAYOUTS[layoutRandom.integer(0, VARIED_LAYOUTS.length - 1)]!;
+  const layout = layouts[layoutRandom.integer(0, layouts.length - 1)]!;
   const targetIds = TARGET_PAIRS[layoutRandom.integer(0, TARGET_PAIRS.length - 1)]!;
   const patrol = createPatrolAssembly(seed, PATROL_ROADS[layout.id]);
   const world = createWorld(seed);
+  if (layout.id === 'ridge-outpost') paintRockRidge(world);
   return assembleSortie({
     seed,
-    version: LATEST_GENERATOR_VERSION,
-    missionId: `desert-sortie-v12-${seed.toString(16).padStart(8, '0')}`,
+    version,
+    missionId: `${missionPrefix}-${seed.toString(16).padStart(8, '0')}`,
     world,
     placement: {
       spawn: jitter(contentRandom, layout.spawn, 2),
@@ -578,6 +610,27 @@ function generateTerrain(world: VoxelWorld, seed: number): void {
     }
     world.applyEdits(edits);
   }
+}
+
+/** Adds a low, stepped landmark with a wide fly-through gap while retaining voxel authority. */
+function paintRockRidge(world: VoxelWorld): void {
+  const edits: VoxelEdit[] = [];
+  for (const [minimumX, maximumX, rising] of [
+    [46, 59, true],
+    [72, 85, false],
+  ] as const) {
+    for (let x = minimumX; x <= maximumX; x += 1) {
+      const progress = rising ? x - minimumX : maximumX - x;
+      const top = Math.min(12, 9 + Math.floor(progress / 4));
+      for (let z = 51; z <= 53; z += 1) {
+        const bottom = surfaceHeight(world, x + 0.5, z + 0.5) ?? 0;
+        for (let y = bottom; y < top; y += 1) {
+          edits.push({ coordinate: { x, y, z }, materialId: ROCK });
+        }
+      }
+    }
+  }
+  world.applyEdits(edits);
 }
 
 function paintHelipad(world: VoxelWorld, center: Point2, marked: boolean): void {

@@ -2,6 +2,7 @@ import type { Difficulty } from '@voxel-strike/contracts';
 import {
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
+  PATROL_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
@@ -111,6 +112,7 @@ function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
     case VARIED_SORTIE_RULES_VERSION:
       return VARIED_GENERATOR_VERSION;
     case LATEST_SORTIE_RULES_VERSION:
+      return PATROL_GENERATOR_VERSION;
     case undefined:
       return LATEST_GENERATOR_VERSION;
   }

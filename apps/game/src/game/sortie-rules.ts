@@ -8,6 +8,8 @@ import {
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
+  PATROL_GENERATOR_VERSION,
+  RIDGE_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
@@ -106,7 +108,7 @@ export function latestSortieDescriptor(
     generatorId: GENERATOR_ID,
     generatorVersion,
     rulesVersion:
-      generatorVersion === LATEST_GENERATOR_VERSION
+      generatorVersion === PATROL_GENERATOR_VERSION || generatorVersion === RIDGE_GENERATOR_VERSION
         ? LATEST_SORTIE_RULES_VERSION
         : VARIED_SORTIE_RULES_VERSION,
     difficulty,
@@ -142,7 +144,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
         (descriptor.generatorVersion === GENERATOR_VERSION ||
           descriptor.generatorVersion === VARIED_GENERATOR_VERSION)) ||
       (descriptor.rulesVersion === LATEST_SORTIE_RULES_VERSION &&
-        descriptor.generatorVersion === LATEST_GENERATOR_VERSION);
+        (descriptor.generatorVersion === PATROL_GENERATOR_VERSION ||
+          descriptor.generatorVersion === RIDGE_GENERATOR_VERSION));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,

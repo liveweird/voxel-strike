@@ -47,7 +47,7 @@ Every reference route destroys the scout and retains full armor without a supply
 
 ## Broad deterministic seed sweep
 
-The optional `sweep:sorties` diagnostic exercises the latest generator and rules through the existing reference pilot. It uses 119 distinct seeds: 0–99, the signed/unsigned transition at 2,147,483,647 and 2,147,483,648, the maximum uint32 value, and 16 deterministic dispersed uint32 values. Each seed is run on Relaxed, Standard and Veteran. Final snapshots must satisfy their public contract, the pilot must reach success, and every objective and threat must be resolved by its ordinary commands. The diagnostic records each result and a reproducible failing-case command if any case fails.
+The optional `sweep:sorties` diagnostic exercises a selected supported generator through the existing reference pilot. It uses 119 distinct seeds: 0–99, the signed/unsigned transition at 2,147,483,647 and 2,147,483,648, the maximum uint32 value, and 16 deterministic dispersed uint32 values. Each seed is run on Relaxed, Standard and Veteran. Final snapshots must satisfy their public contract, the pilot must reach success, and every objective and threat must be resolved by its ordinary commands. The diagnostic records each result and a reproducible failing-case command if any case fails.
 
 Two independent pinned Node 24.24.0 container runs used game version 0.11.0, generator/rules 1.2.0 and save format 2.0.0. Both completed all 357 cases without a failure, in 44.4 and 49.1 seconds. The authoritative gameplay source matches v0.11.0 commit `f1de73b91d35a7b8265eeed731e2621bc51697b1`. A third run after integrating explicit seed and runtime-identity validation completed all 357 cases in 42.3 seconds. All three produce the same SHA-256 digest of result values excluding machine-dependent elapsed times, `a5a3078e7e51f7d99efbb7159ac4a7fcc5627216e185cc9d991560c240a5a4ca`.
 
@@ -64,7 +64,7 @@ The [first raw sweep](balance-results/2026-12-19-v120-seed-sweep.json), [indepen
 ```sh
 mkdir -p artifacts/performance
 docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
-  pnpm --filter @voxel-strike/game sweep:sorties -- --output /output/latest-sorties.json
+  pnpm --filter @voxel-strike/game sweep:sorties -- --generator 1.2.0 --output /output/v120-sorties.json
 ```
 
 Use `--seeds 42,99 --difficulties standard,veteran` for a smaller reproduction. This optional diagnostic stays outside the ordinary fast test gate; targeted generator, reference pilot and replay regression tests remain part of `pnpm check`.

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
+  PATROL_GENERATOR_VERSION,
   SUPPORTED_GENERATOR_VERSIONS,
   VARIED_GENERATOR_VERSION,
   generateSortie,
@@ -69,11 +70,13 @@ describe('generator 1.2 patrol roads', () => {
   it('exposes explicit legacy, varied and latest generator versions without changing the default', () => {
     expect(GENERATOR_VERSION).toBe('1.0.0');
     expect(VARIED_GENERATOR_VERSION).toBe('1.1.0');
-    expect(LATEST_GENERATOR_VERSION).toBe('1.2.0');
-    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0', '1.2.0']);
+    expect(PATROL_GENERATOR_VERSION).toBe('1.2.0');
+    expect(LATEST_GENERATOR_VERSION).toBe('1.3.0');
+    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0', '1.2.0', '1.3.0']);
     expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.2.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.3.0')).toBe(true);
     expect(generateSortie(8).mission.source).toEqual(generateSortie(8, '1.0.0').mission.source);
     expect(findPatrol(generateSortie(8, '1.0.0'))).toBeUndefined();
     expect(findPatrol(generateSortie(8, '1.1.0'))).toBeUndefined();

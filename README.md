@@ -84,6 +84,7 @@ docker compose run --rm game pnpm install
 - [Versioned sortie saves](docs/adr/0004-versioned-sortie-replay-saves.md)
 - [Difficulty and encounter layout versions](docs/adr/0005-versioned-difficulty-and-layouts.md)
 - [Versioned mobile ground patrols](docs/adr/0006-versioned-ground-patrols.md)
+- [Independent generator evolution and ridge-outpost layout](docs/adr/0007-versioned-ridge-outpost-generation.md)
 - [Difficulty and balance evidence](docs/gameplay/difficulty.md)
 - [Production container and release artifact](docs/production-release.md)
 - [Original assets and runtime license notices](docs/assets.md)
