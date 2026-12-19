@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-19
+
 ### Added
 
 - Optional screen-space ambient occlusion adds contact shading around terrain relief, buildings, objects and freshly exposed craters. Pause settings share the preference across game and training.
@@ -236,7 +238,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.17.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.18.0...master
+[0.18.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.18.0
 [0.17.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.17.0
 [0.16.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.1
 [0.16.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.0
