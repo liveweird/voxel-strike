@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Selectable 16³ and 32³ chunk edges in the technical range, with stable workload IDs, equivalent fixture/blast validation, and a controlled representative-profile browser sweep.
+
 ## [0.5.0] - 2026-12-19
 
 ### Added

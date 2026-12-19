@@ -18,11 +18,14 @@ import {
 import HavokPhysics from '@babylonjs/havok';
 import {
   BENCHMARK_DURATION_MS,
+  BENCHMARK_FIXTURE_VERSION,
   BENCHMARK_HEIGHT,
   BENCHMARK_SCENARIOS,
+  BENCHMARK_WORKLOAD_REVISION,
   BENCHMARK_WIDTH,
   type BurstTiming,
   canCompleteRun,
+  createBenchmarkWorkloadId,
   formatBytes,
   nextDueStage,
   sampleFrameInterval,
@@ -30,13 +33,21 @@ import {
 } from './benchmark';
 import { ChunkRenderer } from './chunk-renderer';
 import { BENCHMARK_DEBRIS_BODY_LIMIT, DEFAULT_FRAGMENT_SIZE, DebrisEffects } from './debris-effects';
-import { VoxelWorld, type Vec3, type VoxelWorldProfile } from './voxel-world';
+import {
+  DEFAULT_BENCHMARK_CHUNK_SIZE,
+  VoxelWorld,
+  isBenchmarkChunkSize,
+  type BenchmarkChunkSize,
+  type Vec3,
+  type VoxelWorldProfile,
+} from './voxel-world';
 
 const FRAME_SAMPLE_CAPACITY = 1_200;
 const BLAST_RADIUS = 4.25;
 
 interface BenchmarkRun {
   profile: VoxelWorldProfile;
+  chunkEdgeVoxels: BenchmarkChunkSize;
   bodyTarget: number;
   startedAt: number;
   lastFrameAt?: number;
@@ -60,15 +71,16 @@ interface CompletedRun {
   durationMs: number;
   resolution: { width: number; height: number };
   workload: {
-    fixtureVersion: 1;
-    workloadRevision: 2;
+    id: string;
+    fixtureVersion: typeof BENCHMARK_FIXTURE_VERSION;
+    workloadRevision: typeof BENCHMARK_WORKLOAD_REVISION;
     fragmentEdgeVoxels: number;
     stages: readonly { atMs: number; centers: readonly Vec3[] }[];
     blastRadius: number;
     allocatedBodies: number;
     movingBodies: number;
     peakMovingBodies: number;
-    chunkEdgeVoxels: number;
+    chunkEdgeVoxels: BenchmarkChunkSize;
     voxelsPerChunk: number;
   };
   frameMs: ReturnType<typeof summarizeTimings>;
@@ -101,7 +113,8 @@ const debris = new DebrisEffects(scene, shadowGenerator, {
 });
 
 let selectedProfile: VoxelWorldProfile = 'representative';
-let world = new VoxelWorld(selectedProfile);
+let selectedChunkSize: BenchmarkChunkSize = DEFAULT_BENCHMARK_CHUNK_SIZE;
+let world = new VoxelWorld(selectedProfile, selectedChunkSize);
 const frameSamples: number[] = [];
 let currentRun: BenchmarkRun | undefined;
 let lastCompletedRun: CompletedRun | undefined;
@@ -284,7 +297,7 @@ function resetRange(): void {
   setControlsDisabled(false);
   debris.reset();
   chunkRenderer.dispose();
-  world = new VoxelWorld(selectedProfile);
+  world = new VoxelWorld(selectedProfile, selectedChunkSize);
   resetCamera();
   lastEditMs = 0;
   lastMeshGenerationMs = 0;
@@ -308,6 +321,7 @@ function startBenchmark(bodyTarget: number): void {
   setControlsDisabled(true);
   currentRun = {
     profile: selectedProfile,
+    chunkEdgeVoxels: selectedChunkSize,
     bodyTarget,
     startedAt: performance.now(),
     nextStage: 0,
@@ -370,8 +384,13 @@ function finalizeBenchmarkAfterRender(run: BenchmarkRun, completedAt: number): v
     durationMs: elapsed,
     resolution: { width: BENCHMARK_WIDTH, height: BENCHMARK_HEIGHT },
     workload: {
-      fixtureVersion: 1,
-      workloadRevision: 2,
+      id: createBenchmarkWorkloadId({
+        profile: run.profile,
+        bodyTarget: run.bodyTarget,
+        chunkEdgeVoxels: run.chunkEdgeVoxels,
+      }),
+      fixtureVersion: BENCHMARK_FIXTURE_VERSION,
+      workloadRevision: BENCHMARK_WORKLOAD_REVISION,
       fragmentEdgeVoxels: DEFAULT_FRAGMENT_SIZE,
       stages: scenario.stages.map((stage) => ({
         atMs: stage.atMs,
@@ -381,8 +400,8 @@ function finalizeBenchmarkAfterRender(run: BenchmarkRun, completedAt: number): v
       allocatedBodies: debris.allocatedBodies,
       movingBodies: debris.movingBodies,
       peakMovingBodies: run.peakMovingBodies,
-      chunkEdgeVoxels: world.chunkSize,
-      voxelsPerChunk: world.chunkSize ** 3,
+      chunkEdgeVoxels: run.chunkEdgeVoxels,
+      voxelsPerChunk: run.chunkEdgeVoxels ** 3,
     },
     frameMs: summarizeTimings(run.samples),
     physicsMs: summarizeTimings(run.physicsSamples),
@@ -422,6 +441,14 @@ function wireControls(): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-profile]')) {
     button.addEventListener('click', () => {
       selectedProfile = button.dataset.worldProfile === 'prototype' ? 'prototype' : 'representative';
+      resetRange();
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-chunk-edge]')) {
+    button.addEventListener('click', () => {
+      const chunkSize = Number(button.dataset.chunkEdge);
+      if (!isBenchmarkChunkSize(chunkSize)) return;
+      selectedChunkSize = chunkSize;
       resetRange();
     });
   }
@@ -467,13 +494,18 @@ function updateTelemetry(): void {
   const memory = getTrackedMemory();
   getElement('memory-size').textContent = formatBytes(memory.totalTrackedBytes);
   getElement('runtime').textContent =
-    `${BENCHMARK_SCENARIOS[selectedProfile].label} · WebGL ${engine.webGLVersion.toFixed(0)} · ${engine.getRenderWidth()} × ${engine.getRenderHeight()} px`;
+    `${BENCHMARK_SCENARIOS[selectedProfile].label} · ${world.chunkSize}³ chunks · WebGL ${engine.webGLVersion.toFixed(0)} · ${engine.getRenderWidth()} × ${engine.getRenderHeight()} px`;
   getElement('run-count').textContent =
     `${completedRuns.length} completed ${completedRuns.length === 1 ? 'run' : 'runs'}`;
   getElement<HTMLButtonElement>('export-results').disabled =
     completedRuns.length === 0 || Boolean(currentRun);
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-world-profile]')) {
     button.classList.toggle('selected', button.dataset.worldProfile === selectedProfile);
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-chunk-edge]')) {
+    const selected = Number(button.dataset.chunkEdge) === selectedChunkSize;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
   }
   if (currentRun) {
     getElement('sample-time').textContent =

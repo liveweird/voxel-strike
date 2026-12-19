@@ -8,7 +8,7 @@ The production targets remain provisional. The initial benchmark aims for a 1920
 
 ## Expanded validation range
 
-The second prototype adds a deterministic 192×192-voxel representative desert fixture with more structures, while retaining the original 96×96 reference. Both currently use 16³ (4,096-voxel) chunks. The larger scenario executes four stages and six actual terrain/structure blasts, including two paired bursts. The same rigid-body pool is relaunched at each stage. A 16³/32³ comparison is queued for the voxel-core and hardware profiling work.
+The second prototype adds a deterministic 192×192-voxel representative desert fixture with more structures, while retaining the original 96×96 reference. Each fixture can run with 16³ (4,096-voxel) or 32³ (32,768-voxel) chunks while preserving terrain, structures, blast centers, timing and rigid-body work. The larger scenario executes four stages and six actual terrain/structure blasts, including two paired bursts. The same rigid-body pool is relaunched at each stage. This makes the pending 16³/32³ hardware comparison a selectable one-variable sweep.
 
 - Frame time uses run-local callback intervals. The first partial callback is discarded so fixture reset work does not enter the sampled window.
 - Physics time comes from Babylon `SceneInstrumentation` and is recorded per rendered frame.
@@ -22,7 +22,7 @@ The **Export JSON** button saves completed run snapshots locally, including scen
 
 1. Start the server with `docker compose up --build -d`.
 2. Open `http://localhost:5173/benchmark.html` in the desktop browser, with graphics acceleration enabled.
-3. Choose the 96² reference or 192² representative profile, then use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the fixture and runs its fixed sequence of blasts over at least eight seconds.
+3. Choose the 96² reference or 192² representative profile and a 16³ or 32³ chunk edge, then use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the fixture and runs its fixed sequence of blasts over at least eight seconds. For a chunk sweep, repeat the same profile and body target with only the chunk edge changed.
 4. Export the completed JSON results. Record the device, browser, graphics driver/renderer, and background workload separately. Repeat each workload before making a stack decision.
 5. Use **Reset range** to restore the interactive test scene. Click on terrain or structures to inspect local destruction.
 
@@ -49,7 +49,7 @@ The desktop browser became unavailable during unattended development. Determinis
 
 During flight-range integration, visual inspection identified the default Babylon right-handed mesh culling orientation as incompatible with the core's outward counterclockwise face winding. The shared renderer now explicitly uses the matching orientation. The authoritative voxel store and chunk renderer have also changed since the initial hardware measurements. Repeat both profiles on the target GPU before making numeric comparisons with the earlier results.
 
-Benchmark workload revision 2 uses 0.72-voxel rigid-body boxes matching their visible fragments and the shared bounded debris adapter. The workload launch grid, fixture and stage schedule are preserved. Exported results include `workloadRevision` and `fragmentEdgeVoxels`; revision 1 hardware measurements remain historical evidence.
+Benchmark workload revision 2 uses 0.72-voxel rigid-body boxes matching their visible fragments and the shared bounded debris adapter. The workload launch grid, fixture and stage schedule are preserved. Selecting a chunk edge does not increment the workload revision because it is the explicit variable under measurement, not a change to the workload. Exported results include a stable workload ID, `workloadRevision`, `fragmentEdgeVoxels`, `chunkEdgeVoxels` and `voxelsPerChunk`; compare IDs that differ only in their final chunk segment. Revision 1 hardware measurements remain historical evidence.
 
 ## Automated correctness checks
 

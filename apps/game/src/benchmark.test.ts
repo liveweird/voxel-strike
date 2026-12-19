@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BENCHMARK_FIXTURE_VERSION,
   BENCHMARK_SCENARIOS,
+  BENCHMARK_WORKLOAD_REVISION,
   canCompleteRun,
+  createBenchmarkWorkloadId,
   formatBytes,
   nextDueStage,
   percentile,
@@ -12,6 +15,25 @@ import {
 import { geometryByteLength } from './chunk-geometry';
 
 describe('benchmark contracts', () => {
+  it('identifies repeatable chunk-size comparison workloads without changing the workload revision', () => {
+    expect(BENCHMARK_FIXTURE_VERSION).toBe(1);
+    expect(BENCHMARK_WORKLOAD_REVISION).toBe(2);
+    expect(
+      createBenchmarkWorkloadId({
+        profile: 'representative',
+        bodyTarget: 500,
+        chunkEdgeVoxels: 16,
+      }),
+    ).toBe('fixture-v1-workload-r2-representative-bodies-500-chunk-16');
+    expect(
+      createBenchmarkWorkloadId({
+        profile: 'representative',
+        bodyTarget: 500,
+        chunkEdgeVoxels: 32,
+      }),
+    ).toBe('fixture-v1-workload-r2-representative-bodies-500-chunk-32');
+  });
+
   it('keeps the original fixture sequence and adds simultaneous representative bursts', () => {
     expect(BENCHMARK_SCENARIOS.prototype.stages.flatMap((stage) => stage.centers)).toHaveLength(3);
     expect(BENCHMARK_SCENARIOS.representative.stages.flatMap((stage) => stage.centers)).toHaveLength(6);

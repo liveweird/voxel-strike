@@ -6,6 +6,7 @@ import {
   surfaceHeight,
   traceSegment,
   type ChunkMesh,
+  type ChunkSize,
   type VoxelEdit,
   type VoxelHit,
 } from '@voxel-strike/voxels';
@@ -20,6 +21,14 @@ export type BlastResult = {
 };
 
 export type VoxelWorldProfile = 'prototype' | 'representative';
+export type BenchmarkChunkSize = ChunkSize;
+
+export const BENCHMARK_CHUNK_SIZES = [16, 32] as const satisfies readonly BenchmarkChunkSize[];
+export const DEFAULT_BENCHMARK_CHUNK_SIZE: BenchmarkChunkSize = 16;
+
+export function isBenchmarkChunkSize(value: number): value is BenchmarkChunkSize {
+  return value === 16 || value === 32;
+}
 
 export type VoxelWorldStats = {
   worldSize: number;
@@ -63,11 +72,15 @@ export class VoxelWorld {
   readonly height = WORLD_HEIGHT;
   readonly store: VoxelStore;
 
-  constructor(readonly profile: VoxelWorldProfile = 'prototype') {
+  constructor(
+    readonly profile: VoxelWorldProfile = 'prototype',
+    chunkSize: BenchmarkChunkSize = DEFAULT_BENCHMARK_CHUNK_SIZE,
+  ) {
     this.size = PROFILE_SIZE[profile];
     this.store = new VoxelStore({
       dimensions: { x: this.size, y: this.height, z: this.size },
       materials: FIXTURE_MATERIALS,
+      chunkSize,
     });
     this.generateTerrain();
     this.generateStructures();

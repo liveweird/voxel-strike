@@ -1,8 +1,10 @@
-import type { Vec3, VoxelWorldProfile } from './voxel-world';
+import type { BenchmarkChunkSize, Vec3, VoxelWorldProfile } from './voxel-world';
 
 export const BENCHMARK_DURATION_MS = 8_000;
 export const BENCHMARK_WIDTH = 1_920;
 export const BENCHMARK_HEIGHT = 1_080;
+export const BENCHMARK_FIXTURE_VERSION = 1;
+export const BENCHMARK_WORKLOAD_REVISION = 2;
 
 export type BenchmarkStage = { atMs: number; centers: readonly Vec3[] };
 export type BenchmarkScenario = {
@@ -32,6 +34,12 @@ export type RunCompletionState = {
   stageCount: number;
   pendingVisibleLatency: boolean;
   visibleBurstCount: number;
+};
+
+export type BenchmarkWorkloadSelection = {
+  profile: VoxelWorldProfile;
+  bodyTarget: number;
+  chunkEdgeVoxels: BenchmarkChunkSize;
 };
 
 export const BENCHMARK_SCENARIOS: Readonly<Record<VoxelWorldProfile, BenchmarkScenario>> = {
@@ -69,6 +77,17 @@ export const BENCHMARK_SCENARIOS: Readonly<Record<VoxelWorldProfile, BenchmarkSc
     ],
   },
 };
+
+/** Stable identity for comparisons that vary only an explicit workload selection. */
+export function createBenchmarkWorkloadId(selection: BenchmarkWorkloadSelection): string {
+  return [
+    `fixture-v${BENCHMARK_FIXTURE_VERSION}`,
+    `workload-r${BENCHMARK_WORKLOAD_REVISION}`,
+    selection.profile,
+    `bodies-${selection.bodyTarget}`,
+    `chunk-${selection.chunkEdgeVoxels}`,
+  ].join('-');
+}
 
 export function summarizeTimings(values: readonly number[]): TimingSummary {
   return {

@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
 import { BENCHMARK_SCENARIOS } from './benchmark';
-import { VoxelWorld } from './voxel-world';
+import {
+  BENCHMARK_CHUNK_SIZES,
+  DEFAULT_BENCHMARK_CHUNK_SIZE,
+  VoxelWorld,
+  isBenchmarkChunkSize,
+} from './voxel-world';
 
 describe('VoxelWorld', () => {
   it('creates a deterministic bounded desert fixture', () => {
     const first = new VoxelWorld();
     const second = new VoxelWorld();
 
-    expect(first.chunkSize).toBe(16);
+    expect(DEFAULT_BENCHMARK_CHUNK_SIZE).toBe(16);
+    expect(BENCHMARK_CHUNK_SIZES).toEqual([16, 32]);
+    expect(isBenchmarkChunkSize(16)).toBe(true);
+    expect(isBenchmarkChunkSize(32)).toBe(true);
+    expect(isBenchmarkChunkSize(24)).toBe(false);
+    expect(first.chunkSize).toBe(DEFAULT_BENCHMARK_CHUNK_SIZE);
     expect(first.getChunks()).toEqual(second.getChunks());
     expect(first.getChunks()).toContain('3,0,3');
     expect(first.getVoxel(48, 8, 48)).toBeGreaterThan(0);
@@ -17,6 +27,28 @@ describe('VoxelWorld', () => {
     expect(first.getStats().allocatedVoxelBytes).toBe(first.getStats().chunkCount * first.chunkSize ** 3);
     expect(first.getStats().occupiedVoxels).toBeGreaterThan(0);
   });
+
+  it.each(['prototype', 'representative'] as const)(
+    'preserves %s occupancy and scripted blast results across 16 and 32 voxel chunks',
+    (profile) => {
+      const chunk16 = new VoxelWorld(profile, 16);
+      const chunk32 = new VoxelWorld(profile, 32);
+
+      expect(chunk16.getStats().occupiedVoxels).toBe(chunk32.getStats().occupiedVoxels);
+      expect(chunk16.getVoxel(48, 8, 48)).toBe(chunk32.getVoxel(48, 8, 48));
+      expect(chunk16.getStats().chunkCount).toBeGreaterThan(chunk32.getStats().chunkCount);
+
+      const removedWith16 = BENCHMARK_SCENARIOS[profile].stages.flatMap((stage) =>
+        stage.centers.map((center) => chunk16.blast(center, 4.25).removedCount),
+      );
+      const removedWith32 = BENCHMARK_SCENARIOS[profile].stages.flatMap((stage) =>
+        stage.centers.map((center) => chunk32.blast(center, 4.25).removedCount),
+      );
+
+      expect(removedWith16).toEqual(removedWith32);
+      expect(removedWith16.every((removed) => removed > 0)).toBe(true);
+    },
+  );
 
   it('creates a reproducible 192 square representative fixture with blastable compounds', () => {
     const first = new VoxelWorld('representative');
