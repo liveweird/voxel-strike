@@ -1,0 +1,203 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  type FlightInput,
+  type SortieCommand,
+  type SortieSave,
+} from '@voxel-strike/contracts';
+import { meshChunk, type ChunkMeshSnapshot, type ChunkSize } from '@voxel-strike/voxels';
+import { test } from 'vitest';
+
+import { createSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
+import { VoxelWorld } from './voxel-world.js';
+import legacyTerminalFixture from './game/fixtures/v050-terminal.json';
+
+const COLUMN_QUERIES_PER_BATCH = 4_096;
+const SNAPSHOTS_PER_BATCH = 24;
+const MESHES_PER_BATCH = 8;
+const FIXED_TICKS_PER_BATCH = 300;
+const RUNTIME_SEED = 42;
+const COMBAT_SAVE = legacyTerminalFixture.save as SortieSave;
+
+const CHUNK_SIZES = [16, 32] as const satisfies readonly ChunkSize[];
+const MESH_SAMPLE_POINTS = [
+  [48, 48],
+  [96, 96],
+  [144, 48],
+  [48, 144],
+  [144, 144],
+  [80, 80],
+  [16, 16],
+  [176, 176],
+] as const;
+const IDLE_FLIGHT: FlightInput = Object.freeze({
+  move: Object.freeze({ x: 0, z: 0 }),
+  aim: Object.freeze({ x: 0, z: 0 }),
+  hover: false,
+  firePrimary: false,
+  fireSecondary: false,
+  interact: false,
+});
+
+// Store imported functions locally so Vitest's Node export getters are not part of the measurement.
+const buildChunkMesh = meshChunk;
+
+interface WorldFixture {
+  readonly world: VoxelWorld;
+  readonly columnQueries: readonly (readonly [number, number])[];
+  readonly snapshotKeys: readonly string[];
+  readonly meshSnapshots: readonly ChunkMeshSnapshot[];
+}
+
+const fixtures = new Map(CHUNK_SIZES.map((chunkSize) => [chunkSize, createFixture(chunkSize)]));
+
+// Observable writes prevent a future optimizer from proving that benchmark results are unused.
+let blackhole = 0;
+
+for (const chunkSize of CHUNK_SIZES) {
+  const fixture = requireFixture(chunkSize);
+
+  test(`surface lookup throughput (${chunkSize} cubed chunks)`, async ({ bench }) => {
+    await bench(
+      `surfaceHeight ${COLUMN_QUERIES_PER_BATCH} columns/batch; columns/ms = ops/sec * 4.096`,
+      () => {
+        let checksum = 0;
+        for (const [x, z] of fixture.columnQueries) checksum += fixture.world.surfaceHeight(x, z) ?? -1;
+        blackhole ^= checksum;
+      },
+    ).run();
+  });
+
+  test(`chunk snapshot throughput (${chunkSize} cubed chunks)`, async ({ bench }) => {
+    await bench(
+      `captureMeshSnapshot ${SNAPSHOTS_PER_BATCH} snapshots/batch; snapshots/ms = ops/sec * 0.024`,
+      () => {
+        let checksum = 0;
+        for (const key of fixture.snapshotKeys) {
+          const snapshot = fixture.world.store.captureMeshSnapshot(key);
+          if (snapshot === undefined) throw new Error(`Fixture chunk ${key} disappeared.`);
+          checksum += snapshot.revision + snapshot.paddedMaterials[snapshot.paddedMaterials.length >> 1]!;
+        }
+        blackhole ^= checksum;
+      },
+    ).run();
+  });
+
+  test(`chunk meshing throughput (${chunkSize} cubed chunks)`, async ({ bench }) => {
+    await bench(
+      `meshChunk ${MESHES_PER_BATCH} pre-captured meshes/batch; meshes/ms = ops/sec * 0.008`,
+      () => {
+        let checksum = 0;
+        for (const snapshot of fixture.meshSnapshots) {
+          const mesh = buildChunkMesh(snapshot);
+          checksum += mesh.positions.length + mesh.indices.length + mesh.colors.length;
+        }
+        blackhole ^= checksum;
+      },
+    ).run();
+  });
+}
+
+test('authoritative fixed-tick sortie throughput', async ({ bench }) => {
+  let runtime: SortieRuntime;
+  let playerId: string;
+
+  await bench(
+    `sortie step ${FIXED_TICKS_PER_BATCH} ticks/batch; ticks/ms = ops/sec * 0.300`,
+    {
+      // Generation and world construction happen outside the timed callback. A fresh runtime for every
+      // sample prevents resource consumption, mission progress, or combat state from drifting between runs.
+      beforeEach: () => {
+        runtime = createSortieRuntime(RUNTIME_SEED);
+        playerId = runtime.generated.combat.playerId;
+      },
+    },
+    () => {
+      for (let tick = 1; tick <= FIXED_TICKS_PER_BATCH; tick += 1) {
+        const command: SortieCommand = {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          type: 'sortie-input',
+          tick,
+          playerId,
+          input: { flight: IDLE_FLIGHT, aimPoint: null },
+        };
+        runtime.step(command);
+      }
+      const snapshot = runtime.snapshot;
+      if (snapshot.status !== 'active') {
+        throw new Error(`Fixed-tick fixture unexpectedly reached terminal state ${snapshot.status}.`);
+      }
+      blackhole ^= runtime.removedVoxels + snapshot.combat.tick;
+    },
+  ).run();
+});
+
+test('authoritative recorded combat throughput', async ({ bench }) => {
+  let runtime: SortieRuntime;
+  const commands: SortieCommand[] = [];
+  for (const run of COMBAT_SAVE.commandRuns) {
+    for (let count = 0; count < run.count && commands.length < FIXED_TICKS_PER_BATCH; count += 1) {
+      commands.push({
+        formatVersion: CONTRACT_FORMAT_VERSION,
+        type: 'sortie-input',
+        tick: commands.length + 1,
+        playerId: COMBAT_SAVE.playerId,
+        input: run.input,
+      });
+    }
+    if (commands.length === FIXED_TICKS_PER_BATCH) break;
+  }
+  await bench(
+    `recorded combat ${commands.length} ticks/batch; ticks/ms = ops/sec * ${commands.length / 1_000}`,
+    {
+      beforeEach: () => {
+        runtime = createSortieRuntime(COMBAT_SAVE.seed);
+      },
+    },
+    () => {
+      for (const command of commands) runtime.step(command);
+      blackhole ^= runtime.removedVoxels + runtime.snapshot.combat.resources.armor;
+    },
+  ).run();
+  if (!Number.isFinite(blackhole)) throw new Error('Benchmark checksum is not finite.');
+});
+
+function createFixture(chunkSize: ChunkSize): WorldFixture {
+  const world = new VoxelWorld('representative', chunkSize);
+  const occupiedKeys = world.getChunks();
+  const snapshotKeys = Array.from(
+    { length: SNAPSHOTS_PER_BATCH },
+    (_, index) => occupiedKeys[Math.floor((index * occupiedKeys.length) / SNAPSHOTS_PER_BATCH)]!,
+  );
+  const meshSnapshots = MESH_SAMPLE_POINTS.map(([x, z]) => {
+    const key = `${Math.floor(x / chunkSize)},0,${Math.floor(z / chunkSize)}`;
+    const snapshot = world.store.captureMeshSnapshot(key);
+    if (snapshot === undefined) throw new Error(`Representative fixture is missing chunk ${key}.`);
+    return snapshot;
+  });
+
+  return {
+    world,
+    columnQueries: createColumnQueries(world.size),
+    snapshotKeys,
+    meshSnapshots,
+  };
+}
+
+function createColumnQueries(worldSize: number): readonly (readonly [number, number])[] {
+  let state = 0x6d2b79f5;
+  return Array.from({ length: COLUMN_QUERIES_PER_BATCH }, () => {
+    state = Math.imul(state ^ (state >>> 15), 1 | state);
+    state ^= state + Math.imul(state ^ (state >>> 7), 61 | state);
+    const x = (state ^ (state >>> 14)) >>> 0;
+    state = Math.imul(state ^ (state >>> 15), 1 | state);
+    state ^= state + Math.imul(state ^ (state >>> 7), 61 | state);
+    const z = (state ^ (state >>> 14)) >>> 0;
+    return [x % worldSize, z % worldSize] as const;
+  });
+}
+
+function requireFixture(chunkSize: ChunkSize): WorldFixture {
+  const fixture = fixtures.get(chunkSize);
+  if (fixture === undefined) throw new Error(`Missing ${chunkSize}-voxel benchmark fixture.`);
+  return fixture;
+}

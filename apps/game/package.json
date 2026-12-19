@@ -8,7 +8,8 @@
     "preview": "vite preview --host 0.0.0.0 --strictPort",
     "build": "vite build && node ../../scripts/copy-runtime-licenses.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "perf:cpu": "vite build --config vite.cpu-bench.config.ts && vitest bench --run --config vite.cpu-bench.config.ts"
   },
   "dependencies": {
     "@babylonjs/core": "9.40.0",

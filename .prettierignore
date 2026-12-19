@@ -1,6 +1,7 @@
 **/coverage/
 **/dist/
 **/node_modules/
+**/.perf/
 playwright-report/
 test-results/
 pnpm-lock.yaml

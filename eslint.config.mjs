@@ -7,6 +7,7 @@ export default tseslint.config(
     ignores: [
       '**/coverage/**',
       '**/dist/**',
+      '**/.perf/**',
       '**/node_modules/**',
       'packages/contracts/src/types.generated.ts',
       'packages/contracts/src/validators.generated.js',

@@ -11,5 +11,10 @@
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["playwright.config.ts", "apps/game/vite.config.ts", "tests/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "apps/game/vite.config.ts",
+    "apps/game/vite.cpu-bench.config.ts",
+    "tests/**/*.ts"
+  ]
 }

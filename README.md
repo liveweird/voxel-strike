@@ -43,6 +43,7 @@ Other project commands:
 docker compose run --rm game pnpm test
 docker compose run --rm game pnpm typecheck
 docker compose run --rm game pnpm build
+docker compose run --rm game pnpm perf:cpu
 docker compose run --rm game pnpm format
 docker compose run --rm game pnpm lint
 docker compose run --build --rm e2e

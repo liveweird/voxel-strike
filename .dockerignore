@@ -3,6 +3,7 @@
 **/dist
 **/coverage
 **/.vite
+**/.perf
 playwright-report
 test-results
 artifacts

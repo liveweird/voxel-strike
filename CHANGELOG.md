@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Repeatable bundled native CPU microbenchmarks for voxel surface queries, 16³/32³ chunk snapshots and meshes, and authoritative flight/combat ticks using immutable reference inputs.
+
 ## [0.6.0] - 2026-12-19
 
 ### Added

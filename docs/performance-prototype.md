@@ -58,3 +58,28 @@ Run `docker compose run --rm game pnpm check`. The first integrated check passed
 ## Scope and next decision
 
 This test scene uses synchronous, exposed-face chunk meshing, simple materials and an initial rigid-body debris model. It provides an early performance signal. Representative production-scale content, worker-based meshing, local structural support and collapse rules, collision transitions, game AI, a full flight model and profiling of mesh/collider work continue in the planned milestones.
+
+## CPU kernel benchmark
+
+Run the separate benchmark suite in the project container.
+
+```bash
+docker compose run --rm game pnpm perf:cpu
+```
+
+The benchmark bundles the TypeScript workspace kernels for Node, then uses Vitest's benchmark runner without the Vite module-runner export-getter instrumentation. World setup is excluded from timed callbacks. The 192×32×192 fixture uses the same deterministic coordinates with 16³ and 32³ chunks, and the simulation samples use fresh seed-42 legacy runtimes with idle inputs or the first 300 commands from the immutable successful v0.5 replay. This keeps the workload comparable as later generation and difficulty features evolve.
+
+The first native bundled run used the pinned Node 24.24.0 ARM64 Linux container on the target Mac, with one benchmark worker. The table records mean and p99 time per batch, and mean time per operation. These CPU-only measurements include neither GPU rendering nor Havok physics.
+
+| Workload | Batch | Mean batch | p99 batch | Mean per operation |
+| --- | ---: | ---: | ---: | ---: |
+| Surface queries, 16³ | 4,096 | 4.439 ms | 4.967 ms | 1.084 µs |
+| Surface queries, 32³ | 4,096 | 4.175 ms | 4.449 ms | 1.019 µs |
+| Chunk snapshots, 16³ | 24 | 4.675 ms | 5.573 ms | 0.195 ms |
+| Chunk snapshots, 32³ | 24 | 30.372 ms | 33.572 ms | 1.266 ms |
+| Pre-captured chunk meshes, 16³ | 8 | 0.880 ms | 1.326 ms | 0.110 ms |
+| Pre-captured chunk meshes, 32³ | 8 | 4.766 ms | 6.266 ms | 0.596 ms |
+| Idle authoritative flight ticks | 300 | 158.81 ms | 167.96 ms | 0.529 ms |
+| Recorded combat ticks | 300 | 227.60 ms | 246.60 ms | 0.759 ms |
+
+The measured snapshot copy costs more per chunk than meshing itself at either edge size. Repeated surface lookup also contributes to the automatic flight-clearance workload. Optimize these TypeScript paths while retaining the same authoritative outcomes, and repeat the native benchmark before considering a different implementation language. CPU microbenchmarks are diagnostic measurements, so the regular test gate does not enforce machine-dependent timings.
