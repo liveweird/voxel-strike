@@ -1,5 +1,23 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Simulate corruption originating outside the game via its local browser database. */
+async function replaceLocalRecord(page: Page, value: unknown): Promise<void> {
+  await page.evaluate(async (record) => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('voxel-strike', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('sorties', 'readwrite');
+      transaction.objectStore('sorties').put(record, 'active');
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+  }, value);
+}
 
 test('autosaves edited terrain and resources, reloads and imports a portable replay', async ({ page }) => {
   test.setTimeout(150_000);
@@ -74,25 +92,15 @@ test('preserves a malformed local record until the pilot explicitly saves a new 
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
-  // Corrupt the persisted record as an external storage failure would, without altering game state.
-  await page.evaluate(async () => {
-    const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('voxel-strike', 1);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction('sorties', 'readwrite');
-      transaction.objectStore('sorties').put({ seed: 42, malformed: true }, 'active');
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
-    database.close();
-  });
+  await replaceLocalRecord(page, { seed: 42, malformed: true });
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.locator('#save-error')).toBeVisible();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'error');
+  const recoveryDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export existing local record' }).click();
+  const recovery = await recoveryDownload;
+  expect(JSON.parse(await readFile(await recovery.path(), 'utf8'))).toEqual({ seed: 42, malformed: true });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'error');
   await page.reload();
@@ -101,6 +109,29 @@ test('preserves a malformed local record until the pilot explicitly saves a new 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
   await expect(page.locator('#save-error')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Export existing local record' })).toBeHidden();
+});
+
+test('preserves a present local record with an undefined value', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?seed=42');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+  await replaceLocalRecord(page, undefined);
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'error');
+  await expect(page.getByRole('button', { name: 'Export existing local record' })).toBeVisible();
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'error');
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(page.locator('#save-error')).toBeVisible();
+  await page.getByRole('button', { name: 'Export existing local record' }).click();
+  await expect(page.locator('#save-error')).toContainText('cannot be represented as JSON');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
 });
 
 test('a stale tab cannot overwrite a newer local sortie and seed links preserve the existing slot', async ({

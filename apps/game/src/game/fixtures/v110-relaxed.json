@@ -1,0 +1,444 @@
+{
+  "provenance": {
+    "sourceCommit": "df07cf833f63215cfdba1be6cf7ac83ca0553bf6",
+    "generatorVersion": "1.1.0",
+    "rulesVersion": "1.1.0",
+    "saveFormatVersion": "2.0.0",
+    "scenario": "recorded-westbound-flight-and-rocket-terrain-damage"
+  },
+  "descriptor": {
+    "saveFormatVersion": "2.0.0",
+    "seed": 2,
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.1.0",
+    "rulesVersion": "1.1.0",
+    "difficulty": "relaxed"
+  },
+  "save": {
+    "formatVersion": "2.0.0",
+    "difficulty": "relaxed",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.1.0",
+    "rulesVersion": "1.1.0",
+    "seed": 2,
+    "missionId": "desert-sortie-v11-00000002",
+    "playerId": "pilot-one",
+    "lastTick": 180,
+    "commandRuns": [
+      {
+        "count": 24,
+        "input": {
+          "flight": {
+            "move": {
+              "x": -1,
+              "z": 0
+            },
+            "aim": {
+              "x": -1,
+              "z": 0
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 116.5,
+            "y": 7,
+            "z": 20.5
+          }
+        }
+      },
+      {
+        "count": 156,
+        "input": {
+          "flight": {
+            "move": {
+              "x": -1,
+              "z": 0
+            },
+            "aim": {
+              "x": -1,
+              "z": 0
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": null
+        }
+      }
+    ],
+    "savedAt": "2026-12-19T03:30:00Z"
+  },
+  "atSave": {
+    "snapshot": {
+      "formatVersion": "1.0.0",
+      "missionId": "desert-sortie-v11-00000002",
+      "combat": {
+        "formatVersion": "1.0.0",
+        "tick": 180,
+        "flight": {
+          "formatVersion": "1.0.0",
+          "tick": 180,
+          "playerId": "pilot-one",
+          "position": {
+            "x": 50.29999999999966,
+            "y": 16.970416666632516,
+            "z": 20.5
+          },
+          "velocity": {
+            "x": -24,
+            "y": 1.1916666671633733,
+            "z": 0
+          },
+          "yawRadians": -1.5707963267948966,
+          "aimRadians": -1.5707963267948966,
+          "hoverActive": false
+        },
+        "resources": {
+          "armor": 100,
+          "fuelTicks": 21420,
+          "cannonAmmo": 500,
+          "rockets": 15
+        },
+        "threats": [
+          {
+            "id": "turret-north",
+            "position": {
+              "x": 49.5,
+              "y": 6.25,
+              "z": 92.5
+            },
+            "radius": 1.25,
+            "armor": 65,
+            "aimingAt": null,
+            "windupTicksRemaining": 0
+          },
+          {
+            "id": "turret-south",
+            "position": {
+              "x": 84.5,
+              "y": 8.25,
+              "z": 92.5
+            },
+            "radius": 1.25,
+            "armor": 75,
+            "aimingAt": null,
+            "windupTicksRemaining": 0
+          },
+          {
+            "id": "turret-watch",
+            "position": {
+              "x": 48.5,
+              "y": 5.25,
+              "z": 28.5
+            },
+            "radius": 1.25,
+            "armor": 55,
+            "aimingAt": null,
+            "windupTicksRemaining": 0
+          }
+        ],
+        "projectiles": [
+          {
+            "id": "enemy-round-2",
+            "ownerId": "turret-watch",
+            "kind": "enemy-round",
+            "position": {
+              "x": 76.35910081455192,
+              "y": 16.644242050437857,
+              "z": 18.085382873064574
+            },
+            "velocity": {
+              "x": 0.5685530778480011,
+              "y": 0.23253555204975246,
+              "z": -0.212543206672153
+            },
+            "ticksRemaining": 101
+          }
+        ],
+        "supplies": [
+          {
+            "id": "supply-deep",
+            "position": {
+              "x": 67.5,
+              "y": 9.25,
+              "z": 105.5
+            },
+            "radius": 5,
+            "collected": false,
+            "interactionTicks": 0
+          },
+          {
+            "id": "supply-forward",
+            "position": {
+              "x": 88.5,
+              "y": 7.25,
+              "z": 30.5
+            },
+            "radius": 5,
+            "collected": false,
+            "interactionTicks": 0
+          }
+        ],
+        "status": "active",
+        "failureReason": null
+      },
+      "objectives": [
+        {
+          "id": "silence-air-defense",
+          "type": "destroy",
+          "status": "pending",
+          "completedCount": 0,
+          "requiredCount": 2,
+          "interactionTicks": 0,
+          "requiredInteractionTicks": 0
+        },
+        {
+          "id": "rescue-surveyor",
+          "type": "rescue",
+          "status": "pending",
+          "completedCount": 0,
+          "requiredCount": 1,
+          "interactionTicks": 0,
+          "requiredInteractionTicks": 90
+        }
+      ],
+      "status": "active",
+      "extractionTicks": 0,
+      "requiredExtractionTicks": 90
+    },
+    "removedVoxels": 80,
+    "occupiedVoxels": 97505,
+    "worldHash": 2340209250
+  },
+  "continuation": {
+    "ticks": 120,
+    "input": {
+      "flight": {
+        "move": {
+          "x": 0,
+          "z": 0
+        },
+        "aim": {
+          "x": 0,
+          "z": 0
+        },
+        "hover": false,
+        "firePrimary": false,
+        "fireSecondary": false,
+        "interact": false
+      },
+      "aimPoint": null
+    },
+    "save": {
+      "formatVersion": "2.0.0",
+      "difficulty": "relaxed",
+      "generatorId": "desert-sortie-generator",
+      "generatorVersion": "1.1.0",
+      "rulesVersion": "1.1.0",
+      "seed": 2,
+      "missionId": "desert-sortie-v11-00000002",
+      "playerId": "pilot-one",
+      "lastTick": 300,
+      "commandRuns": [
+        {
+          "count": 24,
+          "input": {
+            "flight": {
+              "move": {
+                "x": -1,
+                "z": 0
+              },
+              "aim": {
+                "x": -1,
+                "z": 0
+              },
+              "hover": false,
+              "firePrimary": false,
+              "fireSecondary": true,
+              "interact": false
+            },
+            "aimPoint": {
+              "x": 116.5,
+              "y": 7,
+              "z": 20.5
+            }
+          }
+        },
+        {
+          "count": 156,
+          "input": {
+            "flight": {
+              "move": {
+                "x": -1,
+                "z": 0
+              },
+              "aim": {
+                "x": -1,
+                "z": 0
+              },
+              "hover": false,
+              "firePrimary": false,
+              "fireSecondary": false,
+              "interact": false
+            },
+            "aimPoint": null
+          }
+        },
+        {
+          "count": 120,
+          "input": {
+            "flight": {
+              "move": {
+                "x": 0,
+                "z": 0
+              },
+              "aim": {
+                "x": 0,
+                "z": 0
+              },
+              "hover": false,
+              "firePrimary": false,
+              "fireSecondary": false,
+              "interact": false
+            },
+            "aimPoint": null
+          }
+        }
+      ],
+      "savedAt": "2026-12-19T03:30:00Z"
+    },
+    "expected": {
+      "snapshot": {
+        "formatVersion": "1.0.0",
+        "missionId": "desert-sortie-v11-00000002",
+        "combat": {
+          "formatVersion": "1.0.0",
+          "tick": 300,
+          "flight": {
+            "formatVersion": "1.0.0",
+            "tick": 300,
+            "playerId": "pilot-one",
+            "position": {
+              "x": 26.499999999999577,
+              "y": 17,
+              "z": 20.5
+            },
+            "velocity": {
+              "x": -5.179190409876355e-14,
+              "y": 0,
+              "z": 0
+            },
+            "yawRadians": -1.5707963267948966,
+            "aimRadians": -1.5707963267948966,
+            "hoverActive": false
+          },
+          "resources": {
+            "armor": 100,
+            "fuelTicks": 21300,
+            "cannonAmmo": 500,
+            "rockets": 15
+          },
+          "threats": [
+            {
+              "id": "turret-north",
+              "position": {
+                "x": 49.5,
+                "y": 6.25,
+                "z": 92.5
+              },
+              "radius": 1.25,
+              "armor": 65,
+              "aimingAt": null,
+              "windupTicksRemaining": 0
+            },
+            {
+              "id": "turret-south",
+              "position": {
+                "x": 84.5,
+                "y": 8.25,
+                "z": 92.5
+              },
+              "radius": 1.25,
+              "armor": 75,
+              "aimingAt": null,
+              "windupTicksRemaining": 0
+            },
+            {
+              "id": "turret-watch",
+              "position": {
+                "x": 48.5,
+                "y": 5.25,
+                "z": 28.5
+              },
+              "radius": 1.25,
+              "armor": 55,
+              "aimingAt": {
+                "x": 26.499999999999577,
+                "y": 17,
+                "z": 20.5
+              },
+              "windupTicksRemaining": 26
+            }
+          ],
+          "projectiles": [],
+          "supplies": [
+            {
+              "id": "supply-deep",
+              "position": {
+                "x": 67.5,
+                "y": 9.25,
+                "z": 105.5
+              },
+              "radius": 5,
+              "collected": false,
+              "interactionTicks": 0
+            },
+            {
+              "id": "supply-forward",
+              "position": {
+                "x": 88.5,
+                "y": 7.25,
+                "z": 30.5
+              },
+              "radius": 5,
+              "collected": false,
+              "interactionTicks": 0
+            }
+          ],
+          "status": "active",
+          "failureReason": null
+        },
+        "objectives": [
+          {
+            "id": "silence-air-defense",
+            "type": "destroy",
+            "status": "pending",
+            "completedCount": 0,
+            "requiredCount": 2,
+            "interactionTicks": 0,
+            "requiredInteractionTicks": 0
+          },
+          {
+            "id": "rescue-surveyor",
+            "type": "rescue",
+            "status": "pending",
+            "completedCount": 0,
+            "requiredCount": 1,
+            "interactionTicks": 0,
+            "requiredInteractionTicks": 90
+          }
+        ],
+        "status": "active",
+        "extractionTicks": 0,
+        "requiredExtractionTicks": 90
+      },
+      "removedVoxels": 80,
+      "occupiedVoxels": 97505,
+      "worldHash": 2340209250
+    }
+  }
+}

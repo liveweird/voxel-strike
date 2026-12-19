@@ -39,6 +39,14 @@
               ↻
             </button>
           </div>
+          <div class="difficulty-row">
+            <label for="difficulty-select">Difficulty</label>
+            <select id="difficulty-select" name="difficulty" title="Applies when deploying a new sortie">
+              <option value="relaxed">Relaxed</option>
+              <option value="standard" selected>Standard</option>
+              <option value="veteran">Veteran</option>
+            </select>
+          </div>
           <p id="seed-error" class="seed-error" role="alert" hidden></p>
         </form>
         <section id="save-tools" class="save-tools" aria-label="Local sortie save" inert>
@@ -52,11 +60,14 @@
             Checking local save…
           </p>
           <p id="save-error" class="seed-error" role="alert" hidden></p>
+          <button id="export-local-record" class="recovery-button" type="button" hidden>
+            Export existing local record
+          </button>
         </section>
       </header>
       <section class="mission-panel" aria-labelledby="mission-title">
         <div class="panel-kicker">
-          <span>Desert operations</span
+          <span id="mission-mode">Desert operations</span
           ><strong id="sortie-status" data-sortie-status="loading">Loading</strong>
         </div>
         <h2 id="mission-title">Field operation</h2>

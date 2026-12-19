@@ -8,6 +8,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Repeatable bundled native CPU microbenchmarks for voxel surface queries, 16³/32³ chunk snapshots and meshes, and authoritative flight/combat ticks using immutable reference inputs.
 - Strict legacy/current save-format contracts, immutable versioned sortie descriptors and three deterministic difficulty presets, with preserved v0.5 replay and continuation behavior. Generator 1.1.0 adds three constrained desert arrangements and alternative turret target pairs.
+- Three selectable difficulty presets, versioned shareable sortie links and restarts that preserve the deployed generator and rules identities.
+- Reference-pilot completion and hostile-exposure scenarios across all three layouts and difficulty presets, with immutable generator 1.1 and format 2 replay fixtures.
+
+### Fixed
+
+- Protected local saves survive transient sortie restarts, including malformed stored values. Recovery export reads the latest available local record without refreshing the exporting tab’s write authority.
 
 ## [0.6.0] - 2026-12-19
 

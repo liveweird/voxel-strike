@@ -23,13 +23,13 @@ Run the checked production build locally with `docker compose --profile producti
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
 - Gamepad left stick moves, right stick aims, right trigger fires the cannon, left trigger launches a rocket, left bumper requests low hover, and the west face button interacts.
 
-Enter a seed and deploy to replay a generated layout, or choose the random seed button for a fresh operation. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
+Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 
 ## Save and resume
 
 The game stores one local sortie in your browser. It autosaves every two seconds of simulated flight, when paused, and on completion. **Save** requests an immediate save and displays its status. Reloading the game with the same seed or opening its base URL reconstructs the mission, resources and edited terrain. A seed link for a different layout leaves the existing local record available until you choose Save or Deploy.
 
-**Export** downloads a portable JSON replay, which **Import** validates and reconstructs. You can also export from the debrief. Imported saves require compatible generator and simulation rules versions. If storage is unavailable or another tab owns a newer save, the game reports the issue and you can still export your progress. Keep a portable export for any sortie you want to retain independently of the browser's local storage.
+**Export** downloads a portable JSON replay, which **Import** validates and reconstructs. You can also export from the debrief. Imported saves retain their compatible generator, rules and difficulty, including the original v0.5 format. If a link selects a different sortie or an existing record cannot be reconstructed, **Export existing local record** lets you back it up before replacing it. If storage is unavailable or another tab owns a newer save, the game reports the issue and you can still export your progress. Keep a portable export for any sortie you want to retain independently of the browser's local storage.
 
 Run checks from the repository root:
 
@@ -75,6 +75,8 @@ docker compose run --rm game pnpm install
 - [Seeded sortie generator](packages/generation/README.md)
 - [Voxel world design](docs/adr/0003-voxel-storage-and-revisions.md)
 - [Versioned sortie saves](docs/adr/0004-versioned-sortie-replay-saves.md)
+- [Difficulty and encounter layout versions](docs/adr/0005-versioned-difficulty-and-layouts.md)
+- [Difficulty and balance evidence](docs/gameplay/difficulty.md)
 - [Production container and release artifact](docs/production-release.md)
 - [Original assets and runtime license notices](docs/assets.md)
 - [Desert diorama art direction](docs/gameplay/art-direction.md)

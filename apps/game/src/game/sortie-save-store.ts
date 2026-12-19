@@ -11,6 +11,8 @@ interface LocalSaveRecord {
   readonly value: unknown;
 }
 
+export type LocalSaveRead = { readonly present: false } | { readonly present: true; readonly value: unknown };
+
 function readRecord(value: unknown): LocalSaveRecord | undefined {
   if (
     typeof value !== 'object' ||
@@ -40,19 +42,37 @@ export class SortieSaveStore {
   #writeQueue: Promise<void> = Promise.resolve();
   #closed = false;
   #revision: string | undefined;
+  #expectedPresent = false;
 
-  async load(): Promise<unknown> {
+  async load(): Promise<LocalSaveRead> {
+    const stored = await this.#readStorage();
+    this.#expectedPresent = stored.present;
+    const record = stored.present ? readRecord(stored.value) : undefined;
+    this.#revision = record?.revision;
+    return stored.present ? { present: true, value: record ? record.value : stored.value } : stored;
+  }
+
+  /** Read the latest local record without changing this tab's write revision. */
+  async peek(): Promise<LocalSaveRead> {
+    const stored = await this.#readStorage();
+    if (!stored.present) return stored;
+    const record = readRecord(stored.value);
+    return { present: true, value: record ? record.value : stored.value };
+  }
+
+  async #readStorage(): Promise<LocalSaveRead> {
     if (this.#closed) throw new Error('Local save store is closed.');
     await this.#writeQueue.catch(() => undefined);
     const database = await this.#open();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, 'readonly');
-      const request = transaction.objectStore(STORE_NAME).get(ACTIVE_KEY);
-      request.onsuccess = () => {
-        const record = readRecord(request.result);
-        this.#revision = record?.revision;
-        resolve(record ? record.value : request.result);
-      };
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get(ACTIVE_KEY);
+      const keyRequest = store.getKey(ACTIVE_KEY);
+      transaction.oncomplete = () =>
+        resolve(
+          keyRequest.result === undefined ? { present: false } : { present: true, value: request.result },
+        );
       request.onerror = () => reject(request.error ?? new Error('Unable to read local sortie save.'));
       transaction.onabort = () => reject(transaction.error ?? new Error('Local save read was aborted.'));
     });
@@ -69,16 +89,20 @@ export class SortieSaveStore {
           const transaction = database.transaction(STORE_NAME, 'readwrite');
           const store = transaction.objectStore(STORE_NAME);
           const request = store.get(ACTIVE_KEY);
+          const keyRequest = store.getKey(ACTIVE_KEY);
           // getRandomValues is also available on local HTTP origins that are not
           // classified as secure contexts (for example a container service hostname).
           const revision = Array.from(crypto.getRandomValues(new Uint32Array(4)), (word) =>
             word.toString(16).padStart(8, '0'),
           ).join('');
           let writing = false;
-          request.onsuccess = () => {
+          keyRequest.onsuccess = () => {
             // IndexedDB serializes read-write transactions across tabs, so the compare
             // and replacement are atomic even when multiple tabs share the save slot.
-            if (readRecord(request.result)?.revision !== this.#revision) {
+            if (
+              (keyRequest.result !== undefined) !== this.#expectedPresent ||
+              readRecord(request.result)?.revision !== this.#revision
+            ) {
               reject(new SortieSaveConflictError());
               return;
             }
@@ -87,6 +111,7 @@ export class SortieSaveStore {
           };
           transaction.oncomplete = () => {
             if (writing) {
+              this.#expectedPresent = true;
               this.#revision = revision;
               resolve();
             }

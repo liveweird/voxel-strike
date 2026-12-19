@@ -14,7 +14,7 @@ The initial replay budget is 72,000 ticks (20 minutes at 60 Hz), exceeding the f
 
 The local record has a storage-only revision token. Each write compares its expected revision and replaces the record in one IndexedDB read-write transaction. A tab with an obsolete revision cannot overwrite a newer record. Explicit seed links to a different layout suspend autosaving until the pilot saves or deploys. Invalid local records also suspend autosave until that explicit action. Import accepts JSON files up to 32 MiB, and only validated replay state can replace a live runtime. Long replays run in 120-tick batches with progress indication and cancellation during disposal.
 
-Generator and rules versions identify deterministic behavior. Changes to terrain placement/materials, gameplay tuning or tick semantics after a release require a version increment. The first implementation accepts the current generator and rules versions exactly. Compatible presentation and engineering changes do not require a rules-version change. Add older-version reconstruction or an explicit migration when changing gameplay versions that have published saves.
+Generator and rules versions identify deterministic behavior. Changes to terrain placement/materials, gameplay tuning or tick semantics after a release require a version increment. The first implementation accepted one exact source combination. The versioned runtime now resolves both the original v0.5 format and the newer explicit difficulty format according to [ADR 0005](0005-versioned-difficulty-and-layouts.md). Compatible presentation and engineering changes do not require a rules-version change. Preserve older reconstruction behavior and fixtures as gameplay versions evolve.
 
 ## Consequences
 

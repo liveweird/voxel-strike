@@ -26,6 +26,7 @@ body,
 }
 button,
 input,
+select,
 a {
   font: inherit;
 }
@@ -60,6 +61,7 @@ button:hover,
 }
 button:focus-visible,
 a:focus-visible,
+select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 3px;
@@ -122,6 +124,24 @@ button:disabled {
 .seed-row button {
   min-height: 30px;
   padding: 5px 8px;
+}
+.difficulty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+}
+#seed-form .difficulty-row label {
+  margin: 0;
+}
+.difficulty-row select {
+  min-width: 116px;
+  background: #20231c;
+  color: #f5e9d1;
+  border: 1px solid var(--line);
+  padding: 5px 6px;
+  font-size: 11px;
 }
 .seed-error {
   color: #ffc0a5;
@@ -647,6 +667,11 @@ kbd {
   flex: 1;
   min-height: 28px;
   padding: 5px 7px;
+  font-size: 10px;
+}
+.recovery-button {
+  width: 100%;
+  margin-top: 6px;
   font-size: 10px;
 }
 #save-state {

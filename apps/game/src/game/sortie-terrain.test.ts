@@ -1,44 +1,10 @@
-import {
-  CONTRACT_FORMAT_VERSION,
-  validateContract,
-  type FlightInput,
-  type SortieCommand,
-  type WorldVector3,
-} from '@voxel-strike/contracts';
-import { generateSortie } from '@voxel-strike/generation';
-import { createCombatSession, createSortieSession, findWeaponImpact } from '@voxel-strike/simulation';
+import { CONTRACT_FORMAT_VERSION, validateContract } from '@voxel-strike/contracts';
 import { VoxelWorld, type StructureDefinition } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
-import { SORTIE_COMBAT_CONFIG } from './sortie-config';
+import { flyReferenceSortie } from './sortie-balance-pilot';
+import { createSortieRuntime } from './sortie-replay';
 import { SortieTerrain } from './sortie-terrain';
-
-const IDLE: FlightInput = {
-  move: { x: 0, z: 0 },
-  aim: { x: 0, z: 0 },
-  hover: false,
-  firePrimary: false,
-  fireSecondary: false,
-  interact: false,
-};
-
-function command(tick: number, flight: FlightInput, aimPoint: WorldVector3 | null): SortieCommand {
-  return {
-    formatVersion: CONTRACT_FORMAT_VERSION,
-    type: 'sortie-input',
-    tick,
-    playerId: 'pilot-one',
-    input: { flight, aimPoint },
-  };
-}
-
-function direction(from: WorldVector3, to: WorldVector3, scale = 1): { x: number; z: number } {
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
-  const distance = Math.hypot(dx, dz);
-  if (distance === 0) return { x: 0, z: 0 };
-  return { x: (dx / distance) * scale, z: (dz / distance) * scale };
-}
 
 describe('authoritative sortie integration', () => {
   it('updates committed blast and collapse occupancy before rendering and sightlines', () => {
@@ -85,52 +51,8 @@ describe('authoritative sortie integration', () => {
   it.each([0, 42, 0xffff_ffff])(
     'completes seed %i using only fixed-tick flight, weapon and interaction commands',
     (seed) => {
-      const generated = generateSortie(seed);
-      const terrain = new SortieTerrain(generated.world, generated.structures);
-      const combat = createCombatSession(generated.combat, terrain, SORTIE_COMBAT_CONFIG);
-      const session = createSortieSession(generated.mission, combat, terrain);
-      let snapshot = session.getSnapshot();
-      for (let tick = 1; tick <= 9_000 && snapshot.status === 'active'; tick += 1) {
-        const position = snapshot.combat.flight.position;
-        const liveThreats = snapshot.combat.threats.filter(({ armor }) => armor > 0);
-        const threat = liveThreats.sort(
-          (a, b) =>
-            Math.hypot(a.position.x - position.x, a.position.z - position.z) -
-            Math.hypot(b.position.x - position.x, b.position.z - position.z),
-        )[0];
-        const input = { ...IDLE };
-        let aimPoint: WorldVector3 | null = null;
-        if (threat) {
-          const distance = Math.hypot(threat.position.x - position.x, threat.position.z - position.z);
-          aimPoint = threat.position;
-          input.aim = direction(position, aimPoint);
-          if (distance > 30) input.move = direction(position, threat.position);
-          if (distance < 14) input.move = direction(threat.position, position);
-          const muzzle = { ...position, y: position.y + SORTIE_COMBAT_CONFIG.muzzleOffsetY };
-          const impact = findWeaponImpact(terrain, muzzle, threat.position, snapshot.combat.threats);
-          if (distance < 55) {
-            input.firePrimary = true;
-            input.fireSecondary = distance > 12 && (impact?.kind === 'terrain' || threat.armor >= 50);
-            if (impact?.kind === 'terrain' && distance > 14)
-              input.move = direction(position, threat.position);
-          }
-        } else {
-          const pending = generated.mission.objectives.find(
-            (objective) =>
-              objective.type !== 'destroy' &&
-              snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete',
-          );
-          const target =
-            pending && pending.type !== 'destroy'
-              ? pending.pickupPosition
-              : generated.mission.extractionPosition;
-          const distance = Math.hypot(target.x - position.x, target.z - position.z);
-          input.hover = distance < 15;
-          input.move = direction(position, target, input.hover ? Math.min(1, distance / 4) : 1);
-          input.interact = input.hover;
-        }
-        snapshot = session.step(command(tick, input, aimPoint)).snapshot;
-      }
+      const { runtime } = flyReferenceSortie(createSortieRuntime(seed));
+      const snapshot = runtime.snapshot;
       expect(
         snapshot.status,
         JSON.stringify({

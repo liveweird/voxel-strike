@@ -1,0 +1,120 @@
+{
+  "provenance": {
+    "sourceCommit": "df07cf833f63215cfdba1be6cf7ac83ca0553bf6",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.1.0",
+    "traversal": "voxel-material-z-y-x",
+    "numericNormalizationDigits": 9,
+    "hash": "fnv1a-uint32"
+  },
+  "signatures": [
+    {
+      "seed": 8,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "occupiedVoxels": 98114,
+      "worldHash": 2891624427,
+      "missionHash": 3102726046,
+      "combatHash": 1314432193,
+      "structuresHash": 221453858,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 0,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-north", "turret-watch"],
+      "occupiedVoxels": 96865,
+      "worldHash": 2623259417,
+      "missionHash": 3103049642,
+      "combatHash": 3863930443,
+      "structuresHash": 1016215481,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 7,
+      "layout": "crosswind",
+      "destroyTargets": ["turret-south", "turret-watch"],
+      "occupiedVoxels": 97840,
+      "worldHash": 1061479832,
+      "missionHash": 1772108705,
+      "combatHash": 661526750,
+      "structuresHash": 811677532,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 12,
+      "layout": "crescent",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "occupiedVoxels": 97896,
+      "worldHash": 155869627,
+      "missionHash": 2398576772,
+      "combatHash": 1185867490,
+      "structuresHash": 275036571,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 4,
+      "layout": "crescent",
+      "destroyTargets": ["turret-north", "turret-watch"],
+      "occupiedVoxels": 97506,
+      "worldHash": 1207467971,
+      "missionHash": 2242811796,
+      "combatHash": 2111042254,
+      "structuresHash": 3316358917,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 3,
+      "layout": "crescent",
+      "destroyTargets": ["turret-south", "turret-watch"],
+      "occupiedVoxels": 97799,
+      "worldHash": 2157146605,
+      "missionHash": 3716942119,
+      "combatHash": 3472184577,
+      "structuresHash": 2189531843,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 5,
+      "layout": "diagonal",
+      "destroyTargets": ["turret-north", "turret-south"],
+      "occupiedVoxels": 97678,
+      "worldHash": 3593717748,
+      "missionHash": 725013553,
+      "combatHash": 1582073784,
+      "structuresHash": 885441378,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 1,
+      "layout": "diagonal",
+      "destroyTargets": ["turret-north", "turret-watch"],
+      "occupiedVoxels": 97893,
+      "worldHash": 2386477721,
+      "missionHash": 2648089090,
+      "combatHash": 997102576,
+      "structuresHash": 819545126,
+      "structureCount": 5,
+      "structureCellCount": 509
+    },
+    {
+      "seed": 2,
+      "layout": "diagonal",
+      "destroyTargets": ["turret-south", "turret-watch"],
+      "occupiedVoxels": 97585,
+      "worldHash": 148213822,
+      "missionHash": 395382583,
+      "combatHash": 1798722455,
+      "structuresHash": 4217250098,
+      "structureCount": 5,
+      "structureCellCount": 509
+    }
+  ]
+}

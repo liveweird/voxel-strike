@@ -1,14 +1,12 @@
-import { CONTRACT_FORMAT_VERSION, type SortieSave, type SortieSnapshot } from '@voxel-strike/contracts';
+import { CONTRACT_FORMAT_VERSION, type SortieSave } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { restoreSortie, type SortieRuntime } from './sortie-replay';
-
-interface RuntimeSignature {
-  snapshot: SortieSnapshot;
-  removedVoxels: number;
-  occupiedVoxels: number;
-  worldHash: number;
-}
+import { restoreSortie } from './sortie-replay';
+import {
+  replaySignature as signature,
+  normalizedSignature as normalized,
+  type RuntimeSignature,
+} from './replay-signature.test-helper';
 
 interface LegacyFixture {
   save: SortieSave;
@@ -24,34 +22,6 @@ function fixture(name: (typeof FIXTURES)[number]): LegacyFixture {
   const record = records[`./fixtures/v050-${name}.json`];
   if (!record) throw new Error(`Missing v0.5.0 compatibility fixture ${name}`);
   return record;
-}
-
-function signature(runtime: SortieRuntime): RuntimeSignature {
-  const world = runtime.generated.world;
-  let hash = 0x811c9dc5;
-  for (let z = 0; z < world.dimensions.z; z += 1) {
-    for (let y = 0; y < world.dimensions.y; y += 1) {
-      for (let x = 0; x < world.dimensions.x; x += 1) {
-        hash = Math.imul(hash ^ world.getVoxel(x, y, z), 0x01000193);
-      }
-    }
-  }
-  return {
-    snapshot: runtime.snapshot,
-    removedVoxels: runtime.removedVoxels,
-    occupiedVoxels: world.getStats().occupiedVoxels,
-    worldHash: hash >>> 0,
-  };
-}
-
-// Positions and velocities tolerate sub-microvoxel platform rounding. Resource counts,
-// terminal ticks, objective progress and voxel occupancy retain exact comparisons.
-function normalized(value: RuntimeSignature): unknown {
-  return JSON.parse(
-    JSON.stringify(value, (_key, item: unknown) =>
-      typeof item === 'number' && !Number.isInteger(item) ? Number(item.toFixed(6)) : item,
-    ),
-  );
 }
 
 describe('published v0.5.0 replay compatibility', () => {

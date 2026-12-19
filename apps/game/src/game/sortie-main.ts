@@ -4,6 +4,7 @@ import { Engine, HavokPlugin, Matrix, Scene, Vector3 } from '@babylonjs/core';
 import HavokPhysics from '@babylonjs/havok';
 import {
   CONTRACT_FORMAT_VERSION,
+  ContractValidationError,
   SIMULATION_TICKS_PER_SECOND,
   assertContract,
   type SortieSave,
@@ -34,14 +35,23 @@ import { createRotorWash } from './rotor-wash';
 import { getElement, SortieHud } from './sortie-hud';
 import { createSortieAudio } from './sortie-audio';
 import { connectAudioControls } from './sortie-audio-controls';
+import { descriptorForSortieLink, matchesSortieLink, parseSortieLink, writeSortieLink } from './sortie-link';
 import {
-  createSortieRuntime,
+  createSortieRuntimeFromDescriptor,
   restoreSortieAsync,
+  sortieDescriptorFromSave,
   type SortiePresentation,
   type SortieRuntime,
   type SortieTerrainView,
 } from './sortie-replay';
-import { SortieSaveConflictError, SortieSaveStore } from './sortie-save-store';
+import {
+  DEFAULT_DIFFICULTY,
+  isDifficulty,
+  latestSortieDescriptor,
+  LEGACY_SORTIE_RULES_VERSION,
+  type SortieRuntimeDescriptor,
+} from './sortie-rules';
+import { SortieSaveConflictError, SortieSaveStore, type LocalSaveRead } from './sortie-save-store';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { TacticalMap } from './tactical-map';
 import { TargetIndicators } from './target-indicators';
@@ -58,9 +68,11 @@ const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
 const canvas = getElement<HTMLCanvasElement>('game');
 const loading = getElement('loading');
 const seedInput = getElement<HTMLInputElement>('seed-input');
+const difficultySelect = getElement<HTMLSelectElement>('difficulty-select');
 const seedError = getElement('seed-error');
 const saveState = getElement('save-state');
 const saveError = getElement('save-error');
+const exportLocalRecord = getElement<HTMLButtonElement>('export-local-record');
 const saveFile = getElement<HTMLInputElement>('save-file');
 const pauseDialog = getElement<HTMLDialogElement>('pause-dialog');
 const debriefDialog = getElement<HTMLDialogElement>('debrief-dialog');
@@ -106,6 +118,7 @@ let saveGeneration = 0;
 let lastRequestedSaveTick = -AUTOSAVE_TICKS;
 let lastSavedTick = -1;
 let autosaveEnabled = true;
+let unloadedLocalSave: LocalSaveRead = { present: false };
 
 const controls = new FlightControls(canvas, { onPause: togglePause, onRestart: restart });
 const audio = createSortieAudio();
@@ -118,10 +131,24 @@ connectAudioControls(
 );
 
 function startSortie(seed: number): void {
+  deploySortie(latestSortieDescriptor(seed, selectedDifficulty()));
+}
+
+function selectedDifficulty() {
+  return isDifficulty(difficultySelect.value) ? difficultySelect.value : DEFAULT_DIFFICULTY;
+}
+
+function clearUnloadedLocalSave(): void {
+  unloadedLocalSave = { present: false };
+  exportLocalRecord.hidden = true;
+}
+
+function deploySortie(descriptor: SortieRuntimeDescriptor): void {
   if (restoring || disposed) return;
   autosaveEnabled = true;
   saveError.hidden = true;
-  installRuntime(createSortieRuntime(seed));
+  clearUnloadedLocalSave();
+  installRuntime(createSortieRuntimeFromDescriptor(descriptor));
   queueSave(true);
 }
 
@@ -153,9 +180,16 @@ function installRuntime(next: SortieRuntime): void {
   pauseButton.disabled = false;
   pauseButton.textContent = 'Pause';
   seedInput.value = String(generated.mission.seed);
-  const url = new URL(window.location.href);
-  url.searchParams.set('seed', String(generated.mission.seed));
-  window.history.replaceState({}, '', url);
+  difficultySelect.value = next.descriptor.difficulty;
+  const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
+  const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+  getElement('mission-mode').textContent =
+    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : 'Desert operations'}`;
+  const statusElement = getElement('sortie-status');
+  statusElement.dataset.difficulty = difficulty;
+  statusElement.dataset.generatorVersion = generatorVersion;
+  statusElement.dataset.rulesVersion = rulesVersion;
+  window.history.replaceState({}, '', writeSortieLink(new URL(window.location.href), next.descriptor));
   seedError.hidden = true;
   map.reset();
   hud.reset(generated);
@@ -269,6 +303,17 @@ function showSaveError(message: string): void {
   saveError.hidden = false;
 }
 
+function describeSaveError(error: unknown, fallback: string): string {
+  if (error instanceof ContractValidationError)
+    return `Invalid ${error.contractName}. ${error.issues.slice(0, 2).join(' ')}`;
+  return error instanceof Error ? error.message : fallback;
+}
+
+function rememberUnloadedLocalSave(record: LocalSaveRead): void {
+  unloadedLocalSave = record;
+  exportLocalRecord.hidden = !record.present;
+}
+
 function queueSave(force: boolean): void {
   if (restoring || disposed || !autosaveEnabled) return;
   const tick = current.combat.tick;
@@ -307,17 +352,49 @@ function exportSave(): void {
   if (restoring || disposed) return;
   try {
     const save = runtime.getSave();
-    const blob = new Blob([JSON.stringify(save)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `voxel-strike-${save.seed}-tick${save.lastTick}.json`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadJson(save, `voxel-strike-${save.seed}-tick${save.lastTick}.json`);
   } catch (error) {
     showSaveStatus('error', error instanceof Error ? error.message : 'Unable to export save.');
+  }
+}
+
+function downloadJson(value: unknown, fileName: string): void {
+  const json = JSON.stringify(value);
+  if (json === undefined) throw new Error('The local record cannot be represented as JSON.');
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+async function exportExistingLocalSave(): Promise<void> {
+  if (restoring || disposed || !unloadedLocalSave.present) return;
+  const recovery = unloadedLocalSave;
+  exportLocalRecord.disabled = true;
+  try {
+    let latest: LocalSaveRead;
+    try {
+      latest = await saveStore.peek();
+    } catch {
+      latest = { present: false };
+    }
+    if (disposed || restoring || recovery !== unloadedLocalSave) return;
+    if (latest.present) downloadJson(latest.value, 'voxel-strike-local-recovery.json');
+    else {
+      downloadJson(recovery.value, 'voxel-strike-local-recovery-snapshot.json');
+      showSaveError(
+        'The current local record is unavailable. Exported the recovery copy from when this page opened.',
+      );
+    }
+  } catch (error) {
+    showSaveError(describeSaveError(error, 'Unable to export the existing record.'));
+  } finally {
+    if (!disposed) exportLocalRecord.disabled = false;
   }
 }
 
@@ -357,11 +434,12 @@ async function importSave(file: File): Promise<void> {
     const restored = await restoreSortieAsync(value, restoreProgress, abort.signal);
     if (disposed) return;
     autosaveEnabled = true;
+    clearUnloadedLocalSave();
     installRuntime(restored);
     setRestorePending(false);
     queueSave(true);
   } catch (error) {
-    if (!disposed) showSaveError(error instanceof Error ? error.message : 'Unable to import save.');
+    if (!disposed) showSaveError(describeSaveError(error, 'Unable to import save.'));
   } finally {
     if (!disposed) {
       setRestorePending(false);
@@ -422,12 +500,16 @@ function togglePause(): void {
 }
 function restart(): void {
   if (restoring || disposed) return;
-  startSortie(generated.mission.seed);
+  if (autosaveEnabled) deploySortie(runtime.descriptor);
+  else installRuntime(createSortieRuntimeFromDescriptor(runtime.descriptor));
 }
 function randomSortie(): void {
   if (restoring || disposed) return;
   const randomSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-  startSortie(randomSeed === generated.mission.seed ? (randomSeed + 1) >>> 0 : randomSeed);
+  const seed = randomSeed === generated.mission.seed ? (randomSeed + 1) >>> 0 : randomSeed;
+  deploySortie(
+    latestSortieDescriptor(seed, debriefDialog.open ? runtime.descriptor.difficulty : selectedDifficulty()),
+  );
 }
 function resize(): void {
   resizeFlightCamera(engine, camera, VIEW_HEIGHT);
@@ -455,11 +537,19 @@ getElement('save-now').addEventListener(
     if (restoring || disposed) return;
     autosaveEnabled = true;
     saveError.hidden = true;
+    clearUnloadedLocalSave();
     queueSave(true);
   },
   { signal: abort.signal },
 );
 getElement('export-save').addEventListener('click', exportSave, { signal: abort.signal });
+exportLocalRecord.addEventListener(
+  'click',
+  () => {
+    void exportExistingLocalSave();
+  },
+  { signal: abort.signal },
+);
 getElement('export-debrief').addEventListener('click', exportSave, { signal: abort.signal });
 getElement('import-save').addEventListener(
   'click',
@@ -525,49 +615,60 @@ document.addEventListener(
 );
 window.addEventListener('beforeunload', dispose, { signal: abort.signal });
 
-const requestedSeed = new URLSearchParams(location.search).get('seed');
-const explicitSeed =
-  requestedSeed !== null && /^\d+$/.test(requestedSeed) && Number(requestedSeed) <= 0xffff_ffff
-    ? Number(requestedSeed)
-    : undefined;
-const seed = explicitSeed ?? DEFAULT_SEED;
+const sortieLink = parseSortieLink(location.search);
+const requestedDescriptor = descriptorForSortieLink(sortieLink, DEFAULT_SEED);
 let loaded = false;
+let localRecord: LocalSaveRead = { present: false };
 try {
-  const saved = await saveStore.load();
-  if (saved !== undefined) assertContract('SortieSave', saved);
-  if (!disposed && saved !== undefined && (explicitSeed === undefined || saved.seed === explicitSeed)) {
-    const restored = await restoreSortieAsync(saved, restoreProgress, abort.signal);
-    if (!disposed) {
-      installRuntime(restored);
-      loaded = true;
-      lastSavedTick = restored.snapshot.combat.tick;
-      lastRequestedSaveTick = lastSavedTick;
-      saveState.dataset.savedTick = String(lastSavedTick);
-      showSaveStatus('saved', 'Local sortie restored');
+  localRecord = await saveStore.load();
+  if (!disposed && localRecord.present) {
+    const saved = localRecord.value;
+    assertContract('SortieSave', saved);
+    const savedDescriptor = sortieDescriptorFromSave(saved);
+    if (sortieLink.issue || matchesSortieLink(sortieLink, savedDescriptor)) {
+      const restored = await restoreSortieAsync(saved, restoreProgress, abort.signal);
+      if (!disposed) {
+        installRuntime(restored);
+        loaded = true;
+        lastSavedTick = restored.snapshot.combat.tick;
+        lastRequestedSaveTick = lastSavedTick;
+        saveState.dataset.savedTick = String(lastSavedTick);
+        showSaveStatus('saved', 'Local sortie restored');
+      }
+    } else {
+      autosaveEnabled = false;
+      rememberUnloadedLocalSave(localRecord);
+      showSaveStatus('error', 'Autosave paused');
+      showSaveError(
+        `A local sortie for seed ${saved.seed} already exists. Choose Save or Deploy to replace it.`,
+      );
     }
-  } else if (!disposed && saved !== undefined) {
-    autosaveEnabled = false;
-    showSaveStatus('error', 'Autosave paused');
-    showSaveError(
-      `A local sortie for seed ${saved.seed} already exists. Choose Save or Deploy to replace it.`,
-    );
   }
 } catch (error) {
   if (!disposed) {
     autosaveEnabled = false;
+    rememberUnloadedLocalSave(localRecord);
     showSaveStatus('error', 'Autosave paused');
     showSaveError(
-      `${error instanceof Error ? error.message : 'Unable to restore local save.'} Choose Save or Deploy to start a new local record.`,
+      `${describeSaveError(error, 'Unable to restore local save.')} Choose Save or Deploy to start a new local record.`,
     );
   }
 } finally {
   restoring = false;
 }
 if (!disposed && !loaded) {
-  if (autosaveEnabled) startSortie(seed);
-  else installRuntime(createSortieRuntime(seed));
+  if (sortieLink.issue) {
+    autosaveEnabled = false;
+    showSaveStatus('error', 'Autosave paused');
+  }
+  if (autosaveEnabled) deploySortie(requestedDescriptor);
+  else installRuntime(createSortieRuntimeFromDescriptor(requestedDescriptor));
 }
 if (!disposed) {
+  if (sortieLink.issue) {
+    seedError.textContent = `${sortieLink.issue} ${loaded ? 'Restored the existing local sortie.' : 'Choose Deploy to start a supported sortie.'}`;
+    seedError.hidden = false;
+  }
   setRestorePending(false);
   resize();
   loading.hidden = true;

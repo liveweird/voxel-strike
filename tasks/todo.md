@@ -112,7 +112,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **5.3 Replayability and balance**
   - Add difficulty and encounter parameterization, seed selection and mission generation from the UI; playtest multiple seeds.
   - Acceptance: players can complete diverse generated sorties and replay specified seeds; resource requirements and session duration are calibrated.
-  - Progress: seed entry, random seed generation, shareable URLs and restart implemented. Three deterministic integration sorties complete within first-pass resource budgets. Desktop playtesting and difficulty calibration remain pending.
+  - Progress: explicit versioned seed links, random seed generation, restart with the original descriptor, Relaxed/Standard/Veteran and three varied desert layouts are implemented. The deterministic reference pilot completed all nine layout and required-target pair branches across the three presets, and a controlled hostile-exposure scenario verified progressively earlier armor failure at higher difficulty. See [balance evidence](../docs/gameplay/difficulty.md). Desktop playtesting and human-session/resource calibration remain pending.
   - Dependencies: 5.2. Scope: medium. Paths: `packages/generation/`, `apps/game/`, `content/`.
 
 **Checkpoint:** Authored fixtures and seeded missions pass the same gameplay contracts. Seed regression suite and mission playtests show meaningful variety.
