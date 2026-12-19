@@ -4,12 +4,6 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
-### Added
-
-- Material-aware spherical blasts, deterministic removed-cell records, and bounded local structure-support evaluation that detaches unsupported voxel components. The technical range uses the shared blast implementation.
-- Contract-first sortie commands, combat snapshots, player resources, projectile and actor data, supply state and ordered combat events. Shared stable-ID validation is available for internal world identities.
-- Shared bounded physical debris and GPU dust effects, with reusable fragment bodies for gameplay. The benchmark reports its updated workload revision and fragment size.
-
 ## [0.3.0] - 2026-12-19
 
 ### Added
@@ -17,6 +11,9 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Engine-independent 60 Hz helicopter flight simulation with arcade acceleration and braking, independent aim, automatic terrain clearance, and contextual low-altitude hover. Includes deterministic and property-based tests.
 - Authoritative sparse voxel storage with atomic material edits, chunk revisions, face-halo geometry snapshots, surface-height queries and solid-voxel segment tracing.
 - Playable desktop flight range with an original low-poly helicopter, eased isometric follow camera, independent pointer/gamepad aim, a directional pickup beacon, and a complete low-hover exercise with pause and restart.
+- Material-aware spherical blasts, deterministic removed-cell records, and bounded local structure-support evaluation that detaches unsupported voxel components. The technical range uses the shared blast implementation.
+- Contract-first sortie commands, combat snapshots, player resources, projectile and actor data, supply state and ordered combat events. Shared stable-ID validation is available for internal world identities.
+- Shared bounded physical debris and GPU dust effects, with reusable fragment bodies for gameplay. The benchmark reports its updated workload revision and fragment size.
 
 ### Changed
 
@@ -26,6 +23,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Fixed
 
 - Explicit outward voxel face culling, stable camera-relative movement during follow, and accessible modal pause focus. The flight HUD uses the same clearance query as the simulation.
+- The pickup browser test corrects overshoot with ordinary flight input, using measured HUD coordinates to accommodate different rendering speeds.
 
 ## [0.2.0] - 2026-12-19
 

@@ -6,10 +6,43 @@ async function position(page: Page): Promise<number[]> {
   return value.split(',').map(Number);
 }
 
+async function settleAtPickup(page: Page): Promise<void> {
+  const speed = () => page.locator('#speed').getAttribute('data-flight-speed').then(Number);
+  await expect.poll(speed, { timeout: 15_000 }).toBeLessThan(0.5);
+  // The target is slightly off the camera-left diagonal. These values are safely inside
+  // its 4.5-voxel ring on that diagonal. Correct any overshoot using normal flight input.
+  const min = 69.5;
+  const max = 72.5;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const [x] = await position(page);
+    if (x! >= min && x! <= max) return;
+    const movingLeft = x! < min;
+    const key = movingLeft ? 'a' : 'd';
+    await page.keyboard.down(key);
+    try {
+      await expect
+        .poll(
+          async () => {
+            const [current] = await position(page);
+            return movingLeft ? current! >= min : current! <= max;
+          },
+          { timeout: 20_000, intervals: [100] },
+        )
+        .toBe(true);
+    } finally {
+      await page.keyboard.up(key);
+    }
+    await expect.poll(speed, { timeout: 15_000 }).toBeLessThan(0.5);
+  }
+  const [x] = await position(page);
+  expect(x).toBeGreaterThanOrEqual(min);
+  expect(x).toBeLessThanOrEqual(max);
+}
+
 test('flies, aims independently, pauses, hovers and restarts through the flight entry', async ({
   page,
 }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
   page.on('console', (message) => {
@@ -63,8 +96,11 @@ test('flies, aims independently, pauses, hovers and restarts through the flight 
   await page.keyboard.down('a');
   await expect.poll(async () => (await position(page))[0], { timeout: 25_000 }).toBeGreaterThan(55);
   await page.keyboard.down('Space');
-  await expect.poll(async () => (await position(page))[0], { timeout: 25_000 }).toBeGreaterThan(71);
+  await expect
+    .poll(async () => (await position(page))[0], { timeout: 30_000, intervals: [100] })
+    .toBeGreaterThan(69.5);
   await page.keyboard.up('a');
+  await settleAtPickup(page);
   await expect(page.locator('#hover-check')).toHaveAttribute('data-hover-test', 'complete', {
     timeout: 25_000,
   });
