@@ -1,0 +1,29 @@
+# Voxel Strike voxel core
+
+`@voxel-strike/voxels` owns finite, authoritative voxel state independently of the rendering and
+physics engines. Worlds are split into sparse 16³ or 32³ chunks; material ID `0` is air and IDs
+`1..255` come from immutable `MaterialDefinition` contracts.
+
+## State and edits
+
+Construct `VoxelWorld` with positive origin-zero half-open dimensions and a material registry.
+`applyEdits` validates an entire batch before changing state. Duplicate coordinates use the last
+write, and a batch that produces no net change does not advance the world revision. Changed chunks
+and affected face neighbors receive the same revision so mesh consumers can rebuild shared faces.
+Allocated chunks remain allocated after being cleared, making memory accounting and reuse explicit.
+
+## Meshing boundary
+
+`captureMeshSnapshot(key)` returns an independent `(chunkSize + 2)³ byte buffer. Interior voxel
+`(0,0,0)` is at padded coordinate `(1,1,1)`, and indices are X-fastest:
+`x + edge * (y + edge * z)`. Six adjacent face slabs are included; outside-world cells and halo
+edges/corners remain air. The snapshot can be transferred to a worker without mutating world state.
+
+`surfaceHeight` and `traceSegment` query the `VoxelReadView` abstraction. `meshChunk` consumes only a
+snapshot, keeping query and geometry work independent of storage and engine adapters.
+
+Run package checks through the repository container workflow:
+
+```sh
+docker compose run --rm game pnpm --filter @voxel-strike/voxels check
+```
