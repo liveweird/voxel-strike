@@ -9,6 +9,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Engine-independent deterministic combat session with cannon fire, swept rockets and hostile rounds, resource accounting, stable hover supplies, turret detection and windup, cover and support loss, and ordered combat/destruction events.
 - Contract-first mission progress, extraction, terminal sortie snapshots and completion events, with structural and cross-field validation.
 - Deterministic mission lifecycle with stable actor-based destroy objectives, rescue/retrieval hover and extraction, once-only completion and terminal failure precedence.
+- Seeded 128-square desert sortie generation with four destructible materials, original structure templates, turret emplacements, resource pads, mixed objectives and extraction. Stable generator and objective subject identities allow repeatable reconstruction.
 
 ## [0.3.0] - 2026-12-19
 

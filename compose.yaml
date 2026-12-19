@@ -15,6 +15,7 @@ services:
       - contracts-dependencies:/workspace/packages/contracts/node_modules
       - simulation-dependencies:/workspace/packages/simulation/node_modules
       - voxels-dependencies:/workspace/packages/voxels/node_modules
+      - generation-dependencies:/workspace/packages/generation/node_modules
     command: ['pnpm', 'dev']
 
   e2e:
@@ -34,5 +35,6 @@ volumes:
   contracts-dependencies:
   simulation-dependencies:
   voxels-dependencies:
+  generation-dependencies:
   e2e-report:
   e2e-results:

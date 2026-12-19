@@ -97,13 +97,15 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 
 ## Milestone 5 — Procedural sorties
 
-- [ ] **5.1 Seeded desert terrain and structures**
+- [x] **5.1 Seeded desert terrain and structures**
   - Generate bounded landscapes and place original structure templates, with deterministic seeds and a generator version.
   - Acceptance: repeat generation yields equivalent state for the same version/seed; generation checks cover bounds and template placement.
+  - Evidence: the `packages/generation` package passed eight tests for deterministic world and mission reconstruction, seed variation, valid placements, open pads, disjoint ownership, material resistance and repeated rocket craters. Independent generation review resolved the rock-resistance boundary issue.
   - Dependencies: 2.4. Scope: medium. Paths: `packages/generation/`, `content/`.
 - [ ] **5.2 Mission generation and validation**
   - Generate mixed compatible objectives, threats, resupply, rescue and extraction placements. Validate objective dependencies, accessibility and resource budgets.
   - Acceptance: a seed suite produces valid missions, failures report reproducible seeds, and sample sorties are playable end-to-end.
+  - Progress: generated mission and combat definitions share stable turret, objective-subject and supply identities. Seed suite confirms contract validity, reference integrity and distance constraints. Full gameplay scenarios and browser integration remain in progress.
   - Dependencies: 4.2, 5.1. Scope: medium. Paths: `packages/generation/`, `packages/contracts/`, `content/`, `tests/scenarios/`.
 - [ ] **5.3 Replayability and balance**
   - Add difficulty and encounter parameterization, seed selection and mission generation from the UI; playtest multiple seeds.

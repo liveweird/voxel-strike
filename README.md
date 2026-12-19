@@ -62,6 +62,7 @@ docker compose run --rm game pnpm install
 - [Flight design](docs/gameplay/flight.md)
 - [Flight simulation package](packages/simulation/README.md)
 - [Authoritative voxel package](packages/voxels/README.md)
+- [Seeded sortie generator](packages/generation/README.md)
 - [Voxel world design](docs/adr/0003-voxel-storage-and-revisions.md)
 
 The performance prototype's test scene and workload are designed for repeatable comparison on the same hardware/browser configuration. The larger real-GPU validation remains listed in the backlog.
