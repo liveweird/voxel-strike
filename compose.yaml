@@ -44,6 +44,7 @@ services:
       - '127.0.0.1:4173:8080'
     networks:
       - production-internal
+      - production-local
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -57,6 +58,8 @@ services:
 networks:
   production-internal:
     internal: true
+  # A non-internal bridge is required for the explicitly published loopback port.
+  production-local: {}
 
 volumes:
   dependencies:

@@ -146,3 +146,13 @@ docker compose up --wait
 ```
 
 Open `http://localhost:4173/`. Set `VOXEL_STRIKE_PORT` for another local port if 4173 is occupied. Stop the extracted release from that directory with `docker compose down`. The archive's `RUN.md` is the authoritative short run guide. See [Production packaging](production-release.md) for build and publication verification.
+
+If an archive through v0.16.0 reports a healthy container but this URL refuses connections, the runtime may suppress host port publishing on its internal-only network. Add a `compose.override.yaml` in the extracted directory:
+
+```yaml
+networks:
+  local:
+    internal: false
+```
+
+Run `docker compose down` followed by `docker compose up --wait` to recreate the network. The browser's local saves are preserved, and the server continues to bind only to loopback. Later packages use a local bridge by default.

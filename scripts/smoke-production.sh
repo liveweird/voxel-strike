@@ -6,6 +6,8 @@ service=${1:-production}
 for page in index.html flight.html benchmark.html; do
   docker compose exec -T "$service" sh -ec \
     "wget -q -O - http://127.0.0.1:8080/$page | grep -qi '<!doctype html'"
+  curl --fail --silent --show-error --max-time 10 --output /dev/null \
+    "http://127.0.0.1:4173/$page"
 done
 
 docker compose exec -T "$service" sh -ec '

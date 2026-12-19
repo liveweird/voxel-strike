@@ -2,7 +2,7 @@
 
 ## Local production smoke test
 
-The production service is opt-in. It shares no development dependency volumes, has a read-only root filesystem, and joins an internal Compose network. Its host binding is `127.0.0.1:4173`.
+The production service is opt-in. It shares no development dependency volumes, has a read-only root filesystem, and joins an internal Compose network for browser tests and a separate bridge for its published port. Its host binding is `127.0.0.1:4173`. Some Docker runtimes suppress published ports when a container has only internal networks. The smoke script checks both container-side assets and the host HTTP endpoint using the existing `curl` command.
 
 ```sh
 docker compose --profile production up --build --wait production
@@ -38,6 +38,8 @@ This produces two files.
 - `artifacts/voxel-strike-0.8.0-static.tar.gz.sha256`
 
 The archive contains one `voxel-strike-0.8.0/` root with `dist/`, runtime notices, README, changelog, server configuration, a pinned standalone Compose service, `RELEASE.json` identifying the tag and commit, and `RUN.md`. The packaging stage rejects missing entry pages, symbolic links, unpinned server images, version drift, invalid revisions and invalid epochs. From the extracted directory, `docker compose up --wait` launches the prebuilt game on localhost without a development toolchain.
+
+For archives through v0.16.0, Docker runtimes that suppress internal-network port publishing can use the [local Compose override](troubleshooting.md#run-a-published-static-release) in the extracted directory. The downloaded archive and checksum remain immutable.
 
 Verify the archive in the pinned tooling image.
 

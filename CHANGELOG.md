@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- Production and packaged Compose servers use a loopback-published bridge so their local browser port works with Docker runtimes that suppress published ports on internal-only networks. Production smoke checks now verify the host endpoint.
+
 ## [0.16.0] - 2026-12-19
 
 ### Added

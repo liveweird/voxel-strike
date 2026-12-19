@@ -104,8 +104,7 @@ services:
     networks:
       - local
 networks:
-  local:
-    internal: true
+  local: {}
 EOF
 
 cat > "$archive_root/RUN.md" <<'EOF'

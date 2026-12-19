@@ -69,6 +69,8 @@ test('creates a deterministic versioned archive with expected release contents',
   });
   assert.ok(compose.includes(testImage));
   assert.match(compose, /127\.0\.0\.1:/);
+  assert.ok(compose.includes('networks:\n  local: {}'));
+  assert.doesNotMatch(compose, /internal: true/);
   const provenance = JSON.parse(
     execFileSync('tar', ['-xOzf', first.archive, 'voxel-strike-1.2.3/RELEASE.json'], { encoding: 'utf8' }),
   );
