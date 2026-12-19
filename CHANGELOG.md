@@ -10,6 +10,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Immutable v0.5 replay fixtures covering initial, edited, partial, resupplied, successful and failed states, with exact voxel digests and continuation regression checks.
 - Original motion-dependent rotor audio, spatialized explosion and hostile fire effects, threat warnings, resource and objective cues, and terminal feedback. Sound settings persist locally and active sorties pause when the tab is hidden.
 - Canonical standalone JSON Schema validators generated at build time with drift checks and typed public boundaries, eliminating runtime schema compilation and enabling stricter production CSP.
+- Subtle bounded GPU rotor dust responding to actual terrain clearance and low-hover movement, with safe cancellation on pause, reset and terminal states.
 
 ## [0.5.0] - 2026-12-19
 

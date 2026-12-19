@@ -30,6 +30,7 @@ import {
   updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
+import { createRotorWash } from './rotor-wash';
 import { getElement, SortieHud } from './sortie-hud';
 import { createSortieAudio } from './sortie-audio';
 import { connectAudioControls } from './sortie-audio-controls';
@@ -86,6 +87,7 @@ const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
 const groundShadow = createGroundShadow(scene);
 const debris = new DebrisEffects(scene, shadows, { maxBodies: GAME_DEBRIS_BODY_LIMIT });
+const rotorWash = createRotorWash(scene);
 
 let runtime: SortieRuntime;
 let generated: SortiePresentation;
@@ -127,6 +129,7 @@ function installRuntime(next: SortieRuntime): void {
   controls.clear();
   visuals?.dispose();
   debris.reset();
+  rotorWash.reset();
   chunkRenderer.dispose();
   runtime = next;
   generated = next.generated;
@@ -581,6 +584,18 @@ if (!disposed) {
     helicopter.update(rendered, visualDelta);
     updateFollowCamera(camera, rendered, visualDelta);
     updateGroundShadow(groundShadow, rendered, (x, z) => terrain.surfaceHeight(x, z));
+    const active = !paused && current.status === 'active';
+    const surfaceY =
+      rotorWash.supported && active && rendered.hoverActive
+        ? terrain.surfaceHeight(rendered.position.x, rendered.position.z)
+        : undefined;
+    rotorWash.update({
+      flight: rendered,
+      clearance:
+        surfaceY === undefined ? Number.POSITIVE_INFINITY : Math.max(0, rendered.position.y - surfaceY),
+      surfaceY,
+      active,
+    });
     visuals?.update(current, visualDelta, presentationTimeSeconds);
     debris.updateInstances();
     updateReticle();
@@ -600,6 +615,7 @@ function dispose(): void {
   controls.dispose();
   engine.stopRenderLoop();
   visuals?.dispose();
+  rotorWash.dispose();
   debris.dispose();
   chunkRenderer.dispose();
   helicopter.dispose();

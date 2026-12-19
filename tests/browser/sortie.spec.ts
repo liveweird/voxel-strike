@@ -78,5 +78,17 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-seed', '99');
   await expect(page).toHaveURL(/seed=99/);
   await expect(page.locator('#objective-list li')).toHaveCount(3);
+  await page.keyboard.down('Space');
+  try {
+    await expect(page.locator('#flight-mode')).toHaveText('Low hover');
+    await expect
+      .poll(async () => Number.parseFloat((await page.locator('#clearance').textContent()) ?? ''), {
+        timeout: 20_000,
+      })
+      .toBeLessThan(4.5);
+    await page.screenshot({ path: testInfo.outputPath('sortie-low-hover.png') });
+  } finally {
+    await page.keyboard.up('Space');
+  }
   expect(errors, errors.join('\n')).toEqual([]);
 });
