@@ -2,7 +2,9 @@
 
 This package is the contract boundary between input, deterministic game rules, voxel state,
 and engine adapters. `schema/contracts.schema.json` is the canonical source. TypeScript types
-are generated from it, and Ajv validates untrusted data when it enters the game domain.
+and standalone Ajv validators are generated from it. Ajv compiles the trusted schema during
+containerized generation. Runtime validation uses committed static functions, including in browsers
+with a content security policy that forbids dynamic JavaScript evaluation.
 Internal code should use the narrowed TypeScript types without repeatedly validating them.
 
 ## Public contracts

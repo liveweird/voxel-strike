@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/node_modules/**',
       'packages/contracts/src/types.generated.ts',
+      'packages/contracts/src/validators.generated.js',
+      'packages/contracts/src/validators.generated.d.ts',
       '**/playwright-report/**',
       '**/test-results/**',
     ],

@@ -10,8 +10,8 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "generate": "node scripts/generate-types.mjs --write",
-    "generate:check": "node scripts/generate-types.mjs --check",
+    "generate": "node scripts/generate-types.mjs --write && node scripts/generate-validators.mjs --write",
+    "generate:check": "node scripts/generate-types.mjs --check && node scripts/generate-validators.mjs --check",
     "check": "pnpm generate:check && pnpm typecheck && pnpm test"
   },
   "dependencies": {
