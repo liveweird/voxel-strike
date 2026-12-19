@@ -27,6 +27,10 @@ export class TargetIndicators {
       const element = document.createElement('span');
       element.className = 'target-indicator';
       element.dataset.threatId = threat.id;
+      const mobile = threat.patrol?.kind === 'scout-loop';
+      element.dataset.threatKind = mobile ? 'scout' : 'turret';
+      element.title = mobile ? 'Mobile scout' : 'Defense turret';
+      element.setAttribute('aria-label', element.title);
       element.hidden = true;
       const bar = document.createElement('i');
       element.append(bar);
@@ -48,6 +52,10 @@ export class TargetIndicators {
     for (const threat of threats) {
       const view = this.#views.get(threat.id);
       if (!view) continue;
+      view.element.dataset.armor = String(threat.armor);
+      view.element.dataset.worldPosition = [threat.position.x, threat.position.y, threat.position.z]
+        .map((coordinate) => coordinate.toFixed(3))
+        .join(',');
       const projected = Vector3.Project(
         new Vector3(threat.position.x, threat.position.y, threat.position.z),
         Matrix.Identity(),
@@ -71,7 +79,6 @@ export class TargetIndicators {
       view.element.hidden = false;
       view.element.style.left = `${x}px`;
       view.element.style.top = `${y}px`;
-      view.element.dataset.armor = String(threat.armor);
       view.bar.style.width = `${(100 * threat.armor) / Math.max(1, view.capacity)}%`;
     }
   }

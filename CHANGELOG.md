@@ -4,6 +4,14 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Generator and rules 1.2 introduce a deterministic optional mobile scout on destructible road loops, with swept terrain support checks, crater obstruction, firing windup stops, original wheeled presentation and distinct tactical markers. Historical rules and replays retain their exact versions.
+
+### Fixed
+
+- Incompatible explicit sortie links preserve their error and local-save protection through preview restarts. Explicitly invalid seeds report an actionable link issue.
+
 ## [0.8.0] - 2026-12-19
 
 ### Added

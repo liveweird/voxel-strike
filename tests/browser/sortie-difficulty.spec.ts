@@ -24,8 +24,8 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
   await expect(status).toHaveAttribute('data-difficulty', 'relaxed');
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-difficulty', 'veteran');
-  await expect(status).toHaveAttribute('data-generator-version', '1.1.0');
-  await expect(status).toHaveAttribute('data-rules-version', '1.1.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.2.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.2.0');
   await expect(page).toHaveURL(/difficulty=veteran/);
   await expect(page.locator('#mission-mode')).toContainText('Veteran');
   await selector.selectOption('relaxed');
@@ -37,8 +37,8 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
     formatVersion: '2.0.0',
     difficulty: 'veteran',
     seed: 8,
-    generatorVersion: '1.1.0',
-    rulesVersion: '1.1.0',
+    generatorVersion: '1.2.0',
+    rulesVersion: '1.2.0',
   });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -127,4 +127,19 @@ test('imports and restarts a published legacy replay without changing its source
   await expect(status).toHaveAttribute('data-rules-version', '1.0.0');
   await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
   await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '16');
+});
+
+test('keeps an incompatible new link protected until an explicit deployment', async ({ page }) => {
+  await page.goto('/?seed=18&generator=1.2.0&rules=1.1.0');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(page.locator('#seed-error')).toContainText('Incompatible modern sortie');
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'error');
+  await expect(page).toHaveURL(/generator=1.2.0&rules=1.1.0/);
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect(page.locator('#seed-error')).toBeVisible();
+  await expect(page).toHaveURL(/generator=1.2.0&rules=1.1.0/);
+  await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(page.locator('#seed-error')).toBeHidden();
+  await expect(page).toHaveURL(/rules=1.2.0/);
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
 });

@@ -7,16 +7,28 @@ import {
   type VoxelCoordinate,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import type { CombatDefinition, SupplyDefinition, ThreatDefinition } from '@voxel-strike/simulation';
+import type {
+  CombatDefinition,
+  GroundPatrolDefinition,
+  SupplyDefinition,
+  ThreatDefinition,
+} from '@voxel-strike/simulation';
 import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
 
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 import type { GeneratedLandmark, GeneratedSortie } from './types.js';
 
 export const GENERATOR_ID = 'desert-sortie-generator';
-export const GENERATOR_VERSION = '1.0.0';
-export const LATEST_GENERATOR_VERSION = '1.1.0';
-export const SUPPORTED_GENERATOR_VERSIONS = [GENERATOR_VERSION, LATEST_GENERATOR_VERSION] as const;
+export const LEGACY_GENERATOR_VERSION = '1.0.0';
+/** Compatibility alias for the original default generator. */
+export const GENERATOR_VERSION = LEGACY_GENERATOR_VERSION;
+export const VARIED_GENERATOR_VERSION = '1.1.0';
+export const LATEST_GENERATOR_VERSION = '1.2.0';
+export const SUPPORTED_GENERATOR_VERSIONS = [
+  LEGACY_GENERATOR_VERSION,
+  VARIED_GENERATOR_VERSION,
+  LATEST_GENERATOR_VERSION,
+] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
 const WORLD_SIZE = 128;
@@ -101,6 +113,17 @@ interface SortieAssembly {
   readonly placement: SortiePlacement;
   readonly contentRandom: SeededRandom;
   readonly targetIds: readonly [ThreatId, ThreatId];
+  readonly patrol?: PatrolAssembly;
+}
+
+interface PatrolRoad {
+  readonly waypoints: readonly [Point2, Point2, Point2, Point2];
+  readonly elevationPoint: Point2;
+}
+
+interface PatrolAssembly {
+  readonly road: PatrolRoad;
+  readonly waypoints: GroundPatrolDefinition['waypoints'];
 }
 
 const VARIED_LAYOUTS: readonly SortieLayout[] = Object.freeze([
@@ -151,8 +174,46 @@ const TARGET_PAIRS = [
   ['turret-south', 'turret-watch'],
 ] as const;
 
+const PATROL_ROADS: Readonly<Record<SortieLayout['id'], PatrolRoad>> = Object.freeze({
+  crosswind: Object.freeze({
+    waypoints: Object.freeze([
+      Object.freeze({ x: 54.5, z: 104.5 }),
+      Object.freeze({ x: 68.5, z: 104.5 }),
+      Object.freeze({ x: 68.5, z: 116.5 }),
+      Object.freeze({ x: 54.5, z: 116.5 }),
+    ] as const),
+    elevationPoint: Object.freeze({ x: 61, z: 110 }),
+  }),
+  crescent: Object.freeze({
+    waypoints: Object.freeze([
+      Object.freeze({ x: 58.5, z: 16.5 }),
+      Object.freeze({ x: 74.5, z: 16.5 }),
+      Object.freeze({ x: 74.5, z: 26.5 }),
+      Object.freeze({ x: 58.5, z: 26.5 }),
+    ] as const),
+    elevationPoint: Object.freeze({ x: 66, z: 21 }),
+  }),
+  diagonal: Object.freeze({
+    waypoints: Object.freeze([
+      Object.freeze({ x: 54.5, z: 85.5 }),
+      Object.freeze({ x: 66.5, z: 85.5 }),
+      Object.freeze({ x: 66.5, z: 95.5 }),
+      Object.freeze({ x: 54.5, z: 95.5 }),
+    ] as const),
+    elevationPoint: Object.freeze({ x: 60, z: 90 }),
+  }),
+});
+
+const PATROL_RADIUS = 1.25;
+const PATROL_ROAD_RADIUS = 2.5;
+const PATROL_SPEED_PER_TICK = 0.06;
+
 export function isSortieGeneratorVersion(value: string): value is SortieGeneratorVersion {
-  return value === GENERATOR_VERSION || value === LATEST_GENERATOR_VERSION;
+  return (
+    value === LEGACY_GENERATOR_VERSION ||
+    value === VARIED_GENERATOR_VERSION ||
+    value === LATEST_GENERATOR_VERSION
+  );
 }
 
 export function generateSortie(
@@ -162,7 +223,14 @@ export function generateSortie(
   if (!isSortieGeneratorVersion(version)) {
     throw new RangeError(`Unsupported desert sortie generator version ${String(version)}.`);
   }
-  return version === GENERATOR_VERSION ? generateLegacySortie(seed) : generateVariedSortie(seed);
+  switch (version) {
+    case LEGACY_GENERATOR_VERSION:
+      return generateLegacySortie(seed);
+    case VARIED_GENERATOR_VERSION:
+      return generateVariedSortie(seed);
+    case LATEST_GENERATOR_VERSION:
+      return generatePatrolSortie(seed);
+  }
 }
 
 function generateLegacySortie(seed: number): GeneratedSortie {
@@ -204,7 +272,7 @@ function generateVariedSortie(seed: number): GeneratedSortie {
   const world = createWorld(seed);
   return assembleSortie({
     seed,
-    version: LATEST_GENERATOR_VERSION,
+    version: VARIED_GENERATOR_VERSION,
     missionId: `desert-sortie-v11-${seed.toString(16).padStart(8, '0')}`,
     world,
     placement: {
@@ -221,6 +289,38 @@ function generateVariedSortie(seed: number): GeneratedSortie {
     },
     contentRandom,
     targetIds,
+  });
+}
+
+function generatePatrolSortie(seed: number): GeneratedSortie {
+  assertSeed(seed);
+  // Keep the published 1.1 layout and content streams byte-for-byte unchanged.
+  const layoutRandom = new SeededRandom((seed ^ 0x7f4a_7c15) >>> 0);
+  const contentRandom = new SeededRandom(seed);
+  const layout = VARIED_LAYOUTS[layoutRandom.integer(0, VARIED_LAYOUTS.length - 1)]!;
+  const targetIds = TARGET_PAIRS[layoutRandom.integer(0, TARGET_PAIRS.length - 1)]!;
+  const patrol = createPatrolAssembly(seed, PATROL_ROADS[layout.id]);
+  const world = createWorld(seed);
+  return assembleSortie({
+    seed,
+    version: LATEST_GENERATOR_VERSION,
+    missionId: `desert-sortie-v12-${seed.toString(16).padStart(8, '0')}`,
+    world,
+    placement: {
+      spawn: jitter(contentRandom, layout.spawn, 2),
+      extraction: jitter(contentRandom, layout.extraction, 2),
+      pickup: jitter(contentRandom, layout.pickup, 3),
+      bunker: jitter(contentRandom, layout.bunker, 3),
+      warehouse: jitter(contentRandom, layout.warehouse, 3),
+      tower: jitter(contentRandom, layout.tower, 3),
+      wall: jitter(contentRandom, layout.wall, 2),
+      forwardSupply: jitter(contentRandom, layout.forwardSupply, 2),
+      deepSupply: jitter(contentRandom, layout.deepSupply, 2),
+      serviceShelter: layout.serviceShelter,
+    },
+    contentRandom,
+    targetIds,
+    patrol,
   });
 }
 
@@ -242,6 +342,7 @@ function assembleSortie({
   placement,
   contentRandom,
   targetIds,
+  patrol,
 }: SortieAssembly): GeneratedSortie {
   const {
     spawn,
@@ -276,6 +377,7 @@ function assembleSortie({
   paintTrack(world, spawn, extraction);
   paintTrack(world, spawn, serviceShelter);
   paintTrack(world, serviceShelter, forwardSupply);
+  if (patrol !== undefined) gradePatrolRoad(world, seed, patrol.road);
 
   const occupiedStructureCells = new Set<string>();
   const placements = [
@@ -334,6 +436,22 @@ function assembleSortie({
       armor,
     };
   });
+  if (patrol !== undefined) {
+    const initial = patrol.waypoints[0]!;
+    const supportHeight = surfaceHeight(world, initial.x, initial.z);
+    if (supportHeight === undefined) throw new Error('Generated patrol road lacks initial support.');
+    threats.push({
+      id: 'patrol-scout',
+      position: { x: initial.x, y: supportHeight + PATROL_RADIUS, z: initial.z },
+      radius: PATROL_RADIUS,
+      armor: 45,
+      patrol: {
+        kind: 'scout-loop',
+        waypoints: patrol.waypoints.map(({ x, z }) => ({ x, z })),
+        speedPerTick: PATROL_SPEED_PER_TICK,
+      },
+    });
+  }
   const supplies: SupplyDefinition[] = [
     makeSupply(world, 'supply-forward', forwardSupply, {
       armor: 30,
@@ -498,6 +616,63 @@ function paintTrack(world: VoxelWorld, start: Point2, end: Point2): void {
     }
   }
   world.applyEdits(edits);
+}
+
+function createPatrolAssembly(seed: number, road: PatrolRoad): PatrolAssembly {
+  const random = new SeededRandom((seed ^ 0xa53c_91e7) >>> 0);
+  const first = random.integer(0, road.waypoints.length - 1);
+  const direction = random.boolean() ? 1 : -1;
+  const waypoints = Array.from({ length: road.waypoints.length }, (_, offsetValue) => {
+    const index = (first + direction * offsetValue + road.waypoints.length) % road.waypoints.length;
+    const waypoint = road.waypoints[index]!;
+    return { x: waypoint.x, z: waypoint.z };
+  });
+  return { road, waypoints };
+}
+
+/** Grades only the scout's swept rectangular corridor; its enclosed terrain remains untouched. */
+function gradePatrolRoad(world: VoxelWorld, seed: number, road: PatrolRoad): void {
+  const elevation = terrainHeight(seed, road.elevationPoint.x, road.elevationPoint.z);
+  const minimumX = Math.floor(Math.min(...road.waypoints.map(({ x }) => x)) - PATROL_ROAD_RADIUS);
+  const maximumX = Math.floor(Math.max(...road.waypoints.map(({ x }) => x)) + PATROL_ROAD_RADIUS);
+  const minimumZ = Math.floor(Math.min(...road.waypoints.map(({ z }) => z)) - PATROL_ROAD_RADIUS);
+  const maximumZ = Math.floor(Math.max(...road.waypoints.map(({ z }) => z)) + PATROL_ROAD_RADIUS);
+  const edits: VoxelEdit[] = [];
+
+  for (let z = minimumZ; z <= maximumZ; z += 1) {
+    for (let x = minimumX; x <= maximumX; x += 1) {
+      const center = { x: x + 0.5, z: z + 0.5 };
+      if (distanceToLoop(center, road.waypoints) > PATROL_ROAD_RADIUS) continue;
+      for (let y = 0; y < WORLD_HEIGHT; y += 1) {
+        // A darker rock surface reads as a maintained desert road while remaining destructible.
+        const materialId = y < elevation ? (y === elevation - 1 ? ROCK : SAND) : 0;
+        edits.push({ coordinate: { x, y, z }, materialId });
+      }
+    }
+  }
+  world.applyEdits(edits);
+}
+
+function distanceToLoop(point: Point2, waypoints: readonly Point2[]): number {
+  let minimum = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < waypoints.length; index += 1) {
+    minimum = Math.min(
+      minimum,
+      distanceToSegment(point, waypoints[index]!, waypoints[(index + 1) % waypoints.length]!),
+    );
+  }
+  return minimum;
+}
+
+function distanceToSegment(point: Point2, start: Point2, end: Point2): number {
+  const dx = end.x - start.x;
+  const dz = end.z - start.z;
+  const lengthSquared = dx * dx + dz * dz;
+  const ratio = Math.max(
+    0,
+    Math.min(1, ((point.x - start.x) * dx + (point.z - start.z) * dz) / lengthSquared),
+  );
+  return Math.hypot(point.x - (start.x + dx * ratio), point.z - (start.z + dz * ratio));
 }
 
 function terrainHeight(seed: number, x: number, z: number): number {

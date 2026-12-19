@@ -2,7 +2,7 @@ import type { VoxelWorld } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
 import golden from './fixtures/v110-generator-goldens.json';
-import { LATEST_GENERATOR_VERSION, generateSortie, type GeneratedSortie } from '../src/index.js';
+import { VARIED_GENERATOR_VERSION, generateSortie, type GeneratedSortie } from '../src/index.js';
 
 interface GeneratorSignature {
   readonly seed: number;
@@ -30,7 +30,7 @@ describe('published generator 1.1.0 compatibility', () => {
     expect(golden.signatures).toHaveLength(9);
 
     for (const expected of golden.signatures) {
-      expect(signature(generateSortie(expected.seed, LATEST_GENERATOR_VERSION))).toEqual(expected);
+      expect(signature(generateSortie(expected.seed, VARIED_GENERATOR_VERSION))).toEqual(expected);
     }
   });
 });

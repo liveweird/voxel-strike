@@ -1,8 +1,10 @@
 export {
   GENERATOR_ID,
   GENERATOR_VERSION,
+  LEGACY_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   SUPPORTED_GENERATOR_VERSIONS,
+  VARIED_GENERATOR_VERSION,
   generateSortie,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,

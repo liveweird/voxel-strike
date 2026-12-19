@@ -23,7 +23,7 @@ Run the checked production build locally with `docker compose --profile producti
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
 - Gamepad left stick moves, right stick aims, right trigger fires the cannon, left trigger launches a rocket, left bumper requests low hover, and the west face button interacts.
 
-Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
+Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint and tactical map. New sorties include an optional mobile ground scout, marked with a diamond on the map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 
 ## Gameplay diagnostics
 
@@ -80,6 +80,7 @@ docker compose run --rm game pnpm install
 - [Voxel world design](docs/adr/0003-voxel-storage-and-revisions.md)
 - [Versioned sortie saves](docs/adr/0004-versioned-sortie-replay-saves.md)
 - [Difficulty and encounter layout versions](docs/adr/0005-versioned-difficulty-and-layouts.md)
+- [Versioned mobile ground patrols](docs/adr/0006-versioned-ground-patrols.md)
 - [Difficulty and balance evidence](docs/gameplay/difficulty.md)
 - [Production container and release artifact](docs/production-release.md)
 - [Original assets and runtime license notices](docs/assets.md)

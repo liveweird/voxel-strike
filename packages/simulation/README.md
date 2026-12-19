@@ -65,6 +65,13 @@ bounded destruction continuation. Each tick validates the command, advances flig
 pending support work, advances existing projectiles, fires player weapons, updates ground threats,
 processes resupply and adjudicates terminal failure. See the [combat rules](../../docs/gameplay/combat.md).
 
+Threat definitions can optionally specify a validated `GroundPatrolDefinition` with a `scout-loop`,
+2–16 waypoints and bounded speed. The session copies routes and owns cursor progress; stationary
+threat behavior remains unchanged. Current support loss destroys a scout before it can act, and a
+flat swept footprint is required for movement. Active windup freezes motion. The existing threat
+snapshot exposes live position, allowing deterministic replay and presentation without a separate
+movement-state serialization contract.
+
 ## Sortie API
 
 `createSortieSession(mission, combat, environment, config?)` wraps a combat session with the mission

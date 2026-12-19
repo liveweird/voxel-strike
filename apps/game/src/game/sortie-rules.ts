@@ -8,18 +8,23 @@ import {
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
+  VARIED_GENERATOR_VERSION,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 
 export { LEGACY_SAVE_FORMAT_VERSION, CURRENT_SAVE_FORMAT_VERSION };
 export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
-export const LATEST_SORTIE_RULES_VERSION = '1.1.0';
+export const VARIED_SORTIE_RULES_VERSION = '1.1.0';
+export const LATEST_SORTIE_RULES_VERSION = '1.2.0';
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
 export type SortieSaveFormatVersion = typeof LEGACY_SAVE_FORMAT_VERSION | typeof CURRENT_SAVE_FORMAT_VERSION;
-export type SortieRulesVersion = typeof LEGACY_SORTIE_RULES_VERSION | typeof LATEST_SORTIE_RULES_VERSION;
+export type SortieRulesVersion =
+  | typeof LEGACY_SORTIE_RULES_VERSION
+  | typeof VARIED_SORTIE_RULES_VERSION
+  | typeof LATEST_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -100,7 +105,10 @@ export function latestSortieDescriptor(
     seed,
     generatorId: GENERATOR_ID,
     generatorVersion,
-    rulesVersion: LATEST_SORTIE_RULES_VERSION,
+    rulesVersion:
+      generatorVersion === LATEST_GENERATOR_VERSION
+        ? LATEST_SORTIE_RULES_VERSION
+        : VARIED_SORTIE_RULES_VERSION,
     difficulty,
   });
 }
@@ -129,9 +137,15 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       );
     }
   } else if (descriptor.saveFormatVersion === CURRENT_SAVE_FORMAT_VERSION) {
-    if (descriptor.rulesVersion !== LATEST_SORTIE_RULES_VERSION) {
+    const compatibleModernIdentity =
+      (descriptor.rulesVersion === VARIED_SORTIE_RULES_VERSION &&
+        (descriptor.generatorVersion === GENERATOR_VERSION ||
+          descriptor.generatorVersion === VARIED_GENERATOR_VERSION)) ||
+      (descriptor.rulesVersion === LATEST_SORTIE_RULES_VERSION &&
+        descriptor.generatorVersion === LATEST_GENERATOR_VERSION);
+    if (!compatibleModernIdentity) {
       throw new RangeError(
-        `Save format ${CURRENT_SAVE_FORMAT_VERSION} requires sortie rules ${LATEST_SORTIE_RULES_VERSION}.`,
+        `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
       );
     }
   } else {

@@ -406,6 +406,12 @@ button:disabled {
 .key.threat {
   color: #e78365;
 }
+.key.scout {
+  color: #e78365;
+}
+.key.scout::before {
+  transform: rotate(45deg);
+}
 .key.pickup {
   color: #eeb65d;
 }
@@ -642,6 +648,17 @@ kbd {
   height: 29px;
   border: 1px solid #ed9c78b0;
   border-radius: 50%;
+}
+.target-indicator[data-threat-kind='scout'] {
+  border-color: transparent;
+}
+.target-indicator[data-threat-kind='scout']::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #ed9c78b0;
+  transform: rotate(45deg);
+  border-radius: 2px;
 }
 .target-indicator i {
   position: absolute;

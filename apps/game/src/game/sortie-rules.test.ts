@@ -7,6 +7,7 @@ import {
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
   LATEST_SORTIE_RULES_VERSION,
+  VARIED_SORTIE_RULES_VERSION,
   latestSortieDescriptor,
   legacySortieDescriptor,
   resolveSortieRules,
@@ -47,16 +48,23 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('accepts both supported generators for modern saves and rejects incompatible identities', () => {
+  it('keeps published 1.0/1.1 generators on rules 1.1 and deploys generator/rules 1.2 together', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
       ).toMatchObject({
         saveFormatVersion: CURRENT_SAVE_FORMAT_VERSION,
         generatorVersion,
-        rulesVersion: LATEST_SORTIE_RULES_VERSION,
+        rulesVersion: VARIED_SORTIE_RULES_VERSION,
       });
     }
+    expect(latestSortieDescriptor(1)).toMatchObject({
+      generatorVersion: '1.2.0',
+      rulesVersion: LATEST_SORTIE_RULES_VERSION,
+    });
+  });
+
+  it('rejects every cross-generation rules identity before runtime construction', () => {
     const legacy = legacySortieDescriptor(1);
     const modern = latestSortieDescriptor(1);
     const invalid: SortieRuntimeDescriptor[] = [
@@ -64,6 +72,12 @@ describe('versioned sortie rules', () => {
       { ...legacy, rulesVersion: LATEST_SORTIE_RULES_VERSION },
       { ...legacy, difficulty: 'relaxed' },
       { ...modern, rulesVersion: LEGACY_SORTIE_RULES_VERSION },
+      { ...modern, rulesVersion: VARIED_SORTIE_RULES_VERSION },
+      { ...modern, generatorVersion: '1.1.0' },
+      {
+        ...latestSortieDescriptor(1, 'standard', '1.1.0'),
+        rulesVersion: LATEST_SORTIE_RULES_VERSION,
+      },
       { ...modern, saveFormatVersion: '9.0.0' as typeof LEGACY_SAVE_FORMAT_VERSION },
       { ...modern, generatorId: 'other-generator' as typeof modern.generatorId },
       { ...modern, generatorVersion: '9.0.0' as typeof modern.generatorVersion },

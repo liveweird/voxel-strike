@@ -51,8 +51,37 @@ export class TacticalMap {
       if (filled) context.fill();
       else context.stroke();
     };
+    const scout = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
+      const [x, y] = project(point);
+      context.save();
+      context.translate(x, y);
+      context.rotate(Math.PI / 4);
+      context.beginPath();
+      context.rect(-2.8, -2.8, 5.6, 5.6);
+      context.lineWidth = 1.4;
+      context.strokeStyle = color;
+      context.fillStyle = color;
+      if (active) context.fill();
+      else context.stroke();
+      context.restore();
+      context.save();
+      context.fillStyle = active ? '#2a241d' : color;
+      context.font = 'bold 6px sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText('S', x, y + 0.3);
+      context.restore();
+    };
+    const mobileThreatIds = new Set(
+      (generated.combat.threats ?? [])
+        .filter((threat) => threat.patrol?.kind === 'scout-loop')
+        .map((threat) => threat.id),
+    );
     for (const threat of snapshot.combat.threats) {
-      circle(threat.position, 3.2, threat.armor > 0 ? '#e98669' : '#817f73', threat.armor > 0);
+      const active = threat.armor > 0;
+      const color = active ? '#e98669' : '#817f73';
+      if (mobileThreatIds.has(threat.id)) scout(threat.position, color, active);
+      else circle(threat.position, 3.2, color, active);
     }
     for (const supply of snapshot.combat.supplies) {
       if (!supply.collected) circle(supply.position, 3.4, '#93d2c2', false);

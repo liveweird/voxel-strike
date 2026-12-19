@@ -34,11 +34,19 @@ export interface CombatEnvironment extends FlightEnvironment {
 
 export type ResourceCapacities = PlayerResources;
 
+/** Internal authored movement loop for a ground threat. Not part of serialized snapshots. */
+export interface GroundPatrolDefinition {
+  readonly kind: 'scout-loop';
+  readonly waypoints: readonly Readonly<{ x: number; z: number }>[];
+  readonly speedPerTick: number;
+}
+
 export interface ThreatDefinition {
   readonly id: StableId;
   readonly position: Readonly<WorldVector3>;
   readonly radius: number;
   readonly armor: number;
+  readonly patrol?: GroundPatrolDefinition;
 }
 
 export interface ThreatConfig {
@@ -121,6 +129,12 @@ export interface MutableThreat {
   windupTicksRemaining: number;
   readyAtTick: number;
   supportHeight: number;
+  patrol?: {
+    kind: 'scout-loop';
+    waypoints: Array<{ x: number; z: number }>;
+    speedPerTick: number;
+    nextWaypointIndex: number;
+  };
 }
 
 export interface MutableSupply {

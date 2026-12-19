@@ -20,6 +20,10 @@ Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining f
 
 A stationary ground turret detects the helicopter within range when authoritative occupancy allows line of sight. It telegraphs a brief windup. Loss of sight cancels the windup. A turret fires toward the current aircraft position after the windup, subject to cooldown and a bounded hostile-projectile pool. Weapons and terrain destruction can disable the turret. Destroyed actors remain in snapshots with zero armor, stable identity and cleared aiming state. Its visual representation follows gameplay state; debris bodies do not control damage or targeting.
 
+### Mobile ground scout
+
+New generator/rules 1.2 sorties include an optional scout on a flat road loop. It has 45 armor and moves at 3.6 units per second. It shares the turret detection, windup and hostile rounds. When it winds up a shot, movement stops; during cooldown it can continue along the route. A crater ahead blocks its swept footprint, while loss of support underneath destroys it before its next action. Rockets and cannon fire resolve against its current authoritative position. The scout uses a distinct wheeled silhouette and diamond tactical marker; defeating it is optional for extraction.
+
 ## Integration and verification
 
 Use JSON Schema contracts for sortie inputs, snapshots and ordered combat events. Keep simulation and world mutation synchronous initially. Tests cover command sequencing, deterministic replay, cooldowns and ammunition, swept collision, terrain-vs-actor ordering, changing cover, splash and self-damage, supply consumption, terminal state and fresh restart. The browser test exercises real controls and observes resource and battlefield changes. Representative GPU measurements remain a separate calibration task.

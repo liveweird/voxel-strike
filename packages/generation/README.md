@@ -4,7 +4,9 @@
 32-bit seed. Generator identity `desert-sortie-generator` and its version fix the terrain,
 placements, materials, mission and combat setup needed to reproduce a sortie. Legacy version
 `1.0.0` retains its published layout and random consumption. Version `1.1.0` adds three constrained
-arrangements and chooses a pair of required turret targets using an independent seeded stream.
+arrangements and chooses a pair of required turret targets using an independent seeded stream. Version
+`1.2.0` adds one mobile scout on a graded four-waypoint road loop. Its initial corner and direction use
+a separate seeded stream, so the published 1.1 layout, content stream and objectives remain unchanged.
 
 `generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
@@ -12,6 +14,8 @@ The 128×32×128 world uses four destructible materials and constrained non-over
 bunker, warehouse, watchtower, checkpoint wall, service shelter, threats, resupply, a rescue or retrieval site,
 spawn and extraction. Operational pads are flattened and kept clear. Helipad markings, tire tracks
 and sandstone outcrops are actual voxel materials, and generated structures remain true occupied voxels.
+The 1.2 scout roads are bounded, flat rock-surfaced corridors made from the same authoritative destructible
+voxels; grading occurs before structure placement and does not overlap structures or operational pads.
 
 The fixed zones bound generator failure modes while seeded jitter, terrain phases, wall orientation
 and secondary objective selection provide repeatable variation. Six minutes of initial fuel and
@@ -22,7 +26,8 @@ Existing callers that omit `version` retain `1.0.0` behavior. New runtime deploy
 the exported `LATEST_GENERATOR_VERSION` explicitly. Mission IDs and seeded source metadata
 identify the generator version. Unsupported versions are rejected before world construction.
 The legacy and current versions share deterministic assembly code while retaining version-specific
-placement and target-selection streams. Immutable v0.5 replay fixtures protect the previous behavior.
+placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies published 1.1 content;
+`LATEST_GENERATOR_VERSION` selects 1.2. Immutable compatibility fixtures protect previous behavior.
 
 Run checks through the repository container workflow after integration:
 

@@ -22,6 +22,8 @@ These are initial tuning values at 60 simulation ticks per second. Other flight,
 
 Generator `1.1.0` uses three bounded arrangements of the same desert assets and chooses two required turret targets from three alternatives. A dedicated seeded selection stream retains deterministic content jitter and the rescue/retrieval choice. Both versions use explicit stable source identities and share identical assembly helpers.
 
+The later generator/rules 1.2 pairing is specified in [ADR 0006](0006-versioned-ground-patrols.md).
+
 ## Consequences
 
 - Published v0.5 replay fixtures and the pinned effective-rule fixture verify compatibility independently of current implementation defaults.

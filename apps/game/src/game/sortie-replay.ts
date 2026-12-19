@@ -39,10 +39,10 @@ import {
   DEFAULT_DIFFICULTY,
   LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
-  type LATEST_SORTIE_RULES_VERSION,
   latestSortieDescriptor,
   legacySortieDescriptor,
   resolveSortieRules,
+  type SortieRulesVersion,
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
 import { SortieTerrain } from './sortie-terrain.js';
@@ -396,7 +396,7 @@ export function sortieDescriptorFromSave(save: SortieSave): SortieRuntimeDescrip
           seed: save.seed,
           generatorId: GENERATOR_ID,
           generatorVersion: save.generatorVersion as SortieGeneratorVersion,
-          rulesVersion: save.rulesVersion as typeof LATEST_SORTIE_RULES_VERSION,
+          rulesVersion: save.rulesVersion as SortieRulesVersion,
           difficulty: save.difficulty,
         };
   return resolveSortieRules(descriptor).descriptor;

@@ -1,9 +1,16 @@
 import type { Difficulty } from '@voxel-strike/contracts';
-import { isSortieGeneratorVersion, type SortieGeneratorVersion } from '@voxel-strike/generation';
+import {
+  GENERATOR_VERSION,
+  LATEST_GENERATOR_VERSION,
+  VARIED_GENERATOR_VERSION,
+  isSortieGeneratorVersion,
+  type SortieGeneratorVersion,
+} from '@voxel-strike/generation';
 import {
   DEFAULT_DIFFICULTY,
   LEGACY_SORTIE_RULES_VERSION,
   LATEST_SORTIE_RULES_VERSION,
+  VARIED_SORTIE_RULES_VERSION,
   isDifficulty,
   latestSortieDescriptor,
   legacySortieDescriptor,
@@ -37,10 +44,15 @@ export function parseSortieLink(search: string): SortieLink {
   const rulesVersion: SortieRulesVersion | undefined =
     rulesText === LEGACY_SORTIE_RULES_VERSION
       ? LEGACY_SORTIE_RULES_VERSION
-      : rulesText === LATEST_SORTIE_RULES_VERSION
-        ? LATEST_SORTIE_RULES_VERSION
-        : undefined;
+      : rulesText === VARIED_SORTIE_RULES_VERSION
+        ? VARIED_SORTIE_RULES_VERSION
+        : rulesText === LATEST_SORTIE_RULES_VERSION
+          ? LATEST_SORTIE_RULES_VERSION
+          : undefined;
   const selection: SortieLink = { seed, difficulty, generatorVersion, rulesVersion };
+  if (seedText !== null && seed === undefined) {
+    return { ...selection, issue: 'The sortie link contains an invalid seed.' };
+  }
   if (
     (difficultyText !== null && difficulty === undefined) ||
     (generatorText !== null && generatorVersion === undefined) ||
@@ -62,26 +74,53 @@ export function parseSortieLink(search: string): SortieLink {
 /** Resolve a link to a new runtime descriptor, defaulting to current generation and rules. */
 export function descriptorForSortieLink(link: SortieLink, defaultSeed: number): SortieRuntimeDescriptor {
   const seed = link.seed ?? defaultSeed;
-  if (link.issue) return latestSortieDescriptor(seed, link.difficulty ?? DEFAULT_DIFFICULTY);
-  if (link.rulesVersion === LEGACY_SORTIE_RULES_VERSION) {
+  if (link.issue) throw new RangeError(link.issue);
+
+  const generatorVersion = generatorForPartialLink(link);
+  const rulesVersion = rulesForPartialLink(link);
+  if (rulesVersion === LEGACY_SORTIE_RULES_VERSION) {
     const legacy = legacySortieDescriptor(seed);
     return resolveSortieRules({
       ...legacy,
-      generatorVersion: link.generatorVersion ?? legacy.generatorVersion,
+      generatorVersion,
       difficulty: link.difficulty ?? legacy.difficulty,
     }).descriptor;
   }
-  return resolveSortieRules(latestSortieDescriptor(seed, link.difficulty, link.generatorVersion)).descriptor;
+  return resolveSortieRules({
+    ...latestSortieDescriptor(seed, link.difficulty ?? DEFAULT_DIFFICULTY, generatorVersion),
+    rulesVersion,
+  }).descriptor;
 }
 
 /** Unspecified link fields permit continuation of an existing compatible local sortie. */
 export function matchesSortieLink(link: SortieLink, descriptor: SortieRuntimeDescriptor): boolean {
+  if (link.issue) return false;
   return (
     (link.seed === undefined || link.seed === descriptor.seed) &&
     (link.difficulty === undefined || link.difficulty === descriptor.difficulty) &&
     (link.generatorVersion === undefined || link.generatorVersion === descriptor.generatorVersion) &&
     (link.rulesVersion === undefined || link.rulesVersion === descriptor.rulesVersion)
   );
+}
+
+function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
+  if (link.generatorVersion !== undefined) return link.generatorVersion;
+  switch (link.rulesVersion) {
+    case LEGACY_SORTIE_RULES_VERSION:
+      return GENERATOR_VERSION;
+    case VARIED_SORTIE_RULES_VERSION:
+      return VARIED_GENERATOR_VERSION;
+    case LATEST_SORTIE_RULES_VERSION:
+    case undefined:
+      return LATEST_GENERATOR_VERSION;
+  }
+}
+
+function rulesForPartialLink(link: SortieLink): SortieRulesVersion {
+  if (link.rulesVersion !== undefined) return link.rulesVersion;
+  return link.generatorVersion === GENERATOR_VERSION || link.generatorVersion === VARIED_GENERATOR_VERSION
+    ? VARIED_SORTIE_RULES_VERSION
+    : LATEST_SORTIE_RULES_VERSION;
 }
 
 export function writeSortieLink(url: URL, descriptor: SortieRuntimeDescriptor): URL {

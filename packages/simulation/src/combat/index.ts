@@ -11,6 +11,7 @@ export type {
   CombatSession,
   DestructionCommit,
   Explosion,
+  GroundPatrolDefinition,
   ResourceCapacities,
   RocketConfig,
   SupplyDefinition,

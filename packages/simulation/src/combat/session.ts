@@ -63,6 +63,14 @@ export function createCombatSession(
         windupTicksRemaining: 0,
         readyAtTick: 1,
         supportHeight: threat.position.y - threat.radius,
+        patrol: threat.patrol
+          ? {
+              kind: threat.patrol.kind,
+              waypoints: threat.patrol.waypoints.map((waypoint) => ({ ...waypoint })),
+              speedPerTick: threat.patrol.speedPerTick,
+              nextWaypointIndex: 1,
+            }
+          : undefined,
       }))
       .sort((a, b) => a.id.localeCompare(b.id)),
     projectiles: [],
@@ -485,6 +493,7 @@ function validateDefinition(definition: CombatDefinition): void {
   for (const threat of definition.threats ?? []) {
     if (!Number.isSafeInteger(threat.armor) || threat.armor <= 0 || threat.armor > MAX_RESOURCE)
       throw new RangeError(`Threat ${threat.id} armor must be positive and bounded.`);
+    validateGroundPatrol(threat);
   }
   for (const supply of definition.supplies ?? []) {
     if (
@@ -592,6 +601,50 @@ function validateActorBounds(definition: CombatDefinition, environment: CombatEn
       actor.position.z >= maxZ
     ) {
       throw new RangeError(`Combat actor ${actor.id} lies outside the flight bounds.`);
+    }
+  }
+  for (const threat of definition.threats ?? []) {
+    if (!threat.patrol) continue;
+    for (const waypoint of threat.patrol.waypoints) {
+      if (
+        waypoint.x - threat.radius < minX ||
+        waypoint.x + threat.radius > maxX ||
+        waypoint.z - threat.radius < minZ ||
+        waypoint.z + threat.radius > maxZ
+      ) {
+        throw new RangeError(`Threat ${threat.id} patrol footprint lies outside the flight bounds.`);
+      }
+    }
+  }
+}
+
+function validateGroundPatrol(threat: NonNullable<CombatDefinition['threats']>[number]): void {
+  const patrol = threat.patrol;
+  if (!patrol) return;
+  if (patrol.kind !== 'scout-loop') {
+    throw new RangeError(`Threat ${threat.id} patrol kind is unsupported.`);
+  }
+  if (threat.radius > 2) {
+    throw new RangeError(`Threat ${threat.id} patrol radius must not exceed 2.`);
+  }
+  if (!Number.isFinite(patrol.speedPerTick) || patrol.speedPerTick <= 0 || patrol.speedPerTick > 0.25) {
+    throw new RangeError(`Threat ${threat.id} patrol speed must be within (0, 0.25].`);
+  }
+  if (patrol.waypoints.length < 2 || patrol.waypoints.length > 16) {
+    throw new RangeError(`Threat ${threat.id} patrol must contain 2 to 16 waypoints.`);
+  }
+  if (patrol.waypoints.some(({ x, z }) => !Number.isFinite(x) || !Number.isFinite(z))) {
+    throw new RangeError(`Threat ${threat.id} patrol waypoints must be finite.`);
+  }
+  const first = patrol.waypoints[0]!;
+  if (first.x !== threat.position.x || first.z !== threat.position.z) {
+    throw new RangeError(`Threat ${threat.id} patrol must start at the actor position.`);
+  }
+  for (let index = 0; index < patrol.waypoints.length; index += 1) {
+    const waypoint = patrol.waypoints[index]!;
+    const next = patrol.waypoints[(index + 1) % patrol.waypoints.length]!;
+    if (waypoint.x === next.x && waypoint.z === next.z) {
+      throw new RangeError(`Threat ${threat.id} patrol must not repeat consecutive or closure waypoints.`);
     }
   }
 }

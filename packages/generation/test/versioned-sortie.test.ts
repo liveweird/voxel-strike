@@ -7,6 +7,7 @@ import {
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   SUPPORTED_GENERATOR_VERSIONS,
+  VARIED_GENERATOR_VERSION,
   generateSortie,
   isSortieGeneratorVersion,
   type GeneratedSortie,
@@ -28,8 +29,9 @@ const BRANCH_SEEDS = [
 describe('versioned desert sortie generation', () => {
   it('keeps the published 1.0.0 generator as the default and reconstructs its golden world', () => {
     expect(GENERATOR_VERSION).toBe('1.0.0');
-    expect(LATEST_GENERATOR_VERSION).toBe('1.1.0');
-    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0']);
+    expect(VARIED_GENERATOR_VERSION).toBe('1.1.0');
+    expect(LATEST_GENERATOR_VERSION).toBe('1.2.0');
+    expect(SUPPORTED_GENERATOR_VERSIONS).toEqual(['1.0.0', '1.1.0', '1.2.0']);
     const defaultSortie = generateSortie(91);
     const explicitLegacy = generateSortie(91, '1.0.0');
 
@@ -49,6 +51,7 @@ describe('versioned desert sortie generation', () => {
   it('rejects unsupported versions before validating the seed or constructing a world', () => {
     expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.2.0')).toBe(true);
     expect(isSortieGeneratorVersion('latest')).toBe(false);
     expect(() => generateSortie(-1, '9.0.0' as SortieGeneratorVersion)).toThrow(
       'Unsupported desert sortie generator version 9.0.0.',
@@ -58,8 +61,8 @@ describe('versioned desert sortie generation', () => {
   it.each(BRANCH_SEEDS)(
     'generates $layout layout and $targets target pair for fixed seed $seed',
     ({ seed, layout, targets }) => {
-      const first = generateSortie(seed, LATEST_GENERATOR_VERSION);
-      const second = generateSortie(seed, LATEST_GENERATOR_VERSION);
+      const first = generateSortie(seed, VARIED_GENERATOR_VERSION);
+      const second = generateSortie(seed, VARIED_GENERATOR_VERSION);
       expect(layoutFromSpawn(first)).toBe(layout);
       expect(destroyTargets(first)).toEqual(targets);
       expect(first.mission).toEqual(second.mission);
@@ -70,7 +73,7 @@ describe('versioned desert sortie generation', () => {
       expect(first.mission.source).toEqual({
         type: 'seeded',
         generatorId: GENERATOR_ID,
-        generatorVersion: LATEST_GENERATOR_VERSION,
+        generatorVersion: VARIED_GENERATOR_VERSION,
       });
       expect(first.mission.id).toBe(`desert-sortie-v11-${seed.toString(16).padStart(8, '0')}`);
       assertPlayableLayout(first);

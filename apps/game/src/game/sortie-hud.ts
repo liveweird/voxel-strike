@@ -43,6 +43,12 @@ export class SortieHud {
   reset(generated: SortiePresentation): void {
     this.#rows.clear();
     this.#objectives.replaceChildren();
+    const hasScout =
+      generated.combat.threats?.some((threat) => threat.patrol?.kind === 'scout-loop') ?? false;
+    getElement('scout-key').hidden = !hasScout;
+    getElement('mission-brief').textContent = hasScout
+      ? 'Disable air defenses, secure the field objective and extract. Watch for the mobile scout.'
+      : 'Disable air defenses, secure the field objective and extract.';
     for (const objective of generated.mission.objectives) {
       const label =
         objective.type === 'destroy'

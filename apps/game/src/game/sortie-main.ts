@@ -142,6 +142,7 @@ let saveGeneration = 0;
 let lastRequestedSaveTick = -AUTOSAVE_TICKS;
 let lastSavedTick = -1;
 let autosaveEnabled = true;
+let rejectedLinkIssue: string | undefined;
 let unloadedLocalSave: LocalSaveRead = { present: false };
 
 const controls = new FlightControls(canvas, { onPause: togglePause, onRestart: restart });
@@ -170,6 +171,7 @@ function clearUnloadedLocalSave(): void {
 function deploySortie(descriptor: SortieRuntimeDescriptor): void {
   if (restoring || disposed) return;
   autosaveEnabled = true;
+  rejectedLinkIssue = undefined;
   saveError.hidden = true;
   clearUnloadedLocalSave();
   installRuntime(createSortieRuntimeFromDescriptor(descriptor));
@@ -217,8 +219,13 @@ function installRuntime(next: SortieRuntime): void {
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;
   statusElement.dataset.rulesVersion = rulesVersion;
-  window.history.replaceState({}, '', writeSortieLink(new URL(window.location.href), next.descriptor));
-  seedError.hidden = true;
+  if (rejectedLinkIssue) {
+    seedError.textContent = `${rejectedLinkIssue} Choose Deploy to start a supported sortie.`;
+    seedError.hidden = false;
+  } else {
+    window.history.replaceState({}, '', writeSortieLink(new URL(window.location.href), next.descriptor));
+    seedError.hidden = true;
+  }
   map.reset();
   hud.reset(generated);
   targetIndicators.reset(generated);
@@ -547,6 +554,7 @@ async function importSave(file: File): Promise<void> {
     const restored = await restoreSortieAsync(value, restoreProgress, abort.signal);
     if (disposed) return;
     autosaveEnabled = true;
+    rejectedLinkIssue = undefined;
     clearUnloadedLocalSave();
     installRuntime(restored);
     setRestorePending(false);
@@ -649,6 +657,11 @@ getElement('save-now').addEventListener(
   () => {
     if (restoring || disposed) return;
     autosaveEnabled = true;
+    if (rejectedLinkIssue) {
+      rejectedLinkIssue = undefined;
+      window.history.replaceState({}, '', writeSortieLink(new URL(window.location.href), runtime.descriptor));
+      seedError.hidden = true;
+    }
     saveError.hidden = true;
     clearUnloadedLocalSave();
     queueSave(true);
@@ -733,7 +746,10 @@ document.addEventListener(
 window.addEventListener('beforeunload', dispose, { signal: abort.signal });
 
 const sortieLink = parseSortieLink(location.search);
-const requestedDescriptor = descriptorForSortieLink(sortieLink, DEFAULT_SEED);
+// Unsupported explicit links open a protected preview only when no local sortie can be restored.
+const requestedDescriptor = sortieLink.issue
+  ? latestSortieDescriptor(sortieLink.seed ?? DEFAULT_SEED, sortieLink.difficulty)
+  : descriptorForSortieLink(sortieLink, DEFAULT_SEED);
 let loaded = false;
 let localRecord: LocalSaveRead = { present: false };
 try {
@@ -775,6 +791,7 @@ try {
 }
 if (!disposed && !loaded) {
   if (sortieLink.issue) {
+    rejectedLinkIssue = sortieLink.issue;
     autosaveEnabled = false;
     showSaveStatus('error', 'Autosave paused');
   }

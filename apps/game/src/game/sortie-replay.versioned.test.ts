@@ -74,14 +74,22 @@ describe('versioned sortie runtime', () => {
     },
   );
 
-  it('creates and restarts the latest varied generator through the descriptor API', () => {
+  it('creates, saves and restarts the latest patrol generator/rules 1.2 identity', () => {
     const runtime = createLatestSortieRuntime(8, 'veteran');
-    expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'veteran', '1.1.0'));
+    expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'veteran', '1.2.0'));
     expect(runtime.generated.mission.source.type).toBe('seeded');
     if (runtime.generated.mission.source.type !== 'seeded') {
       throw new Error('Expected seeded modern sortie mission.');
     }
-    expect(runtime.generated.mission.source.generatorVersion).toBe('1.1.0');
+    expect(runtime.generated.mission.source.generatorVersion).toBe('1.2.0');
+    const save = runtime.getSave('2026-12-19T04:30:00Z');
+    expect(save).toMatchObject({
+      formatVersion: '2.0.0',
+      generatorVersion: '1.2.0',
+      rulesVersion: '1.2.0',
+      difficulty: 'veteran',
+    });
+    expect(sortieDescriptorFromSave(save)).toEqual(runtime.descriptor);
     const restarted = createSortieRuntimeFromDescriptor(runtime.descriptor);
     expect(restarted.descriptor).toEqual(runtime.descriptor);
     expect(restarted.snapshot).toEqual(runtime.snapshot);
@@ -103,7 +111,7 @@ describe('versioned sortie runtime', () => {
         ...latestSortieDescriptor(42),
         rulesVersion: '9.0.0' as '1.1.0',
       }),
-    ).toThrow(/requires sortie rules/);
+    ).toThrow(/Incompatible modern sortie/);
   });
 });
 
