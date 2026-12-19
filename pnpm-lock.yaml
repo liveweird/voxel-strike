@@ -259,6 +259,9 @@ importers:
       '@voxel-strike/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@voxel-strike/voxels':
+        specifier: workspace:*
+        version: link:../voxels
     devDependencies:
       fast-check:
         specifier: 5.0.1

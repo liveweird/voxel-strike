@@ -1,0 +1,25 @@
+# Combat sandbox
+
+The first combat sandbox adds a cannon, a straight-flying rocket, finite ammunition and fuel, armor, supply pickups and a stationary ground turret. The player flies by the existing terrain-following rules. A pointer selects an aim point on the visible battlefield; a gamepad can select a forward point using the independent aim heading.
+
+## Authority and tick order
+
+The combat session is the gameplay entry point. Its input identifies the next 60 Hz tick, the player and a flight input plus an optional three-dimensional aim point. Validate the command at the boundary before state changes. The session owns flight, resources, projectiles, actors, interaction progress, and terminal state. The terrain port reads and edits the authoritative voxel world. Babylon and Havok consume committed state and events for rendering, camera, collision proxies and effects.
+
+Each simulation tick advances flight and debits one fuel tick. Drain one pending structural-support evaluation before advancing existing projectiles in stable order, resolve impacts and commit their effects immediately. Process cannon fire and rocket launches, then enemy actions. A projectile launched on this tick starts traveling on the next tick. Apply eligible supply interactions and adjudicate failure after all actions have resolved. Later actions see occupancy changes made earlier in the tick. A terminal session no longer advances gameplay.
+
+## Weapons and resources
+
+The cannon traces a segment from the aircraft to the aim point at its configured range. The first solid voxel or actor-sphere intersection wins; terrain wins equal-distance ties. Cannon impacts on terrain use a small localized blast. A rocket advances a swept segment each tick and explodes at the first hit. A finite lifetime and a cap on active projectiles bound the workload. Held fire respects integer-tick cooldowns. Consume ammo only when a shot or launch occurs.
+
+Blast damage to actors is evaluated using pre-explosion cover and a configured distance falloff. Then the world commits material-aware voxel removal and structural collapse. Apply actor damage once, including potential self-damage. A terrain edit updates sightlines and flight clearance immediately. The renderer rebuilds dirty meshes and their colliders before emitting physical fragments and dust.
+
+Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining flight time at the fixed simulation rate. A supply pickup requires low hover, proximity, stable movement, and held interaction for its configured number of ticks. It completes once, clamping granted resources to their capacities. Terminal loss occurs when armor or fuel reaches zero after supply processing.
+
+## Ground threats
+
+A stationary ground turret detects the helicopter within range when authoritative occupancy allows line of sight. It telegraphs a brief windup. Loss of sight cancels the windup. A turret fires toward the current aircraft position after the windup, subject to cooldown and a bounded hostile-projectile pool. Weapons and terrain destruction can disable the turret. Destroyed actors remain in snapshots with zero armor, stable identity and cleared aiming state. Its visual representation follows gameplay state; debris bodies do not control damage or targeting.
+
+## Integration and verification
+
+Use JSON Schema contracts for sortie inputs, snapshots and ordered combat events. Keep simulation and world mutation synchronous initially. Tests cover command sequencing, deterministic replay, cooldowns and ammunition, swept collision, terrain-vs-actor ordering, changing cover, splash and self-damage, supply consumption, terminal state and fresh restart. The browser test exercises real controls and observes resource and battlefield changes. Representative GPU measurements remain a separate calibration task.

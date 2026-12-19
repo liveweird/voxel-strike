@@ -51,3 +51,16 @@ without erasing momentum instantaneously. Terrain lookahead requests bounded ver
 the next horizontal sweep is not clear at the next altitude, advancement is stopped before the
 obstacle while the aircraft climbs. Vertical acceleration remains bounded while approaching a
 requested altitude; the lower hover clearance is the hard safety floor during mode transitions.
+
+## Combat API
+
+`createCombatSession(definition, environment, config?)` owns the current flight state, resources,
+threats, projectiles and supplies. Call `getSnapshot()` for a detached view and `step(command)` with
+the next strict `SortieCommand`. The frame contains the new `CombatSnapshot`, ordered `CombatEvent`s,
+dirty chunk keys and destruction commits. Destroyed enemies retain their stable IDs with zero armor
+so mission progress and presentation can consume the same authoritative state.
+
+`CombatEnvironment` extends `FlightEnvironment` with solid-voxel tracing, blast commits and a
+bounded destruction continuation. Each tick validates the command, advances flight/fuel, drains
+pending support work, advances existing projectiles, fires player weapons, updates ground threats,
+processes resupply and adjudicates terminal failure. See the [combat rules](../../docs/gameplay/combat.md).

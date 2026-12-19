@@ -1,0 +1,155 @@
+import type {
+  CombatEvent,
+  CombatSnapshot,
+  FlightSnapshot,
+  PlayerResources,
+  SortieCommand,
+  StableId,
+  WorldVector3,
+} from '@voxel-strike/contracts';
+import type { RemovedVoxel, StructureFragment, VoxelHit } from '@voxel-strike/voxels';
+
+import type { FlightConfig, FlightEnvironment, FlightSpawn } from '../types.js';
+
+export interface Explosion {
+  readonly center: Readonly<WorldVector3>;
+  readonly radius: number;
+  readonly strength: number;
+}
+
+export interface DestructionCommit {
+  readonly center: Readonly<WorldVector3>;
+  readonly revision: number;
+  readonly dirtyChunks: readonly string[];
+  readonly removedVoxels: readonly RemovedVoxel[];
+  readonly fragments: readonly StructureFragment[];
+  readonly pendingStructureIds: readonly StableId[];
+}
+
+export interface CombatEnvironment extends FlightEnvironment {
+  traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined;
+  destroyTerrain(explosion: Explosion): DestructionCommit;
+  continueDestruction(): DestructionCommit | undefined;
+}
+
+export type ResourceCapacities = PlayerResources;
+
+export interface ThreatDefinition {
+  readonly id: StableId;
+  readonly position: Readonly<WorldVector3>;
+  readonly radius: number;
+  readonly armor: number;
+}
+
+export interface ThreatConfig {
+  readonly detectionRange: number;
+  readonly windupTicks: number;
+  readonly cooldownTicks: number;
+  readonly projectileSpeedPerTick: number;
+  readonly projectileLifetimeTicks: number;
+  readonly projectileDamage: number;
+  readonly playerCollisionRadius: number;
+  readonly supportTolerance: number;
+  readonly activeProjectileLimit: number;
+}
+
+export interface SupplyDefinition {
+  readonly id: StableId;
+  readonly position: Readonly<WorldVector3>;
+  readonly radius: number;
+  readonly interactionTicks: number;
+  readonly resources: Partial<PlayerResources>;
+}
+
+export interface CombatDefinition {
+  readonly playerId: StableId;
+  readonly flightSpawn: FlightSpawn;
+  readonly resources: Readonly<PlayerResources>;
+  readonly resourceCapacities: Readonly<ResourceCapacities>;
+  readonly threats?: readonly ThreatDefinition[];
+  readonly supplies?: readonly SupplyDefinition[];
+}
+
+export interface CannonConfig {
+  readonly range: number;
+  readonly damage: number;
+  readonly cooldownTicks: number;
+  readonly terrainBlastRadius: number;
+  readonly terrainBlastStrength: number;
+}
+
+export interface RocketConfig {
+  readonly speedPerTick: number;
+  readonly lifetimeTicks: number;
+  readonly cooldownTicks: number;
+  readonly activeLimit: number;
+  readonly blastRadius: number;
+  readonly blastStrength: number;
+  readonly maximumDamage: number;
+}
+
+export interface CombatConfig {
+  readonly flight: Readonly<FlightConfig>;
+  readonly cannon: Readonly<CannonConfig>;
+  readonly rocket: Readonly<RocketConfig>;
+  readonly threat: Readonly<ThreatConfig>;
+  readonly defaultAimDistance: number;
+  readonly muzzleOffsetY: number;
+  readonly supplyMaximumSpeed: number;
+  readonly supplyMaximumClearance: number;
+}
+
+export interface CombatFrame {
+  readonly snapshot: CombatSnapshot;
+  readonly events: readonly CombatEvent[];
+  readonly dirtyChunks: readonly string[];
+  readonly destructionCommits: readonly DestructionCommit[];
+}
+
+export interface CombatSession {
+  getSnapshot(): CombatSnapshot;
+  step(command: SortieCommand): CombatFrame;
+}
+
+export interface MutableThreat {
+  id: StableId;
+  position: WorldVector3;
+  radius: number;
+  armor: number;
+  aimingAt: WorldVector3 | null;
+  windupTicksRemaining: number;
+  readyAtTick: number;
+  supportHeight: number;
+}
+
+export interface MutableSupply {
+  id: StableId;
+  position: WorldVector3;
+  radius: number;
+  requiredInteractionTicks: number;
+  interactionTicks: number;
+  collected: boolean;
+  resources: Partial<PlayerResources>;
+}
+
+export interface MutableProjectile {
+  id: StableId;
+  ownerId: StableId;
+  kind: 'rocket' | 'enemy-round';
+  position: WorldVector3;
+  velocity: WorldVector3;
+  ticksRemaining: number;
+}
+
+export interface CombatState {
+  flight: FlightSnapshot;
+  resources: PlayerResources;
+  threats: MutableThreat[];
+  projectiles: MutableProjectile[];
+  supplies: MutableSupply[];
+  status: 'active' | 'failed';
+  failureReason: 'armor-depleted' | 'fuel-exhausted' | null;
+  cannonReadyAtTick: number;
+  rocketReadyAtTick: number;
+  nextProjectileSequence: number;
+}

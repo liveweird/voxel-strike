@@ -71,10 +71,12 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **3.1 Weapons, damage and supplies**
   - Implement a cannon, an explosive weapon, ammo and fuel usage, armor and supply interactions. Connect impacts to voxel damage.
   - Acceptance: weapons respect cooldown/ammo constraints, hit tests reflect current occupancy, damage and resources are accounted for consistently.
+  - Progress: the deterministic combat session passed 17 dedicated tests, including command validation, cooldown, sweeping, blast ordering, self-damage, supply stability, terminal handling and queued destruction. Browser integration is next.
   - Dependencies: 2.4. Scope: medium. Paths: `packages/simulation/`, `apps/game/`, `content/`.
 - [ ] **3.2 Ground threats and encounter logic**
   - Add a small number of enemy archetypes, patrol or guard behavior, detection, targeting and attack logic.
   - Acceptance: enemies react to the pilot, cover blocks appropriate line-of-sight queries, destroying cover changes engagement behavior.
+  - Progress: stationary turret targeting, line-of-sight cancellation, windup and bounded swept enemy rounds implemented. Headless regression tests cover support loss, no firing after destruction and hostile projectile caps. Presentation and a playable encounter are next.
   - Dependencies: 3.1. Scope: medium. Paths: `packages/simulation/`, `content/`.
 
 **Checkpoint:** A small encounter is playable with meaningful weapon, resource and terrain decisions. Automated simulation integration tests pass.

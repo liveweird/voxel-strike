@@ -1,0 +1,629 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  assertContract,
+  validateContract,
+  type CombatEvent,
+  type CombatSnapshot,
+  type PlayerResources,
+  type SortieCommand,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
+
+import { createFlightSnapshot, getFlightClearance, stepFlight } from '../flight.js';
+import { DEFAULT_COMBAT_CONFIG } from './config.js';
+import { addScaled, distanceBetween } from './intersections.js';
+import { updateThreats } from './threats.js';
+import type {
+  CombatConfig,
+  CombatDefinition,
+  CombatEnvironment,
+  CombatFrame,
+  CombatSession,
+  CombatState,
+  DestructionCommit,
+  MutableProjectile,
+} from './types.js';
+import {
+  findPlayerOrTerrainImpact,
+  findWeaponImpact,
+  hasExplosionLineOfSight,
+  resolveAimDirection,
+} from './weapons.js';
+
+const RESOURCE_KEYS = ['armor', 'fuelTicks', 'cannonAmmo', 'rockets'] as const;
+const MAX_ACTORS = 1_024;
+const MAX_COMBAT_DISTANCE = 4_096;
+const MAX_COMBAT_TICKS = 216_000;
+const MAX_DAMAGE = 1_000_000;
+const MAX_PROJECTILES = 256;
+const MAX_RESOURCE = 1_000_000_000;
+const MAX_SPEED_PER_TICK = 256;
+
+export function createCombatSession(
+  definition: CombatDefinition,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig> = DEFAULT_COMBAT_CONFIG,
+): CombatSession {
+  validateDefinition(definition);
+  validateConfig(config);
+  validateActorBounds(definition, environment);
+  if (definition.flightSpawn.playerId !== definition.playerId) {
+    throw new RangeError('Combat player identity must match the flight spawn.');
+  }
+
+  const sessionConfig = cloneCombatConfig(config);
+  const state: CombatState = {
+    flight: createFlightSnapshot(definition.flightSpawn, environment, sessionConfig.flight),
+    resources: cloneResources(definition.resources),
+    threats: [...(definition.threats ?? [])]
+      .map((threat) => ({
+        ...threat,
+        position: { ...threat.position },
+        aimingAt: null,
+        windupTicksRemaining: 0,
+        readyAtTick: 1,
+        supportHeight: threat.position.y - threat.radius,
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+    projectiles: [],
+    supplies: [...(definition.supplies ?? [])]
+      .map((supply) => ({
+        id: supply.id,
+        position: { ...supply.position },
+        radius: supply.radius,
+        requiredInteractionTicks: supply.interactionTicks,
+        interactionTicks: 0,
+        collected: false,
+        resources: { ...supply.resources },
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+    status: definition.resources.armor === 0 || definition.resources.fuelTicks === 0 ? 'failed' : 'active',
+    failureReason:
+      definition.resources.armor === 0
+        ? 'armor-depleted'
+        : definition.resources.fuelTicks === 0
+          ? 'fuel-exhausted'
+          : null,
+    cannonReadyAtTick: 1,
+    rocketReadyAtTick: 1,
+    nextProjectileSequence: 1,
+  };
+  const capacities = cloneResources(definition.resourceCapacities);
+
+  return {
+    getSnapshot: () => snapshotOf(state),
+    step(command): CombatFrame {
+      validateCommand(command, state);
+      const events: CombatEvent[] = [];
+      const dirtyChunks = new Set<string>();
+      const destructionCommits: DestructionCommit[] = [];
+      let eventSequence = 0;
+      const emit = (event: EventPayload): void => {
+        if (!Number.isSafeInteger(eventSequence)) {
+          throw new RangeError('Combat event sequence exhausted the safe integer range.');
+        }
+        const sequence = eventSequence++;
+        events.push({
+          ...event,
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          tick: command.tick,
+          sequence,
+          eventId: `${event.type}-${command.tick}-${sequence}`,
+        } as CombatEvent);
+      };
+      const commitDestruction = (commit: DestructionCommit): void => {
+        destructionCommits.push(cloneCommit(commit));
+        for (const key of commit.dirtyChunks) dirtyChunks.add(key);
+      };
+
+      const nextFlight = stepFlight(state.flight, command.input.flight, environment, sessionConfig.flight);
+      state.flight = nextFlight;
+      state.resources.fuelTicks = Math.max(0, state.resources.fuelTicks - 1);
+
+      const continuedDestruction = environment.continueDestruction();
+      if (continuedDestruction) commitDestruction(continuedDestruction);
+      advanceProjectiles(state, environment, sessionConfig, emit, commitDestruction);
+      processCannon(state, command, environment, sessionConfig, emit, commitDestruction);
+      processRocketLaunch(state, command, environment, sessionConfig, emit);
+      updateThreats(state, command.tick, environment, sessionConfig, emit);
+      processSupplies(state, command, environment, sessionConfig, capacities, emit);
+      applyFailure(state, emit);
+
+      return {
+        snapshot: snapshotOf(state),
+        events: events.map((event) => structuredClone(event)),
+        dirtyChunks: [...dirtyChunks].sort(),
+        destructionCommits: destructionCommits.map(cloneCommit),
+      };
+    },
+  };
+}
+
+function processCannon(
+  state: CombatState,
+  command: SortieCommand,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+  commitDestruction: CommitDestruction,
+): void {
+  if (
+    !command.input.flight.firePrimary ||
+    state.resources.cannonAmmo <= 0 ||
+    command.tick < state.cannonReadyAtTick
+  )
+    return;
+  const origin = muzzlePosition(state, config);
+  const direction = resolveAimDirection(
+    environment,
+    origin,
+    command.input.aimPoint,
+    state.flight.aimRadians,
+    config.defaultAimDistance,
+  );
+  state.resources.cannonAmmo -= 1;
+  state.cannonReadyAtTick = command.tick + config.cannon.cooldownTicks;
+  emit({
+    type: 'weapon-fired',
+    shooterId: state.flight.playerId,
+    weapon: 'cannon',
+    origin,
+    direction,
+    projectileId: null,
+  });
+  const impact = findWeaponImpact(
+    environment,
+    origin,
+    addScaled(origin, direction, config.cannon.range),
+    state.threats,
+  );
+  if (!impact) return;
+  emit({
+    type: 'impact',
+    weapon: 'cannon',
+    position: impact.point,
+    normal: impact.normal,
+    targetId: impact.kind === 'threat' ? impact.threatId : null,
+  });
+  if (impact.kind === 'threat') {
+    damageThreat(state, impact.threatId, config.cannon.damage, emit);
+  } else {
+    commitDestruction(
+      environment.destroyTerrain({
+        center: impact.point,
+        radius: config.cannon.terrainBlastRadius,
+        strength: config.cannon.terrainBlastStrength,
+      }),
+    );
+  }
+}
+
+function processRocketLaunch(
+  state: CombatState,
+  command: SortieCommand,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+): void {
+  if (
+    !command.input.flight.fireSecondary ||
+    state.resources.rockets <= 0 ||
+    command.tick < state.rocketReadyAtTick ||
+    state.projectiles.filter(({ kind }) => kind === 'rocket').length >= config.rocket.activeLimit
+  ) {
+    return;
+  }
+  const origin = muzzlePosition(state, config);
+  const direction = resolveAimDirection(
+    environment,
+    origin,
+    command.input.aimPoint,
+    state.flight.aimRadians,
+    config.defaultAimDistance,
+  );
+  const id = `rocket-${state.nextProjectileSequence++}`;
+  state.projectiles.push({
+    id,
+    ownerId: state.flight.playerId,
+    kind: 'rocket',
+    position: origin,
+    velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, config.rocket.speedPerTick),
+    ticksRemaining: config.rocket.lifetimeTicks,
+  });
+  state.resources.rockets -= 1;
+  state.rocketReadyAtTick = command.tick + config.rocket.cooldownTicks;
+  emit({
+    type: 'weapon-fired',
+    shooterId: state.flight.playerId,
+    weapon: 'rocket',
+    origin,
+    direction,
+    projectileId: id,
+  });
+}
+
+function advanceProjectiles(
+  state: CombatState,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+  commitDestruction: CommitDestruction,
+): void {
+  const survivors: MutableProjectile[] = [];
+  for (const projectile of [...state.projectiles].sort((a, b) => a.id.localeCompare(b.id))) {
+    const end = addScaled(projectile.position, projectile.velocity, 1);
+    const impact =
+      projectile.kind === 'enemy-round'
+        ? findPlayerOrTerrainImpact(
+            environment,
+            projectile.position,
+            end,
+            state.flight.position,
+            config.threat.playerCollisionRadius,
+          )
+        : findWeaponImpact(environment, projectile.position, end, state.threats);
+    if (impact) {
+      emit({
+        type: 'impact',
+        weapon: projectile.kind,
+        position: impact.point,
+        normal: impact.normal,
+        targetId:
+          impact.kind === 'threat'
+            ? impact.threatId
+            : impact.kind === 'player'
+              ? state.flight.playerId
+              : null,
+      });
+      if (projectile.kind === 'rocket') {
+        applyExplosion(state, environment, config, impact.point, emit, commitDestruction);
+      } else if (impact.kind === 'player') {
+        damagePlayer(state, config.threat.projectileDamage, emit);
+      }
+      continue;
+    }
+    const ticksRemaining = projectile.ticksRemaining - 1;
+    if (ticksRemaining > 0 && isInsideHorizontalBounds(end, environment)) {
+      survivors.push({ ...projectile, position: end, ticksRemaining });
+    }
+  }
+  state.projectiles = survivors;
+}
+
+function applyExplosion(
+  state: CombatState,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  center: Readonly<WorldVector3>,
+  emit: EventEmitter,
+  commitDestruction: CommitDestruction,
+): void {
+  const targets = [
+    { id: state.flight.playerId, position: state.flight.position },
+    ...state.threats.map(({ id, position }) => ({ id, position })),
+  ].sort((a, b) => a.id.localeCompare(b.id));
+  const pendingDamage = targets.flatMap((target) => {
+    const distance = distanceBetween(center, target.position);
+    if (
+      distance > config.rocket.blastRadius ||
+      !hasExplosionLineOfSight(environment, center, target.position)
+    )
+      return [];
+    const damage = Math.round(config.rocket.maximumDamage * (1 - distance / config.rocket.blastRadius));
+    return damage > 0 ? [{ id: target.id, damage }] : [];
+  });
+  commitDestruction(
+    environment.destroyTerrain({
+      center,
+      radius: config.rocket.blastRadius,
+      strength: config.rocket.blastStrength,
+    }),
+  );
+  for (const { id, damage } of pendingDamage) {
+    if (id === state.flight.playerId) damagePlayer(state, damage, emit);
+    else damageThreat(state, id, damage, emit);
+  }
+}
+
+function damagePlayer(state: CombatState, damage: number, emit: EventEmitter): void {
+  const actual = Math.min(state.resources.armor, damage);
+  if (actual <= 0) return;
+  state.resources.armor -= actual;
+  emit({
+    type: 'damage-applied',
+    targetId: state.flight.playerId,
+    amount: actual,
+    armorRemaining: state.resources.armor,
+  });
+}
+
+function damageThreat(state: CombatState, id: string, damage: number, emit: EventEmitter): void {
+  const threat = state.threats.find((candidate) => candidate.id === id);
+  if (!threat || threat.armor <= 0) return;
+  const actual = Math.min(threat.armor, damage);
+  threat.armor -= actual;
+  emit({ type: 'damage-applied', targetId: id, amount: actual, armorRemaining: threat.armor });
+  if (threat.armor === 0) {
+    threat.aimingAt = null;
+    threat.windupTicksRemaining = 0;
+    emit({ type: 'actor-destroyed', targetId: id });
+  }
+}
+
+function processSupplies(
+  state: CombatState,
+  command: SortieCommand,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  capacities: Readonly<PlayerResources>,
+  emit: EventEmitter,
+): void {
+  const speed = Math.hypot(state.flight.velocity.x, state.flight.velocity.y, state.flight.velocity.z);
+  const clearance = getFlightClearance(state.flight, environment, config.flight);
+  for (const supply of state.supplies) {
+    if (supply.collected) continue;
+    const inRange = distanceBetween(state.flight.position, supply.position) <= supply.radius;
+    const stable =
+      command.input.flight.interact &&
+      state.flight.hoverActive &&
+      speed <= config.supplyMaximumSpeed &&
+      clearance <= config.supplyMaximumClearance &&
+      inRange;
+    supply.interactionTicks = stable ? supply.interactionTicks + 1 : 0;
+    if (supply.interactionTicks < supply.requiredInteractionTicks) continue;
+    supply.collected = true;
+    for (const key of RESOURCE_KEYS) {
+      state.resources[key] = Math.min(capacities[key], state.resources[key] + (supply.resources[key] ?? 0));
+    }
+    emit({ type: 'supply-collected', supplyId: supply.id });
+  }
+}
+
+function applyFailure(state: CombatState, emit: EventEmitter): void {
+  if (state.status === 'failed') return;
+  const reason =
+    state.resources.armor === 0
+      ? 'armor-depleted'
+      : state.resources.fuelTicks === 0
+        ? 'fuel-exhausted'
+        : null;
+  if (!reason) return;
+  state.status = 'failed';
+  state.failureReason = reason;
+  if (reason === 'armor-depleted') {
+    emit({ type: 'actor-destroyed', targetId: state.flight.playerId });
+  }
+  emit({ type: 'sortie-failed', reason });
+}
+
+function snapshotOf(state: CombatState): CombatSnapshot {
+  return structuredClone({
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    tick: state.flight.tick,
+    flight: state.flight,
+    resources: state.resources,
+    threats: state.threats.map((threat) => ({
+      id: threat.id,
+      position: threat.position,
+      radius: threat.radius,
+      armor: threat.armor,
+      aimingAt: threat.aimingAt,
+      windupTicksRemaining: threat.windupTicksRemaining,
+    })),
+    projectiles: state.projectiles,
+    supplies: state.supplies.map((supply) => ({
+      id: supply.id,
+      position: supply.position,
+      radius: supply.radius,
+      collected: supply.collected,
+      interactionTicks: supply.interactionTicks,
+    })),
+    status: state.status,
+    failureReason: state.failureReason,
+  });
+}
+
+function muzzlePosition(state: CombatState, config: Readonly<CombatConfig>): WorldVector3 {
+  return { ...state.flight.position, y: state.flight.position.y + config.muzzleOffsetY };
+}
+
+function isInsideHorizontalBounds(position: Readonly<WorldVector3>, environment: CombatEnvironment): boolean {
+  return (
+    position.x >= environment.bounds.minX &&
+    position.x < environment.bounds.maxX &&
+    position.z >= environment.bounds.minZ &&
+    position.z < environment.bounds.maxZ
+  );
+}
+
+function validateCommand(command: SortieCommand, state: CombatState): void {
+  assertContract('SortieCommand', command);
+  if (state.status !== 'active') throw new RangeError('A terminal combat session cannot advance.');
+  if (command.playerId !== state.flight.playerId)
+    throw new RangeError('Sortie command player does not own this session.');
+  if (command.tick !== state.flight.tick + 1)
+    throw new RangeError('Sortie command tick must immediately follow the snapshot tick.');
+}
+
+function validateDefinition(definition: CombatDefinition): void {
+  for (const key of RESOURCE_KEYS) {
+    const value = definition.resources[key];
+    const capacity = definition.resourceCapacities[key];
+    if (
+      !Number.isSafeInteger(value) ||
+      value < 0 ||
+      value > MAX_RESOURCE ||
+      !Number.isSafeInteger(capacity) ||
+      capacity < value ||
+      capacity > MAX_RESOURCE
+    ) {
+      throw new RangeError(`Combat resource ${key} must be a nonnegative safe integer within capacity.`);
+    }
+  }
+  if (!validateContract('StableId', definition.playerId)) {
+    throw new RangeError('Combat player id must be a valid stable identity.');
+  }
+  const actorCount = (definition.threats?.length ?? 0) + (definition.supplies?.length ?? 0);
+  if (actorCount > MAX_ACTORS)
+    throw new RangeError(`Combat definitions support at most ${MAX_ACTORS} actors.`);
+  const ids = new Set<string>([definition.playerId]);
+  for (const actor of [...(definition.threats ?? []), ...(definition.supplies ?? [])]) {
+    if (!validateContract('StableId', actor.id))
+      throw new RangeError(`Combat actor id ${actor.id} is invalid.`);
+    if (ids.has(actor.id)) throw new RangeError(`Duplicate combat identity ${actor.id}.`);
+    ids.add(actor.id);
+    if (
+      ![actor.position.x, actor.position.y, actor.position.z, actor.radius].every(Number.isFinite) ||
+      Math.abs(actor.position.y) > MAX_COMBAT_DISTANCE ||
+      actor.radius <= 0 ||
+      actor.radius > MAX_COMBAT_DISTANCE
+    ) {
+      throw new RangeError(`Combat actor ${actor.id} must have finite geometry.`);
+    }
+  }
+  for (const threat of definition.threats ?? []) {
+    if (!Number.isSafeInteger(threat.armor) || threat.armor <= 0 || threat.armor > MAX_RESOURCE)
+      throw new RangeError(`Threat ${threat.id} armor must be positive and bounded.`);
+  }
+  for (const supply of definition.supplies ?? []) {
+    if (
+      !Number.isSafeInteger(supply.interactionTicks) ||
+      supply.interactionTicks <= 0 ||
+      supply.interactionTicks > MAX_COMBAT_TICKS
+    )
+      throw new RangeError(`Supply ${supply.id} interaction ticks must be positive and bounded.`);
+    for (const value of Object.values(supply.resources))
+      if (!Number.isSafeInteger(value) || value < 0 || value > MAX_RESOURCE)
+        throw new RangeError(`Supply ${supply.id} resources must be nonnegative bounded safe integers.`);
+  }
+}
+
+function validateConfig(config: Readonly<CombatConfig>): void {
+  const positive = [
+    config.cannon.range,
+    config.cannon.damage,
+    config.cannon.cooldownTicks,
+    config.cannon.terrainBlastRadius,
+    config.cannon.terrainBlastStrength,
+    config.rocket.speedPerTick,
+    config.rocket.lifetimeTicks,
+    config.rocket.cooldownTicks,
+    config.rocket.activeLimit,
+    config.rocket.blastRadius,
+    config.rocket.blastStrength,
+    config.rocket.maximumDamage,
+    config.threat.detectionRange,
+    config.threat.windupTicks,
+    config.threat.cooldownTicks,
+    config.threat.projectileSpeedPerTick,
+    config.threat.projectileLifetimeTicks,
+    config.threat.projectileDamage,
+    config.threat.playerCollisionRadius,
+    config.threat.activeProjectileLimit,
+    config.defaultAimDistance,
+    config.supplyMaximumSpeed,
+    config.supplyMaximumClearance,
+  ];
+  if (!positive.every((value) => Number.isFinite(value) && value > 0))
+    throw new RangeError('Combat tuning values must be finite and positive.');
+  const tickCounts = [
+    config.cannon.cooldownTicks,
+    config.rocket.lifetimeTicks,
+    config.rocket.cooldownTicks,
+    config.threat.windupTicks,
+    config.threat.cooldownTicks,
+    config.threat.projectileLifetimeTicks,
+  ];
+  if (!tickCounts.every((value) => Number.isSafeInteger(value) && value <= MAX_COMBAT_TICKS))
+    throw new RangeError('Combat tick counts must be bounded safe integers.');
+  if (
+    ![config.rocket.activeLimit, config.threat.activeProjectileLimit].every(
+      (value) => Number.isSafeInteger(value) && value <= MAX_PROJECTILES,
+    )
+  )
+    throw new RangeError('Combat projectile capacities must be bounded safe integers.');
+  if (
+    ![config.cannon.damage, config.rocket.maximumDamage, config.threat.projectileDamage].every(
+      (value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_DAMAGE,
+    )
+  )
+    throw new RangeError('Combat damage values must be positive bounded safe integers.');
+  if (
+    ![
+      config.cannon.range,
+      config.cannon.terrainBlastRadius,
+      config.rocket.blastRadius,
+      config.threat.detectionRange,
+      config.threat.playerCollisionRadius,
+      config.defaultAimDistance,
+      config.supplyMaximumClearance,
+    ].every((value) => value <= MAX_COMBAT_DISTANCE)
+  ) {
+    throw new RangeError('Combat ranges must stay within the practical world limit.');
+  }
+  if (
+    ![config.rocket.speedPerTick, config.threat.projectileSpeedPerTick, config.supplyMaximumSpeed].every(
+      (value) => value <= MAX_SPEED_PER_TICK,
+    )
+  ) {
+    throw new RangeError('Combat speeds must stay within the per-tick simulation limit.');
+  }
+  if (!Number.isFinite(config.threat.supportTolerance) || config.threat.supportTolerance < 0)
+    throw new RangeError('Threat support tolerance must be finite and nonnegative.');
+  if (
+    config.threat.supportTolerance > MAX_COMBAT_DISTANCE ||
+    config.cannon.terrainBlastStrength > 1 ||
+    config.rocket.blastStrength > 1 ||
+    !Number.isFinite(config.muzzleOffsetY) ||
+    Math.abs(config.muzzleOffsetY) > MAX_COMBAT_DISTANCE
+  ) {
+    throw new RangeError('Combat strength must be normalized and offsets practical.');
+  }
+}
+
+function validateActorBounds(definition: CombatDefinition, environment: CombatEnvironment): void {
+  const { minX, maxX, minZ, maxZ } = environment.bounds;
+  for (const actor of [...(definition.threats ?? []), ...(definition.supplies ?? [])]) {
+    if (
+      actor.position.x < minX ||
+      actor.position.x >= maxX ||
+      actor.position.z < minZ ||
+      actor.position.z >= maxZ
+    ) {
+      throw new RangeError(`Combat actor ${actor.id} lies outside the flight bounds.`);
+    }
+  }
+}
+
+function cloneResources(resources: Readonly<PlayerResources>): PlayerResources {
+  return {
+    armor: resources.armor,
+    fuelTicks: resources.fuelTicks,
+    cannonAmmo: resources.cannonAmmo,
+    rockets: resources.rockets,
+  };
+}
+
+function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
+  return {
+    flight: { ...config.flight },
+    cannon: { ...config.cannon },
+    rocket: { ...config.rocket },
+    threat: { ...config.threat },
+    defaultAimDistance: config.defaultAimDistance,
+    muzzleOffsetY: config.muzzleOffsetY,
+    supplyMaximumSpeed: config.supplyMaximumSpeed,
+    supplyMaximumClearance: config.supplyMaximumClearance,
+  };
+}
+
+function cloneCommit(commit: DestructionCommit): DestructionCommit {
+  return structuredClone(commit);
+}
+
+type WithoutEventEnvelope<Event> = Event extends CombatEvent
+  ? Omit<Event, 'formatVersion' | 'tick' | 'sequence' | 'eventId'>
+  : never;
+type EventPayload = WithoutEventEnvelope<CombatEvent>;
+type EventEmitter = (event: EventPayload) => void;
+type CommitDestruction = (commit: DestructionCommit) => void;
