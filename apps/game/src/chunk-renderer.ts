@@ -1,4 +1,5 @@
 import {
+  Material,
   Mesh,
   PhysicsAggregate,
   PhysicsShapeType,
@@ -7,7 +8,7 @@ import {
   type ShadowGenerator,
   type StandardMaterial,
 } from '@babylonjs/core';
-import { geometryByteLength } from './chunk-geometry';
+import { geometryByteLength, shadeVoxelColors } from './chunk-geometry';
 import type { ChunkMesh } from './voxel-world';
 
 export interface ChunkGeometrySource {
@@ -29,6 +30,7 @@ interface ChunkView {
 
 export interface ChunkRendererOptions {
   physicsColliders?: boolean;
+  shadeVoxelColors?: boolean;
 }
 
 /** Synchronous presentation adapter. Geometry and optional colliders change together. */
@@ -75,14 +77,17 @@ export class ChunkRenderer {
     VertexData.ComputeNormals(geometry.positions, geometry.indices, normals, {
       useRightHandedSystem: this.scene.useRightHandedSystem,
     });
+    const colors = this.options.shadeVoxelColors ? shadeVoxelColors(geometry, normals) : geometry.colors;
     meshGenerationMs += performance.now() - normalsStartedAt;
 
     const updateStartedAt = performance.now();
     const mesh = new Mesh(`voxel-chunk-${key}`, this.scene);
+    // The core emits outward CCW triangles in right-handed world coordinates.
+    mesh.sideOrientation = Material.CounterClockWiseSideOrientation;
     const vertexData = new VertexData();
     vertexData.positions = geometry.positions;
     vertexData.indices = geometry.indices;
-    vertexData.colors = geometry.colors;
+    vertexData.colors = colors;
     vertexData.normals = normals;
     vertexData.applyToMesh(mesh, false);
     mesh.material = this.material;

@@ -11,8 +11,9 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-005 | Parked | Native desktop build with Godot and Jolt | Browser-first development is convenient for the personal game. Revisit if the browser misses calibrated performance goals or native distribution becomes desired. |
 | VS-006 | Parked | Production bundle-size optimization | The first Vite build reports a large entry chunk. Address as part of the production loading and quality work. |
 | VS-007 | Waiting for GPU access | Representative 192² real-hardware benchmark and 16³/32³ chunk-size sweep | The desktop browser became unavailable during unattended development. Re-run both profiles and compare chunk sizes on the target GPU before final world-scale budgeting. Initial 96² real-hardware results and containerized correctness checks support continued implementation. |
+| VS-008 | Waiting for desktop playtest | Flight feel and physical gamepad validation | Keyboard and pointer flight and pickup passed container browser checks. Calibrate movement, camera framing, HUD at alternate viewport sizes and actual controller handling with the desktop browser available. |
 
 ## Next active work
 
 - Finish stack validation using production-scale scenes, separate physics and collision profiling, memory and repeated benchmark runs.
-- Complete the engineering foundation and initial contracts, then implement the playable flight prototype. See the [milestone checklist](tasks/todo.md) for acceptance criteria and dependencies.
+- Connect the material-aware destruction and structure-support rules to gameplay, then develop the combat sandbox and objective lifecycle. See the [milestone checklist](tasks/todo.md) for acceptance criteria and dependencies.

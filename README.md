@@ -1,6 +1,6 @@
 # Voxel Strike
 
-An isometric tactical helicopter game in a fully destructible voxel world. The initial prototype measures the browser stack under repeated terrain destruction and a representative rigid-body physics workload.
+An isometric tactical helicopter game in a fully destructible voxel world. The playable flight range introduces the automatic terrain-following flight controller and a low-hover pickup exercise. The separate technical range measures terrain destruction and a representative rigid-body physics workload.
 
 ## Development
 
@@ -11,6 +11,16 @@ docker compose up --build -d
 ```
 
 Open [http://localhost:5173](http://localhost:5173) in your browser. The server binds to the local machine. The browser uses its graphics hardware for interactive rendering.
+
+## Play the flight range
+
+- **WASD** — camera-relative flight and automatic terrain clearance.
+- **Pointer** — independent aiming.
+- **Space** — descend into low hover and stabilize above the pickup beacon.
+- **P / Esc** — pause or resume. **R** — restart.
+- Gamepad left stick moves, right stick aims, and left bumper requests low hover.
+
+Follow the pickup direction indicator and distance in the mission panel. Fly into the amber ring and hold low hover until the exercise completes. Open the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and the original benchmark profiles.
 
 Run checks from the repository root:
 
@@ -51,5 +61,7 @@ docker compose run --rm game pnpm install
 - [Public contract package](packages/contracts/README.md)
 - [Flight design](docs/gameplay/flight.md)
 - [Flight simulation package](packages/simulation/README.md)
+- [Authoritative voxel package](packages/voxels/README.md)
+- [Voxel world design](docs/adr/0003-voxel-storage-and-revisions.md)
 
-The performance prototype will determine the production stack. Its test scene and workload are designed for repeatable comparison on the same hardware/browser configuration.
+The performance prototype's test scene and workload are designed for repeatable comparison on the same hardware/browser configuration. The larger real-GPU validation remains listed in the backlog.

@@ -4,6 +4,7 @@ import { validateContract, type FlightInput, type FlightSnapshot } from '@voxel-
 import {
   DEFAULT_FLIGHT_CONFIG,
   createFlightSnapshot,
+  getFlightClearance,
   stepFlight,
   type FlightEnvironment,
 } from '../src/index.js';
@@ -69,6 +70,21 @@ describe('fixed-tick flight', () => {
     );
 
     expect(snapshot.position.y).toBe(DEFAULT_FLIGHT_CONFIG.normalClearance);
+  });
+
+  it('reports clearance over every occupied rotor-footprint column', () => {
+    const terrain: FlightEnvironment = {
+      bounds: { minX: 0, maxX: 30, minZ: 0, maxZ: 30 },
+      surfaceHeight: (x, z) => (Math.floor(x) === 11 && Math.floor(z) === 12 ? 7 : 0),
+    };
+    const config = { ...DEFAULT_FLIGHT_CONFIG, footprintRadius: 3.75 };
+    const snapshot = createFlightSnapshot(
+      { playerId: 'pilot-one', position: { x: 10, y: 0, z: 10 } },
+      terrain,
+      config,
+    );
+    expect(snapshot.position.y).toBe(7 + config.normalClearance);
+    expect(getFlightClearance(snapshot, terrain, config)).toBe(config.normalClearance);
   });
 
   it('publishes a valid snapshot contract and rejects an invalid player identity at spawn', () => {

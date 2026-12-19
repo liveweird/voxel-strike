@@ -14,6 +14,7 @@
     "@babylonjs/core": "9.40.0",
     "@babylonjs/havok": "1.3.14",
     "@voxel-strike/contracts": "workspace:*",
+    "@voxel-strike/simulation": "workspace:*",
     "@voxel-strike/voxels": "workspace:*"
   },
   "devDependencies": {

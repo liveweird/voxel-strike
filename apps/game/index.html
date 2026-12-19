@@ -3,112 +3,90 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#161711" />
-    <title>Voxel Strike — performance range</title>
+    <meta name="theme-color" content="#22231a" />
+    <title>Voxel Strike — flight range</title>
   </head>
   <body>
     <main id="app">
-      <canvas id="game" aria-label="Voxel Strike destructible terrain benchmark"></canvas>
+      <canvas
+        id="game"
+        tabindex="0"
+        aria-label="Voxel Strike flight range. Use W A S D to fly, move the pointer to aim, and hold Space for low hover."
+      ></canvas>
 
-      <section class="identity" aria-label="Prototype title">
-        <p>Technical range · 01</p>
-        <h1>Voxel<br />Strike</h1>
-        <span>Destruction and rigid-body benchmark</span>
+      <header class="identity" aria-label="Voxel Strike flight range">
+        <h1>Voxel <span>Strike</span></h1>
+        <small>Flight range</small>
+      </header>
+
+      <section class="mission-panel" aria-labelledby="mission-title">
+        <div class="panel-kicker">
+          <span>Training sortie</span>
+          <strong id="flight-status" data-flight-status="flying">In flight</strong>
+        </div>
+        <h2 id="mission-title">Dustoff</h2>
+        <p class="briefing">Fly to the amber pickup beacon, enter low hover and hold steady.</p>
+        <div class="objective-row">
+          <span id="objective-direction" class="objective-direction" aria-hidden="true">↑</span>
+          <div>
+            <p id="objective-state">Reach the pickup marker</p>
+            <span id="hover-check" data-hover-test="approach">Follow the amber beacon</span>
+          </div>
+          <strong id="objective-distance">— m</strong>
+        </div>
       </section>
 
-      <aside class="benchmark" aria-labelledby="benchmark-title">
-        <div class="panel-heading">
+      <section class="flight-strip" aria-label="Flight instruments">
+        <dl>
           <div>
-            <p class="eyebrow">Live telemetry</p>
-            <h2 id="benchmark-title">Performance range</h2>
-            <p id="runtime" class="runtime">Renderer initializing</p>
-          </div>
-          <span id="status" class="status">Ready</span>
-        </div>
-
-        <dl class="metrics">
-          <div>
-            <dt>Frame p50</dt>
-            <dd id="frame-p50">—</dd>
+            <dt>Ground speed</dt>
+            <dd id="speed" data-flight-speed="0">0.0 m/s</dd>
           </div>
           <div>
-            <dt>Frame p95</dt>
-            <dd id="frame-p95">—</dd>
+            <dt>Clearance</dt>
+            <dd id="altitude" data-flight-clearance="0">0.0 m</dd>
           </div>
           <div>
-            <dt>Frame p99</dt>
-            <dd id="frame-p99">—</dd>
+            <dt>Heading</dt>
+            <dd id="heading">000°</dd>
           </div>
           <div>
-            <dt>Physics p95</dt>
-            <dd id="physics-p95">—</dd>
-          </div>
-          <div>
-            <dt>Allocated</dt>
-            <dd id="body-count">0</dd>
-          </div>
-          <div>
-            <dt>Moving</dt>
-            <dd id="moving-count">0</dd>
-          </div>
-          <div>
-            <dt>Last voxel edit</dt>
-            <dd id="edit-time">—</dd>
-          </div>
-          <div>
-            <dt>Last mesh generate</dt>
-            <dd id="mesh-generate-time">—</dd>
-          </div>
-          <div>
-            <dt>Last mesh update</dt>
-            <dd id="mesh-update-time">—</dd>
-          </div>
-          <div>
-            <dt>Last collider</dt>
-            <dd id="collider-time">—</dd>
-          </div>
-          <div>
-            <dt>CPU setup peak</dt>
-            <dd id="burst-time">—</dd>
-          </div>
-          <div>
-            <dt>Visible latency</dt>
-            <dd id="visible-time">—</dd>
-          </div>
-          <div>
-            <dt>Tracked data</dt>
-            <dd id="memory-size">—</dd>
-          </div>
-          <div>
-            <dt>Run sample</dt>
-            <dd id="sample-time">0.0 s</dd>
+            <dt>Position X / Z</dt>
+            <dd id="position" data-flight-position="0,0,0">0.0 / 0.0</dd>
           </div>
         </dl>
+        <span id="hover-state" class="mode">Cruise</span>
+      </section>
 
-        <p class="instruction">Click the terrain or structures to remove real voxels and launch debris.</p>
+      <nav class="actions" aria-label="Flight range actions">
+        <button id="pause-button" type="button" aria-pressed="false">Pause</button>
+        <button id="restart-button" type="button">Restart</button>
+        <a href="/benchmark.html">Performance range ↗</a>
+      </nav>
 
-        <div class="profiles" role="group" aria-label="World benchmark fixture">
-          <button type="button" data-world-profile="prototype">96² reference</button>
-          <button type="button" data-world-profile="representative">192² validation</button>
+      <p class="controls-hint">
+        <span><kbd>WASD</kbd> fly</span>
+        <span><kbd>Pointer</kbd> aim</span>
+        <span><kbd>Space</kbd> low hover</span>
+        <span><kbd>P</kbd> pause</span>
+        <span><kbd>R</kbd> restart</span>
+      </p>
+
+      <div id="aim-reticle" class="aim-reticle" hidden aria-hidden="true"><i></i><i></i></div>
+
+      <p id="success-message" class="success-message" role="status" aria-live="polite" hidden>
+        <span>Exercise complete</span>
+        Pickup hover stabilized
+      </p>
+
+      <dialog id="pause-overlay" class="pause-overlay" aria-labelledby="pause-title">
+        <div>
+          <p>Sortie suspended</p>
+          <h2 id="pause-title">Paused</h2>
+          <button id="resume-button" type="button">Resume flight</button>
         </div>
-
-        <div class="presets" role="group" aria-label="Rigid body benchmark presets">
-          <button type="button" data-body-count="100">100</button>
-          <button type="button" data-body-count="300">300</button>
-          <button type="button" data-body-count="500">500</button>
-          <button type="button" data-body-count="1000">1,000</button>
-        </div>
-
-        <div class="actions">
-          <button id="reset" type="button" class="secondary">Reset range</button>
-          <button id="export-results" type="button" class="secondary" disabled>Export JSON</button>
-          <span id="run-count">0 completed runs</span>
-        </div>
-      </aside>
-
-      <div class="reticle" aria-hidden="true"><i></i><i></i></div>
-      <p class="hint">Drag to orbit · Wheel to zoom · Click to detonate</p>
+      </dialog>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/game/main.ts"></script>
   </body>
 </html>

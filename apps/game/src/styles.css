@@ -67,6 +67,14 @@ button {
   letter-spacing: 0.13em;
 }
 
+.flight-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: #f0ad55;
+  pointer-events: auto;
+  font-size: 12px;
+}
+
 .benchmark {
   position: fixed;
   right: clamp(16px, 3vw, 42px);

@@ -8,10 +8,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Engine-independent 60 Hz helicopter flight simulation with arcade acceleration and braking, independent aim, automatic terrain clearance, and contextual low-altitude hover. Includes deterministic and property-based tests.
 - Authoritative sparse voxel storage with atomic material edits, chunk revisions, face-halo geometry snapshots, surface-height queries and solid-voxel segment tracing.
+- Playable desktop flight range with an original low-poly helicopter, eased isometric follow camera, independent pointer/gamepad aim, a directional pickup beacon, and a complete low-hover exercise with pause and restart.
 
 ### Changed
 
 - The technical range uses the shared voxel store and a reusable Babylon chunk renderer with synchronized optional physics colliders.
+- The flight range is now the main entry. The performance range has moved to `/benchmark.html` and remains available through the game UI.
+
+### Fixed
+
+- Explicit outward voxel face culling, stable camera-relative movement during follow, and accessible modal pause focus. The flight HUD uses the same clearance query as the simulation.
 
 ## [0.2.0] - 2026-12-19
 

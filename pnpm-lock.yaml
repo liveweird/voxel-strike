@@ -221,6 +221,9 @@ importers:
       '@voxel-strike/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@voxel-strike/simulation':
+        specifier: workspace:*
+        version: link:../../packages/simulation
       '@voxel-strike/voxels':
         specifier: workspace:*
         version: link:../../packages/voxels

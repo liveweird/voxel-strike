@@ -21,7 +21,7 @@ The **Export JSON** button saves completed run snapshots locally, including scen
 ## Reproduce
 
 1. Start the server with `docker compose up --build -d`.
-2. Open `http://localhost:5173` in the desktop browser, with graphics acceleration enabled.
+2. Open `http://localhost:5173/benchmark.html` in the desktop browser, with graphics acceleration enabled.
 3. Choose the 96² reference or 192² representative profile, then use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the fixture and runs its fixed sequence of blasts over at least eight seconds.
 4. Export the completed JSON results. Record the device, browser, graphics driver/renderer, and background workload separately. Repeat each workload before making a stack decision.
 5. Use **Reset range** to restore the interactive test scene. Click on terrain or structures to inspect local destruction.
@@ -46,6 +46,8 @@ Decision at this stage: continue the browser-first TypeScript/Babylon/Havok prot
 ### Expanded range measurement status
 
 The desktop browser became unavailable during unattended development. Deterministic voxel tests and the containerized production-build Chromium smoke test passed for both profiles, including all scripted stages and exported measurement integrity. Container software rendering establishes functionality and export integrity, while representative real-GPU performance numbers remain pending. The initial hardware results support proceeding with the portable gameplay simulation and container quality foundation while this measurement is outstanding.
+
+During flight-range integration, visual inspection identified the default Babylon right-handed mesh culling orientation as incompatible with the core's outward counterclockwise face winding. The shared renderer now explicitly uses the matching orientation. The authoritative voxel store and chunk renderer have also changed since the initial hardware measurements. Repeat both profiles on the target GPU before making numeric comparisons with the earlier results.
 
 ## Automated correctness checks
 

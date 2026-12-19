@@ -34,9 +34,10 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
   - Acceptance: deterministic input fixtures give reproducible motion; movement range, braking and clearance invariants pass tests.
   - Evidence: `packages/simulation` exposes pure fixed-tick flight functions and centralized configuration. Fifteen containerized tests passed, including generated command streams, bounded acceleration, independent aim, exact footprint coverage, zero-lookahead climbing, hover transitions, snapshot contracts and malformed tuning. Typecheck and lint passed after independent review and regression fixes.
   - Dependencies: 0.3. Scope: medium. Paths: `packages/simulation/`, `tests/scenarios/`.
-- [ ] **1.2 Playable camera and input**
+- [x] **1.2 Playable camera and input**
   - Connect the controller to an original helicopter placeholder, eased orthographic camera, keyboard/mouse and gamepad input. Prototype contextual rescue hover.
   - Acceptance: a pilot can fly a course, aim independently, hover over a marked pickup and pause/restart. Playtest movement and camera readability.
+  - Evidence: production Chromium completed the pickup exercise through normal keyboard and pointer input after testing independent aim, pause focus containment, hover and restart (27.8 s container software rendering). Screenshots exposed a camera-angle and face-culling defect, corrected and covered by the browser scenario and a Babylon NullEngine integration test. Desktop hardware playtesting remains pending alongside VS-007.
   - Dependencies: 1.1. Scope: medium. Paths: `apps/game/`, `tests/scenarios/`.
 
 **Checkpoint:** Input and flight tests pass, and the course feels responsive during playtesting.

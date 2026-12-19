@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#161711" />
+    <title>Voxel Strike — performance range</title>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game" aria-label="Voxel Strike destructible terrain benchmark"></canvas>
+
+      <section class="identity" aria-label="Prototype title">
+        <p>Technical range · 01</p>
+        <h1>Voxel<br />Strike</h1>
+        <span>Destruction and rigid-body benchmark</span>
+        <a class="flight-link" href="/">← Flight range</a>
+      </section>
+
+      <aside class="benchmark" aria-labelledby="benchmark-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Live telemetry</p>
+            <h2 id="benchmark-title">Performance range</h2>
+            <p id="runtime" class="runtime">Renderer initializing</p>
+          </div>
+          <span id="status" class="status">Ready</span>
+        </div>
+
+        <dl class="metrics">
+          <div>
+            <dt>Frame p50</dt>
+            <dd id="frame-p50">—</dd>
+          </div>
+          <div>
+            <dt>Frame p95</dt>
+            <dd id="frame-p95">—</dd>
+          </div>
+          <div>
+            <dt>Frame p99</dt>
+            <dd id="frame-p99">—</dd>
+          </div>
+          <div>
+            <dt>Physics p95</dt>
+            <dd id="physics-p95">—</dd>
+          </div>
+          <div>
+            <dt>Allocated</dt>
+            <dd id="body-count">0</dd>
+          </div>
+          <div>
+            <dt>Moving</dt>
+            <dd id="moving-count">0</dd>
+          </div>
+          <div>
+            <dt>Last voxel edit</dt>
+            <dd id="edit-time">—</dd>
+          </div>
+          <div>
+            <dt>Last mesh generate</dt>
+            <dd id="mesh-generate-time">—</dd>
+          </div>
+          <div>
+            <dt>Last mesh update</dt>
+            <dd id="mesh-update-time">—</dd>
+          </div>
+          <div>
+            <dt>Last collider</dt>
+            <dd id="collider-time">—</dd>
+          </div>
+          <div>
+            <dt>CPU setup peak</dt>
+            <dd id="burst-time">—</dd>
+          </div>
+          <div>
+            <dt>Visible latency</dt>
+            <dd id="visible-time">—</dd>
+          </div>
+          <div>
+            <dt>Tracked data</dt>
+            <dd id="memory-size">—</dd>
+          </div>
+          <div>
+            <dt>Run sample</dt>
+            <dd id="sample-time">0.0 s</dd>
+          </div>
+        </dl>
+
+        <p class="instruction">Click the terrain or structures to remove real voxels and launch debris.</p>
+
+        <div class="profiles" role="group" aria-label="World benchmark fixture">
+          <button type="button" data-world-profile="prototype">96² reference</button>
+          <button type="button" data-world-profile="representative">192² validation</button>
+        </div>
+
+        <div class="presets" role="group" aria-label="Rigid body benchmark presets">
+          <button type="button" data-body-count="100">100</button>
+          <button type="button" data-body-count="300">300</button>
+          <button type="button" data-body-count="500">500</button>
+          <button type="button" data-body-count="1000">1,000</button>
+        </div>
+
+        <div class="actions">
+          <button id="reset" type="button" class="secondary">Reset range</button>
+          <button id="export-results" type="button" class="secondary" disabled>Export JSON</button>
+          <span id="run-count">0 completed runs</span>
+        </div>
+      </aside>
+
+      <div class="reticle" aria-hidden="true"><i></i><i></i></div>
+      <p class="hint">Drag to orbit · Wheel to zoom · Click to detonate</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

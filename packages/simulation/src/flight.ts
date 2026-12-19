@@ -72,6 +72,19 @@ export function createFlightSnapshot(
   return snapshot;
 }
 
+/** Clearance above the same conservative rotor footprint used by the flight controller. */
+export function getFlightClearance(
+  snapshot: FlightSnapshot,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig> = DEFAULT_FLIGHT_CONFIG,
+): number {
+  assertValidConfig(config);
+  assertFiniteVector(snapshot.position, 'snapshot position');
+  const { x, y, z } = snapshot.position;
+  const surface = highestSurfaceAlongPath(x, z, x, z, environment, config);
+  return Math.max(0, y - surface);
+}
+
 export function stepFlight(
   previous: FlightSnapshot,
   input: FlightInput,

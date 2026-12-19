@@ -36,7 +36,7 @@ test('completes, exports and resets both benchmark profiles without page errors'
     browserErrors.push(`page: ${error.message}`);
   });
 
-  await page.goto('/');
+  await page.goto('/benchmark.html');
 
   await expect(page.locator('#status')).toHaveText('Ready', { timeout: 30_000 });
   await expect(page.locator('#runtime')).toContainText('WebGL');

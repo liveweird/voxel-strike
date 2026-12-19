@@ -25,8 +25,8 @@ The combined check validates formatting, ESLint, generated schema types, strict 
 | --- | --- |
 | Unit | Voxel geometry, blast edits, bounded inputs, workload scheduling, fixed-tick flight and release-version guard |
 | Contract | Schema examples, error cases, semantic mission validation and schema-generated type drift |
-| Integration | Real benchmark workload, exported timing and memory data, and normal browser lifecycle |
-| End-to-end | Chromium smoke tests against the production game build, including run completion and reset |
+| Integration | Real benchmark workload, exported timing and memory data, Babylon chunk face orientation and mesh replacement, flight clearance consistency |
+| End-to-end | Chromium production-build tests covering both benchmark profiles, flight and independent aim, modal pause/restart, and complete pickup hover |
 | Performance | Repeatable reference and representative profiles; host GPU measurements and container smoke tests have distinct purposes |
 
 Engine-independent simulation unit/property tests exercise flight invariants and deterministic command streams. Voxel-core tests cover canonical chunk coordinates, atomic edits and revisions, immutable halo snapshots, exposed-face winding, 16³ and 32³ chunks, and bounded segment queries on live occupancy. As combat and missions are implemented, extend those tests with targeted integration scenarios for state changes and mission outcomes. Keep browser coverage focused on the critical user entry points. Compare real-GPU performance using documented hardware and repeatable workloads.
