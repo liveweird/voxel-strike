@@ -27,7 +27,11 @@
     "projectileSnapshot": { "$ref": "#/$defs/ProjectileSnapshot" },
     "supplySnapshot": { "$ref": "#/$defs/SupplySnapshot" },
     "combatSnapshot": { "$ref": "#/$defs/CombatSnapshot" },
-    "combatEvent": { "$ref": "#/$defs/CombatEvent" }
+    "combatEvent": { "$ref": "#/$defs/CombatEvent" },
+    "objectiveProgress": { "$ref": "#/$defs/ObjectiveProgress" },
+    "sortieSnapshot": { "$ref": "#/$defs/SortieSnapshot" },
+    "sortieCompleted": { "$ref": "#/$defs/SortieCompleted" },
+    "sortieEvent": { "$ref": "#/$defs/SortieEvent" }
   },
   "$defs": {
     "StableId": {
@@ -588,6 +592,82 @@
         { "$ref": "#/$defs/ActorDestroyedEvent" },
         { "$ref": "#/$defs/SupplyCollectedEvent" },
         { "$ref": "#/$defs/SortieFailedEvent" }
+      ]
+    },
+    "PositiveSafeInteger": {
+      "description": "Positive integer representable exactly by JavaScript and JSON consumers.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "ObjectiveProgress": {
+      "description": "Authoritative completion and interaction progress for one mission objective.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "status",
+        "completedCount",
+        "requiredCount",
+        "interactionTicks",
+        "requiredInteractionTicks"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "type": { "enum": ["destroy", "rescue", "retrieve"] },
+        "status": { "enum": ["pending", "complete"] },
+        "completedCount": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "requiredCount": { "$ref": "#/$defs/PositiveSafeInteger" },
+        "interactionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "requiredInteractionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+      }
+    },
+    "SortieSnapshot": {
+      "description": "Authoritative mission, combat, objective, extraction, and terminal state after a tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "missionId",
+        "combat",
+        "objectives",
+        "status",
+        "extractionTicks",
+        "requiredExtractionTicks"
+      ],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "missionId": { "$ref": "#/$defs/StableId" },
+        "combat": { "$ref": "#/$defs/CombatSnapshot" },
+        "objectives": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ObjectiveProgress" }
+        },
+        "status": { "enum": ["active", "failed", "succeeded"] },
+        "extractionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "requiredExtractionTicks": { "$ref": "#/$defs/PositiveSafeInteger" }
+      }
+    },
+    "SortieCompleted": {
+      "description": "Terminal event emitted once a sortie satisfies its objectives and extraction requirement.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "type", "eventId", "tick", "sequence", "missionId"],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "type": { "const": "sortie-completed" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "missionId": { "$ref": "#/$defs/StableId" }
+      }
+    },
+    "SortieEvent": {
+      "oneOf": [
+        { "$ref": "#/$defs/CombatEvent" },
+        { "$ref": "#/$defs/ObjectiveCompleted" },
+        { "$ref": "#/$defs/SortieCompleted" }
       ]
     }
   }

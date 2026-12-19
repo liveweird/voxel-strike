@@ -7,6 +7,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Engine-independent deterministic combat session with cannon fire, swept rockets and hostile rounds, resource accounting, stable hover supplies, turret detection and windup, cover and support loss, and ordered combat/destruction events.
+- Contract-first mission progress, extraction, terminal sortie snapshots and completion events, with structural and cross-field validation.
 
 ## [0.3.0] - 2026-12-19
 

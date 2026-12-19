@@ -38,6 +38,11 @@ export type CombatEvent =
   WeaponFiredEvent | ImpactEvent | DamageAppliedEvent | ActorDestroyedEvent | SupplyCollectedEvent | SortieFailedEvent;
 export type WeaponKind = 'cannon' | 'rocket' | 'enemy-round';
 export type NullableStableId = StableId | null;
+/**
+ * Positive integer representable exactly by JavaScript and JSON consumers.
+ */
+export type PositiveSafeInteger = number;
+export type SortieEvent = CombatEvent | ObjectiveCompleted | SortieCompleted;
 
 /**
  * Version 1.0.0 serialized boundaries for the Voxel Strike simulation.
@@ -57,6 +62,10 @@ export interface VoxelStrikeContracts {
   supplySnapshot?: SupplySnapshot;
   combatSnapshot?: CombatSnapshot;
   combatEvent?: CombatEvent;
+  objectiveProgress?: ObjectiveProgress;
+  sortieSnapshot?: SortieSnapshot;
+  sortieCompleted?: SortieCompleted;
+  sortieEvent?: SortieEvent;
 }
 /**
  * Voxel material data. Identifier zero is reserved for an empty voxel.
@@ -368,4 +377,39 @@ export interface SortieFailedEvent {
   eventId: StableId;
   type: 'sortie-failed';
   reason: FailureReason;
+}
+/**
+ * Authoritative completion and interaction progress for one mission objective.
+ */
+export interface ObjectiveProgress {
+  id: StableId;
+  type: 'destroy' | 'rescue' | 'retrieve';
+  status: 'pending' | 'complete';
+  completedCount: NonnegativeSafeInteger;
+  requiredCount: PositiveSafeInteger;
+  interactionTicks: NonnegativeSafeInteger;
+  requiredInteractionTicks: NonnegativeSafeInteger;
+}
+/**
+ * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
+ */
+export interface SortieSnapshot {
+  formatVersion: FormatVersion;
+  missionId: StableId;
+  combat: CombatSnapshot;
+  objectives: ObjectiveProgress[];
+  status: 'active' | 'failed' | 'succeeded';
+  extractionTicks: NonnegativeSafeInteger;
+  requiredExtractionTicks: PositiveSafeInteger;
+}
+/**
+ * Terminal event emitted once a sortie satisfies its objectives and extraction requirement.
+ */
+export interface SortieCompleted {
+  formatVersion: FormatVersion;
+  type: 'sortie-completed';
+  eventId: StableId;
+  tick: Tick;
+  sequence: EventSequence;
+  missionId: StableId;
 }

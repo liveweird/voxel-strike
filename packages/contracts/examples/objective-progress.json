@@ -1,0 +1,9 @@
+{
+  "id": "rescue-scout",
+  "type": "rescue",
+  "status": "pending",
+  "completedCount": 0,
+  "requiredCount": 1,
+  "interactionTicks": 15,
+  "requiredInteractionTicks": 60
+}

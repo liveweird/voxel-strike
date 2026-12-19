@@ -34,6 +34,11 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
   needed by combat presentation while `CombatSnapshot` composes them with the flight snapshot.
 - `CombatEvent` is a dedicated discriminated union for weapon fire, impact, damage, actor
   destruction, supply collection, and sortie failure. It does not extend or replace `GameEvent`.
+- `ObjectiveProgress` records count and interaction progress for one destroy, rescue, or retrieve
+  objective. `SortieSnapshot` wraps combat state with mission identity, objective progress,
+  extraction progress, and the active, failed, or succeeded sortie status.
+- `SortieEvent` unifies `CombatEvent`, the existing `ObjectiveCompleted`, and the additive
+  `SortieCompleted` terminal event without changing any existing event payload.
 
 `validateContract(name, value)` is a type predicate. `assertContract(name, value)` throws a
 `ContractValidationError` with path-based issues. Use either only at an untrusted boundary such
@@ -63,6 +68,15 @@ A combat snapshot with `status: "active"` must have a null `failureReason`; a sn
 `status: "failed"` must identify either `armor-depleted` or `fuel-exhausted`. Combat events use
 the same deterministic `(tick, sequence)` ordering convention as game events. Event producers are
 responsible for assigning a unique sequence within each tick.
+
+Objective count and interaction progress never exceed their required values. An objective is
+`complete` exactly when its completed count reaches its required count. Destroy objectives have no
+interaction timer; rescue and retrieve objectives each represent one target and require a positive
+interaction duration. Objective IDs are unique within a sortie snapshot.
+
+A sortie succeeds exactly when every objective is complete and extraction progress reaches its
+required duration. Failed combat and failed sortie status occur together; active and succeeded
+sorties contain active combat state.
 
 ## Versioning and generation
 

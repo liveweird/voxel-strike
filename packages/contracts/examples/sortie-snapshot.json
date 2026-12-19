@@ -1,0 +1,73 @@
+{
+  "formatVersion": "1.0.0",
+  "missionId": "first-sortie",
+  "combat": {
+    "formatVersion": "1.0.0",
+    "tick": 430,
+    "flight": {
+      "formatVersion": "1.0.0",
+      "tick": 430,
+      "playerId": "local-pilot",
+      "position": { "x": 32.25, "y": 14.5, "z": 41.75 },
+      "velocity": { "x": 5.2, "y": 0, "z": -1.4 },
+      "yawRadians": 1.25,
+      "aimRadians": 0,
+      "hoverActive": false
+    },
+    "resources": { "armor": 85, "fuelTicks": 32400, "cannonAmmo": 240, "rockets": 7 },
+    "threats": [
+      {
+        "id": "sam-site-one",
+        "position": { "x": 72.5, "y": 3, "z": 81.5 },
+        "radius": 3.5,
+        "armor": 40,
+        "aimingAt": { "x": 32.25, "y": 14.5, "z": 41.75 },
+        "windupTicksRemaining": 18
+      }
+    ],
+    "projectiles": [],
+    "supplies": [
+      {
+        "id": "field-supplies-one",
+        "position": { "x": 54.5, "y": 2, "z": 64.5 },
+        "radius": 2.5,
+        "collected": false,
+        "interactionTicks": 0
+      }
+    ],
+    "status": "active",
+    "failureReason": null
+  },
+  "objectives": [
+    {
+      "id": "disable-radar",
+      "type": "destroy",
+      "status": "pending",
+      "completedCount": 1,
+      "requiredCount": 2,
+      "interactionTicks": 0,
+      "requiredInteractionTicks": 0
+    },
+    {
+      "id": "rescue-scout",
+      "type": "rescue",
+      "status": "pending",
+      "completedCount": 0,
+      "requiredCount": 1,
+      "interactionTicks": 15,
+      "requiredInteractionTicks": 60
+    },
+    {
+      "id": "retrieve-intel",
+      "type": "retrieve",
+      "status": "pending",
+      "completedCount": 0,
+      "requiredCount": 1,
+      "interactionTicks": 0,
+      "requiredInteractionTicks": 45
+    }
+  ],
+  "status": "active",
+  "extractionTicks": 0,
+  "requiredExtractionTicks": 90
+}

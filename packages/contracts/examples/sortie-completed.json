@@ -1,0 +1,8 @@
+{
+  "formatVersion": "1.0.0",
+  "type": "sortie-completed",
+  "eventId": "sortie-event-900-zero",
+  "tick": 900,
+  "sequence": 0,
+  "missionId": "first-sortie"
+}

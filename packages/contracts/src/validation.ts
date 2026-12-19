@@ -11,10 +11,14 @@ import type {
   GameEvent,
   MaterialDefinition,
   MissionDefinition,
+  ObjectiveProgress,
   PlayerResources,
   ProjectileSnapshot,
   SortieCommand,
+  SortieCompleted,
+  SortieEvent,
   SortieInput,
+  SortieSnapshot,
   StableId,
   SupplySnapshot,
   ThreatSnapshot,
@@ -36,6 +40,10 @@ export interface ContractTypes {
   SupplySnapshot: SupplySnapshot;
   CombatSnapshot: CombatSnapshot;
   CombatEvent: CombatEvent;
+  ObjectiveProgress: ObjectiveProgress;
+  SortieSnapshot: SortieSnapshot;
+  SortieCompleted: SortieCompleted;
+  SortieEvent: SortieEvent;
 }
 
 export type ContractName = keyof ContractTypes;
@@ -68,6 +76,10 @@ const validators = {
   SupplySnapshot: compileContract<SupplySnapshot>('SupplySnapshot'),
   CombatSnapshot: compileContract<CombatSnapshot>('CombatSnapshot'),
   CombatEvent: compileContract<CombatEvent>('CombatEvent'),
+  ObjectiveProgress: compileContract<ObjectiveProgress>('ObjectiveProgress'),
+  SortieSnapshot: compileContract<SortieSnapshot>('SortieSnapshot'),
+  SortieCompleted: compileContract<SortieCompleted>('SortieCompleted'),
+  SortieEvent: compileContract<SortieEvent>('SortieEvent'),
 } satisfies { [Name in ContractName]: ValidateFunction<ContractTypes[Name]> };
 
 function formatIssue(error: ErrorObject): string {
@@ -140,16 +152,85 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
   return issues;
 }
 
-function validateCombatSnapshotSemantics(snapshot: CombatSnapshot): string[] {
+function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): string[] {
   if (snapshot.status === 'active' && snapshot.failureReason !== null) {
-    return ['$.failureReason must be null while status is active'];
+    return [`${path}.failureReason must be null while status is active`];
   }
 
   if (snapshot.status === 'failed' && snapshot.failureReason === null) {
-    return ['$.failureReason must identify why the sortie failed'];
+    return [`${path}.failureReason must identify why the sortie failed`];
   }
 
   return [];
+}
+
+function validateObjectiveProgressSemantics(progress: ObjectiveProgress, path = '$'): string[] {
+  const issues: string[] = [];
+
+  if (progress.completedCount > progress.requiredCount) {
+    issues.push(`${path}.completedCount must not exceed requiredCount`);
+  }
+
+  if (progress.interactionTicks > progress.requiredInteractionTicks) {
+    issues.push(`${path}.interactionTicks must not exceed requiredInteractionTicks`);
+  }
+
+  const countIsComplete = progress.completedCount === progress.requiredCount;
+  if ((progress.status === 'complete') !== countIsComplete) {
+    issues.push(`${path}.status must be complete exactly when completedCount equals requiredCount`);
+  }
+
+  if (progress.type === 'destroy') {
+    if (progress.interactionTicks !== 0 || progress.requiredInteractionTicks !== 0) {
+      issues.push(`${path}.interactionTicks and requiredInteractionTicks must both be zero for destroy`);
+    }
+  } else {
+    if (progress.requiredCount !== 1) {
+      issues.push(`${path}.requiredCount must be one for ${progress.type}`);
+    }
+    if (progress.requiredInteractionTicks === 0) {
+      issues.push(`${path}.requiredInteractionTicks must be positive for ${progress.type}`);
+    }
+  }
+
+  return issues;
+}
+
+function validateSortieSnapshotSemantics(snapshot: SortieSnapshot): string[] {
+  const issues = validateCombatSnapshotSemantics(snapshot.combat, '$.combat');
+  const objectiveIds = new Set<string>();
+
+  snapshot.objectives.forEach((objective, index) => {
+    const path = `$.objectives/${index}`;
+    issues.push(...validateObjectiveProgressSemantics(objective, path));
+
+    if (objectiveIds.has(objective.id)) {
+      issues.push(`${path}/id is a duplicate objective id: ${objective.id}`);
+    } else {
+      objectiveIds.add(objective.id);
+    }
+  });
+
+  if (snapshot.extractionTicks > snapshot.requiredExtractionTicks) {
+    issues.push('$.extractionTicks must not exceed requiredExtractionTicks');
+  }
+
+  const successRequirementsMet =
+    snapshot.objectives.every((objective) => objective.status === 'complete') &&
+    snapshot.extractionTicks === snapshot.requiredExtractionTicks;
+  if ((snapshot.status === 'succeeded') !== successRequirementsMet) {
+    issues.push(
+      '$.status must be succeeded exactly when every objective and the extraction requirement are complete',
+    );
+  }
+
+  const combatFailed = snapshot.combat.status === 'failed';
+  const sortieFailed = snapshot.status === 'failed';
+  if (combatFailed !== sortieFailed) {
+    issues.push('$.combat.status must be failed exactly when sortie status is failed');
+  }
+
+  return issues;
 }
 
 function validationIssues<Name extends ContractName>(contractName: Name, value: unknown): readonly string[] {
@@ -164,6 +245,14 @@ function validationIssues<Name extends ContractName>(contractName: Name, value: 
 
   if (contractName === 'CombatSnapshot') {
     return validateCombatSnapshotSemantics(value as CombatSnapshot);
+  }
+
+  if (contractName === 'ObjectiveProgress') {
+    return validateObjectiveProgressSemantics(value as ObjectiveProgress);
+  }
+
+  if (contractName === 'SortieSnapshot') {
+    return validateSortieSnapshotSemantics(value as SortieSnapshot);
   }
 
   return [];
