@@ -100,6 +100,13 @@ describe('generateSortie', () => {
       }
     }
     expect(() => new StructureSupport(sortie.world, sortie.structures)).not.toThrow();
+    expect(sortie.structures.some(({ id }) => id === 'service-shelter')).toBe(true);
+    const spawn = sortie.mission.spawnPosition;
+    const top = surfaceHeight(sortie.world, spawn.x, spawn.z)!;
+    const padMaterial = sortie.world.getMaterial(
+      sortie.world.getVoxel(Math.floor(spawn.x), top - 1, Math.floor(spawn.z)),
+    );
+    expect(padMaterial?.key).toBe('painted-metal');
 
     for (const landmark of sortie.landmarks) {
       expect(landmark.position.x).toBeGreaterThanOrEqual(0);

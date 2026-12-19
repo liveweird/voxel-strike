@@ -90,6 +90,7 @@ export function generateSortie(seed: number): GeneratedSortie {
   const wallCenter = jitter(random, { x: 66, z: 70 }, 2);
   const forwardSupply = jitter(random, { x: 51, z: 27 }, 2);
   const deepSupply = jitter(random, { x: 108, z: 69 }, 2);
+  const serviceShelter = { x: spawn.x + 15, z: spawn.z - 9 };
 
   for (const [center, radius] of [
     [spawn, 7],
@@ -101,12 +102,31 @@ export function generateSortie(seed: number): GeneratedSortie {
     [wallCenter, 7],
     [forwardSupply, 5],
     [deepSupply, 5],
+    [serviceShelter, 5],
   ] as const) {
     flattenPad(world, center, radius, terrainHeight(seed, center.x, center.z));
   }
 
+  // The friendly staging area and extraction site are real, destructible surface materials.
+  paintHelipad(world, spawn, true);
+  paintHelipad(world, extraction, false);
+  paintTrack(world, spawn, extraction);
+  paintTrack(world, spawn, serviceShelter);
+  paintTrack(world, serviceShelter, forwardSupply);
+
   const occupiedStructureCells = new Set<string>();
   const placements = [
+    placeHollowBuilding(
+      world,
+      occupiedStructureCells,
+      'service-shelter',
+      serviceShelter,
+      7,
+      5,
+      2,
+      METAL,
+      CONCRETE,
+    ),
     placeHollowBuilding(
       world,
       occupiedStructureCells,
@@ -277,15 +297,54 @@ function generateTerrain(world: VoxelWorld, seed: number): void {
     const edits: VoxelEdit[] = [];
     for (let x = 0; x < WORLD_SIZE; x += 1) {
       const height = terrainHeight(seed, x, z);
+      const rockyOutcrop = height >= 8 && coordinateNoise(seed, x >> 2, z >> 2) > 0.63;
       for (let y = 0; y < height; y += 1) {
         edits.push({
           coordinate: { x, y, z },
-          materialId: y < height - 2 ? ROCK : SAND,
+          materialId: y < height - 2 || rockyOutcrop ? ROCK : SAND,
         });
       }
     }
     world.applyEdits(edits);
   }
+}
+
+function paintHelipad(world: VoxelWorld, center: Point2, marked: boolean): void {
+  const top = ground(world, center) - 1;
+  const edits: VoxelEdit[] = [];
+  for (let z = -5; z <= 5; z += 1) {
+    for (let x = -5; x <= 5; x += 1) {
+      if (Math.hypot(x, z) > 5.4) continue;
+      const helipadMark =
+        marked && ((Math.abs(x) === 2 && Math.abs(z) <= 3) || (z === 0 && Math.abs(x) <= 2));
+      const rim = Math.hypot(x, z) > 4.3;
+      edits.push({
+        coordinate: { x: center.x + x, y: top, z: center.z + z },
+        materialId: helipadMark || rim ? METAL : CONCRETE,
+      });
+    }
+  }
+  world.applyEdits(edits);
+}
+
+function paintTrack(world: VoxelWorld, start: Point2, end: Point2): void {
+  const steps = Math.max(Math.abs(end.x - start.x), Math.abs(end.z - start.z));
+  const edits: VoxelEdit[] = [];
+  for (let step = 0; step <= steps; step += 1) {
+    const fraction = step / Math.max(steps, 1);
+    const x = Math.round(start.x + (end.x - start.x) * fraction);
+    const z = Math.round(start.z + (end.z - start.z) * fraction);
+    if (Math.hypot(x - start.x, z - start.z) < 6 || Math.hypot(x - end.x, z - end.z) < 6) continue;
+    // Two narrow tire tracks conform to the stepped terrain without changing altitude.
+    const alongX = Math.abs(end.x - start.x) >= Math.abs(end.z - start.z);
+    for (const offset of [-1, 1]) {
+      const trackX = alongX ? x : x + offset;
+      const trackZ = alongX ? z + offset : z;
+      const y = ground(world, { x: trackX, z: trackZ }) - 1;
+      edits.push({ coordinate: { x: trackX, y, z: trackZ }, materialId: ROCK });
+    }
+  }
+  world.applyEdits(edits);
 }
 
 function terrainHeight(seed: number, x: number, z: number): number {
