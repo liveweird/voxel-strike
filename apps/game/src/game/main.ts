@@ -24,7 +24,7 @@ import {
 } from '@voxel-strike/simulation';
 import { ChunkRenderer } from '../chunk-renderer';
 import { VoxelWorld } from '../voxel-world';
-import { FlightControls } from './controls';
+import { FlightControls, isFormControlTarget } from './controls';
 import {
   configureDesertScene,
   createDesertLights,
@@ -40,6 +40,7 @@ import {
   updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
+import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
 
 const FIXED_STEP_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
 const MAX_FRAME_SECONDS = 0.2;
@@ -62,6 +63,7 @@ const canvas = getElement<HTMLCanvasElement>('game');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
 const restartButton = getElement<HTMLButtonElement>('restart-button');
 const resumeButton = getElement<HTMLButtonElement>('resume-button');
+const renderScaleSelect = getElement<HTMLSelectElement>('render-scale');
 const pauseOverlay = getElement<HTMLDialogElement>('pause-overlay');
 const statusElement = getElement<HTMLElement>('flight-status');
 const speedElement = getElement<HTMLElement>('speed');
@@ -136,6 +138,7 @@ restartButton.addEventListener('click', restart, { signal: abortController.signa
 window.addEventListener('resize', resize, { signal: abortController.signal });
 window.addEventListener('beforeunload', dispose, { signal: abortController.signal });
 window.addEventListener('keydown', handlePausedShortcut, { signal: abortController.signal });
+connectRenderScaleControl(engine, renderScaleSelect, resize, abortController.signal);
 
 resize();
 helicopter.update(currentSnapshot, 0);
@@ -147,6 +150,7 @@ engine.runRenderLoop(() => {
   const now = performance.now();
   const frameSeconds = Math.min(Math.max((now - previousFrameTime) / 1_000, 0), MAX_FRAME_SECONDS);
   previousFrameTime = now;
+  controls.pollGamepadActions();
 
   if (!paused) advanceSimulation(frameSeconds);
 
@@ -215,6 +219,7 @@ function togglePause(): void {
 
 function handlePausedShortcut(event: KeyboardEvent): void {
   if (!paused || event.defaultPrevented || event.repeat) return;
+  if (event.code !== 'Escape' && isFormControlTarget(event.target)) return;
   if (event.code === 'Escape' || event.code === 'KeyP') {
     event.preventDefault();
     setPaused(false);
@@ -386,8 +391,7 @@ function createPickupMarker(
 function getPointerAim(snapshot: FlightSnapshot): WorldVector2 | undefined {
   const pointer = controls.pointerPosition;
   if (!pointer || canvas.clientWidth === 0 || canvas.clientHeight === 0) return undefined;
-  const x = pointer.x * (engine.getRenderWidth() / canvas.clientWidth);
-  const y = pointer.y * (engine.getRenderHeight() / canvas.clientHeight);
+  const { x, y } = pointerCoordinatesForPicking(pointer);
   const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera, false);
   const distance = ray.intersectsPlane(
     Plane.FromPositionAndNormal(

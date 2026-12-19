@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Standard gamepad Start pause/resume with edge-triggered input, connection/focus handling and held-action suppression across resume.
+- Persistent 100%, 75% and 50% render resolution settings for training and sorties, with corrected CSS-coordinate pointer picking and accessible pause-menu selection.
+
 ## [0.9.0] - 2026-12-19
 
 ### Added

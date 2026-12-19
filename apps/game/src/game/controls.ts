@@ -1,6 +1,8 @@
 import type { FlightInput, WorldVector2 } from '@voxel-strike/contracts';
 
 const GAMEPAD_DEADZONE = 0.18;
+const GAMEPAD_START_BUTTON = 9;
+const GAMEPLAY_GAMEPAD_BUTTONS = [0, 1, 2, 4, 6, 7] as const;
 const ACTIVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyE', 'Escape', 'KeyP', 'KeyR']);
 
 export interface CameraBasis {
@@ -11,6 +13,77 @@ export interface CameraBasis {
 export interface FlightControlCallbacks {
   onPause: () => void;
   onRestart: () => void;
+}
+
+export interface GamepadActionState {
+  readonly id: string;
+  readonly index: number;
+  readonly mapping: Gamepad['mapping'];
+  readonly pausePressed: boolean;
+  readonly gameplayPressed: boolean;
+}
+
+/**
+ * Edge detector for actions polled from the render loop. A newly observed controller
+ * must report Start released before it can pause, and gameplay buttons held across a
+ * pause remain suppressed until they are released.
+ */
+export class GamepadActionTracker {
+  #activeIdentity: string | undefined;
+  #pauseDown = false;
+  #pauseArmed = false;
+  #suppressGameplayButtons = false;
+
+  get suppressGameplayButtons(): boolean {
+    return this.#suppressGameplayButtons;
+  }
+
+  poll(state: GamepadActionState | undefined): boolean {
+    if (state === undefined) {
+      this.reset();
+      return false;
+    }
+
+    const identity = gamepadIdentity(state);
+    if (identity !== this.#activeIdentity) {
+      this.#activeIdentity = identity;
+      this.#pauseDown = state.pausePressed;
+      this.#pauseArmed = !state.pausePressed;
+      this.#suppressGameplayButtons = state.gameplayPressed;
+      return false;
+    }
+
+    if (!state.gameplayPressed) this.#suppressGameplayButtons = false;
+    const pauseRequested =
+      state.mapping === 'standard' && state.pausePressed && !this.#pauseDown && this.#pauseArmed;
+    if (!state.pausePressed) this.#pauseArmed = true;
+    this.#pauseDown = state.pausePressed;
+    if (pauseRequested) this.#suppressGameplayButtons = true;
+    return pauseRequested;
+  }
+
+  reset(): void {
+    this.#activeIdentity = undefined;
+    this.#pauseDown = false;
+    this.#pauseArmed = false;
+    this.#suppressGameplayButtons = false;
+  }
+
+  /** Require a fresh release without dropping the held-action safety latch. */
+  disarmPause(): void {
+    this.#activeIdentity = undefined;
+    this.#pauseDown = false;
+    this.#pauseArmed = false;
+  }
+}
+
+/** Preserve keyboard navigation and native shortcuts inside paused form controls. */
+export function isFormControlTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLSelectElement ||
+    target instanceof HTMLTextAreaElement
+  );
 }
 
 /** Converts a camera-local X/Z input into a normalized world-space X/Z vector. */
@@ -44,6 +117,7 @@ export class FlightControls {
   readonly #mouseButtons = new Set<number>();
   readonly #previousTabIndex: string | null;
   readonly #previousTouchAction: string;
+  readonly #gamepadActions = new GamepadActionTracker();
   #pointerPosition: { x: number; y: number } | undefined;
   #aimSource: 'pointer' | 'gamepad' | 'none' = 'none';
   #disposed = false;
@@ -61,6 +135,8 @@ export class FlightControls {
     window.addEventListener('pointerup', this.#onPointerUp);
     window.addEventListener('pointercancel', this.#onPointerCancel);
     window.addEventListener('blur', this.#onWindowBlur);
+    window.addEventListener('gamepadconnected', this.#onGamepadChange);
+    window.addEventListener('gamepaddisconnected', this.#onGamepadChange);
     document.addEventListener('visibilitychange', this.#onVisibilityChange);
     canvas.addEventListener('pointerdown', this.#onPointerDown);
     canvas.addEventListener('pointermove', this.#onPointerMove);
@@ -81,7 +157,8 @@ export class FlightControls {
       x: Number(this.#keys.has('KeyD')) - Number(this.#keys.has('KeyA')),
       z: Number(this.#keys.has('KeyW')) - Number(this.#keys.has('KeyS')),
     });
-    const gamepad = getActiveGamepad();
+    const gamepad =
+      document.visibilityState === 'visible' && document.hasFocus() ? getActiveStandardGamepad() : undefined;
     const gamepadMove = gamepad
       ? applyRadialDeadzone({ x: gamepad.axes[0] ?? 0, z: -(gamepad.axes[1] ?? 0) })
       : { x: 0, z: 0 };
@@ -89,6 +166,7 @@ export class FlightControls {
       x: keyboardMove.x + gamepadMove.x,
       z: keyboardMove.z + gamepadMove.z,
     });
+    const suppressGamepadButtons = this.#gamepadActions.suppressGameplayButtons;
 
     const stickAim = gamepad
       ? cameraRelativeVector(
@@ -106,13 +184,36 @@ export class FlightControls {
     return {
       move: cameraRelativeVector(localMove, basis),
       aim,
-      hover: this.#keys.has('Space') || isGamepadButtonDown(gamepad, 4),
+      hover: this.#keys.has('Space') || (!suppressGamepadButtons && isGamepadButtonDown(gamepad, 4)),
       firePrimary:
-        this.#mouseButtons.has(0) || isGamepadButtonDown(gamepad, 7) || isGamepadButtonDown(gamepad, 0),
+        this.#mouseButtons.has(0) ||
+        (!suppressGamepadButtons && (isGamepadButtonDown(gamepad, 7) || isGamepadButtonDown(gamepad, 0))),
       fireSecondary:
-        this.#mouseButtons.has(2) || isGamepadButtonDown(gamepad, 6) || isGamepadButtonDown(gamepad, 1),
-      interact: this.#keys.has('KeyE') || isGamepadButtonDown(gamepad, 2),
+        this.#mouseButtons.has(2) ||
+        (!suppressGamepadButtons && (isGamepadButtonDown(gamepad, 6) || isGamepadButtonDown(gamepad, 1))),
+      interact: this.#keys.has('KeyE') || (!suppressGamepadButtons && isGamepadButtonDown(gamepad, 2)),
     };
+  }
+
+  /** Poll once per rendered frame, including while simulation is paused. */
+  pollGamepadActions(): void {
+    if (this.#disposed || document.visibilityState !== 'visible' || !document.hasFocus()) {
+      this.#gamepadActions.disarmPause();
+      return;
+    }
+    const gamepad = getActiveStandardGamepad();
+    const pauseRequested = this.#gamepadActions.poll(
+      gamepad
+        ? {
+            id: gamepad.id,
+            index: gamepad.index,
+            mapping: gamepad.mapping,
+            pausePressed: isGamepadButtonDown(gamepad, GAMEPAD_START_BUTTON),
+            gameplayPressed: GAMEPLAY_GAMEPAD_BUTTONS.some((index) => isGamepadButtonDown(gamepad, index)),
+          }
+        : undefined,
+    );
+    if (pauseRequested) this.#callbacks.onPause();
   }
 
   clear(): void {
@@ -120,18 +221,22 @@ export class FlightControls {
     this.#mouseButtons.clear();
     this.#pointerPosition = undefined;
     this.#aimSource = 'none';
+    this.#gamepadActions.disarmPause();
   }
 
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
     this.clear();
+    this.#gamepadActions.reset();
 
     window.removeEventListener('keydown', this.#onKeyDown);
     window.removeEventListener('keyup', this.#onKeyUp);
     window.removeEventListener('pointerup', this.#onPointerUp);
     window.removeEventListener('pointercancel', this.#onPointerCancel);
     window.removeEventListener('blur', this.#onWindowBlur);
+    window.removeEventListener('gamepadconnected', this.#onGamepadChange);
+    window.removeEventListener('gamepaddisconnected', this.#onGamepadChange);
     document.removeEventListener('visibilitychange', this.#onVisibilityChange);
     this.#canvas.removeEventListener('pointerdown', this.#onPointerDown);
     this.#canvas.removeEventListener('pointermove', this.#onPointerMove);
@@ -194,6 +299,11 @@ export class FlightControls {
     this.clear();
   };
 
+  readonly #onGamepadChange = (): void => {
+    // Replacement controllers can reuse the same index and model ID between polls.
+    this.#gamepadActions.disarmPause();
+  };
+
   readonly #onWindowBlur = (): void => {
     this.clear();
   };
@@ -214,9 +324,18 @@ function normalizeVector(input: WorldVector2): WorldVector2 {
   return { x: input.x / magnitude, z: input.z / magnitude };
 }
 
-function getActiveGamepad(): Gamepad | undefined {
+function getActiveStandardGamepad(): Gamepad | undefined {
   if (typeof navigator.getGamepads !== 'function') return undefined;
-  return [...navigator.getGamepads()].find((gamepad) => gamepad?.connected) ?? undefined;
+  return selectActiveStandardGamepad([...navigator.getGamepads()]);
+}
+
+/** Use the first connected standard-layout controller for both actions and flight input. */
+export function selectActiveStandardGamepad(gamepads: readonly (Gamepad | null)[]): Gamepad | undefined {
+  return gamepads.find((gamepad) => gamepad?.connected && gamepad.mapping === 'standard') ?? undefined;
+}
+
+function gamepadIdentity(state: GamepadActionState): string {
+  return `${state.index}\0${state.id}\0${state.mapping}`;
 }
 
 function isGamepadButtonDown(gamepad: Gamepad | undefined, index: number): boolean {

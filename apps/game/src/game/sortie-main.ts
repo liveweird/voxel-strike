@@ -26,7 +26,7 @@ import { formatBytes } from '../benchmark';
 import { getRuntimeMetadata } from '../runtime-metadata';
 import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
 import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
-import { FlightControls } from './controls';
+import { FlightControls, isFormControlTarget } from './controls';
 import {
   configureDesertScene,
   createDesertLights,
@@ -41,6 +41,7 @@ import {
   updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
+import { connectRenderScaleControl, pointerCoordinatesForPicking } from './render-scale';
 import { createRotorWash } from './rotor-wash';
 import { getElement, SortieHud } from './sortie-hud';
 import { createSortieAudio } from './sortie-audio';
@@ -90,6 +91,7 @@ const pauseDialog = getElement<HTMLDialogElement>('pause-dialog');
 const debriefDialog = getElement<HTMLDialogElement>('debrief-dialog');
 const reticle = getElement('aim-reticle');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
+const renderScaleSelect = getElement<HTMLSelectElement>('render-scale');
 const abort = new AbortController();
 const hud = new SortieHud();
 const map = new TacticalMap(getElement<HTMLCanvasElement>('map'));
@@ -247,8 +249,7 @@ function installRuntime(next: SortieRuntime): void {
 function pointerTarget(): WorldVector3 | null {
   const pointer = controls.pointerPosition;
   if (!pointer || canvas.clientWidth === 0 || canvas.clientHeight === 0) return null;
-  const x = (pointer.x * engine.getRenderWidth()) / canvas.clientWidth;
-  const y = (pointer.y * engine.getRenderHeight()) / canvas.clientHeight;
+  const { x, y } = pointerCoordinatesForPicking(pointer);
   const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera, false);
   const end = ray.origin.add(ray.direction.scale(camera.maxZ));
   const hit = findWeaponImpact(terrain, ray.origin, end, current.combat.threats);
@@ -714,16 +715,12 @@ debriefDialog.addEventListener('cancel', (event) => event.preventDefault(), { si
 window.addEventListener(
   'keydown',
   (event) => {
-    if (
-      paused &&
-      !event.defaultPrevented &&
-      !event.repeat &&
-      (event.code === 'Escape' || event.code === 'KeyP')
-    ) {
+    if (!paused || event.defaultPrevented || event.repeat) return;
+    if (event.code !== 'Escape' && isFormControlTarget(event.target)) return;
+    if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
       setPaused(false);
-    }
-    if (paused && !event.defaultPrevented && !event.repeat && event.code === 'KeyR') {
+    } else if (event.code === 'KeyR') {
       event.preventDefault();
       restart();
     }
@@ -731,6 +728,7 @@ window.addEventListener(
   { signal: abort.signal },
 );
 window.addEventListener('resize', resize, { signal: abort.signal });
+connectRenderScaleControl(engine, renderScaleSelect, resize, abort.signal);
 document.addEventListener(
   'visibilitychange',
   () => {
@@ -812,6 +810,7 @@ if (!disposed) {
     const frameSeconds = Math.min(frameIntervalMs / 1000, MAX_FRAME_SECONDS);
     previousFrameTime = nowMs;
     if (restoring) return;
+    controls.pollGamepadActions();
     const work =
       !paused && current.status === 'active'
         ? advanceSimulation(frameSeconds, Boolean(telemetry && document.visibilityState === 'visible'))

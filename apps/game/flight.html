@@ -84,6 +84,14 @@
         <div>
           <p>Sortie suspended</p>
           <h2 id="pause-title">Paused</h2>
+          <label class="render-scale-setting" for="render-scale">
+            Render resolution
+            <select id="render-scale" name="render-scale">
+              <option value="100">100% · Sharpest</option>
+              <option value="75">75% · Balanced</option>
+              <option value="50">50% · Performance</option>
+            </select>
+          </label>
           <button id="resume-button" type="button">Resume flight</button>
         </div>
       </dialog>

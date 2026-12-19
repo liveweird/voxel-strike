@@ -66,7 +66,7 @@ The import limit is 32 MiB. Compatible restores regenerate the world and replay 
 
 Keyboard controls apply only while the game canvas has focus. Click the flight view, then use WASD, Space, E, P or Escape, and R. Switching tabs, changing window focus or focusing another element clears held inputs. Hiding the tab pauses an active sortie.
 
-The game uses the first connected browser gamepad with standard axis and button indices. Move a stick or press a mapped action after the page loads. Current mappings are left stick movement, right stick aim, right trigger cannon, left trigger rocket, left bumper hover and west face button interaction. Check the operating system or browser gamepad inspector if no connected pad appears. Pause and restart currently use keyboard or on-screen controls.
+The game uses the first connected standard-layout browser gamepad. Move a stick or press a mapped action after the page loads. Current mappings are left stick movement, right stick aim, right trigger cannon, left trigger rocket, left bumper hover and west face button interaction. Check the operating system or browser gamepad inspector if no connected pad appears. Start pauses or resumes once per press. Restart uses the keyboard or on-screen control. Held weapon and interaction buttons require release across pause/resume and connection transitions.
 
 Pointer aiming requires the pointer to be over the canvas. Click the canvas to focus it. The browser context menu is suppressed only over the game view.
 
@@ -77,6 +77,8 @@ Browser autoplay policy requires a trusted input. With **Sound on**, click or pr
 Mute and volume are local browser preferences, separate from the sortie save. A hidden tab pauses game audio. Web Audio cues are synthesized at runtime, so there are no external sound files to fetch.
 
 ## Diagnose frame time or destruction stalls
+
+Open the pause menu and select 75% or 50% render resolution if the desktop renderer needs more headroom. The default 100% setting renders one pixel per CSS pixel. HUD text remains at browser resolution. Training and sorties share the local preference; the fixed-resolution benchmark retains its own controlled render buffer.
 
 Append `?perf=1` to an ordinary sortie URL, for example `http://localhost:5173/?perf=1`. The opt-in panel keeps a 600-frame timing window and displays frame interval, game/render CPU, tick and physics costs, peak rebuild and debris time, dropped time, tracked buffers and body counts. The JSON reports separate mesh generation, mesh update, collider reconstruction and debris setup timings. Use **Export performance JSON** during flight, from pause or at debrief.
 

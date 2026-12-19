@@ -749,3 +749,21 @@ kbd {
     bottom: 45px;
   }
 }
+
+.render-scale-setting {
+  display: grid;
+  gap: 8px;
+  margin: 0 auto 20px;
+  width: min(230px, 100%);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+.render-scale-setting select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  background: #20231c;
+  color: #f0ead8;
+  padding: 7px 9px;
+}

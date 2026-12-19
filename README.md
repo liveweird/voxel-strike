@@ -21,7 +21,8 @@ Run the checked production build locally with `docker compose --profile producti
 - **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
-- Gamepad left stick moves, right stick aims, right trigger fires the cannon, left trigger launches a rocket, left bumper requests low hover, and the west face button interacts.
+- A standard-layout gamepad uses the left stick for movement, right stick for aim, right trigger for cannon, left trigger for rockets, left bumper for low hover and the west face button for interaction. **Start** pauses or resumes.
+- In the pause menu, choose 100%, 75% or 50% render resolution to balance visual detail and frame time. The default renders one pixel per CSS pixel, and the preference applies to the training and sortie entries.
 
 Choose Relaxed, Standard or Veteran and deploy a seed to replay a generated layout, or choose the random seed button for a fresh operation. The shared URL carries the layout generator, rules and difficulty. Restart keeps the current sortie's versions and preset. Follow the mission waypoint and tactical map. New sorties include an optional mobile ground scout, marked with a diamond on the map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.
 

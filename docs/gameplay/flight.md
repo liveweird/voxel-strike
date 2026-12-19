@@ -4,7 +4,7 @@
 
 The helicopter accelerates into movement, retains lateral momentum while turning or braking, and settles naturally when the pilot releases the controls. The camera follows from a stable isometric angle. Weapon aim is independent of travel direction, allowing the pilot to strafe a target while flying sideways or backing away.
 
-The default control scheme uses camera-relative movement on WASD and pointer aiming. A gamepad uses the left stick for movement and right stick for aim. Holding the hover control slows horizontal movement and requests a lower, safe altitude for contextual interactions. Releasing it restores normal clearance. The initial prototype provides a marked pickup site where this behavior can be tested.
+The default control scheme uses camera-relative movement on WASD and pointer aiming. A standard-layout gamepad uses the left stick for movement and right stick for aim. Start toggles pause once per press, and held action buttons must be released before resuming fire or interaction. Holding the hover control slows horizontal movement and requests a lower, safe altitude for contextual interactions. Releasing it restores normal clearance. The initial prototype provides a marked pickup site where this behavior can be tested.
 
 ## Simulation rules
 

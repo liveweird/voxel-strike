@@ -37,7 +37,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [x] **1.2 Playable camera and input**
   - Connect the controller to an original helicopter placeholder, eased orthographic camera, keyboard/mouse and gamepad input. Prototype contextual rescue hover.
   - Acceptance: a pilot can fly a course, aim independently, hover over a marked pickup and pause/restart. Playtest movement and camera readability.
-  - Evidence: production Chromium completed the pickup exercise through normal keyboard and pointer input after testing independent aim, pause focus containment, hover and restart (27.8 s container software rendering). Screenshots exposed a camera-angle and face-culling defect, corrected and covered by the browser scenario and a Babylon NullEngine integration test. Desktop hardware playtesting remains pending alongside VS-007.
+  - Evidence: production Chromium completed the pickup exercise through normal keyboard and pointer input after testing independent aim, pause focus containment, hover and restart (27.8 s container software rendering). Screenshots exposed a camera-angle and face-culling defect, corrected and covered by the browser scenario and a Babylon NullEngine integration test. Synthetic Gamepad API browser coverage verifies Start pause/resume, focus and connection rearming, held-weapon suppression and analog movement. Render-scale selection is keyboard accessible and its browser coverage verifies 50/75/100% settings and pointer aim at device-pixel ratio 2. Desktop hardware playtesting remains pending alongside VS-007.
   - Dependencies: 1.1. Scope: medium. Paths: `apps/game/`, `tests/scenarios/`.
 
 **Checkpoint:** Input and flight tests pass, and the course feels responsive during playtesting.

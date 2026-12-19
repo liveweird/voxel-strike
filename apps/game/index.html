@@ -199,6 +199,14 @@
           <label class="volume-setting" for="sound-volume"
             >Sound volume <input id="sound-volume" type="range" min="0" max="100" step="5" value="65"
           /></label>
+          <label class="render-scale-setting" for="render-scale">
+            Render resolution
+            <select id="render-scale" name="render-scale">
+              <option value="100">100% · Sharpest</option>
+              <option value="75">75% · Balanced</option>
+              <option value="50">50% · Performance</option>
+            </select>
+          </label>
           <button id="resume-button" type="button">Resume flight</button>
           <button type="button" data-export-performance hidden>Export performance JSON</button>
         </div>

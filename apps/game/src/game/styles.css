@@ -487,3 +487,27 @@ kbd {
     display: none;
   }
 }
+
+.render-scale-setting {
+  display: grid;
+  gap: 7px;
+  width: min(250px, 100%);
+  margin: 0 auto 18px;
+  color: #b6b5a3;
+  font-size: 12px;
+  text-align: left;
+}
+
+.render-scale-setting select {
+  min-height: 38px;
+  border: 1px solid rgb(240 234 216 / 23%);
+  background: #22231a;
+  color: #f0ead8;
+  padding: 7px 9px;
+  font: inherit;
+}
+
+.render-scale-setting select:focus-visible {
+  outline: 2px solid #e6a14c;
+  outline-offset: 3px;
+}
