@@ -1,0 +1,4741 @@
+{
+  "save": {
+    "formatVersion": "1.0.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.0.0",
+    "rulesVersion": "1.0.0",
+    "seed": 42,
+    "missionId": "desert-sortie-0000002a",
+    "playerId": "pilot-one",
+    "lastTick": 249,
+    "commandRuns": [
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 3,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 3,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230327
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 3,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 4,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949687,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949687,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949687,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949687,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949687,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949687,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 3,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.4022736994949688,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496883,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 5,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496894,
+              "z": 0.9155194540230326
+            },
+            "aim": {
+              "x": 0.40227369949496894,
+              "z": 0.9155194540230326
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496894,
+              "z": 0.9155194540230325
+            },
+            "aim": {
+              "x": 0.40227369949496894,
+              "z": 0.9155194540230325
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230324
+            },
+            "aim": {
+              "x": 0.4022736994949689,
+              "z": 0.9155194540230324
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 5,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.40227369949496894,
+              "z": 0.9155194540230324
+            },
+            "aim": {
+              "x": 0.40227369949496894,
+              "z": 0.9155194540230324
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.402273699494969,
+              "z": 0.9155194540230324
+            },
+            "aim": {
+              "x": 0.402273699494969,
+              "z": 0.9155194540230324
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 51.5,
+            "y": 6.25,
+            "z": 85.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6692982237342118,
+              "z": 0.7429938678792907
+            },
+            "aim": {
+              "x": 0.6692982237342118,
+              "z": 0.7429938678792907
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6705818648747709,
+              "z": 0.7418355360193218
+            },
+            "aim": {
+              "x": 0.6705818648747709,
+              "z": 0.7418355360193218
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.671824862778991,
+              "z": 0.7407100335164832
+            },
+            "aim": {
+              "x": 0.671824862778991,
+              "z": 0.7407100335164832
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6730267791212144,
+              "z": 0.7396181140194743
+            },
+            "aim": {
+              "x": 0.6730267791212144,
+              "z": 0.7396181140194743
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6741871590009524,
+              "z": 0.738560542297126
+            },
+            "aim": {
+              "x": 0.6741871590009524,
+              "z": 0.738560542297126
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6753055301367848,
+              "z": 0.7375380945867652
+            },
+            "aim": {
+              "x": 0.6753055301367848,
+              "z": 0.7375380945867652
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6763814020273593,
+              "z": 0.7365515589498836
+            },
+            "aim": {
+              "x": 0.6763814020273593,
+              "z": 0.7365515589498836
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6774142650778483,
+              "z": 0.7356017356348737
+            },
+            "aim": {
+              "x": 0.6774142650778483,
+              "z": 0.7356017356348737
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6784035896901426,
+              "z": 0.7346894374465502
+            },
+            "aim": {
+              "x": 0.6784035896901426,
+              "z": 0.7346894374465502
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.679348825314964,
+              "z": 0.7338154901221279
+            },
+            "aim": {
+              "x": 0.679348825314964,
+              "z": 0.7338154901221279
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6802493994639869,
+              "z": 0.7329807327132721
+            },
+            "aim": {
+              "x": 0.6802493994639869,
+              "z": 0.7329807327132721
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6811047166799646,
+              "z": 0.7321860179737829
+            },
+            "aim": {
+              "x": 0.6811047166799646,
+              "z": 0.7321860179737829
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6819141574627452,
+              "z": 0.7314322127524013
+            },
+            "aim": {
+              "x": 0.6819141574627452,
+              "z": 0.7314322127524013
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6826770771489588,
+              "z": 0.7307201983901597
+            },
+            "aim": {
+              "x": 0.6826770771489588,
+              "z": 0.7307201983901597
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6833928047430481,
+              "z": 0.7300508711216157
+            },
+            "aim": {
+              "x": 0.6833928047430481,
+              "z": 0.7300508711216157
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6840606416971896,
+              "z": 0.7294251424792191
+            },
+            "aim": {
+              "x": 0.6840606416971896,
+              "z": 0.7294251424792191
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6846798606375368,
+              "z": 0.7288439396999629
+            },
+            "aim": {
+              "x": 0.6846798606375368,
+              "z": 0.7288439396999629
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6852497040340872,
+              "z": 0.728308206133362
+            },
+            "aim": {
+              "x": 0.6852497040340872,
+              "z": 0.728308206133362
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.685769382811342,
+              "z": 0.7278189016496831
+            },
+            "aim": {
+              "x": 0.685769382811342,
+              "z": 0.7278189016496831
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6862380748967921,
+              "z": 0.7273770030472125
+            },
+            "aim": {
+              "x": 0.6862380748967921,
+              "z": 0.7273770030472125
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6866549237041202,
+              "z": 0.7269835044572117
+            },
+            "aim": {
+              "x": 0.6866549237041202,
+              "z": 0.7269835044572117
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6870190365478628,
+              "z": 0.726639417745037
+            },
+            "aim": {
+              "x": 0.6870190365478628,
+              "z": 0.726639417745037
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6873294829861237,
+              "z": 0.7263457729057339
+            },
+            "aim": {
+              "x": 0.6873294829861237,
+              "z": 0.7263457729057339
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6875852930877753,
+              "z": 0.7261036184522138
+            },
+            "aim": {
+              "x": 0.6875852930877753,
+              "z": 0.7261036184522138
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6877854556204213,
+              "z": 0.7259140217939103
+            },
+            "aim": {
+              "x": 0.6877854556204213,
+              "z": 0.7259140217939103
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6879289161552344,
+              "z": 0.7257780696035699
+            },
+            "aim": {
+              "x": 0.6879289161552344,
+              "z": 0.7257780696035699
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880145750846122,
+              "z": 0.7256968681695826
+            },
+            "aim": {
+              "x": 0.6880145750846122,
+              "z": 0.7256968681695826
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 6,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484241,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.6880412855484241,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309581
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309581
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309581
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309581
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 4,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309581
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309581
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309581
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309581
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484241,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.6880412855484241,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309583
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309581
+            },
+            "aim": {
+              "x": 0.6880412855484239,
+              "z": 0.7256715437309581
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 4,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309581
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309581
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "aim": {
+              "x": 0.688041285548424,
+              "z": 0.7256715437309582
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 79.5,
+            "y": 8.25,
+            "z": 94.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.9125192081176616,
+              "z": -0.40903385534245895
+            },
+            "aim": {
+              "x": 0.9125192081176616,
+              "z": -0.40903385534245895
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.9100454970189806,
+              "z": -0.4145083754949669
+            },
+            "aim": {
+              "x": 0.9100454970189806,
+              "z": -0.4145083754949669
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.9075555613088894,
+              "z": -0.41993202204321944
+            },
+            "aim": {
+              "x": 0.9075555613088894,
+              "z": -0.41993202204321944
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.9050501279198602,
+              "z": -0.42530490939118604
+            },
+            "aim": {
+              "x": 0.9050501279198602,
+              "z": -0.42530490939118604
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.9025299148236606,
+              "z": -0.4306271622278324
+            },
+            "aim": {
+              "x": 0.9025299148236606,
+              "z": -0.4306271622278324
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8999956310170104,
+              "z": -0.4358989150597801
+            },
+            "aim": {
+              "x": 0.8999956310170104,
+              "z": -0.4358989150597801
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8974479765210899,
+              "z": -0.44112031174975536
+            },
+            "aim": {
+              "x": 0.8974479765210899,
+              "z": -0.44112031174975536
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8948876423944776,
+              "z": -0.4462915050610458
+            },
+            "aim": {
+              "x": 0.8948876423944776,
+              "z": -0.4462915050610458
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8923153107590929,
+              "z": -0.45141265620815646
+            },
+            "aim": {
+              "x": 0.8923153107590929,
+              "z": -0.45141265620815646
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8897316548387328,
+              "z": -0.4564839344138301
+            },
+            "aim": {
+              "x": 0.8897316548387328,
+              "z": -0.4564839344138301
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8871373390097997,
+              "z": -0.4615055164725678
+            },
+            "aim": {
+              "x": 0.8871373390097997,
+              "z": -0.4615055164725678
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8845330188638263,
+              "z": -0.4664775863207639
+            },
+            "aim": {
+              "x": 0.8845330188638263,
+              "z": -0.4664775863207639
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.881919341281413,
+              "z": -0.47140033461354125
+            },
+            "aim": {
+              "x": 0.881919341281413,
+              "z": -0.47140033461354125
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8792969445172062,
+              "z": -0.47627395830835134
+            },
+            "aim": {
+              "x": 0.8792969445172062,
+              "z": -0.47627395830835134
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8766664582955583,
+              "z": -0.4810986602553804
+            },
+            "aim": {
+              "x": 0.8766664582955583,
+              "z": -0.4810986602553804
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8740285039165201,
+              "z": -0.4858746487947789
+            },
+            "aim": {
+              "x": 0.8740285039165201,
+              "z": -0.4858746487947789
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.871383694371831,
+              "z": -0.49060213736071234
+            },
+            "aim": {
+              "x": 0.871383694371831,
+              "z": -0.49060213736071234
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8687326344705913,
+              "z": -0.4952813440922098
+            },
+            "aim": {
+              "x": 0.8687326344705913,
+              "z": -0.4952813440922098
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8660759209743033,
+              "z": -0.4999124914507663
+            },
+            "aim": {
+              "x": 0.8660759209743033,
+              "z": -0.4999124914507663
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8634141427409968,
+              "z": -0.504495805844637
+            },
+            "aim": {
+              "x": 0.8634141427409968,
+              "z": -0.504495805844637
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8607478808781616,
+              "z": -0.5090315172597409
+            },
+            "aim": {
+              "x": 0.8607478808781616,
+              "z": -0.5090315172597409
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.858077708904226,
+              "z": -0.5135198588970779
+            },
+            "aim": {
+              "x": 0.858077708904226,
+              "z": -0.5135198588970779
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8554041929183395,
+              "z": -0.5179610668165363
+            },
+            "aim": {
+              "x": 0.8554041929183395,
+              "z": -0.5179610668165363
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8527278917782355,
+              "z": -0.5223553795869683
+            },
+            "aim": {
+              "x": 0.8527278917782355,
+              "z": -0.5223553795869683
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8500493572859611,
+              "z": -0.5267030379423723
+            },
+            "aim": {
+              "x": 0.8500493572859611,
+              "z": -0.5267030379423723
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.847369134381285,
+              "z": -0.5310042844440257
+            },
+            "aim": {
+              "x": 0.847369134381285,
+              "z": -0.5310042844440257
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.844687761342608,
+              "z": -0.5352593631483836
+            },
+            "aim": {
+              "x": 0.844687761342608,
+              "z": -0.5352593631483836
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 3,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850385
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850385
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850385
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850385
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850384
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850384
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850383
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850383
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850383
+            },
+            "aim": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850383
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850382
+            },
+            "aim": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850382
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850381
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850381
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138785,
+              "z": -0.5371808186850382
+            },
+            "aim": {
+              "x": 0.8434671114138785,
+              "z": -0.5371808186850382
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138786,
+              "z": -0.5371808186850381
+            },
+            "aim": {
+              "x": 0.8434671114138786,
+              "z": -0.5371808186850381
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138785,
+              "z": -0.537180818685038
+            },
+            "aim": {
+              "x": 0.8434671114138785,
+              "z": -0.537180818685038
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138788,
+              "z": -0.537180818685038
+            },
+            "aim": {
+              "x": 0.8434671114138788,
+              "z": -0.537180818685038
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138788,
+              "z": -0.5371808186850379
+            },
+            "aim": {
+              "x": 0.8434671114138788,
+              "z": -0.5371808186850379
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138786,
+              "z": -0.5371808186850376
+            },
+            "aim": {
+              "x": 0.8434671114138786,
+              "z": -0.5371808186850376
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138788,
+              "z": -0.5371808186850378
+            },
+            "aim": {
+              "x": 0.8434671114138788,
+              "z": -0.5371808186850378
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138788,
+              "z": -0.537180818685038
+            },
+            "aim": {
+              "x": 0.8434671114138788,
+              "z": -0.537180818685038
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138785,
+              "z": -0.537180818685038
+            },
+            "aim": {
+              "x": 0.8434671114138785,
+              "z": -0.537180818685038
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138785,
+              "z": -0.5371808186850381
+            },
+            "aim": {
+              "x": 0.8434671114138785,
+              "z": -0.5371808186850381
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138785,
+              "z": -0.5371808186850382
+            },
+            "aim": {
+              "x": 0.8434671114138785,
+              "z": -0.5371808186850382
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850382
+            },
+            "aim": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850382
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850383
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850383
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850384
+            },
+            "aim": {
+              "x": 0.8434671114138784,
+              "z": -0.5371808186850384
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850384
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850384
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850384
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850384
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850385
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850385
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850385
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850385
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": false,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": true,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138781,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138781,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 5,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138781,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138781,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850388
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850388
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 2,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138783,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850386
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850385
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850385
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      },
+      {
+        "count": 1,
+        "input": {
+          "flight": {
+            "move": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850384
+            },
+            "aim": {
+              "x": 0.8434671114138782,
+              "z": -0.5371808186850384
+            },
+            "hover": false,
+            "firePrimary": true,
+            "fireSecondary": false,
+            "interact": false
+          },
+          "aimPoint": {
+            "x": 105.5,
+            "y": 6.25,
+            "z": 36.5
+          }
+        }
+      }
+    ],
+    "savedAt": "2026-12-19T02:00:00Z"
+  },
+  "atSave": {
+    "snapshot": {
+      "formatVersion": "1.0.0",
+      "missionId": "desert-sortie-0000002a",
+      "combat": {
+        "formatVersion": "1.0.0",
+        "tick": 249,
+        "flight": {
+          "formatVersion": "1.0.0",
+          "tick": 249,
+          "playerId": "pilot-one",
+          "position": {
+            "x": 62.980863703167714,
+            "y": 12.202500000046568,
+            "z": 63.579259092184785
+          },
+          "velocity": {
+            "x": 14.170247471753141,
+            "y": -2.8500000000000005,
+            "z": -9.024637753908644
+          },
+          "yawRadians": 2.137887492410208,
+          "aimRadians": 2.137887492410208,
+          "hoverActive": false
+        },
+        "resources": {
+          "armor": 100,
+          "fuelTicks": 21351,
+          "cannonAmmo": 487,
+          "rockets": 13
+        },
+        "threats": [
+          {
+            "id": "turret-north",
+            "position": {
+              "x": 105.5,
+              "y": 6.25,
+              "z": 36.5
+            },
+            "radius": 1.25,
+            "armor": 0,
+            "aimingAt": null,
+            "windupTicksRemaining": 0
+          },
+          {
+            "id": "turret-south",
+            "position": {
+              "x": 79.5,
+              "y": 8.25,
+              "z": 94.5
+            },
+            "radius": 1.25,
+            "armor": 0,
+            "aimingAt": null,
+            "windupTicksRemaining": 0
+          },
+          {
+            "id": "turret-watch",
+            "position": {
+              "x": 51.5,
+              "y": 6.25,
+              "z": 85.5
+            },
+            "radius": 1.25,
+            "armor": 0,
+            "aimingAt": null,
+            "windupTicksRemaining": 0
+          }
+        ],
+        "projectiles": [
+          {
+            "id": "rocket-3",
+            "ownerId": "pilot-one",
+            "kind": "rocket",
+            "position": {
+              "x": 77.48378246021556,
+              "y": 9.919119108952188,
+              "z": 54.342752219765984
+            },
+            "velocity": {
+              "x": 1.0060411476856728,
+              "y": -0.13175528759811608,
+              "z": -0.6407197151276306
+            },
+            "ticksRemaining": 72
+          }
+        ],
+        "supplies": [
+          {
+            "id": "supply-deep",
+            "position": {
+              "x": 110.5,
+              "y": 10.25,
+              "z": 71.5
+            },
+            "radius": 5,
+            "collected": false,
+            "interactionTicks": 0
+          },
+          {
+            "id": "supply-forward",
+            "position": {
+              "x": 50.5,
+              "y": 8.25,
+              "z": 28.5
+            },
+            "radius": 5,
+            "collected": false,
+            "interactionTicks": 0
+          }
+        ],
+        "status": "active",
+        "failureReason": null
+      },
+      "objectives": [
+        {
+          "id": "silence-air-defense",
+          "type": "destroy",
+          "status": "complete",
+          "completedCount": 2,
+          "requiredCount": 2,
+          "interactionTicks": 0,
+          "requiredInteractionTicks": 0
+        },
+        {
+          "id": "rescue-surveyor",
+          "type": "rescue",
+          "status": "pending",
+          "completedCount": 0,
+          "requiredCount": 1,
+          "interactionTicks": 0,
+          "requiredInteractionTicks": 90
+        }
+      ],
+      "status": "active",
+      "extractionTicks": 0,
+      "requiredExtractionTicks": 90
+    },
+    "removedVoxels": 174,
+    "occupiedVoxels": 97044,
+    "worldHash": 1495701078
+  }
+}

@@ -33,6 +33,8 @@ Engine-independent simulation unit/property tests exercise flight invariants and
 
 The longer mission browser tests use the pinned Playwright Clock API to advance browser time while issuing normal keyboard and pointer events. This exercises the application's fixed-tick catch-up and rendering path while avoiding frame-rate-dependent control durations. The benchmark and shorter flight/weapon tests still use real elapsed time. See [Playwright clock control](https://playwright.dev/docs/clock).
 
+Published v0.5 replay fixtures retain their original command streams and expected authoritative outcomes, including voxel occupancy, resource accounting, partial objectives, supply collection, successful extraction, failure and continuation. Run them before changing the generator or simulation rules. [Fixture provenance and invariants](../apps/game/src/game/fixtures/README.md).
+
 ## CI and release
 
 The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit and Playwright smoke tests on pull requests and pushes to `master`. Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
