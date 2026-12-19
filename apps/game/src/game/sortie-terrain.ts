@@ -1,0 +1,91 @@
+import type { WorldVector3 } from '@voxel-strike/contracts';
+import type { CombatEnvironment, DestructionCommit, Explosion } from '@voxel-strike/simulation';
+import {
+  applyBlast,
+  compareChunkKeys,
+  meshChunk,
+  StructureSupport,
+  surfaceHeight,
+  traceSegment,
+  type ChunkMesh,
+  type CollapseResult,
+  type StructureDefinition,
+  type VoxelHit,
+  type VoxelWorld,
+} from '@voxel-strike/voxels';
+import type { ChunkGeometrySource } from '../chunk-renderer';
+
+/** Connects fixed-tick combat, authoritative voxels and derived chunk geometry. */
+export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
+  readonly bounds;
+  readonly #support: StructureSupport;
+  #pendingStructureIds: readonly string[] = [];
+  #lastBlastCenter: WorldVector3 = { x: 0, y: 0, z: 0 };
+
+  constructor(
+    readonly world: VoxelWorld,
+    structures: readonly StructureDefinition[],
+  ) {
+    this.bounds = { minX: 0, maxX: world.dimensions.x, minZ: 0, maxZ: world.dimensions.z };
+    this.#support = new StructureSupport(world, structures);
+  }
+
+  getChunks(): readonly string[] {
+    return this.world.getChunks();
+  }
+
+  meshChunk(key: string): ChunkMesh {
+    const snapshot = this.world.captureMeshSnapshot(key);
+    if (snapshot) return meshChunk(snapshot);
+    return { positions: new Float32Array(), indices: new Uint32Array(), colors: new Float32Array() };
+  }
+
+  surfaceHeight(x: number, z: number): number | undefined {
+    return surfaceHeight(this.world, x, z);
+  }
+
+  traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): VoxelHit | undefined {
+    return traceSegment(this.world, start, end);
+  }
+
+  destroyTerrain(explosion: Explosion): DestructionCommit {
+    const blast = applyBlast(this.world, explosion, 0);
+    const collapse = this.#support.collapseAffected(blast.removedVoxels);
+    this.#pendingStructureIds = [...collapse.pendingStructureIds];
+    this.#lastBlastCenter = { ...explosion.center };
+    return {
+      center: { ...this.#lastBlastCenter },
+      revision: collapse.revision,
+      dirtyChunks: [...new Set([...blast.dirtyChunks, ...collapse.dirtyChunks])].sort(compareChunkKeys),
+      removedVoxels: [...blast.removedVoxels, ...collapse.removedVoxels],
+      fragments: collapse.fragments,
+      pendingStructureIds: collapse.pendingStructureIds,
+    };
+  }
+
+  continueDestruction(): DestructionCommit | undefined {
+    if (this.#pendingStructureIds.length === 0) return undefined;
+    const collapse = this.#support.collapseAffected([]);
+    this.#pendingStructureIds = [...collapse.pendingStructureIds];
+    return this.#collapseCommit(collapse);
+  }
+
+  #collapseCommit(collapse: CollapseResult): DestructionCommit {
+    const first = collapse.fragments[0];
+    const center = first
+      ? {
+          x: (first.bounds.min.x + first.bounds.max.x + 1) / 2,
+          y: (first.bounds.min.y + first.bounds.max.y + 1) / 2,
+          z: (first.bounds.min.z + first.bounds.max.z + 1) / 2,
+        }
+      : { ...this.#lastBlastCenter };
+    return {
+      center,
+      revision: collapse.revision,
+      dirtyChunks: collapse.dirtyChunks,
+      removedVoxels: collapse.removedVoxels,
+      fragments: collapse.fragments,
+      pendingStructureIds: collapse.pendingStructureIds,
+    };
+  }
+}

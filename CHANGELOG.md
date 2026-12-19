@@ -10,6 +10,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Contract-first mission progress, extraction, terminal sortie snapshots and completion events, with structural and cross-field validation.
 - Deterministic mission lifecycle with stable actor-based destroy objectives, rescue/retrieval hover and extraction, once-only completion and terminal failure precedence.
 - Seeded 128-square desert sortie generation with four destructible materials, original structure templates, turret emplacements, resource pads, mixed objectives and extraction. Stable generator and objective subject identities allow repeatable reconstruction.
+- Authoritative sortie terrain adapter connects live voxel edits, support continuation and dirty chunk geometry to gameplay. Full generated sortie integration scenarios complete three boundary and reference seeds through ordinary fixed-tick commands.
 
 ## [0.3.0] - 2026-12-19
 

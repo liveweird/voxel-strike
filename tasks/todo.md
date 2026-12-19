@@ -105,7 +105,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **5.2 Mission generation and validation**
   - Generate mixed compatible objectives, threats, resupply, rescue and extraction placements. Validate objective dependencies, accessibility and resource budgets.
   - Acceptance: a seed suite produces valid missions, failures report reproducible seeds, and sample sorties are playable end-to-end.
-  - Progress: generated mission and combat definitions share stable turret, objective-subject and supply identities. Seed suite confirms contract validity, reference integrity and distance constraints. Full gameplay scenarios and browser integration remain in progress.
+  - Progress: generated mission and combat definitions share stable turret, objective-subject and supply identities. Seed suite confirms contract validity, reference integrity and distance constraints. Complete headless sorties for seeds 0, 42 and 4294967295 succeeded using fixed-tick weapon, flight and interaction commands against actual voxel terrain. Browser integration remains in progress.
   - Dependencies: 4.2, 5.1. Scope: medium. Paths: `packages/generation/`, `packages/contracts/`, `content/`, `tests/scenarios/`.
 - [ ] **5.3 Replayability and balance**
   - Add difficulty and encounter parameterization, seed selection and mission generation from the UI; playtest multiple seeds.
