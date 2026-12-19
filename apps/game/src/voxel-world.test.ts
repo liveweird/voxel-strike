@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+
+import { VoxelWorld } from './voxel-world';
+
+describe('VoxelWorld', () => {
+  it('creates a deterministic bounded desert fixture', () => {
+    const first = new VoxelWorld();
+    const second = new VoxelWorld();
+
+    expect(first.chunkSize).toBe(16);
+    expect(first.getChunks()).toEqual(second.getChunks());
+    expect(first.getChunks()).toContain('3,0,3');
+    expect(first.getVoxel(48, 8, 48)).toBeGreaterThan(0);
+    expect(first.getVoxel(-1, 0, 0)).toBe(0);
+    expect(first.getVoxel(96, 0, 0)).toBe(0);
+  });
+
+  it('meshes exposed faces with valid vertex, color and index buffers', () => {
+    const world = new VoxelWorld();
+    const mesh = world.meshChunk('3,0,3');
+    const vertexCount = mesh.positions.length / 3;
+
+    expect(mesh.positions.length).toBeGreaterThan(0);
+    expect(mesh.positions.length % 3).toBe(0);
+    expect(mesh.colors.length).toBe(vertexCount * 4);
+    expect(mesh.indices.length % 3).toBe(0);
+    expect(Math.max(...mesh.indices)).toBeLessThan(vertexCount);
+  });
+
+  it('uses outward right-handed winding for a representative exposed top face', () => {
+    const world = new VoxelWorld();
+    const mesh = world.meshChunk('3,1,2');
+    const triangle = findHorizontalTriangleAtHeight(mesh.positions, mesh.indices, 18);
+
+    expect(triangle).toBeDefined();
+    expect(crossProduct(triangle!)[1]).toBeGreaterThan(0);
+  });
+
+  it('returns an empty mesh for an unknown or malformed chunk', () => {
+    const world = new VoxelWorld();
+
+    expect(world.meshChunk('99,99,99').positions).toHaveLength(0);
+    expect(world.meshChunk('invalid').indices).toHaveLength(0);
+    expect(world.meshChunk('1.5,0,0').colors).toHaveLength(0);
+  });
+
+  it('removes voxels inside a blast and returns bounded debris samples', () => {
+    const world = new VoxelWorld();
+    const center = { x: 48, y: 8, z: 48 };
+    const occupiedBefore = world.getVoxel(48, 8, 48);
+    const result = world.blast(center, 5);
+
+    expect(occupiedBefore).toBeGreaterThan(0);
+    expect(result.removedCount).toBeGreaterThan(0);
+    expect(result.debrisPositions.length).toBeLessThanOrEqual(256);
+    expect(result.debrisPositions.length).toBeLessThanOrEqual(result.removedCount);
+    expect(world.getVoxel(48, 8, 48)).toBe(0);
+    expect(result.dirtyChunks).toEqual([...result.dirtyChunks].sort(chunkOrder));
+  });
+
+  it('invalidates both chunks when a blast edits their shared boundary', () => {
+    const world = new VoxelWorld();
+    const result = world.blast({ x: 16, y: 3, z: 24 }, 2.5);
+
+    expect(result.removedCount).toBeGreaterThan(0);
+    expect(result.dirtyChunks).toContain('0,0,1');
+    expect(result.dirtyChunks).toContain('1,0,1');
+  });
+
+  it('returns no changes for invalid, empty, or repeated blasts', () => {
+    const world = new VoxelWorld();
+
+    expect(world.blast({ x: 0, y: 0, z: 0 }, 0)).toEqual({
+      dirtyChunks: [],
+      removedCount: 0,
+      debrisPositions: [],
+    });
+    expect(world.blast({ x: Number.NaN, y: 0, z: 0 }, 5).removedCount).toBe(0);
+    expect(world.blast({ x: 200, y: 200, z: 200 }, 5).removedCount).toBe(0);
+
+    world.blast({ x: 50, y: 9, z: 44 }, 4);
+    expect(world.blast({ x: 50, y: 9, z: 44 }, 4).removedCount).toBe(0);
+  });
+
+  it('bounds work for an extremely large finite blast', () => {
+    const world = new VoxelWorld();
+    const result = world.blast({ x: 48, y: 8, z: 48 }, Number.MAX_VALUE);
+
+    expect(result.removedCount).toBeGreaterThan(0);
+    expect(result.debrisPositions).toHaveLength(256);
+    expect(world.getVoxel(0, 0, 0)).toBe(0);
+    expect(world.getVoxel(95, 0, 95)).toBe(0);
+  });
+});
+
+function chunkOrder(a: string, b: string): number {
+  const [ax, ay, az] = a.split(',').map(Number);
+  const [bx, by, bz] = b.split(',').map(Number);
+  return ax! - bx! || ay! - by! || az! - bz!;
+}
+
+function findHorizontalTriangleAtHeight(
+  positions: Float32Array,
+  indices: Uint32Array,
+  height: number,
+): [number[], number[], number[]] | undefined {
+  for (let offset = 0; offset < indices.length; offset += 3) {
+    const triangle = [0, 1, 2].map((vertexOffset) => {
+      const positionOffset = indices[offset + vertexOffset]! * 3;
+      return [positions[positionOffset]!, positions[positionOffset + 1]!, positions[positionOffset + 2]!];
+    }) as [number[], number[], number[]];
+
+    if (triangle.every((vertex) => vertex[1] === height)) {
+      return triangle;
+    }
+  }
+  return undefined;
+}
+
+function crossProduct([first, second, third]: [number[], number[], number[]]): [number, number, number] {
+  const firstEdge = [second[0]! - first[0]!, second[1]! - first[1]!, second[2]! - first[2]!];
+  const secondEdge = [third[0]! - first[0]!, third[1]! - first[1]!, third[2]! - first[2]!];
+  return [
+    firstEdge[1]! * secondEdge[2]! - firstEdge[2]! * secondEdge[1]!,
+    firstEdge[2]! * secondEdge[0]! - firstEdge[0]! * secondEdge[2]!,
+    firstEdge[0]! * secondEdge[1]! - firstEdge[1]! * secondEdge[0]!,
+  ];
+}

@@ -1,0 +1,19 @@
+name: voxel-strike
+
+services:
+  game:
+    build:
+      context: .
+      target: tooling
+    init: true
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - .:/workspace
+      - dependencies:/workspace/node_modules
+      - game-dependencies:/workspace/apps/game/node_modules
+    command: ["sh", "-c", "pnpm install --frozen-lockfile && pnpm dev"]
+
+volumes:
+  dependencies:
+  game-dependencies:

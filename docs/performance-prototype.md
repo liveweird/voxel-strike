@@ -1,0 +1,40 @@
+# Performance prototype
+
+## Objective
+
+Determine whether the proposed desktop-browser stack can support a destructible voxel battlefield with hundreds of simulated fragments, while retaining headroom for gameplay, art and effects. The prototype is a technical range with a deterministic 96×96-voxel desert fixture and destructible structures. It uses chunk meshes, Havok rigid bodies, dynamic terrain colliders, shadows and GPU particles.
+
+The production targets remain provisional. The initial benchmark aims for a 1920×1080 render buffer, p95 frame time at or below 16.7 ms and p99 at or below 33.3 ms. Measure explosion latency, including voxel edits, collider reconstruction and debris setup, separately from steady-state rendering.
+
+## Reproduce
+
+1. Start the server with `docker compose up --build -d`.
+2. Open `http://localhost:5173` in the desktop browser, with graphics acceleration enabled.
+3. Use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the voxel fixture and runs a fixed sequence of blasts for eight seconds.
+4. Record the displayed render resolution, body counts, frame-time percentiles and destruction timing. Keep the viewport, browser, hardware and background workload consistent. Repeat each workload before making a stack decision.
+5. Use **Reset range** to restore the interactive test scene. Click on terrain or structures to inspect local destruction.
+
+Record the machine and browser versions, renderer and exact sample conditions alongside results.
+
+## First measured results
+
+19 December 2026, Apple M5 Max, 128 GiB RAM, macOS 27.3, Firefox 162.0.1, WebGL 2, fixed 1920×1080 render buffer. One eight-second run per preset. Each run resets the fixture and performs three scripted blasts, relaunching the rigid-body pool. The camera follows a deterministic orbit.
+
+| Allocated bodies | Moving bodies at ~5.1 s | Frame p50 | Frame p95 | Frame p99 | Last voxel/collider edit | Peak burst setup |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 99 | 8 ms | 10 ms | 10 ms | 13 ms | 25 ms |
+| 300 | 299 | 8 ms | 9 ms | 10 ms | 12 ms | 22 ms |
+| 500 | 500 | 8 ms | 9 ms | 10 ms | 13 ms | 23 ms |
+| 1,000 | 998 | 8 ms | 9 ms | 10 ms | 11 ms | 25 ms |
+
+Frame percentiles are the browser's completed-run measurements. Moving means linear velocity above the defined threshold at an observed instant. Burst setup measures synchronous CPU work including voxel editing, collider reconstruction, pool creation/relaunch and particle setup. Movement, rendering and settling continue after setup. These single runs establish an encouraging initial signal on this high-performance machine. Repeat runs, separate physics and mesh/collider profiling, memory measurements, and a production-scale map with more varied objects and materials are still needed to complete the stack validation gate.
+
+Decision at this stage: continue the browser-first TypeScript/Babylon/Havok prototype. The observed workload gives no present reason to introduce Rust/Wasm voxel code, but the decision remains open as terrain scale and simulation complexity increase.
+
+## Automated correctness checks
+
+Run `docker compose run --rm game pnpm check`. The first integrated check passed strict TypeScript checking, eight voxel tests and the production build. A fresh multi-stage Docker build also passed using the frozen lockfile without the development dependency volumes. The voxel tests cover deterministic placement, fixture bounds, mesh buffer integrity, face winding, empty meshes, blast edits, neighboring chunk invalidation, repeated/invalid blasts and extreme-radius bounded work. The initial Vite build reports a large entry chunk from the Babylon import graph. Bundle-size reduction and production loading checks belong in the quality and release work.
+
+## Scope and next decision
+
+This test scene uses synchronous, exposed-face chunk meshing, simple materials and an initial rigid-body debris model. It provides an early performance signal. Representative production-scale content, worker-based meshing, local structural support and collapse rules, collision transitions, game AI, a full flight model and profiling of mesh/collider work continue in the planned milestones.
