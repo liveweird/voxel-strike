@@ -150,9 +150,10 @@ function everyFootprintCell(
   ) {
     return false;
   }
-  for (let z = Math.floor(minZ); z < Math.ceil(maxZ); z += 1) {
-    for (let x = Math.floor(minX); x < Math.ceil(maxX); x += 1) {
-      const surface = environment.surfaceHeight(x + 0.5, z + 0.5);
+  const cellSize = environment.terrainCellSize ?? 1;
+  for (let z = Math.floor(minZ / cellSize); z < Math.ceil(maxZ / cellSize); z += 1) {
+    for (let x = Math.floor(minX / cellSize); x < Math.ceil(maxX / cellSize); x += 1) {
+      const surface = environment.surfaceHeight((x + 0.5) * cellSize, (z + 0.5) * cellSize);
       if (surface === undefined || !acceptsSurface(surface)) return false;
     }
   }

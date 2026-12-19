@@ -14,6 +14,11 @@ Allocated chunks remain allocated after being cleared, making memory accounting 
 
 ## Meshing boundary
 
+Grid coordinates remain integer storage and structure-ownership coordinates. `voxelSize` defines the
+physical edge length of each cell and defaults to one world unit for published content. Surface and
+segment queries, blast centers and radii, mesh positions, collision geometry and debris positions use
+physical world units. Removed voxel records continue to identify integer grid coordinates.
+
 `captureMeshSnapshot(key)` returns an independent `(chunkSize + 2)³ byte buffer. Interior voxel
 `(0,0,0)` is at padded coordinate `(1,1,1)`, and indices are X-fastest:
 `x + edge * (y + edge * z)`. Six adjacent face slabs are included; outside-world cells and halo

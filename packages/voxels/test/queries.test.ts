@@ -59,6 +59,18 @@ describe('surfaceHeight', () => {
     expect(surfaceHeight(world, 3.5, 4.5)).toBe(2);
   });
 
+  it('maps dense grid columns to physical world heights and bounds', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 8, y: 8, z: 8 },
+      voxelSize: 0.25,
+      materials: MATERIALS,
+    });
+    world.applyEdits([{ coordinate: { x: 3, y: 2, z: 1 }, materialId: 1 }]);
+
+    expect(surfaceHeight(world, 0.9, 0.4)).toBe(0.75);
+    expect(surfaceHeight(world, 2, 0.4)).toBeUndefined();
+  });
+
   it.each([16, 32] as const)(
     'lazily caches solid-aware columns for chunk size %i without changing authoritative stats',
     (chunkSize) => {
@@ -116,6 +128,24 @@ describe('surfaceHeight', () => {
 });
 
 describe('traceSegment', () => {
+  it('reports dense-grid hits in physical world coordinates and distances', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 8, y: 8, z: 8 },
+      voxelSize: 0.25,
+      materials: MATERIALS,
+    });
+    world.applyEdits([{ coordinate: { x: 3, y: 2, z: 1 }, materialId: 1 }]);
+
+    expect(traceSegment(world, { x: -0.5, y: 0.625, z: 0.375 }, { x: 2.5, y: 0.625, z: 0.375 })).toEqual({
+      voxel: { x: 3, y: 2, z: 1 },
+      materialId: 1,
+      point: { x: 0.75, y: 0.625, z: 0.375 },
+      normal: { x: -1, y: 0, z: 0 },
+      fraction: 1.25 / 3,
+      distance: 1.25,
+      startsInside: false,
+    });
+  });
   it('hits a one-voxel wall from both directions with the entering face normal', () => {
     const world = new FakeReadView({ x: 8, y: 4, z: 4 });
     world.setVoxel(3, 1, 1, 1);

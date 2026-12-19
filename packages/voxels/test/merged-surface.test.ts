@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { meshMergedSurface, type MergedSurfaceMesh } from '../src/index.js';
+import { meshGreedyChunk, meshMergedSurface, type MergedSurfaceMesh } from '../src/index.js';
 import { meshChunk } from '../src/meshing.js';
 import type { ChunkMesh, ChunkMeshSnapshot } from '../src/types.js';
 import { VoxelWorld } from '../src/world.js';
@@ -24,6 +24,41 @@ const FOLIAGE: MaterialDefinition = {
 };
 
 describe('meshMergedSurface', () => {
+  it('preserves adjacent material boundaries while matching the detailed exposed surface', () => {
+    const snapshot = makeSnapshot(16, { x: 0, y: 0, z: 0 });
+    setVoxel(snapshot, 2, 3, 4, STONE.id);
+    setVoxel(snapshot, 3, 3, 4, FOLIAGE.id);
+
+    const detailed = meshChunk(snapshot);
+    const greedy = meshGreedyChunk(snapshot);
+
+    expect(frequency(orientedUnitFaces(greedy))).toEqual(frequency(orientedUnitFaces(detailed)));
+    const vertexColors = Array.from({ length: greedy.colors.length / 4 }, (_, index) =>
+      Array.from(greedy.colors.slice(index * 4, index * 4 + 4))
+        .map((component) => component.toFixed(3))
+        .join(','),
+    );
+    expect(new Set(vertexColors)).toEqual(
+      new Set([
+        Object.values(STONE.color)
+          .map((component) => component.toFixed(3))
+          .join(','),
+        Object.values(FOLIAGE.color)
+          .map((component) => component.toFixed(3))
+          .join(','),
+      ]),
+    );
+  });
+  it('scales greedy collision geometry into physical world units', () => {
+    const snapshot = { ...makeSnapshot(16, { x: 1, y: 0, z: 0 }), voxelSize: 0.25 as const };
+    setVoxel(snapshot, 0, 0, 0, STONE.id);
+
+    const mesh = meshMergedSurface(snapshot);
+
+    expect(Math.min(...mesh.positions)).toBe(0);
+    expect(Math.max(...mesh.positions)).toBe(4.25);
+    expect(mesh.positions).toContain(4);
+  });
   it.each([16, 32] as const)(
     'matches exact oriented coverage for canonical %i-cube fixtures',
     (chunkSize) => {

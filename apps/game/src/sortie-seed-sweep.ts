@@ -6,6 +6,8 @@ import process from 'node:process';
 import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
 import {
   GENERATOR_ID,
+  HALF_RESOLUTION_GENERATOR_VERSION,
+  QUARTER_RESOLUTION_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -60,7 +62,11 @@ interface Options {
   readonly generatorVersion: SweepGeneratorVersion;
 }
 
-type SweepGeneratorVersion = typeof PATROL_GENERATOR_VERSION | typeof RIDGE_GENERATOR_VERSION;
+type SweepGeneratorVersion =
+  | typeof PATROL_GENERATOR_VERSION
+  | typeof RIDGE_GENERATOR_VERSION
+  | typeof HALF_RESOLUTION_GENERATOR_VERSION
+  | typeof QUARTER_RESOLUTION_GENERATOR_VERSION;
 
 const options = parseOptions(process.argv.slice(2));
 const results: SweepCaseResult[] = [];
@@ -192,8 +198,13 @@ function parseOptions(arguments_: readonly string[]): Options {
 }
 
 function parseGeneratorVersion(value: string): SweepGeneratorVersion {
-  if (value !== PATROL_GENERATOR_VERSION && value !== RIDGE_GENERATOR_VERSION) {
-    throw new Error(`--generator must be ${PATROL_GENERATOR_VERSION} or ${RIDGE_GENERATOR_VERSION}.`);
+  if (
+    value !== PATROL_GENERATOR_VERSION &&
+    value !== RIDGE_GENERATOR_VERSION &&
+    value !== HALF_RESOLUTION_GENERATOR_VERSION &&
+    value !== QUARTER_RESOLUTION_GENERATOR_VERSION
+  ) {
+    throw new Error(`--generator must be 1.2.0, 1.3.0, 1.4.0 or 1.5.0.`);
   }
   return value;
 }

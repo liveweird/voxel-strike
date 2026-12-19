@@ -19,7 +19,12 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-013 | Parked | Live camera zoom and higher-density render presets | Close/Standard/Wide framing is available while paused, with CSS-pixel render resolution settings. Revisit live zoom if desktop playtesting finds frequent framing changes useful, preserving browser gestures and aim projection. Revisit supersampled/native-density rendering after target-GPU workload measurements establish headroom. |
 | VS-014 | Monitoring | Page heap high-water behavior during repeated sortie restarts | Four isolated v0.14 runs completed 88 destruction/restart cycles with identical reset tracked bytes and zero retained gameplay debris bodies. Paired v0.15 destruction and idle runs each completed 16 cycles with exact reset and save invariants; destruction ended approximately 1.083 MB higher in post-GC JS heap, with much slower growth after the first eight cycles. DOM, backing-storage and project-tracked counters remained bounded. Revisit retaining-path analysis if longer sessions exhibit meaningful continuing growth. See [measurements](docs/performance-prototype.md#repeated-destruction-and-restart-lifecycle). |
 
+| VS-015 | Active | Higher-resolution destructible terrain | User requested finer terrain and buildings. Compare physically equivalent 0.5 and 0.25 voxel worlds, keep deterministic published worlds available, and validate destructive gameplay and startup/frame costs. |
+| VS-016 | Next | Diorama lighting and shading | User requested improved illumination after the terrain pass. Review directional sunlight, shadows, material contrast and contact/ambient occlusion using the finer terrain reference scenes and target-GPU budget. |
+| VS-017 | Parked | Continuous sloped terrain surfaces | Fine voxels reduce stair-step size. Investigate sloped surface extraction only with coherent collision, aiming and authoritative destruction semantics; compare to the finer stepped terrain visually and in benchmarks. |
+
 ## Next active work
 
+- Finish the higher-resolution terrain comparison (VS-015), then review lighting (VS-016).
 - Finish representative target-GPU workload and chunk-edge validation (VS-007), and run the desktop calibration session for flight, audio, controller and difficulty (VS-008).
 - Monitor the page-memory signal (VS-014). Dust retention has been evaluated and remains parked (VS-012). The [milestone checklist](tasks/todo.md) records verified gameplay and persistence work alongside outstanding acceptance checks.

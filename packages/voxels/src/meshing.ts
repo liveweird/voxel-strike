@@ -1,5 +1,6 @@
 import type { ChunkMesh, ChunkMeshSnapshot } from './types.js';
 import type { RgbaColor } from '@voxel-strike/contracts';
+import { meshGreedyChunk } from './merged-surface.js';
 
 type Face = {
   neighbor: readonly [number, number, number];
@@ -67,6 +68,7 @@ const FACES: readonly Face[] = [
 
 /** Builds renderer-independent exposed-face geometry from an immutable padded chunk snapshot. */
 export function meshChunk(snapshot: ChunkMeshSnapshot): ChunkMesh {
+  if ((snapshot.voxelSize ?? 1) < 1) return meshGreedyChunk(snapshot);
   const positions: number[] = [];
   const indices: number[] = [];
   const colors: number[] = [];
@@ -75,6 +77,7 @@ export function meshChunk(snapshot: ChunkMeshSnapshot): ChunkMesh {
   const originX = snapshot.coordinate.x * size;
   const originY = snapshot.coordinate.y * size;
   const originZ = snapshot.coordinate.z * size;
+  const voxelSize = snapshot.voxelSize ?? 1;
   const colorsByMaterial = new Map(snapshot.materials.map((material) => [material.id, material.color]));
   const fallbackColor: Readonly<RgbaColor> = snapshot.materials[0]?.color ?? { r: 1, g: 0, b: 1, a: 1 };
 
@@ -105,7 +108,11 @@ export function meshChunk(snapshot: ChunkMeshSnapshot): ChunkMesh {
 
           const firstVertex = positions.length / 3;
           for (const vertex of face.vertices) {
-            positions.push(x + vertex[0], y + vertex[1], z + vertex[2]);
+            positions.push(
+              (x + vertex[0]) * voxelSize,
+              (y + vertex[1]) * voxelSize,
+              (z + vertex[2]) * voxelSize,
+            );
             colors.push(color.r, color.g, color.b, color.a);
           }
           indices.push(

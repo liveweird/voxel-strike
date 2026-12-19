@@ -46,15 +46,16 @@ const chunkIntersectsSphere = (
   chunk: Readonly<VoxelCoordinate>,
   blast: BlastParameters,
 ): boolean => {
+  const voxelSize = world.voxelSize;
   const minimum = {
-    x: chunk.x * world.chunkSize + 0.5,
-    y: chunk.y * world.chunkSize + 0.5,
-    z: chunk.z * world.chunkSize + 0.5,
+    x: (chunk.x * world.chunkSize + 0.5) * voxelSize,
+    y: (chunk.y * world.chunkSize + 0.5) * voxelSize,
+    z: (chunk.z * world.chunkSize + 0.5) * voxelSize,
   };
   const maximum = {
-    x: Math.min((chunk.x + 1) * world.chunkSize, world.dimensions.x) - 0.5,
-    y: Math.min((chunk.y + 1) * world.chunkSize, world.dimensions.y) - 0.5,
-    z: Math.min((chunk.z + 1) * world.chunkSize, world.dimensions.z) - 0.5,
+    x: (Math.min((chunk.x + 1) * world.chunkSize, world.dimensions.x) - 0.5) * voxelSize,
+    y: (Math.min((chunk.y + 1) * world.chunkSize, world.dimensions.y) - 0.5) * voxelSize,
+    z: (Math.min((chunk.z + 1) * world.chunkSize, world.dimensions.z) - 0.5) * voxelSize,
   };
   const distance = Math.hypot(
     Math.max(minimum.x - blast.center.x, 0, blast.center.x - maximum.x),
@@ -69,9 +70,10 @@ const sphereAxisRange = (
   radius: number,
   chunkStart: number,
   chunkEnd: number,
+  voxelSize: number,
 ): readonly [start: number, end: number] => [
-  Math.max(chunkStart, Math.ceil(center - radius - 0.5)),
-  Math.min(chunkEnd, Math.floor(center + radius - 0.5) + 1),
+  Math.max(chunkStart, Math.ceil((center - radius) / voxelSize - 0.5)),
+  Math.min(chunkEnd, Math.floor((center + radius) / voxelSize - 0.5) + 1),
 ];
 
 /**
@@ -99,9 +101,27 @@ export const applyBlast = (
     const chunkEndX = Math.min(chunkStartX + world.chunkSize, world.dimensions.x);
     const chunkEndY = Math.min(chunkStartY + world.chunkSize, world.dimensions.y);
     const chunkEndZ = Math.min(chunkStartZ + world.chunkSize, world.dimensions.z);
-    const [startX, endX] = sphereAxisRange(blast.center.x, blast.radius, chunkStartX, chunkEndX);
-    const [startY, endY] = sphereAxisRange(blast.center.y, blast.radius, chunkStartY, chunkEndY);
-    const [startZ, endZ] = sphereAxisRange(blast.center.z, blast.radius, chunkStartZ, chunkEndZ);
+    const [startX, endX] = sphereAxisRange(
+      blast.center.x,
+      blast.radius,
+      chunkStartX,
+      chunkEndX,
+      world.voxelSize,
+    );
+    const [startY, endY] = sphereAxisRange(
+      blast.center.y,
+      blast.radius,
+      chunkStartY,
+      chunkEndY,
+      world.voxelSize,
+    );
+    const [startZ, endZ] = sphereAxisRange(
+      blast.center.z,
+      blast.radius,
+      chunkStartZ,
+      chunkEndZ,
+      world.voxelSize,
+    );
 
     for (let z = startZ; z < endZ; z += 1) {
       for (let y = startY; y < endY; y += 1) {
@@ -110,9 +130,9 @@ export const applyBlast = (
           if (materialId === 0) continue;
 
           const distance = Math.hypot(
-            x + 0.5 - blast.center.x,
-            y + 0.5 - blast.center.y,
-            z + 0.5 - blast.center.z,
+            (x + 0.5) * world.voxelSize - blast.center.x,
+            (y + 0.5) * world.voxelSize - blast.center.y,
+            (z + 0.5) * world.voxelSize - blast.center.z,
           );
           if (distance > blast.radius) continue;
 
@@ -134,9 +154,9 @@ export const applyBlast = (
     removedCount: removedVoxels.length,
     removedVoxels,
     debrisPositions: removedVoxels.slice(0, maxDebrisPositions).map(({ coordinate }) => ({
-      x: coordinate.x + 0.5,
-      y: coordinate.y + 0.5,
-      z: coordinate.z + 0.5,
+      x: (coordinate.x + 0.5) * world.voxelSize,
+      y: (coordinate.y + 0.5) * world.voxelSize,
+      z: (coordinate.z + 0.5) * world.voxelSize,
     })),
   };
 };

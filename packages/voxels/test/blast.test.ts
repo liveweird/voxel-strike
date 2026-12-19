@@ -36,6 +36,28 @@ const createWorld = (dimensions = { x: 32, y: 16, z: 16 }) =>
   new VoxelWorld({ dimensions, chunkSize: 16, materials });
 
 describe('applyBlast', () => {
+  it('uses physical radii and debris positions for dense voxel grids', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 8, y: 2, z: 2 },
+      chunkSize: 16,
+      voxelSize: 0.5,
+      materials,
+    });
+    world.applyEdits(Array.from({ length: 5 }, (_, x) => ({ coordinate: { x, y: 0, z: 0 }, materialId: 1 })));
+
+    const result = applyBlast(world, { center: { x: 0.25, y: 0.25, z: 0.25 }, radius: 1, strength: 1 }, 3);
+
+    expect(result.removedVoxels.map(({ coordinate }) => coordinate)).toEqual([
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 2, y: 0, z: 0 },
+    ]);
+    expect(result.debrisPositions).toEqual([
+      { x: 0.25, y: 0.25, z: 0.25 },
+      { x: 0.75, y: 0.25, z: 0.25 },
+      { x: 1.25, y: 0.25, z: 0.25 },
+    ]);
+  });
   it('uses voxel centers, inclusive radius, linear falloff and material thresholds', () => {
     const world = createWorld({ x: 6, y: 2, z: 2 });
     world.applyEdits([

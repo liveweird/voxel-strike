@@ -1,3 +1,7 @@
+import {
+  HALF_RESOLUTION_GENERATOR_VERSION,
+  QUARTER_RESOLUTION_GENERATOR_VERSION,
+} from '@voxel-strike/generation';
 import './sortie.css';
 import './pause-controls.css';
 
@@ -26,7 +30,7 @@ import { ChunkRenderer } from '../chunk-renderer';
 import { formatBytes } from '../benchmark';
 import { getRuntimeMetadata } from '../runtime-metadata';
 import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
-import { DebrisEffects, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
+import { DebrisEffects, DEFAULT_FRAGMENT_SIZE, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { PlayerDamageFeedback } from './damage-feedback';
@@ -94,6 +98,7 @@ const canvas = getElement<HTMLCanvasElement>('game');
 const loading = getElement('loading');
 const seedInput = getElement<HTMLInputElement>('seed-input');
 const difficultySelect = getElement<HTMLSelectElement>('difficulty-select');
+const terrainDetailSelect = getElement<HTMLSelectElement>('terrain-detail');
 const seedError = getElement('seed-error');
 const saveState = getElement('save-state');
 const saveError = getElement('save-error');
@@ -136,11 +141,16 @@ const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), sha
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
 const groundShadow = createGroundShadow(scene);
-const debris = new DebrisEffects(scene, shadows, {
-  maxBodies: GAME_DEBRIS_BODY_LIMIT,
-  dustStyle: 'desert',
-  fragmentColors: true,
-});
+function createDebrisEffects(voxelSize: number): DebrisEffects {
+  return new DebrisEffects(scene, shadows, {
+    maxBodies: GAME_DEBRIS_BODY_LIMIT,
+    fragmentSize: DEFAULT_FRAGMENT_SIZE * voxelSize,
+    dustStyle: 'desert',
+    fragmentColors: true,
+  });
+}
+let debrisVoxelSize = 1;
+let debris = createDebrisEffects(debrisVoxelSize);
 const rotorWash = createRotorWash(scene);
 
 let runtime: SortieRuntime;
@@ -188,7 +198,13 @@ connectAudioControls(
 );
 
 function startSortie(seed: number): void {
-  deploySortie(latestSortieDescriptor(seed, selectedDifficulty()));
+  deploySortie(latestSortieDescriptor(seed, selectedDifficulty(), selectedTerrainDetail()));
+}
+
+function selectedTerrainDetail() {
+  return terrainDetailSelect.value === QUARTER_RESOLUTION_GENERATOR_VERSION
+    ? QUARTER_RESOLUTION_GENERATOR_VERSION
+    : HALF_RESOLUTION_GENERATOR_VERSION;
 }
 
 function selectedDifficulty() {
@@ -214,7 +230,13 @@ function installRuntime(next: SortieRuntime): void {
   resetAimFeedback();
   controls.clear();
   visuals?.dispose();
-  debris.reset();
+  if (debrisVoxelSize === next.generated.world.voxelSize) {
+    debris.reset();
+  } else {
+    debris.dispose();
+    debrisVoxelSize = next.generated.world.voxelSize;
+    debris = createDebrisEffects(debrisVoxelSize);
+  }
   rotorWash.reset();
   damageFeedback.reset();
   chunkRenderer.dispose();
@@ -246,6 +268,10 @@ function installRuntime(next: SortieRuntime): void {
   pauseButton.textContent = 'Pause';
   seedInput.value = String(generated.mission.seed);
   difficultySelect.value = next.descriptor.difficulty;
+  terrainDetailSelect.value =
+    next.descriptor.generatorVersion === QUARTER_RESOLUTION_GENERATOR_VERSION
+      ? QUARTER_RESOLUTION_GENERATOR_VERSION
+      : HALF_RESOLUTION_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   getElement('mission-mode').textContent =
@@ -253,6 +279,7 @@ function installRuntime(next: SortieRuntime): void {
   const statusElement = getElement('sortie-status');
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;
+  statusElement.dataset.voxelSize = String(generated.world.voxelSize);
   statusElement.dataset.rulesVersion = rulesVersion;
   if (rejectedLinkIssue) {
     seedError.textContent = `${rejectedLinkIssue} Choose Deploy to start a supported sortie.`;
@@ -304,11 +331,16 @@ function pointerTarget(): PointerTargetSelection {
 function applyDestruction(commits: readonly DestructionCommit[]): void {
   for (const commit of commits) {
     if (commit.removedVoxels.length === 0) continue;
-    const fragments = selectDebrisFragments(commit.removedVoxels, GAME_DEBRIS_BODY_LIMIT, (materialId) => {
-      const material = generated.world.getMaterial(materialId);
-      if (!material) throw new Error(`Removed voxel uses unknown material ${materialId}.`);
-      return material.color;
-    });
+    const fragments = selectDebrisFragments(
+      commit.removedVoxels,
+      GAME_DEBRIS_BODY_LIMIT,
+      (materialId) => {
+        const material = generated.world.getMaterial(materialId);
+        if (!material) throw new Error(`Removed voxel uses unknown material ${materialId}.`);
+        return material.color;
+      },
+      generated.world.voxelSize,
+    );
     debris.spawnBlast(commit.center, fragments);
   }
 }
@@ -575,6 +607,12 @@ function exportPerformance(): void {
       descriptor: runtime.descriptor,
       startTick: telemetryStartTick,
       endTick: current.combat.tick,
+      terrain: {
+        voxelSize: generated.world.voxelSize,
+        chunkSize: generated.world.chunkSize,
+        ...generated.world.getStats(),
+        ...chunkRenderer.getGeometryStats(),
+      },
       measurements: telemetry.snapshot(),
     },
     `voxel-strike-performance-${generated.mission.seed}-tick${current.combat.tick}.json`,
@@ -764,7 +802,11 @@ function randomSortie(): void {
   const randomSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
   const seed = randomSeed === generated.mission.seed ? (randomSeed + 1) >>> 0 : randomSeed;
   deploySortie(
-    latestSortieDescriptor(seed, debriefDialog.open ? runtime.descriptor.difficulty : selectedDifficulty()),
+    latestSortieDescriptor(
+      seed,
+      debriefDialog.open ? runtime.descriptor.difficulty : selectedDifficulty(),
+      selectedTerrainDetail(),
+    ),
   );
 }
 function resize(): void {

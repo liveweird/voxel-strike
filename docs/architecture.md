@@ -44,10 +44,14 @@ The sortie loop in `sortie-main.ts` clamps wall time, accumulates it and runs at
 3. Flight, combat and mission rules advance. Their synchronous terrain queries read authoritative voxel occupancy through `SortieTerrain`, never a render mesh or Havok collider.
 4. Explosions atomically edit the voxel world. Structure support may remove unsupported fragments immediately or continue bounded collapse work on later ticks. The returned frame contains the new snapshot, ordered events, destruction commits and dirty chunk keys.
 5. The browser dispatches events to visuals and audio. It unions dirty chunks across all catch-up ticks.
-6. Before the next `scene.render()` physics step, `ChunkRenderer.rebuildChunk` synchronously regenerates each dirty chunk mesh, disposes its old collider and installs a static Havok collider from the exact merged exposed-face surface. The original visible geometry retains its per-voxel detail; the separate position/index mesh is invisible, non-pickable and follows the same world-grid coordinates. The tactical map is invalidated from the same dirty set.
+6. Before the next `scene.render()` physics step, `ChunkRenderer.rebuildChunk` synchronously regenerates each dirty chunk mesh, disposes its old collider and installs a static Havok collider from the exact merged exposed-face surface. Fine-grid visible geometry merges only adjacent coplanar faces of the same material; the separate position/index collision mesh is invisible, non-pickable and follows the same physical cell boundaries. The tactical map is invalidated from the same dirty set.
 7. Physical debris and particles are derived presentation. They do not become authoritative occupancy and are not saved.
 
 This ordering keeps newly edited occupancy, gameplay queries, visible geometry and terrain collision aligned. A future worker mesher must preserve the world-generation and chunk-revision checks described in [ADR 0003](adr/0003-voxel-storage-and-revisions.md), plus an explicit collider-freshness policy before physics advances.
+
+## Grid resolution and physical world coordinates
+
+The voxel store, chunk keys, structure ownership and removed-cell coordinates use integer grid indices. `VoxelWorld.voxelSize` determines the physical edge length. `getColumnSurfaceHeight` returns grid height; `surfaceHeight`, segment hits, explosions, visible/collision positions, and mission coordinates use world units. The flight environment exposes terrain cell width for its conservative swept footprint. Tactical maps normalize by `mission.worldSize` and convert material samples back into grid coordinates. See [ADR 0008](adr/0008-versioned-voxel-resolution.md).
 
 ## Saves, replay and compatibility
 
@@ -57,7 +61,7 @@ A save stores a versioned sortie descriptor and canonical run-length encoded `So
 | --- | --- | --- | --- |
 | `1.0.0` | `1.0.0` | `1.0.0` | Implicit Standard |
 | `2.0.0` | `1.0.0`, `1.1.0` | `1.1.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.2.0`, `1.3.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
+| `2.0.0` | `1.2.0`, `1.3.0`, `1.4.0`, `1.5.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
 
 The current application emits format `2.0.0` for new sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. Patrol route progress is reconstructed by normal command replay. Unknown descriptor combinations are rejected before world generation.
 

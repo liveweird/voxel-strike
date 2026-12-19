@@ -365,16 +365,17 @@ function highestSurfaceInSweptFootprint(
   queriedColumns: Set<string>,
 ): number {
   let highest = Number.NEGATIVE_INFINITY;
-  const firstColumnX = Math.ceil(Math.min(startX, endX) - radius) - 1;
-  const lastColumnX = Math.floor(Math.max(startX, endX) + radius);
-  const firstColumnZ = Math.ceil(Math.min(startZ, endZ) - radius) - 1;
-  const lastColumnZ = Math.floor(Math.max(startZ, endZ) + radius);
+  const cellSize = environment.terrainCellSize ?? 1;
+  const firstColumnX = Math.ceil((Math.min(startX, endX) - radius) / cellSize) - 1;
+  const lastColumnX = Math.floor((Math.max(startX, endX) + radius) / cellSize);
+  const firstColumnZ = Math.ceil((Math.min(startZ, endZ) - radius) / cellSize) - 1;
+  const lastColumnZ = Math.floor((Math.max(startZ, endZ) + radius) / cellSize);
   if (![firstColumnX, lastColumnX, firstColumnZ, lastColumnZ].every(Number.isSafeInteger)) {
     throw new RangeError('flight terrain query requires safe voxel column coordinates');
   }
 
   for (let columnX = firstColumnX; columnX <= lastColumnX; columnX += 1) {
-    const sampleX = columnInteriorSample(columnX, environment.bounds.minX, environment.bounds.maxX);
+    const sampleX = columnInteriorSample(columnX, cellSize, environment.bounds.minX, environment.bounds.maxX);
     if (sampleX === undefined) continue;
     for (let columnZ = firstColumnZ; columnZ <= lastColumnZ; columnZ += 1) {
       const key = `${columnX}:${columnZ}`;
@@ -382,7 +383,12 @@ function highestSurfaceInSweptFootprint(
       if (queriedColumns.size >= MAX_TERRAIN_COLUMNS) {
         throw new RangeError('flight terrain query exceeds the bounded column count');
       }
-      const sampleZ = columnInteriorSample(columnZ, environment.bounds.minZ, environment.bounds.maxZ);
+      const sampleZ = columnInteriorSample(
+        columnZ,
+        cellSize,
+        environment.bounds.minZ,
+        environment.bounds.maxZ,
+      );
       if (sampleZ === undefined) continue;
       queriedColumns.add(key);
       const queriedHeight = environment.surfaceHeight(sampleX, sampleZ);
@@ -395,9 +401,14 @@ function highestSurfaceInSweptFootprint(
   return highest;
 }
 
-function columnInteriorSample(column: number, minimum: number, maximum: number): number | undefined {
-  const overlapMinimum = Math.max(column, minimum);
-  const overlapMaximum = Math.min(column + 1, maximum);
+function columnInteriorSample(
+  column: number,
+  cellSize: number,
+  minimum: number,
+  maximum: number,
+): number | undefined {
+  const overlapMinimum = Math.max(column * cellSize, minimum);
+  const overlapMaximum = Math.min((column + 1) * cellSize, maximum);
   if (overlapMinimum >= overlapMaximum) return undefined;
   return (overlapMinimum + overlapMaximum) / 2;
 }

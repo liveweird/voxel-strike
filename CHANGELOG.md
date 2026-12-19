@@ -4,6 +4,15 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Fine and Extra fine terrain detail choices for new sorties, with 0.5- and 0.25-unit destructible cells in generator versions 1.4 and 1.5. The world footprint and mission coordinates retain their original physical scale.
+- Matched terrain-resolution browser scenes with destruction, save restoration and geometry/performance diagnostics.
+
+### Changed
+
+- Newly deployed sorties use Fine terrain (generator 1.4), with smaller sand relief, finer blast cuts and scale-matched physical fragments. Dense chunks use material-preserving greedy meshes and matching occupancy-derived collision. Published generator identities and saves remain supported.
+
 ## [0.16.1] - 2026-12-19
 
 ### Fixed

@@ -4,7 +4,7 @@ Voxel Strike depicts a compact tactical desert operation from an elevated orthog
 
 ## Scale and palette
 
-Each voxel edge is one world unit. Structures are volumetric assemblies of the same cells used by collision and destruction. The helicopter model, helipads, supply crates and turret emplacements use consistent world-space dimensions. The current gameplay camera frames approximately 44 vertical world units, allowing the pilot to read nearby cover and anticipate movement.
+New sorties use half-unit voxel edges by default, with quarter-unit Extra fine terrain available. Historical sorties retain one-unit voxel edges. Structures are volumetric assemblies of the same cells used by collision and destruction. The helicopter model, helipads, supply crates and turret emplacements use consistent world-space dimensions. The current gameplay camera frames approximately 44 vertical world units, allowing the pilot to read nearby cover and anticipate movement.
 
 | Surface or signal | Visual treatment |
 | --- | --- |
@@ -37,7 +37,7 @@ All game artwork is original procedural geometry or synthesized texture data. Se
 The helicopter model includes restrained engine and side-panel detail plus translucent main and tail rotor sweeps. The sweep meshes are fixed presentation geometry and do not cast shadows. Gameplay explosions use soft procedural dust with warm translucent color and a fading alpha lifecycle. The technical range retains its fixed revision-2 particle appearance for controlled measurements. Player damage adds a short bounded edge vignette driven by authoritative damage events. Reduced-motion mode limits the effect and removes its CSS transition.
 
 
-Physical gameplay fragments now retain the authored sand, rock, concrete and equipment colors of the exact removed voxels. One opaque, shared thin-instance RGBA buffer reuses the bounded rigid-body pool, with up to 4,800 tracked color bytes for 300 fragments. The original size, movement, collision shape and GPU dust remain the gameplay effect model. The technical range retains its fixed material for comparable measurements. Production Chromium destruction screenshots show warm sand fragments and darker concrete/equipment fragments in the same blast, while actual Babylon/Havok tests verify ring reuse, shader instance colors and opaque material mode.
+Physical gameplay fragments now retain the authored sand, rock, concrete and equipment colors of the exact removed voxels. One opaque, shared thin-instance RGBA buffer reuses the bounded rigid-body pool, with up to 4,800 tracked color bytes for 300 fragments. Physical fragment geometry and collision shapes scale with the deployed voxel edge; movement and GPU dust remain in world units. The pool stays bounded at 300 bodies. The technical range retains its fixed material for comparable measurements. Production Chromium destruction screenshots show warm sand fragments and darker concrete/equipment fragments in the same blast, while actual Babylon/Havok tests verify ring reuse, shader instance colors and opaque material mode.
 
 
 ### Desktop viewport review

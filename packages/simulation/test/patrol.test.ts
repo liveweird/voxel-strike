@@ -33,8 +33,12 @@ class PatrolEnvironment implements CombatEnvironment {
   readonly bounds = { minX: 0, maxX: 32, minZ: 0, maxZ: 32 };
   readonly surfaces = new Map<string, number | undefined>();
 
+  constructor(readonly terrainCellSize: 1 | 0.5 | 0.25 = 1) {}
+
   surfaceHeight(x: number, z: number): number | undefined {
-    return this.surfaces.has(cellKey(x, z)) ? this.surfaces.get(cellKey(x, z)) : 0;
+    return this.surfaces.has(cellKey(x / this.terrainCellSize, z / this.terrainCellSize))
+      ? this.surfaces.get(cellKey(x / this.terrainCellSize, z / this.terrainCellSize))
+      : 0;
   }
 
   traceTerrain(): Readonly<VoxelHit> | undefined {
@@ -50,7 +54,7 @@ class PatrolEnvironment implements CombatEnvironment {
   }
 
   setSurface(x: number, z: number, height: number | undefined): void {
-    this.surfaces.set(cellKey(x, z), height);
+    this.surfaces.set(cellKey(x / this.terrainCellSize, z / this.terrainCellSize), height);
   }
 }
 
@@ -191,6 +195,17 @@ describe('ground scout patrols', () => {
     expect(step(session, 1).position.x).toBe(20.5);
     environment.setSurface(21, 20, 0);
     expect(step(session, 2).position.x).toBe(20.75);
+  });
+
+  it('respects a quarter-cell crater in swept or current support', () => {
+    const environment = new PatrolEnvironment(0.25);
+    const session = createCombatSession(defaultPatrolDefinition(), environment, quietConfig());
+    environment.setSurface(21.125, 20.125, undefined);
+    expect(step(session, 1).position.x).toBe(20.5);
+    environment.setSurface(21.125, 20.125, 0);
+    expect(step(session, 2).position.x).toBe(20.75);
+    environment.setSurface(21.125, 20.125, -0.5);
+    expect(step(session, 3).armor).toBe(0);
   });
 
   it.each([

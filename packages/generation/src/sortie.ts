@@ -25,12 +25,16 @@ export const GENERATOR_VERSION = LEGACY_GENERATOR_VERSION;
 export const VARIED_GENERATOR_VERSION = '1.1.0';
 export const PATROL_GENERATOR_VERSION = '1.2.0';
 export const RIDGE_GENERATOR_VERSION = '1.3.0';
-export const LATEST_GENERATOR_VERSION = RIDGE_GENERATOR_VERSION;
+export const HALF_RESOLUTION_GENERATOR_VERSION = '1.4.0';
+export const QUARTER_RESOLUTION_GENERATOR_VERSION = '1.5.0';
+export const LATEST_GENERATOR_VERSION = HALF_RESOLUTION_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
+  HALF_RESOLUTION_GENERATOR_VERSION,
+  QUARTER_RESOLUTION_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -256,8 +260,150 @@ export function generateSortie(
     case PATROL_GENERATOR_VERSION:
     case RIDGE_GENERATOR_VERSION:
       return generatePatrolSortie(seed, version);
+    case HALF_RESOLUTION_GENERATOR_VERSION:
+      return generateFineSortie(seed, version, 0.5);
+    case QUARTER_RESOLUTION_GENERATOR_VERSION:
+      return generateFineSortie(seed, version, 0.25);
   }
 }
+
+/**
+ * Reconstructs the published 1.3 physical layout at a denser authoritative grid.
+ * Authored surfaces are subdivided exactly while untouched sand terrain gains
+ * sub-unit height samples. Gameplay positions and mission distances stay fixed.
+ */
+function generateFineSortie(
+  seed: number,
+  version: typeof HALF_RESOLUTION_GENERATOR_VERSION | typeof QUARTER_RESOLUTION_GENERATOR_VERSION,
+  voxelSize: 0.5 | 0.25,
+): GeneratedSortie {
+  const coarse = generatePatrolSortie(seed, RIDGE_GENERATOR_VERSION);
+  const scale = 1 / voxelSize;
+  const world = new VoxelWorld({
+    dimensions: {
+      x: coarse.world.dimensions.x * scale,
+      y: coarse.world.dimensions.y * scale,
+      z: coarse.world.dimensions.z * scale,
+    },
+    chunkSize: 32,
+    voxelSize,
+    materials: MATERIALS,
+  });
+  const naturalColumns = identifyNaturalColumns(coarse);
+
+  for (let fineZ = 0; fineZ < world.dimensions.z; fineZ += 1) {
+    const coarseZ = Math.floor(fineZ / scale);
+    const edits: VoxelEdit[] = [];
+    for (let fineX = 0; fineX < world.dimensions.x; fineX += 1) {
+      const coarseX = Math.floor(fineX / scale);
+      const coarseTop = coarse.world.getColumnSurfaceHeight(coarseX, coarseZ) ?? 0;
+      const refineNaturalTerrain = naturalColumns[coarseX + WORLD_SIZE * coarseZ] !== 0;
+      if (refineNaturalTerrain) {
+        const worldX = (fineX + 0.5) * voxelSize;
+        const worldZ = (fineZ + 0.5) * voxelSize;
+        const fineTop = Math.round(fineTerrainHeightValue(seed, worldX, worldZ) / voxelSize);
+        const rockyOutcrop = fineTop * voxelSize >= 8 && fineDetailNoise(seed, worldX, worldZ) > 0.63;
+        for (let fineY = 0; fineY < fineTop; fineY += 1) {
+          const cellTop = (fineY + 1) * voxelSize;
+          edits.push({
+            coordinate: { x: fineX, y: fineY, z: fineZ },
+            materialId: cellTop <= fineTop * voxelSize - 2 || rockyOutcrop ? ROCK : SAND,
+          });
+        }
+        continue;
+      }
+
+      for (let fineY = 0; fineY < coarseTop * scale; fineY += 1) {
+        const materialId = coarse.world.getVoxel(coarseX, Math.floor(fineY / scale), coarseZ);
+        if (materialId !== 0) {
+          edits.push({ coordinate: { x: fineX, y: fineY, z: fineZ }, materialId });
+        }
+      }
+    }
+    world.applyEdits(edits);
+  }
+
+  const structures = coarse.structures.map((structure) => ({
+    id: structure.id,
+    cells: structure.cells.flatMap((cell) => subdivideCell(cell, scale)),
+  }));
+  const suffix = version === HALF_RESOLUTION_GENERATOR_VERSION ? 'v14' : 'v15';
+  const mission = {
+    ...coarse.mission,
+    id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+    source: { ...coarse.mission.source, generatorVersion: version },
+  };
+  return { ...coarse, mission, world, structures };
+}
+
+function identifyNaturalColumns(sortie: GeneratedSortie): Uint8Array {
+  const result = new Uint8Array(WORLD_SIZE * WORLD_SIZE);
+  for (let z = 0; z < WORLD_SIZE; z += 1) {
+    for (let x = 0; x < WORLD_SIZE; x += 1) {
+      if (!isAuthoredColumn(sortie, x, z) && matchesGeneratedTerrain(sortie, x, z)) {
+        result[x + WORLD_SIZE * z] = 1;
+      }
+    }
+  }
+  return result;
+}
+
+function matchesGeneratedTerrain(sortie: GeneratedSortie, x: number, z: number): boolean {
+  const height = terrainHeight(sortie.mission.seed, x, z);
+  const rockyOutcrop = height >= 8 && coordinateNoise(sortie.mission.seed, x >> 2, z >> 2) > 0.63;
+  const top = sortie.world.getColumnSurfaceHeight(x, z) ?? 0;
+  if (top !== height) return false;
+  for (let y = 0; y < height; y += 1) {
+    const expected = y < height - 2 || rockyOutcrop ? ROCK : SAND;
+    if (sortie.world.getVoxel(x, y, z) !== expected) return false;
+  }
+  return true;
+}
+
+function subdivideCell(coordinate: Readonly<VoxelCoordinate>, scale: number): VoxelCoordinate[] {
+  const cells: VoxelCoordinate[] = [];
+  for (let z = 0; z < scale; z += 1) {
+    for (let y = 0; y < scale; y += 1) {
+      for (let x = 0; x < scale; x += 1) {
+        cells.push({
+          x: coordinate.x * scale + x,
+          y: coordinate.y * scale + y,
+          z: coordinate.z * scale + z,
+        });
+      }
+    }
+  }
+  return cells;
+}
+
+function isAuthoredColumn(sortie: GeneratedSortie, x: number, z: number): boolean {
+  const centerX = x + 0.5;
+  const centerZ = z + 0.5;
+  if (
+    sortie.landmarks.some((landmark) => {
+      const authoredRadius =
+        AUTHORED_FLATTEN_RADIUS[landmark.id] ?? (landmark.kind === 'threat' ? 2 : landmark.radius);
+      return (
+        Math.abs(centerX - landmark.position.x) <= authoredRadius &&
+        Math.abs(centerZ - landmark.position.z) <= authoredRadius
+      );
+    })
+  ) {
+    return true;
+  }
+  const patrol = sortie.combat.threats?.find(({ patrol }) => patrol !== undefined)?.patrol;
+  return (
+    patrol !== undefined && distanceToLoop({ x: centerX, z: centerZ }, patrol.waypoints) <= PATROL_ROAD_RADIUS
+  );
+}
+
+const AUTHORED_FLATTEN_RADIUS: Readonly<Record<string, number>> = Object.freeze({
+  'service-shelter': 5,
+  'bunker-redoubt': 8,
+  'warehouse-hammer': 9,
+  'watchtower-kite': 6,
+  'checkpoint-wall': 7,
+});
 
 function generateLegacySortie(seed: number): GeneratedSortie {
   assertSeed(seed);
@@ -729,11 +875,44 @@ function distanceToSegment(point: Point2, start: Point2, end: Point2): number {
 }
 
 function terrainHeight(seed: number, x: number, z: number): number {
+  const detail = coordinateNoise(seed, x >> 2, z >> 2);
+  return Math.round(terrainHeightValue(seed, x, z, detail));
+}
+
+function fineTerrainHeightValue(seed: number, x: number, z: number): number {
+  return terrainHeightValue(seed, x, z, fineDetailNoise(seed, x, z));
+}
+
+function fineDetailNoise(seed: number, x: number, z: number): number {
+  const detailX = x / 4;
+  const detailZ = z / 4;
+  const minimumX = Math.floor(detailX);
+  const minimumZ = Math.floor(detailZ);
+  const fractionX = detailX - minimumX;
+  const fractionZ = detailZ - minimumZ;
+  const north = interpolate(
+    coordinateNoise(seed, minimumX, minimumZ),
+    coordinateNoise(seed, minimumX + 1, minimumZ),
+    fractionX,
+  );
+  const south = interpolate(
+    coordinateNoise(seed, minimumX, minimumZ + 1),
+    coordinateNoise(seed, minimumX + 1, minimumZ + 1),
+    fractionX,
+  );
+  return interpolate(north, south, fractionZ);
+}
+
+function terrainHeightValue(seed: number, x: number, z: number, detailNoise: number): number {
   const phase = ((seed >>> 0) / 0x1_0000_0000) * Math.PI * 2;
   const broad = Math.sin(x * 0.075 + phase) * 1.4 + Math.cos(z * 0.064 - phase * 0.7) * 1.2;
   const cross = Math.sin((x + z) * 0.041 + phase * 1.7) * 0.8;
-  const detail = (coordinateNoise(seed, x >> 2, z >> 2) - 0.5) * 1.4;
-  return Math.max(3, Math.min(9, Math.round(5.5 + broad + cross + detail)));
+  const detail = (detailNoise - 0.5) * 1.4;
+  return Math.max(3, Math.min(9, 5.5 + broad + cross + detail));
+}
+
+function interpolate(start: number, end: number, fraction: number): number {
+  return start + (end - start) * fraction;
 }
 
 function flattenPad(world: VoxelWorld, center: Point2, radius: number, height: number): void {

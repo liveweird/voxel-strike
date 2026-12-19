@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   LATEST_GENERATOR_VERSION,
+  HALF_RESOLUTION_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
   generateSortie,
@@ -56,10 +57,10 @@ const ROADS = {
 type Layout = keyof typeof ROADS;
 
 describe('generator 1.3 ridge outpost', () => {
-  it('pins 1.2 separately and exposes 1.3 as latest', () => {
+  it('pins the published ridge generator while newer deployments select finer voxels', () => {
     expect(PATROL_GENERATOR_VERSION).toBe('1.2.0');
     expect(RIDGE_GENERATOR_VERSION).toBe('1.3.0');
-    expect(LATEST_GENERATOR_VERSION).toBe(RIDGE_GENERATOR_VERSION);
+    expect(LATEST_GENERATOR_VERSION).toBe(HALF_RESOLUTION_GENERATOR_VERSION);
   });
 
   it.each(BRANCH_SEEDS)(

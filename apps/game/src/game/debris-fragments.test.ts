@@ -23,6 +23,12 @@ describe('selectDebrisFragments', () => {
     ]);
   });
 
+  it('launches fine fragments from physical voxel centers', () => {
+    expect(selectDebrisFragments([voxel(20, 1)], 300, color, 0.25)).toEqual([
+      { x: 5.125, y: 0.375, z: 0.625, color: COLORS[1] },
+    ]);
+  });
+
   it('samples a large removal evenly and resolves colors only for launched bodies', () => {
     const removed = Array.from({ length: 10 }, (_, x) => voxel(x, (x % 4) + 1));
     const lookup = vi.fn(color);

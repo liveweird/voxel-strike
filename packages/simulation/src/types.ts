@@ -15,6 +15,8 @@ export interface FlightBounds {
  */
 export interface FlightEnvironment {
   readonly bounds: FlightBounds;
+  /** World-space width of terrain columns used by conservative rotor clearance. */
+  readonly terrainCellSize?: 1 | 0.5 | 0.25;
   readonly surfaceHeight: (x: number, z: number) => number | undefined;
 }
 

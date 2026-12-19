@@ -1,4 +1,5 @@
-import type { ChunkMeshSnapshot } from './types.js';
+import type { ChunkMesh, ChunkMeshSnapshot } from './types.js';
+import type { RgbaColor } from '@voxel-strike/contracts';
 
 /** Geometry for the exposed union of occupied voxels, without presentation attributes. */
 export interface MergedSurfaceMesh {
@@ -32,8 +33,31 @@ const FACE_DIRECTIONS: readonly FaceDirection[] = [
  * the surface, including materials whose gameplay collision flag is false.
  */
 export function meshMergedSurface(snapshot: ChunkMeshSnapshot): MergedSurfaceMesh {
+  const mesh = buildGreedySurface(snapshot, false);
+  return {
+    positions: new Float32Array(mesh.positions),
+    indices: new Uint32Array(mesh.indices),
+  };
+}
+
+/** Builds material-preserving greedy presentation geometry for dense voxel grids. */
+export function meshGreedyChunk(snapshot: ChunkMeshSnapshot): ChunkMesh {
+  const mesh = buildGreedySurface(snapshot, true);
+  if (mesh.colors === undefined) throw new Error('Material-preserving mesh did not produce colors.');
+  return {
+    positions: new Float32Array(mesh.positions),
+    indices: new Uint32Array(mesh.indices),
+    colors: new Float32Array(mesh.colors),
+  };
+}
+
+function buildGreedySurface(
+  snapshot: ChunkMeshSnapshot,
+  preserveMaterials: boolean,
+): { positions: number[]; indices: number[]; colors: number[] | undefined } {
   const positions: number[] = [];
   const indices: number[] = [];
+  const colors: number[] | undefined = preserveMaterials ? [] : undefined;
   const size = snapshot.chunkSize;
   const paddedSize = size + 2;
   const origin: readonly [number, number, number] = [
@@ -42,18 +66,33 @@ export function meshMergedSurface(snapshot: ChunkMeshSnapshot): MergedSurfaceMes
     snapshot.coordinate.z * size,
   ];
   const mask = new Uint8Array(size * size);
+  const colorsByMaterial = preserveMaterials
+    ? new Map(snapshot.materials.map((material) => [material.id, material.color]))
+    : undefined;
+  const fallbackColor: Readonly<RgbaColor> | undefined = preserveMaterials
+    ? (snapshot.materials[0]?.color ?? { r: 1, g: 0, b: 1, a: 1 })
+    : undefined;
 
   for (const face of FACE_DIRECTIONS) {
     for (let layer = 0; layer < size; layer += 1) {
-      fillFaceMask(mask, snapshot.paddedMaterials, paddedSize, size, face, layer);
-      emitGreedyRectangles(positions, indices, mask, size, origin, face, layer);
+      fillFaceMask(mask, snapshot.paddedMaterials, paddedSize, size, face, layer, preserveMaterials);
+      emitGreedyRectangles(
+        positions,
+        indices,
+        colors,
+        mask,
+        size,
+        origin,
+        face,
+        layer,
+        snapshot.voxelSize ?? 1,
+        colorsByMaterial,
+        fallbackColor,
+      );
     }
   }
 
-  return {
-    positions: new Float32Array(positions),
-    indices: new Uint32Array(indices),
-  };
+  return { positions, indices, colors };
 }
 
 function fillFaceMask(
@@ -63,6 +102,7 @@ function fillFaceMask(
   size: number,
   face: FaceDirection,
   layer: number,
+  preserveMaterials: boolean,
 ): void {
   mask.fill(0);
   const current: [number, number, number] = [0, 0, 0];
@@ -72,13 +112,14 @@ function fillFaceMask(
     current[face.vAxis] = v + 1;
     for (let u = 0; u < size; u += 1) {
       current[face.uAxis] = u + 1;
-      if (readPadded(materials, paddedSize, current[0], current[1], current[2]) === 0) continue;
+      const materialId = readPadded(materials, paddedSize, current[0], current[1], current[2]);
+      if (materialId === 0) continue;
 
       const neighborX = current[0] + (face.axis === 0 ? (face.positive ? 1 : -1) : 0);
       const neighborY = current[1] + (face.axis === 1 ? (face.positive ? 1 : -1) : 0);
       const neighborZ = current[2] + (face.axis === 2 ? (face.positive ? 1 : -1) : 0);
       if (readPadded(materials, paddedSize, neighborX, neighborY, neighborZ) === 0) {
-        mask[u + size * v] = 1;
+        mask[u + size * v] = preserveMaterials ? materialId : 1;
       }
     }
   }
@@ -87,25 +128,30 @@ function fillFaceMask(
 function emitGreedyRectangles(
   positions: number[],
   indices: number[],
+  colors: number[] | undefined,
   mask: Uint8Array,
   size: number,
   origin: readonly [number, number, number],
   face: FaceDirection,
   layer: number,
+  voxelSize: number,
+  colorsByMaterial: ReadonlyMap<number, Readonly<RgbaColor>> | undefined,
+  fallbackColor: Readonly<RgbaColor> | undefined,
 ): void {
   for (let v = 0; v < size; v += 1) {
     for (let u = 0; u < size; u += 1) {
       const start = u + size * v;
-      if (mask[start] === 0) continue;
+      const materialId = mask[start]!;
+      if (materialId === 0) continue;
 
       let extentU = 1;
-      while (u + extentU < size && mask[start + extentU] !== 0) extentU += 1;
+      while (u + extentU < size && mask[start + extentU] === materialId) extentU += 1;
 
       let extentV = 1;
       scanRows: while (v + extentV < size) {
         const rowStart = start + size * extentV;
         for (let offsetU = 0; offsetU < extentU; offsetU += 1) {
-          if (mask[rowStart + offsetU] === 0) break scanRows;
+          if (mask[rowStart + offsetU] !== materialId) break scanRows;
         }
         extentV += 1;
       }
@@ -114,7 +160,20 @@ function emitGreedyRectangles(
         mask.fill(0, start + size * offsetV, start + size * offsetV + extentU);
       }
 
-      emitQuad(positions, indices, origin, face, layer, u, v, extentU, extentV);
+      emitQuad(
+        positions,
+        indices,
+        colors,
+        origin,
+        face,
+        layer,
+        u,
+        v,
+        extentU,
+        extentV,
+        voxelSize,
+        colorsByMaterial?.get(materialId) ?? fallbackColor,
+      );
     }
   }
 }
@@ -122,6 +181,7 @@ function emitGreedyRectangles(
 function emitQuad(
   positions: number[],
   indices: number[],
+  colors: number[] | undefined,
   origin: readonly [number, number, number],
   face: FaceDirection,
   layer: number,
@@ -129,6 +189,8 @@ function emitQuad(
   v: number,
   extentU: number,
   extentV: number,
+  voxelSize: number,
+  color: Readonly<RgbaColor> | undefined,
 ): void {
   const plane = origin[face.axis] + layer + (face.positive ? 1 : 0);
   const u0 = origin[face.uAxis] + u;
@@ -138,7 +200,10 @@ function emitQuad(
   const corners = faceCorners(face, plane, u0, u1, v0, v1);
   const firstVertex = positions.length / 3;
 
-  for (const corner of corners) positions.push(corner[0], corner[1], corner[2]);
+  for (const corner of corners) {
+    positions.push(corner[0] * voxelSize, corner[1] * voxelSize, corner[2] * voxelSize);
+    if (colors !== undefined && color !== undefined) colors.push(color.r, color.g, color.b, color.a);
+  }
   indices.push(firstVertex, firstVertex + 1, firstVertex + 2, firstVertex, firstVertex + 2, firstVertex + 3);
 }
 

@@ -23,6 +23,23 @@ const GLASS: MaterialDefinition = {
 };
 
 describe('meshChunk', () => {
+  it('greedily merges same-material faces on dense physical grids', () => {
+    const snapshot = { ...makeSnapshot(16, { x: 0, y: 0, z: 0 }), voxelSize: 0.25 as const };
+    setPadded(snapshot, 0, 0, 0, RED.id);
+    setPadded(snapshot, 1, 0, 0, RED.id);
+
+    const mesh = meshChunk(snapshot);
+
+    expect(mesh.indices).toHaveLength(6 * 6);
+    expect(Math.max(...mesh.positions)).toBe(0.5);
+    expect(mesh.colors).toHaveLength(6 * 4 * 4);
+    expect(Array.from(mesh.colors.slice(0, 4))).toEqual([
+      expect.closeTo(RED.color.r),
+      expect.closeTo(RED.color.g),
+      expect.closeTo(RED.color.b),
+      expect.closeTo(RED.color.a),
+    ]);
+  });
   it.each([16, 32] as const)('meshes a single voxel for chunk size %i', (chunkSize) => {
     const snapshot = makeSnapshot(chunkSize, { x: 2, y: 1, z: 3 });
     setPadded(snapshot, 0, 0, 0, RED.id);

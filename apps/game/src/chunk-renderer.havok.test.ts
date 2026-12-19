@@ -26,6 +26,7 @@ import {
   meshMergedSurface,
   type ChunkSize,
   type VoxelEdit,
+  type VoxelSize,
 } from '@voxel-strike/voxels';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -164,6 +165,29 @@ describe('ChunkRenderer Havok colliders', () => {
     },
   );
 
+  it.each([0.5, 0.25] as const)(
+    'preserves physical scale and rebuilt seam holes at voxel size %s',
+    async (size) => {
+      const fixture = await createFixture('merged', 32, size);
+      fixture.renderer.rebuildAll(fixture.source);
+      const physics = fixture.scene.getPhysicsEngine()!;
+      const seam = 32 * size;
+      const z = 12.5 * size;
+      const ray = (x: number) => physics.raycast(new Vector3(x, 3, z), new Vector3(x, -1, z));
+      expect(ray(seam - size / 2).hitPointWorld.y).toBeCloseTo(size, 4);
+      expect(ray(seam + size / 2).hitPointWorld.y).toBeCloseTo(size, 4);
+      const edit = fixture.world.applyEdits([{ coordinate: { x: 31, y: 0, z: 12 }, materialId: 0 }]);
+      for (const key of edit.dirtyChunks) fixture.renderer.rebuildChunk(fixture.source, key);
+      expect(ray(seam - size / 2).hasHit).toBe(false);
+      expect(ray(seam + size / 2).hasHit).toBe(true);
+      expect(ray(seam + size / 2).hitPointWorld.y).toBeCloseTo(size, 4);
+      const expected = fixture.source.meshChunk('1,0,0');
+      expect(Math.max(...Array.from(expected.positions).filter((_, index) => index % 3 === 0))).toBe(
+        64 * size,
+      );
+    },
+  );
+
   it.each(COLLIDER_CASES)(
     'settles across a seam and falls after support removal with $topology topology at size $chunkSize',
     async ({ topology, chunkSize }) => {
@@ -266,7 +290,11 @@ describe('ChunkRenderer Havok colliders', () => {
   );
 });
 
-async function createFixture(topology: ColliderTopology, chunkSize: ChunkSize): Promise<Fixture> {
+async function createFixture(
+  topology: ColliderTopology,
+  chunkSize: ChunkSize,
+  voxelSize: VoxelSize = 1,
+): Promise<Fixture> {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
@@ -284,6 +312,7 @@ async function createFixture(topology: ColliderTopology, chunkSize: ChunkSize): 
     dimensions: { x: chunkSize * 2, y: 4, z: chunkSize },
     materials: MATERIALS,
     chunkSize,
+    voxelSize,
   });
   const edits: VoxelEdit[] = [];
   for (let z = 0; z < world.dimensions.z; z += 1) {

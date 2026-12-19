@@ -7,19 +7,22 @@ type Axis = (typeof AXES)[number];
 /** Returns the top face of the highest solid cell in a horizontal voxel column. */
 export function surfaceHeight(world: VoxelReadView, x: number, z: number): number | undefined {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return undefined;
+  const voxelSize = readVoxelSize(world);
+  if (voxelSize === undefined) return undefined;
 
-  const voxelX = Math.floor(x);
-  const voxelZ = Math.floor(z);
+  const voxelX = Math.floor(x / voxelSize);
+  const voxelZ = Math.floor(z / voxelSize);
   if (voxelX < 0 || voxelX >= world.dimensions.x || voxelZ < 0 || voxelZ >= world.dimensions.z) {
     return undefined;
   }
 
   if (world.getColumnSurfaceHeight !== undefined) {
-    return world.getColumnSurfaceHeight(voxelX, voxelZ);
+    const height = world.getColumnSurfaceHeight(voxelX, voxelZ);
+    return height === undefined ? undefined : height * voxelSize;
   }
 
   for (let y = world.dimensions.y - 1; y >= 0; y -= 1) {
-    if (world.isSolidMaterial(world.getVoxel(voxelX, y, voxelZ))) return y + 1;
+    if (world.isSolidMaterial(world.getVoxel(voxelX, y, voxelZ))) return (y + 1) * voxelSize;
   }
   return undefined;
 }
@@ -34,15 +37,26 @@ export function traceSegment(
   start: Readonly<WorldVector3>,
   end: Readonly<WorldVector3>,
 ): VoxelHit | undefined {
-  if (!isFiniteVector(start) || !isFiniteVector(end) || !hasValidDimensions(world)) return undefined;
+  const voxelSize = readVoxelSize(world);
+  if (
+    !isFiniteVector(start) ||
+    !isFiniteVector(end) ||
+    !hasValidDimensions(world) ||
+    voxelSize === undefined
+  ) {
+    return undefined;
+  }
 
-  const delta = subtract(end, start);
-  const segmentLength = Math.hypot(delta.x, delta.y, delta.z);
+  const physicalDelta = subtract(end, start);
+  const segmentLength = Math.hypot(physicalDelta.x, physicalDelta.y, physicalDelta.z);
   if (!Number.isFinite(segmentLength)) return undefined;
-  const startInsideWorld = isPointInside(world, start);
+  const gridStart = vectorMap(start, (value) => value / voxelSize);
+  const gridEnd = vectorMap(end, (value) => value / voxelSize);
+  const delta = subtract(gridEnd, gridStart);
+  const startInsideWorld = isPointInside(world, gridStart);
 
   if (startInsideWorld) {
-    const startVoxel = floorVector(start);
+    const startVoxel = floorVector(gridStart);
     const materialId = world.getVoxel(startVoxel.x, startVoxel.y, startVoxel.z);
     if (world.isSolidMaterial(materialId)) {
       return makeHit(startVoxel, materialId, start, zeroVector(), 0, segmentLength, true);
@@ -51,13 +65,13 @@ export function traceSegment(
 
   if (segmentLength === 0) return undefined;
 
-  const clipped = clipSegment(world, start, delta);
+  const clipped = clipSegment(world, gridStart, delta);
   if (!clipped) return undefined;
 
   const step = vectorMap(delta, (value) => Math.sign(value));
-  const entryPoint = pointAt(start, delta, clipped.enter);
+  const entryPoint = pointAt(gridStart, delta, clipped.enter);
   const voxel: VoxelCoordinate = startInsideWorld
-    ? floorVector(start)
+    ? floorVector(gridStart)
     : {
         x: entryCell(entryPoint.x, step.x, world.dimensions.x),
         y: entryCell(entryPoint.y, step.y, world.dimensions.y),
@@ -67,9 +81,9 @@ export function traceSegment(
   let normal = normalForAxes(clipped.entryAxes, step);
 
   const nextCrossing: Record<Axis, number> = {
-    x: crossingFraction(start.x, delta.x, voxel.x, step.x),
-    y: crossingFraction(start.y, delta.y, voxel.y, step.y),
-    z: crossingFraction(start.z, delta.z, voxel.z, step.z),
+    x: crossingFraction(gridStart.x, delta.x, voxel.x, step.x),
+    y: crossingFraction(gridStart.y, delta.y, voxel.y, step.y),
+    z: crossingFraction(gridStart.z, delta.z, voxel.z, step.z),
   };
 
   // A segment cannot enter more cells than this in a bounded integer grid.
@@ -80,7 +94,7 @@ export function traceSegment(
       return makeHit(
         voxel,
         materialId,
-        pointAt(start, delta, fraction),
+        pointAt(start, physicalDelta, fraction),
         normal,
         fraction,
         segmentLength,
@@ -94,7 +108,7 @@ export function traceSegment(
     const tiedAxes = AXES.filter((axis) => approximatelyEqual(nextCrossing[axis], nextFraction));
     for (const axis of tiedAxes) {
       voxel[axis] += step[axis];
-      nextCrossing[axis] = crossingFraction(start[axis], delta[axis], voxel[axis], step[axis]);
+      nextCrossing[axis] = crossingFraction(gridStart[axis], delta[axis], voxel[axis], step[axis]);
     }
     fraction = clampFraction(nextFraction);
     normal = normalForAxes(tiedAxes, step);
@@ -195,6 +209,11 @@ function makeHit(
 
 function hasValidDimensions(world: VoxelReadView): boolean {
   return AXES.every((axis) => Number.isSafeInteger(world.dimensions[axis]) && world.dimensions[axis] > 0);
+}
+
+function readVoxelSize(world: VoxelReadView): 1 | 0.5 | 0.25 | undefined {
+  const voxelSize = world.voxelSize ?? 1;
+  return voxelSize === 1 || voxelSize === 0.5 || voxelSize === 0.25 ? voxelSize : undefined;
 }
 
 function isPointInside(world: VoxelReadView, point: Readonly<WorldVector3>): boolean {

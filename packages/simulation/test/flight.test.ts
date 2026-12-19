@@ -87,6 +87,23 @@ describe('fixed-tick flight', () => {
     expect(getFlightClearance(snapshot, terrain, config)).toBe(config.normalClearance);
   });
 
+  it.each([0.5, 0.25] as const)(
+    'covers a %s-unit terrain column between legacy sample centers',
+    (cellSize) => {
+      const terrain: FlightEnvironment = {
+        bounds: { minX: 0, maxX: 32, minZ: 0, maxZ: 32 },
+        terrainCellSize: cellSize,
+        surfaceHeight: (x, z) => (x >= 10 && x < 10 + cellSize && z >= 10 && z < 10 + cellSize ? 12 : 0),
+      };
+      const snapshot = createFlightSnapshot(
+        { playerId: 'pilot-one', position: { x: 11, y: 0, z: 11 } },
+        terrain,
+      );
+      expect(snapshot.position.y).toBe(12 + DEFAULT_FLIGHT_CONFIG.normalClearance);
+      expect(getFlightClearance(snapshot, terrain)).toBe(DEFAULT_FLIGHT_CONFIG.normalClearance);
+    },
+  );
+
   it('publishes a valid snapshot contract and rejects an invalid player identity at spawn', () => {
     const snapshot = createFlightSnapshot(
       { playerId: 'pilot-one', position: { x: 0, y: 10, z: 0 } },

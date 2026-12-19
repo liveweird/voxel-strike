@@ -8,15 +8,16 @@ export function selectDebrisFragments(
   removedVoxels: readonly RemovedVoxel[],
   limit: number,
   materialColor: (materialId: number) => Readonly<RgbaColor>,
+  voxelSize = 1,
 ): DebrisFragment[] {
   if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('limit must be a nonnegative integer.');
   const count = Math.min(limit, removedVoxels.length);
   return Array.from({ length: count }, (_, index) => {
     const removed = removedVoxels[Math.floor((index * removedVoxels.length) / count)]!;
     return {
-      x: removed.coordinate.x + 0.5,
-      y: removed.coordinate.y + 0.5,
-      z: removed.coordinate.z + 0.5,
+      x: (removed.coordinate.x + 0.5) * voxelSize,
+      y: (removed.coordinate.y + 0.5) * voxelSize,
+      z: (removed.coordinate.z + 0.5) * voxelSize,
       color: { ...materialColor(removed.materialId) },
     };
   });

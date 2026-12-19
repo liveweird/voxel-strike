@@ -20,6 +20,7 @@ import type { ChunkGeometrySource } from '../chunk-renderer';
 /** Connects fixed-tick combat, authoritative voxels and derived chunk geometry. */
 export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
   readonly bounds;
+  readonly terrainCellSize;
   readonly #support: StructureSupport;
   #pendingStructureIds: readonly string[] = [];
   #lastBlastCenter: WorldVector3 = { x: 0, y: 0, z: 0 };
@@ -28,8 +29,17 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     readonly world: VoxelWorld,
     structures: readonly StructureDefinition[],
   ) {
-    this.bounds = { minX: 0, maxX: world.dimensions.x, minZ: 0, maxZ: world.dimensions.z };
-    this.#support = new StructureSupport(world, structures);
+    this.terrainCellSize = world.voxelSize;
+    this.bounds = {
+      minX: 0,
+      maxX: world.dimensions.x * world.voxelSize,
+      minZ: 0,
+      maxZ: world.dimensions.z * world.voxelSize,
+    };
+    // Quarter-size authored structures can contain more than the original 16k cells.
+    const supportOptions =
+      world.voxelSize === 0.25 ? { maxCellsPerStructure: 65_536, maxCellsPerEvaluation: 262_144 } : undefined;
+    this.#support = new StructureSupport(world, structures, supportOptions);
   }
 
   getChunks(): readonly string[] {
@@ -82,9 +92,9 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     const first = collapse.fragments[0];
     const center = first
       ? {
-          x: (first.bounds.min.x + first.bounds.max.x + 1) / 2,
-          y: (first.bounds.min.y + first.bounds.max.y + 1) / 2,
-          z: (first.bounds.min.z + first.bounds.max.z + 1) / 2,
+          x: ((first.bounds.min.x + first.bounds.max.x + 1) / 2) * this.world.voxelSize,
+          y: ((first.bounds.min.y + first.bounds.max.y + 1) / 2) * this.world.voxelSize,
+          z: ((first.bounds.min.z + first.bounds.max.z + 1) / 2) * this.world.voxelSize,
         }
       : { ...this.#lastBlastCenter };
     return {

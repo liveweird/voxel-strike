@@ -33,6 +33,13 @@ describe('VoxelWorld construction', () => {
     expect(
       () => new VoxelWorld({ dimensions: { x: 1, y: 1, z: 1 }, chunkSize: 24 as 16, materials: [] }),
     ).toThrow(/chunk size/);
+    expect(
+      () => new VoxelWorld({ dimensions: { x: 1, y: 1, z: 1 }, voxelSize: 0.75 as 1, materials: [] }),
+    ).toThrow(/Voxel size/);
+    expect(createWorld().voxelSize).toBe(1);
+    expect(
+      new VoxelWorld({ dimensions: { x: 1, y: 1, z: 1 }, voxelSize: 0.25, materials: [] }).voxelSize,
+    ).toBe(0.25);
   });
 
   it('copies and deeply freezes a validated material registry', () => {

@@ -45,8 +45,8 @@ export class TacticalMap {
     context.clearRect(0, 0, this.canvas.width, this.canvas.height);
     context.drawImage(this.#background, 0, 0);
     const project = (point: Readonly<WorldVector3>): [number, number] => [
-      (point.x / generated.world.dimensions.x) * this.canvas.width,
-      this.canvas.height - (point.z / generated.world.dimensions.z) * this.canvas.height,
+      (point.x / generated.mission.worldSize.x) * this.canvas.width,
+      this.canvas.height - (point.z / generated.mission.worldSize.z) * this.canvas.height,
     ];
     const circle = (point: Readonly<WorldVector3>, radius: number, color: string, filled = true): void => {
       const [x, y] = project(point);
@@ -154,10 +154,16 @@ export class TacticalMap {
     const { world } = generated;
     for (let z = 0; z < GRID_SIZE; z += 1) {
       for (let x = 0; x < GRID_SIZE; x += 1) {
-        const worldX = ((x + 0.5) * world.dimensions.x) / GRID_SIZE;
-        const worldZ = ((z + 0.5) * world.dimensions.z) / GRID_SIZE;
+        const worldX = ((x + 0.5) * generated.mission.worldSize.x) / GRID_SIZE;
+        const worldZ = ((z + 0.5) * generated.mission.worldSize.z) / GRID_SIZE;
         const top = surfaceHeight(world, worldX, worldZ) ?? 0;
-        const material = world.getMaterial(world.getVoxel(Math.floor(worldX), top - 1, Math.floor(worldZ)));
+        const material = world.getMaterial(
+          world.getVoxel(
+            Math.floor(worldX / world.voxelSize),
+            top / world.voxelSize - 1,
+            Math.floor(worldZ / world.voxelSize),
+          ),
+        );
         const color = material?.color ?? { r: 0.22, g: 0.23, b: 0.19 };
         const shade = 0.47 + Math.min(top, 18) * 0.023;
         const channel = (value: number) => Math.round(Math.min(1, value * shade + 0.1) * 255);

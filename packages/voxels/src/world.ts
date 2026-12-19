@@ -11,9 +11,11 @@ import type {
   VoxelReadView,
   VoxelWorldOptions,
   VoxelWorldStats,
+  VoxelSize,
 } from './types.js';
 
 const DEFAULT_CHUNK_SIZE: ChunkSize = 16;
+const DEFAULT_VOXEL_SIZE: VoxelSize = 1;
 const MAXIMUM_DIMENSIONS = { x: 4096, y: 512, z: 4096 } as const;
 const SURFACE_EMPTY = 0;
 const SURFACE_UNCOMPUTED = 0xffff;
@@ -36,6 +38,7 @@ const freezeMaterial = (material: MaterialDefinition): Readonly<MaterialDefiniti
 export class VoxelWorld implements VoxelReadView {
   readonly dimensions: Readonly<VoxelCoordinate>;
   readonly chunkSize: ChunkSize;
+  readonly voxelSize: VoxelSize;
 
   readonly #chunks = new Map<ChunkKey, VoxelChunk>();
   readonly #chunkRevisions = new Map<ChunkKey, number>();
@@ -54,6 +57,10 @@ export class VoxelWorld implements VoxelReadView {
     this.chunkSize = options.chunkSize ?? DEFAULT_CHUNK_SIZE;
     if (this.chunkSize !== 16 && this.chunkSize !== 32) {
       throw new RangeError('Voxel chunk size must be 16 or 32.');
+    }
+    this.voxelSize = options.voxelSize ?? DEFAULT_VOXEL_SIZE;
+    if (this.voxelSize !== 1 && this.voxelSize !== 0.5 && this.voxelSize !== 0.25) {
+      throw new RangeError('Voxel size must be 1, 0.5 or 0.25 world units.');
     }
     this.#horizontalChunkCount = Math.ceil(this.dimensions.x / this.chunkSize);
 
@@ -261,6 +268,7 @@ export class VoxelWorld implements VoxelReadView {
       key,
       coordinate: Object.freeze({ ...coordinate }),
       chunkSize: size,
+      voxelSize: this.voxelSize,
       revision: this.#chunkRevisions.get(key) ?? 0,
       paddedMaterials,
       materials: this.#materials,

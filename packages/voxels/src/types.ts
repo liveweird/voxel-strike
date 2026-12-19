@@ -1,12 +1,15 @@
 import type { MaterialDefinition, VoxelCoordinate, WorldVector3 } from '@voxel-strike/contracts';
 
 export type ChunkSize = 16 | 32;
+export type VoxelSize = 1 | 0.5 | 0.25;
 export type ChunkKey = string;
 export type MaterialId = number;
 
 export interface VoxelReadView {
   readonly dimensions: Readonly<VoxelCoordinate>;
   readonly chunkSize: ChunkSize;
+  /** Physical edge length of one stored grid cell. Historical views default to one. */
+  readonly voxelSize?: VoxelSize;
   getVoxel(x: number, y: number, z: number): MaterialId;
   getMaterial(id: MaterialId): Readonly<MaterialDefinition> | undefined;
   isSolidMaterial(id: MaterialId): boolean;
@@ -17,6 +20,7 @@ export interface VoxelReadView {
 export interface VoxelWorldOptions {
   dimensions: Readonly<VoxelCoordinate>;
   chunkSize?: ChunkSize;
+  voxelSize?: VoxelSize;
   materials: readonly MaterialDefinition[];
 }
 
@@ -43,6 +47,8 @@ export interface ChunkMeshSnapshot {
   key: ChunkKey;
   coordinate: Readonly<VoxelCoordinate>;
   chunkSize: ChunkSize;
+  /** Physical edge length of one stored grid cell. Historical snapshots default to one. */
+  voxelSize?: VoxelSize;
   revision: number;
   paddedMaterials: Uint8Array;
   materials: readonly MaterialDefinition[];
