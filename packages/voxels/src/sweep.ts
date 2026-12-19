@@ -68,7 +68,11 @@ export function sweepVoxelBox(
       let columnLastY = last.y;
       if (world.getColumnSurfaceHeight !== undefined) {
         const height = world.getColumnSurfaceHeight(x, z);
-        if (height === undefined || !Number.isSafeInteger(height) || height <= first.y) continue;
+        if (height === undefined) continue;
+        if (!Number.isSafeInteger(height) || height < 1 || height > world.dimensions.y) {
+          throw new RangeError('Voxel sweep received an invalid cached column height.');
+        }
+        if (height <= first.y) continue;
         columnLastY = Math.min(columnLastY, height - 1);
       }
 

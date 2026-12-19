@@ -199,6 +199,20 @@ describe('sweepVoxelBox', () => {
     ).toThrow(RangeError);
     expect(broadWorld.voxelReads).toBe(0);
   });
+
+  it.each([Number.NaN, 0, -1, 1.5, 17])('rejects an invalid cached column height of %s', (height) => {
+    const world: VoxelReadView = {
+      dimensions: { x: 16, y: 16, z: 16 },
+      chunkSize: 16,
+      getVoxel: () => 1,
+      getMaterial: () => MATERIALS[0],
+      isSolidMaterial: () => true,
+      getColumnSurfaceHeight: () => height,
+    };
+    expect(() =>
+      sweepVoxelBox(world, { x: 3, y: 4, z: 4 }, { x: 5, y: 4, z: 4 }, { x: 0.1, y: 0.1, z: 0.1 }),
+    ).toThrow(RangeError);
+  });
 });
 
 function makeWorld(voxelSize: 1 | 0.5 | 0.25): VoxelWorld {
