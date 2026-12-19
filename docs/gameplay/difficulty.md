@@ -43,3 +43,28 @@ The new default generator and rules 1.2 add the optional scout while retaining t
 | 4,294,967,295 | Boundary | Standard | 820 | 100 | 20,780 | 484 | 13 |
 
 Every reference route destroys the scout and retains full armor without a supply pickup. The [v1.2 replay fixtures](../../apps/game/src/game/fixtures/README-v120.md) preserve moving and destroyed scout states, edited terrain, exact save identity and deterministic continuation. The production Chromium scenario targets a moving scout using the visible indicator and ordinary cannon input, then verifies its wreck state on reload.
+
+
+## Broad deterministic seed sweep
+
+The optional `sweep:sorties` diagnostic exercises the latest generator and rules through the existing reference pilot. It uses 119 distinct seeds: 0–99, the signed/unsigned transition at 2,147,483,647 and 2,147,483,648, the maximum uint32 value, and 16 deterministic dispersed uint32 values. Each seed is run on Relaxed, Standard and Veteran. Final snapshots must satisfy their public contract, the pilot must reach success, and every objective and threat must be resolved by its ordinary commands. The diagnostic records each result and a reproducible failing-case command if any case fails.
+
+Two independent pinned Node 24.24.0 container runs used game version 0.11.0, generator/rules 1.2.0 and save format 2.0.0. Both completed all 357 cases without a failure, in 44.4 and 49.1 seconds. The authoritative gameplay source matches v0.11.0 commit `f1de73b91d35a7b8265eeed731e2621bc51697b1`. A third run after integrating explicit seed and runtime-identity validation completed all 357 cases in 42.3 seconds. All three produce the same SHA-256 digest of result values excluding machine-dependent elapsed times, `a5a3078e7e51f7d99efbb7159ac4a7fcc5627216e185cc9d991560c240a5a4ca`.
+
+| Preset | Successful cases | Completion tick range | Armor | Fuel ticks remaining | Cannon remaining | Rockets remaining |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Relaxed | 119/119 | 760–1,247 | 100 | 20,353–20,840 | 474–484 | 11–13 |
+| Standard | 119/119 | 760–1,247 | 100 | 20,353–20,840 | 474–484 | 11–13 |
+| Veteran | 119/119 | 760–1,247 | 100 | 20,353–20,840 | 474–484 | 11–13 |
+
+Every reference route disabled all four threats, removed 163–353 voxels and required no resupply. Its precise aim and movement avoid all hostile damage on these sampled routes; the controlled exposure tests remain the evidence for different enemy difficulty behavior. These automated completions establish broad generated-layout accessibility and reproducibility. Human playtesting is still needed for enjoyable pacing and resource pressure.
+
+The [first raw sweep](balance-results/2026-12-19-v120-seed-sweep.json), [independent repeat](balance-results/2026-12-19-v120-seed-sweep-repeat.json) and [integrated verification](balance-results/2026-12-19-v120-seed-sweep-integrated.json) retain the exact seed list, runtime metadata, complete result statistics and deterministic digest. Reproduce the default sweep from the repository root:
+
+```sh
+mkdir -p artifacts/performance
+docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
+  pnpm --filter @voxel-strike/game sweep:sorties -- --output /output/latest-sorties.json
+```
+
+Use `--seeds 42,99 --difficulties standard,veteran` for a smaller reproduction. This optional diagnostic stays outside the ordinary fast test gate; targeted generator, reference pilot and replay regression tests remain part of `pnpm check`.

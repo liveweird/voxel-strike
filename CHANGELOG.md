@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Repeatable broad seed-sortie diagnostic using the authoritative reference pilot, with two matching 357-case sweeps and raw result evidence.
+
 ### Changed
 
 - Consolidated stationary and mobile hostile presentation lifecycle with focused windup, damage, wreck-pose and disposal checks.
