@@ -19,8 +19,12 @@ Allocated chunks remain allocated after being cleared, making memory accounting 
 `x + edge * (y + edge * z)`. Six adjacent face slabs are included; outside-world cells and halo
 edges/corners remain air. The snapshot can be transferred to a worker without mutating world state.
 
-`surfaceHeight` and `traceSegment` query the `VoxelReadView` abstraction. `meshChunk` consumes only a
-snapshot, keeping query and geometry work independent of storage and engine adapters.
+`surfaceHeight` and `traceSegment` query the `VoxelReadView` abstraction. `VoxelWorld` accelerates
+repeated surface reads with a sparse, lazy cache per horizontal chunk; committed edits invalidate
+only affected columns. `getSurfaceCacheBytes()` reports this derived allocation separately, so
+authoritative `getStats()` values and revisions remain unchanged by reads. Other `VoxelReadView`
+implementations continue to use the generic top-down scan. `meshChunk` consumes only a snapshot,
+keeping query and geometry work independent of storage and engine adapters.
 
 ## Destruction
 

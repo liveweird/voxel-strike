@@ -58,6 +58,61 @@ describe('surfaceHeight', () => {
     world.applyEdits([{ coordinate: { x: 3, y: 5, z: 4 }, materialId: 0 }]);
     expect(surfaceHeight(world, 3.5, 4.5)).toBe(2);
   });
+
+  it.each([16, 32] as const)(
+    'lazily caches solid-aware columns for chunk size %i without changing authoritative stats',
+    (chunkSize) => {
+      const world = new VoxelWorld({
+        dimensions: { x: chunkSize + 2, y: chunkSize + 3, z: chunkSize + 2 },
+        chunkSize,
+        materials: MATERIALS,
+      });
+      world.applyEdits([
+        { coordinate: { x: 1, y: 1, z: 2 }, materialId: 1 },
+        { coordinate: { x: 1, y: chunkSize + 1, z: 2 }, materialId: 2 },
+      ]);
+      const stats = world.getStats();
+      const revision = world.getChunkRevision('0,0,0');
+
+      expect(world.getSurfaceCacheBytes()).toBe(0);
+      expect(surfaceHeight(world, Number.NaN, 2)).toBeUndefined();
+      expect(world.getColumnSurfaceHeight(1.5, 2)).toBeUndefined();
+      expect(world.getSurfaceCacheBytes()).toBe(0);
+
+      expect(surfaceHeight(world, 1.8, 2.2)).toBe(2);
+      expect(world.getSurfaceCacheBytes()).toBe(chunkSize ** 2 * Uint16Array.BYTES_PER_ELEMENT);
+      expect(surfaceHeight(world, 2.2, 2.2)).toBeUndefined();
+      expect(world.getSurfaceCacheBytes()).toBe(chunkSize ** 2 * Uint16Array.BYTES_PER_ELEMENT);
+      expect(surfaceHeight(world, chunkSize + 0.2, 2.2)).toBeUndefined();
+      expect(world.getSurfaceCacheBytes()).toBe(2 * chunkSize ** 2 * Uint16Array.BYTES_PER_ELEMENT);
+      expect(world.getStats()).toEqual(stats);
+      expect(world.getChunkRevision('0,0,0')).toBe(revision);
+    },
+  );
+
+  it('invalidates cached solid, empty, removal, and replacement results after committed edits', () => {
+    const world = new VoxelWorld({ dimensions: { x: 8, y: 10, z: 8 }, materials: MATERIALS });
+    world.applyEdits([
+      { coordinate: { x: 3, y: 1, z: 4 }, materialId: 1 },
+      { coordinate: { x: 3, y: 5, z: 4 }, materialId: 1 },
+      { coordinate: { x: 3, y: 8, z: 4 }, materialId: 2 },
+    ]);
+
+    expect(surfaceHeight(world, 3, 4)).toBe(6);
+    expect(surfaceHeight(world, 6, 6)).toBeUndefined();
+
+    world.applyEdits([
+      { coordinate: { x: 3, y: 5, z: 4 }, materialId: 0 },
+      { coordinate: { x: 6, y: 7, z: 6 }, materialId: 1 },
+    ]);
+    expect(surfaceHeight(world, 3, 4)).toBe(2);
+    expect(surfaceHeight(world, 6, 6)).toBe(8);
+
+    world.applyEdits([{ coordinate: { x: 3, y: 7, z: 4 }, materialId: 1 }]);
+    expect(surfaceHeight(world, 3, 4)).toBe(8);
+    world.applyEdits([{ coordinate: { x: 3, y: 7, z: 4 }, materialId: 2 }]);
+    expect(surfaceHeight(world, 3, 4)).toBe(2);
+  });
 });
 
 describe('traceSegment', () => {

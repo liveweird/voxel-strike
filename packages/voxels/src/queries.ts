@@ -14,6 +14,10 @@ export function surfaceHeight(world: VoxelReadView, x: number, z: number): numbe
     return undefined;
   }
 
+  if (world.getColumnSurfaceHeight !== undefined) {
+    return world.getColumnSurfaceHeight(voxelX, voxelZ);
+  }
+
   for (let y = world.dimensions.y - 1; y >= 0; y -= 1) {
     if (world.isSolidMaterial(world.getVoxel(voxelX, y, voxelZ))) return y + 1;
   }

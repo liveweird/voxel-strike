@@ -33,6 +33,7 @@ import {
 } from './benchmark';
 import { ChunkRenderer } from './chunk-renderer';
 import { BENCHMARK_DEBRIS_BODY_LIMIT, DEFAULT_FRAGMENT_SIZE, DebrisEffects } from './debris-effects';
+import { getRuntimeMetadata } from './runtime-metadata';
 import {
   DEFAULT_BENCHMARK_CHUNK_SIZE,
   VoxelWorld,
@@ -66,6 +67,7 @@ interface MeasuredBurst extends BurstTiming {
 interface CompletedRun {
   schemaVersion: 1;
   capturedAt: string;
+  runtime: ReturnType<typeof getRuntimeMetadata>;
   profile: VoxelWorldProfile;
   bodyTarget: number;
   durationMs: number;
@@ -379,6 +381,7 @@ function finalizeBenchmarkAfterRender(run: BenchmarkRun, completedAt: number): v
   lastCompletedRun = {
     schemaVersion: 1,
     capturedAt: new Date().toISOString(),
+    runtime: getRuntimeMetadata(engine),
     profile: run.profile,
     bodyTarget: run.bodyTarget,
     durationMs: elapsed,
@@ -528,18 +531,21 @@ function setDuration(id: string, value: number, samples: number): void {
 
 function getTrackedMemory(): {
   allocatedVoxelBytes: number;
+  surfaceCacheBytes: number;
   meshTypedBufferBytes: number;
   fragmentMatrixBytes: number;
   totalTrackedBytes: number;
 } {
   const allocatedVoxelBytes = world.getStats().allocatedVoxelBytes;
+  const surfaceCacheBytes = world.store.getSurfaceCacheBytes();
   const meshTypedBufferBytes = chunkRenderer.trackedGeometryBytes;
   const fragmentMatrixBytes = debris.trackedMatrixBytes;
   return {
     allocatedVoxelBytes,
+    surfaceCacheBytes,
     meshTypedBufferBytes,
     fragmentMatrixBytes,
-    totalTrackedBytes: allocatedVoxelBytes + meshTypedBufferBytes + fragmentMatrixBytes,
+    totalTrackedBytes: allocatedVoxelBytes + surfaceCacheBytes + meshTypedBufferBytes + fragmentMatrixBytes,
   };
 }
 

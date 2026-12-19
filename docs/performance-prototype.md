@@ -14,7 +14,7 @@ The second prototype adds a deterministic 192×192-voxel representative desert f
 - Physics time comes from Babylon `SceneInstrumentation` and is recorded per rendered frame.
 - Burst setup is separated into voxel data edits, mesh geometry generation (including normals), engine mesh updates and physics collider reconstruction. The total also includes debris creation or relaunch and GPU particle setup.
 - Visible latency measures from detonation to completion of the corresponding `scene.render()` call, while display scan-out and GPU execution latency require separate instrumentation.
-- Tracked memory sums allocated voxel-array bytes, logical mesh vertex/index/normal/color buffer bytes and debris instance-matrix bytes. The browser, engine and GPU-driver allocations are outside this metric.
+- Tracked memory sums allocated voxel-array and surface-cache bytes, logical mesh vertex/index/normal/color buffer bytes and debris instance-matrix bytes. The browser, engine and GPU-driver allocations are outside this metric.
 
 The **Export JSON** button saves completed run snapshots locally, including scenario and resolution, scheduled and actual stage execution times, all burst measurements, allocated and observed peak-moving body counts, and final and peak tracked buffer bytes. A run completes only after all scheduled stages have executed and each burst has a recorded render-completion latency. Background stalls therefore extend the run and appear in actual stage execution timing.
 
@@ -23,7 +23,7 @@ The **Export JSON** button saves completed run snapshots locally, including scen
 1. Start the server with `docker compose up --build -d`.
 2. Open `http://localhost:5173/benchmark.html` in the desktop browser, with graphics acceleration enabled.
 3. Choose the 96² reference or 192² representative profile and a 16³ or 32³ chunk edge, then use the 100, 300, 500 and 1,000 rigid-body presets. Each resets the fixture and runs its fixed sequence of blasts over at least eight seconds. For a chunk sweep, repeat the same profile and body target with only the chunk edge changed.
-4. Export the completed JSON results. Record the device, browser, graphics driver/renderer, and background workload separately. Repeat each workload before making a stack decision.
+4. Export the completed JSON results. The export records the game version, browser-provided user-agent and renderer data, resolution and device-pixel ratio. Record the device, graphics driver and background workload separately. Repeat each workload before making a stack decision.
 5. Use **Reset range** to restore the interactive test scene. Click on terrain or structures to inspect local destruction.
 
 Record the machine and browser versions, renderer and exact sample conditions alongside results.
@@ -83,3 +83,22 @@ The first native bundled run used the pinned Node 24.24.0 ARM64 Linux container 
 | Recorded combat ticks | 300 | 227.60 ms | 246.60 ms | 0.759 ms |
 
 The measured snapshot copy costs more per chunk than meshing itself at either edge size. Repeated surface lookup also contributes to the automatic flight-clearance workload. Optimize these TypeScript paths while retaining the same authoritative outcomes, and repeat the native benchmark before considering a different implementation language. CPU microbenchmarks are diagnostic measurements, so the regular test gate does not enforce machine-dependent timings.
+
+### Optimized TypeScript kernels
+
+The next increment retains the exact occupancy, revision, halo and surface-query semantics. Chunk snapshots copy contiguous voxel rows and the six neighboring faces directly. Surface lookups use a sparse, lazy per-horizontal-chunk `Uint16Array` of cached column heights, invalidated on committed edits. The normal presentation and simulation query paths both use this cache. At full coverage the cache uses two bytes per horizontal voxel, with partial edge chunks padded to their chunk boundaries. Tracked benchmark memory includes the separately allocated cache arrays.
+
+Two successive runs on the same pinned ARM64 container used the unchanged benchmark fixtures and callbacks. The original measurements above are the baseline. Surface throughput represents repeated queries against cached columns; fresh or changed columns require a scan. The simulation tests start from fresh runtimes and include live edits in the recorded combat workload.
+
+| Workload (mean batch time) | Original | Optimized run 1 | Optimized run 2 | Approximate speedup |
+| --- | ---: | ---: | ---: | ---: |
+| 4,096 surface queries, 16³ | 4.439 ms | 0.112 ms | 0.114 ms | 39× |
+| 4,096 surface queries, 32³ | 4.175 ms | 0.112 ms | 0.112 ms | 37× |
+| 24 chunk snapshots, 16³ | 4.675 ms | 0.189 ms | 0.192 ms | 24× |
+| 24 chunk snapshots, 32³ | 30.372 ms | 0.665 ms | 0.672 ms | 45× |
+| 8 pre-captured meshes, 16³ | 0.880 ms | 0.847 ms | 0.844 ms | 1.0× |
+| 8 pre-captured meshes, 32³ | 4.766 ms | 4.382 ms | 4.358 ms | 1.1× |
+| 300 idle ticks | 158.81 ms | 13.29 ms | 13.32 ms | 12× |
+| 300 recorded combat ticks | 227.60 ms | 31.13 ms | 31.43 ms | 7.3× |
+
+Recorded authoritative combat now averages about 0.104 ms per tick for this workload. The pre-captured mesh workload was unchanged, and its small timing difference is within normal run variation. Focus the next profiling pass on mesh installation, collider reconstruction and actual GPU/Havok timing. The measured CPU bottlenecks no longer justify a Rust/Wasm implementation at this point; VS-003 remains parked pending further evidence. Published legacy and modern replay fixtures guard the authoritative results.

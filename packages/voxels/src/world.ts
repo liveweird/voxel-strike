@@ -15,6 +15,8 @@ import type {
 
 const DEFAULT_CHUNK_SIZE: ChunkSize = 16;
 const MAXIMUM_DIMENSIONS = { x: 4096, y: 512, z: 4096 } as const;
+const SURFACE_EMPTY = 0;
+const SURFACE_UNCOMPUTED = 0xffff;
 
 interface VoxelChunk {
   readonly materials: Uint8Array;
@@ -38,7 +40,10 @@ export class VoxelWorld implements VoxelReadView {
   readonly #chunks = new Map<ChunkKey, VoxelChunk>();
   readonly #chunkRevisions = new Map<ChunkKey, number>();
   readonly #materialById = new Map<MaterialId, Readonly<MaterialDefinition>>();
+  readonly #solidMaterialById = new Uint8Array(256);
   readonly #materials: readonly MaterialDefinition[];
+  readonly #surfaceByHorizontalChunk = new Map<number, Uint16Array>();
+  readonly #horizontalChunkCount: number;
   #occupiedVoxels = 0;
   #revision = 0;
 
@@ -50,6 +55,7 @@ export class VoxelWorld implements VoxelReadView {
     if (this.chunkSize !== 16 && this.chunkSize !== 32) {
       throw new RangeError('Voxel chunk size must be 16 or 32.');
     }
+    this.#horizontalChunkCount = Math.ceil(this.dimensions.x / this.chunkSize);
 
     const materialKeys = new Set<string>();
     const materials = options.materials.map((material) => {
@@ -65,6 +71,7 @@ export class VoxelWorld implements VoxelReadView {
 
       const copy = freezeMaterial(material);
       this.#materialById.set(copy.id, copy);
+      this.#solidMaterialById[copy.id] = copy.solid ? 1 : 0;
       materialKeys.add(copy.key);
       return copy;
     });
@@ -72,14 +79,24 @@ export class VoxelWorld implements VoxelReadView {
   }
 
   getVoxel(x: number, y: number, z: number): MaterialId {
-    if (!this.#isVoxelCoordinate({ x, y, z })) return 0;
+    if (
+      !Number.isSafeInteger(x) ||
+      !Number.isSafeInteger(y) ||
+      !Number.isSafeInteger(z) ||
+      x < 0 ||
+      y < 0 ||
+      z < 0 ||
+      x >= this.dimensions.x ||
+      y >= this.dimensions.y ||
+      z >= this.dimensions.z
+    ) {
+      return 0;
+    }
 
-    const coordinate = { x, y, z };
-    const chunkCoordinate = this.#chunkCoordinate(coordinate);
-    const chunk = this.#chunks.get(chunkKey(chunkCoordinate));
+    const size = this.chunkSize;
+    const chunk = this.#chunkAt(Math.floor(x / size), Math.floor(y / size), Math.floor(z / size));
     if (chunk === undefined) return 0;
-
-    return chunk.materials[this.#localIndex(coordinate)];
+    return chunk.materials[(x % size) + size * ((y % size) + size * (z % size))];
   }
 
   getMaterial(id: MaterialId): Readonly<MaterialDefinition> | undefined {
@@ -87,7 +104,44 @@ export class VoxelWorld implements VoxelReadView {
   }
 
   isSolidMaterial(id: MaterialId): boolean {
-    return this.#materialById.get(id)?.solid ?? false;
+    return Number.isInteger(id) && this.#solidMaterialById[id] === 1;
+  }
+
+  getColumnSurfaceHeight(voxelX: number, voxelZ: number): number | undefined {
+    if (
+      !Number.isSafeInteger(voxelX) ||
+      !Number.isSafeInteger(voxelZ) ||
+      voxelX < 0 ||
+      voxelZ < 0 ||
+      voxelX >= this.dimensions.x ||
+      voxelZ >= this.dimensions.z
+    ) {
+      return undefined;
+    }
+
+    const size = this.chunkSize;
+    const chunkX = Math.floor(voxelX / size);
+    const chunkZ = Math.floor(voxelZ / size);
+    const cacheKey = chunkX + this.#horizontalChunkCount * chunkZ;
+    let columns = this.#surfaceByHorizontalChunk.get(cacheKey);
+    if (columns === undefined) {
+      columns = new Uint16Array(size ** 2);
+      columns.fill(SURFACE_UNCOMPUTED);
+      this.#surfaceByHorizontalChunk.set(cacheKey, columns);
+    }
+
+    const index = (voxelX % size) + size * (voxelZ % size);
+    let height = columns[index];
+    if (height === SURFACE_UNCOMPUTED) {
+      height = this.#scanColumnSurfaceHeight(voxelX, voxelZ) ?? SURFACE_EMPTY;
+      columns[index] = height;
+    }
+    return height === SURFACE_EMPTY ? undefined : height;
+  }
+
+  /** Lazy surface-cache allocation, kept separate from authoritative voxel memory statistics. */
+  getSurfaceCacheBytes(): number {
+    return this.#surfaceByHorizontalChunk.size * this.chunkSize ** 2 * Uint16Array.BYTES_PER_ELEMENT;
   }
 
   applyEdits(edits: readonly VoxelEdit[]): VoxelEditResult {
@@ -163,60 +217,45 @@ export class VoxelWorld implements VoxelReadView {
     const size = this.chunkSize;
     const paddedSize = size + 2;
     const paddedMaterials = new Uint8Array(paddedSize ** 3);
-    const origin = {
-      x: coordinate.x * size,
-      y: coordinate.y * size,
-      z: coordinate.z * size,
-    };
+    const center = this.#chunkAt(coordinate.x, coordinate.y, coordinate.z);
+    if (center !== undefined) this.#copyInterior(center, paddedMaterials);
 
-    for (let z = 0; z < size; z += 1) {
-      for (let y = 0; y < size; y += 1) {
-        for (let x = 0; x < size; x += 1) {
-          paddedMaterials[this.#paddedIndex(x + 1, y + 1, z + 1)] = this.getVoxel(
-            origin.x + x,
-            origin.y + y,
-            origin.z + z,
-          );
-        }
-      }
-    }
-
-    for (let first = 0; first < size; first += 1) {
-      for (let second = 0; second < size; second += 1) {
-        paddedMaterials[this.#paddedIndex(0, first + 1, second + 1)] = this.getVoxel(
-          origin.x - 1,
-          origin.y + first,
-          origin.z + second,
-        );
-        paddedMaterials[this.#paddedIndex(size + 1, first + 1, second + 1)] = this.getVoxel(
-          origin.x + size,
-          origin.y + first,
-          origin.z + second,
-        );
-
-        paddedMaterials[this.#paddedIndex(first + 1, 0, second + 1)] = this.getVoxel(
-          origin.x + first,
-          origin.y - 1,
-          origin.z + second,
-        );
-        paddedMaterials[this.#paddedIndex(first + 1, size + 1, second + 1)] = this.getVoxel(
-          origin.x + first,
-          origin.y + size,
-          origin.z + second,
-        );
-
-        paddedMaterials[this.#paddedIndex(first + 1, second + 1, 0)] = this.getVoxel(
-          origin.x + first,
-          origin.y + second,
-          origin.z - 1,
-        );
-        paddedMaterials[this.#paddedIndex(first + 1, second + 1, size + 1)] = this.getVoxel(
-          origin.x + first,
-          origin.y + second,
-          origin.z + size,
-        );
-      }
-    }
+    this.#copyXFace(
+      this.#chunkAt(coordinate.x - 1, coordinate.y, coordinate.z),
+      size - 1,
+      0,
+      paddedMaterials,
+    );
+    this.#copyXFace(
+      this.#chunkAt(coordinate.x + 1, coordinate.y, coordinate.z),
+      0,
+      size + 1,
+      paddedMaterials,
+    );
+    this.#copyYFace(
+      this.#chunkAt(coordinate.x, coordinate.y - 1, coordinate.z),
+      size - 1,
+      0,
+      paddedMaterials,
+    );
+    this.#copyYFace(
+      this.#chunkAt(coordinate.x, coordinate.y + 1, coordinate.z),
+      0,
+      size + 1,
+      paddedMaterials,
+    );
+    this.#copyZFace(
+      this.#chunkAt(coordinate.x, coordinate.y, coordinate.z - 1),
+      size - 1,
+      0,
+      paddedMaterials,
+    );
+    this.#copyZFace(
+      this.#chunkAt(coordinate.x, coordinate.y, coordinate.z + 1),
+      0,
+      size + 1,
+      paddedMaterials,
+    );
 
     return {
       key,
@@ -275,11 +314,6 @@ export class VoxelWorld implements VoxelReadView {
     return x + this.chunkSize * (y + this.chunkSize * z);
   }
 
-  #paddedIndex(x: number, y: number, z: number): number {
-    const paddedSize = this.chunkSize + 2;
-    return x + paddedSize * (y + paddedSize * z);
-  }
-
   #writeVoxel(coordinate: Readonly<VoxelCoordinate>, materialId: MaterialId): void {
     const key = chunkKey(this.#chunkCoordinate(coordinate));
     let chunk = this.#chunks.get(key);
@@ -297,6 +331,85 @@ export class VoxelWorld implements VoxelReadView {
     } else if (previousMaterialId !== 0 && materialId === 0) {
       chunk.occupiedVoxels -= 1;
       this.#occupiedVoxels -= 1;
+    }
+    this.#invalidateSurfaceColumn(coordinate.x, coordinate.z);
+  }
+
+  #chunkAt(x: number, y: number, z: number): VoxelChunk | undefined {
+    return this.#chunks.get(`${x},${y},${z}`);
+  }
+
+  #scanColumnSurfaceHeight(voxelX: number, voxelZ: number): number | undefined {
+    const size = this.chunkSize;
+    const chunkX = Math.floor(voxelX / size);
+    const chunkZ = Math.floor(voxelZ / size);
+    const localX = voxelX % size;
+    const localZ = voxelZ % size;
+    const maximumChunkY = Math.floor((this.dimensions.y - 1) / size);
+
+    for (let chunkY = maximumChunkY; chunkY >= 0; chunkY -= 1) {
+      const chunk = this.#chunkAt(chunkX, chunkY, chunkZ);
+      if (chunk === undefined || chunk.occupiedVoxels === 0) continue;
+      const maximumLocalY = Math.min(size - 1, this.dimensions.y - chunkY * size - 1);
+      for (let localY = maximumLocalY; localY >= 0; localY -= 1) {
+        const materialId = chunk.materials[localX + size * (localY + size * localZ)];
+        if (this.#solidMaterialById[materialId] === 1) return chunkY * size + localY + 1;
+      }
+    }
+    return undefined;
+  }
+
+  #invalidateSurfaceColumn(voxelX: number, voxelZ: number): void {
+    const size = this.chunkSize;
+    const chunkX = Math.floor(voxelX / size);
+    const chunkZ = Math.floor(voxelZ / size);
+    const columns = this.#surfaceByHorizontalChunk.get(chunkX + this.#horizontalChunkCount * chunkZ);
+    if (columns !== undefined) columns[(voxelX % size) + size * (voxelZ % size)] = SURFACE_UNCOMPUTED;
+  }
+
+  #copyInterior(chunk: VoxelChunk, target: Uint8Array): void {
+    const size = this.chunkSize;
+    const paddedSize = size + 2;
+    for (let z = 0; z < size; z += 1) {
+      for (let y = 0; y < size; y += 1) {
+        const sourceOffset = size * (y + size * z);
+        const targetOffset = 1 + paddedSize * (y + 1 + paddedSize * (z + 1));
+        target.set(chunk.materials.subarray(sourceOffset, sourceOffset + size), targetOffset);
+      }
+    }
+  }
+
+  #copyXFace(chunk: VoxelChunk | undefined, sourceX: number, targetX: number, target: Uint8Array): void {
+    if (chunk === undefined) return;
+    const size = this.chunkSize;
+    const paddedSize = size + 2;
+    for (let z = 0; z < size; z += 1) {
+      for (let y = 0; y < size; y += 1) {
+        target[targetX + paddedSize * (y + 1 + paddedSize * (z + 1))] =
+          chunk.materials[sourceX + size * (y + size * z)];
+      }
+    }
+  }
+
+  #copyYFace(chunk: VoxelChunk | undefined, sourceY: number, targetY: number, target: Uint8Array): void {
+    if (chunk === undefined) return;
+    const size = this.chunkSize;
+    const paddedSize = size + 2;
+    for (let z = 0; z < size; z += 1) {
+      const sourceOffset = size * (sourceY + size * z);
+      const targetOffset = 1 + paddedSize * (targetY + paddedSize * (z + 1));
+      target.set(chunk.materials.subarray(sourceOffset, sourceOffset + size), targetOffset);
+    }
+  }
+
+  #copyZFace(chunk: VoxelChunk | undefined, sourceZ: number, targetZ: number, target: Uint8Array): void {
+    if (chunk === undefined) return;
+    const size = this.chunkSize;
+    const paddedSize = size + 2;
+    for (let y = 0; y < size; y += 1) {
+      const sourceOffset = size * (y + size * sourceZ);
+      const targetOffset = 1 + paddedSize * (y + 1 + paddedSize * targetZ);
+      target.set(chunk.materials.subarray(sourceOffset, sourceOffset + size), targetOffset);
     }
   }
 

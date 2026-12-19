@@ -71,6 +71,8 @@ export interface SortieWorldView {
   getVoxel(x: number, y: number, z: number): MaterialId;
   getMaterial(id: MaterialId): ReturnType<VoxelWorld['getMaterial']>;
   isSolidMaterial(id: MaterialId): boolean;
+  getColumnSurfaceHeight(x: number, z: number): number | undefined;
+  getSurfaceCacheBytes(): number;
   getStats(): VoxelWorldStats;
 }
 
@@ -353,6 +355,8 @@ function createWorldView(world: VoxelWorld): SortieWorldView {
     getVoxel: (x: number, y: number, z: number) => world.getVoxel(x, y, z),
     getMaterial: (id: MaterialId) => world.getMaterial(id),
     isSolidMaterial: (id: MaterialId) => world.isSolidMaterial(id),
+    getColumnSurfaceHeight: (x: number, z: number) => world.getColumnSurfaceHeight(x, z),
+    getSurfaceCacheBytes: () => world.getSurfaceCacheBytes(),
     getStats: () => {
       const stats = world.getStats();
       return { ...stats, dimensions: { ...stats.dimensions } };

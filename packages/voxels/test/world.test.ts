@@ -159,6 +159,23 @@ describe('VoxelWorld edits', () => {
     expect(world.getChunkRevision('3,0,0')).toBeUndefined();
     expect(world.getChunkRevision('01,0,0')).toBeUndefined();
   });
+
+  it('keeps hot voxel reads safe for invalid numeric coordinates', () => {
+    const world = createWorld({ x: 2, y: 2, z: 2 });
+    world.applyEdits([{ coordinate: { x: 1, y: 1, z: 1 }, materialId: 1 }]);
+
+    expect(world.getVoxel(1, 1, 1)).toBe(1);
+    const invalidCoordinates: readonly (readonly [number, number, number])[] = [
+      [1.5, 1, 1],
+      [1, Number.NaN, 1],
+      [1, 1, Number.POSITIVE_INFINITY],
+      [-1, 1, 1],
+      [2, 1, 1],
+    ];
+    for (const [x, y, z] of invalidCoordinates) {
+      expect(world.getVoxel(x, y, z)).toBe(0);
+    }
+  });
 });
 
 describe('VoxelWorld mesh snapshots', () => {
@@ -202,4 +219,113 @@ describe('VoxelWorld mesh snapshots', () => {
     expect(world.captureMeshSnapshot('2,0,0')).toBeUndefined();
     expect(world.captureMeshSnapshot('01,0,0')).toBeUndefined();
   });
+
+  it.each([16, 32] as const)(
+    'matches the legacy per-voxel snapshot exactly for full, empty, missing, and partial %i chunks',
+    (chunkSize) => {
+      const edge = chunkSize * 2 + 3;
+      const world = createWorld({ x: edge, y: edge, z: edge }, chunkSize);
+      const middle = chunkSize;
+      const high = chunkSize * 2;
+      world.applyEdits([
+        { coordinate: { x: middle, y: middle, z: middle }, materialId: 1 },
+        { coordinate: { x: middle + 5, y: middle + 7, z: middle + 9 }, materialId: 2 },
+        { coordinate: { x: middle - 1, y: middle + 2, z: middle + 3 }, materialId: 1 },
+        { coordinate: { x: high, y: middle + 2, z: middle + 3 }, materialId: 2 },
+        { coordinate: { x: middle + 3, y: middle - 1, z: middle + 5 }, materialId: 1 },
+        { coordinate: { x: middle + 3, y: high, z: middle + 5 }, materialId: 2 },
+        { coordinate: { x: middle + 4, y: middle + 6, z: middle - 1 }, materialId: 1 },
+        { coordinate: { x: middle + 4, y: middle + 6, z: high }, materialId: 2 },
+        // A diagonal neighbor must not leak into a face-only halo.
+        { coordinate: { x: middle - 1, y: middle - 1, z: middle + 2 }, materialId: 1 },
+        // Allocate and clear an otherwise empty chunk.
+        { coordinate: { x: 0, y: high, z: 0 }, materialId: 1 },
+      ]);
+      world.applyEdits([{ coordinate: { x: 0, y: high, z: 0 }, materialId: 0 }]);
+
+      for (const coordinate of [
+        { x: 1, y: 1, z: 1 },
+        { x: 0, y: 2, z: 0 },
+        { x: 2, y: 2, z: 2 },
+      ]) {
+        const key = `${coordinate.x},${coordinate.y},${coordinate.z}`;
+        const snapshot = world.captureMeshSnapshot(key);
+        expect(snapshot?.paddedMaterials).toEqual(legacyPaddedMaterials(world, coordinate));
+      }
+    },
+  );
+
+  it('returns defensively owned snapshot bytes across later world edits', () => {
+    const world = createWorld({ x: 16, y: 16, z: 16 });
+    world.applyEdits([{ coordinate: { x: 2, y: 3, z: 4 }, materialId: 1 }]);
+    const first = world.captureMeshSnapshot('0,0,0');
+    if (first === undefined) throw new Error('expected snapshot');
+    const before = first.paddedMaterials.slice();
+
+    world.applyEdits([{ coordinate: { x: 2, y: 3, z: 4 }, materialId: 2 }]);
+    const second = world.captureMeshSnapshot('0,0,0');
+
+    expect(first.paddedMaterials).toEqual(before);
+    expect(second?.paddedMaterials).not.toEqual(before);
+    second?.paddedMaterials.fill(0);
+    expect(world.getVoxel(2, 3, 4)).toBe(2);
+  });
 });
+
+function legacyPaddedMaterials(
+  world: VoxelWorld,
+  coordinate: Readonly<{ x: number; y: number; z: number }>,
+): Uint8Array {
+  const size = world.chunkSize;
+  const paddedSize = size + 2;
+  const result = new Uint8Array(paddedSize ** 3);
+  const index = (x: number, y: number, z: number) => x + paddedSize * (y + paddedSize * z);
+  const origin = {
+    x: coordinate.x * size,
+    y: coordinate.y * size,
+    z: coordinate.z * size,
+  };
+
+  for (let z = 0; z < size; z += 1) {
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        result[index(x + 1, y + 1, z + 1)] = world.getVoxel(origin.x + x, origin.y + y, origin.z + z);
+      }
+    }
+  }
+  for (let first = 0; first < size; first += 1) {
+    for (let second = 0; second < size; second += 1) {
+      result[index(0, first + 1, second + 1)] = world.getVoxel(
+        origin.x - 1,
+        origin.y + first,
+        origin.z + second,
+      );
+      result[index(size + 1, first + 1, second + 1)] = world.getVoxel(
+        origin.x + size,
+        origin.y + first,
+        origin.z + second,
+      );
+      result[index(first + 1, 0, second + 1)] = world.getVoxel(
+        origin.x + first,
+        origin.y - 1,
+        origin.z + second,
+      );
+      result[index(first + 1, size + 1, second + 1)] = world.getVoxel(
+        origin.x + first,
+        origin.y + size,
+        origin.z + second,
+      );
+      result[index(first + 1, second + 1, 0)] = world.getVoxel(
+        origin.x + first,
+        origin.y + second,
+        origin.z - 1,
+      );
+      result[index(first + 1, second + 1, size + 1)] = world.getVoxel(
+        origin.x + first,
+        origin.y + second,
+        origin.z + size,
+      );
+    }
+  }
+  return result;
+}

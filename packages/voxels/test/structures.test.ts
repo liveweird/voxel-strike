@@ -2,6 +2,7 @@ import type { MaterialDefinition, VoxelCoordinate } from '@voxel-strike/contract
 import { describe, expect, it } from 'vitest';
 
 import { StructureSupport } from '../src/structures.js';
+import { surfaceHeight } from '../src/queries.js';
 import { VoxelWorld } from '../src/world.js';
 
 const stone: MaterialDefinition = {
@@ -223,5 +224,20 @@ describe('StructureSupport collapse', () => {
     const second = support.collapseAffected([]);
     expect(second.fragments.map(({ sourceStructureId }) => sourceStructureId)).toEqual(['beta']);
     expect(second.pendingStructureIds).toEqual([]);
+  });
+
+  it('invalidates cached surfaces when unsupported fragments collapse', () => {
+    const world = createWorld({ x: 8, y: 8, z: 8 });
+    const cells = [
+      { x: 3, y: 2, z: 3 },
+      { x: 3, y: 3, z: 3 },
+    ];
+    fill(world, cells);
+    const support = new StructureSupport(world, [{ id: 'unsupported-tower', cells }]);
+    expect(surfaceHeight(world, 3.5, 3.5)).toBe(4);
+
+    support.collapseAffected([{ coordinate: { x: 3, y: 1, z: 3 }, materialId: 1 }]);
+
+    expect(surfaceHeight(world, 3.5, 3.5)).toBeUndefined();
   });
 });

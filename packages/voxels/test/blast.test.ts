@@ -2,6 +2,7 @@ import type { MaterialDefinition } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { applyBlast } from '../src/blast.js';
+import { surfaceHeight } from '../src/queries.js';
 import { VoxelWorld } from '../src/world.js';
 
 const materials: readonly MaterialDefinition[] = [
@@ -155,5 +156,15 @@ describe('applyBlast', () => {
     expect(() => applyBlast(world, { center: { x: 0, y: 0, z: 0 }, radius: 1, strength: 1 }, -1)).toThrow(
       /debris/,
     );
+  });
+
+  it('invalidates a cached surface when a blast commits removals', () => {
+    const world = createWorld({ x: 8, y: 8, z: 8 });
+    world.applyEdits([{ coordinate: { x: 3, y: 4, z: 3 }, materialId: 1 }]);
+    expect(surfaceHeight(world, 3.5, 3.5)).toBe(5);
+
+    applyBlast(world, { center: { x: 3.5, y: 4.5, z: 3.5 }, radius: 1, strength: 1 });
+
+    expect(surfaceHeight(world, 3.5, 3.5)).toBeUndefined();
   });
 });

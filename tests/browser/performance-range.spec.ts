@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 type ExportedRun = {
+  runtime: { gameVersion: string; userAgent: string; webGL: { majorVersion: number; renderer: string } };
   profile: string;
   bodyTarget: number;
   resolution: { width: number; height: number };
@@ -23,7 +24,16 @@ type ExportedRun = {
     removedVoxels: number;
     visibleLatencyMs: number;
   }[];
-  memory: { peakTotalTrackedBytes: number };
+  memory: {
+    peakTotalTrackedBytes: number;
+    final: {
+      allocatedVoxelBytes: number;
+      surfaceCacheBytes: number;
+      meshTypedBufferBytes: number;
+      fragmentMatrixBytes: number;
+      totalTrackedBytes: number;
+    };
+  };
 };
 
 test('completes both benchmark profiles and a controlled chunk-size sweep without page errors', async ({
@@ -86,6 +96,20 @@ test('completes both benchmark profiles and a controlled chunk-size sweep withou
   const payload = JSON.parse(await readFile(file, 'utf8')) as { benchmark: string; results: ExportedRun[] };
 
   expect(payload.benchmark).toBe('voxel-strike-stack-validation');
+  for (const run of payload.results) {
+    expect(run.runtime.gameVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(run.runtime.userAgent).toContain('Chrome');
+    expect(run.runtime.webGL.majorVersion).toBe(2);
+    expect(typeof run.runtime.webGL.renderer).toBe('string');
+    const memory = run.memory.final;
+    expect(memory.surfaceCacheBytes).toBeGreaterThanOrEqual(0);
+    expect(memory.totalTrackedBytes).toBe(
+      memory.allocatedVoxelBytes +
+        memory.surfaceCacheBytes +
+        memory.meshTypedBufferBytes +
+        memory.fragmentMatrixBytes,
+    );
+  }
   expect(payload.results.map((run) => run.profile)).toEqual([
     'representative',
     'representative',

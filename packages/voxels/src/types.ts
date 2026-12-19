@@ -10,6 +10,8 @@ export interface VoxelReadView {
   getVoxel(x: number, y: number, z: number): MaterialId;
   getMaterial(id: MaterialId): Readonly<MaterialDefinition> | undefined;
   isSolidMaterial(id: MaterialId): boolean;
+  /** Optional integer-column fast path. Invalid or empty columns return undefined. */
+  getColumnSurfaceHeight?(voxelX: number, voxelZ: number): number | undefined;
 }
 
 export interface VoxelWorldOptions {
