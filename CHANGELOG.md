@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
 ### Added
 
 - Exact greedy-merged collision surface geometry with full exposed-face equivalence, all-axis halo coverage and actual Havok ray, seam-contact and collider-disposal checks at both supported chunk sizes.
@@ -155,7 +157,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.10.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.11.0...master
+[0.11.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.11.0
 [0.10.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.10.0
 [0.9.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.9.0
 [0.8.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.8.0
