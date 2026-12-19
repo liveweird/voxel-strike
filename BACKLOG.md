@@ -29,9 +29,26 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 
 | VS-020 | Completed | Helicopter collision response | v0.19.1 separates desired clearance from occupied-voxel contacts, rebounds on impacts and applies armor loss. Both fine densities pass the exact shelter and warehouse regressions, save continuation and the 24-case reference-pilot matrix. Normal browser replay import and keyboard controls verify warehouse impact feedback. Human envelope and flight calibration continues in VS-008. [Investigation](docs/gameplay/flight-collisions.md). |
 
+| VS-021 | Scheduled | Directional helicopter and rotor shadows | Target v0.20 alongside combat effects. Replace the dominant elliptical footprint with recognizable airframe and rotor shadows that follow sun direction, aircraft altitude, rotation and banking, including across current destructible terrain and buildings. Verify visual quality and GPU cost. |
+| VS-022 | Scheduled | Recognizable military miniatures | Target v0.21 for the original AH-64D Longbow player model and initial ground actors, then additional model batches through v0.24. Keep the full requested equipment roster and acceptance criteria in the [art direction](docs/gameplay/art-direction.md#military-miniature-roster). |
+| VS-023 | Scheduled | Enemy helicopters and air-to-air combat | Target v0.22. Add Mi-24 Hind, Mi-28 Havoc and Ka-50 models plus deterministic flying threats, patrol and engagement behavior, air targeting, destruction/crash presentation and mission integration. Validate terrain clearance, current damage rules, balance, replay and save compatibility. |
+| VS-024 | Scheduled | Ground enemy and strategic-objective variety | Target v0.23–v0.24. Introduce simplified infantry, wheeled/tracked patrol, armored and mobile air-defense archetypes, then longer-range defense and strategic-objective encounters. Each equipment model can share a readable gameplay archetype; mission variations and balance remain versioned. See the [roster](docs/gameplay/art-direction.md#military-miniature-roster). |
+
 ## Next active work
 
-- Improve combat effects in v0.20, mission variety and enemy encounters in v0.21, and desktop audio/difficulty/performance calibration in v0.22.
+| Target | Scope |
+| --- | --- |
+| v0.20 | Combat effects and believable aircraft shadows (VS-021). |
+| v0.21 | Military miniature asset pipeline, AH-64D Longbow and initial ground-model batch (VS-022). |
+| v0.22 | Flying enemies and air-to-air combat, starting with Mi-24 before expanding to Mi-28 and Ka-50 (VS-023). |
+| v0.23 | Armored ground and mobile air-defense models and encounter types (VS-022, VS-024). |
+| v0.24 | Strategic air-defense, rocket/artillery and missile-system models; broader mission objectives (VS-022, VS-024). |
+| v0.25 | Human desktop flight, collision, difficulty, audio and gamepad calibration (VS-008). |
+| v0.26 | Representative target-GPU performance, destruction and memory validation (VS-007, VS-014). |
+| v1.0 | Stable single-player release after milestone acceptance checks. |
+
+The numbers are planning targets. Split larger batches into additional minor releases when needed, with compatible fixes in patch releases.
+
 - Keep continuous sloped surfaces (VS-017) parked pending coherent geometry and collision design.
 - Finish representative target-GPU workload and chunk-edge validation (VS-007), and run the desktop calibration session for flight, audio, controller and difficulty (VS-008).
 - Monitor the page-memory signal (VS-014). Dust retention has been evaluated and remains parked (VS-012). The [milestone checklist](tasks/todo.md) records verified gameplay and persistence work alongside outstanding acceptance checks.

@@ -53,3 +53,18 @@ The tactical map's amber outer ring marks the currently selected mission waypoin
 The current Fine and Extra fine worlds preserve the original map and mission scale, with smaller natural terrain height steps and finer physical craters. [Matched pre- and post-lighting screenshots](../performance-results/2026-12-19-voxel-resolution/README.md) show the smaller contours and removal of greedy-rectangle grain streaks. Both fine modes passed the checked production destruction and save lifecycle tests.
 
 Version 0.18 adds half-resolution screen-space ambient occlusion, a seamless world-space terrain grain and physically destructible facade and roof details. The ambient-occlusion preference is available in both pause menus. It shades exposed craters using current scene depth and normals. Material grain stays continuous across voxel densities, greedy faces and chunk boundaries. Generator versions 1.6 and 1.7 add roof posts, vents, rails, parapets, facade apertures and contrasting material bands. The [diorama comparison](../performance-results/2026-12-19-diorama-detail/README.md) includes matched screenshots, workload measurements and limitations. Continuous sloped surface refinement remains parked in VS-017.
+
+## Military miniature roster
+
+Model recognizable real-world military hardware as original, slightly simplified miniature diorama assets, with distinct silhouettes and a consistent scale. Use an AH-64D Longbow player aircraft and predominantly Russian/post-Soviet inspired enemy equipment. The model program favors identifiable shapes and characteristic equipment details at the ordinary isometric camera distance. Moving parts, weapon visual attachment points, shadow casters, collision envelopes and gameplay markers require corresponding validation. Balance fictional arcade weapon and damage profiles independently of visual reference details.
+
+| Target release | Planned equipment | Gameplay scope |
+| --- | --- | --- |
+| v0.21 | AH-64D Longbow; UAZ-469; BTR-80; Igla and Strela shoulder-fired missile soldiers | Player aircraft refresh, basic ground-actor models and reusable asset conventions. |
+| v0.22 | Mi-24 Hind; Mi-28 Havoc; Ka-50 | Flying enemies and air-to-air combat. Introduce one helicopter archetype first and expand variants in verified increments. |
+| v0.23 | BMP-2; T-72; T-80; ZSU-23-4 Shilka; 2K22 Tunguska (SA-19) | Armored patrols and mobile air-defense encounters. Share behavior and rendering components across appropriate variants. |
+| v0.24 | 9K33 Osa; 9K37 Buk; S-300PS; Scud-B; BM-21 Grad | Strategic defenses and missile/artillery objectives; broaden seeded mission variety. |
+
+The plan includes both the Mi-24 Hind and Mi-28 Havoc (the Hind designation belongs to the Mi-24 family). See the US Army equipment recognition references for [Mi-24](https://odin.t2com.army.mil/WEG/Asset/Mi-24_%28Hind%29_Russian_Attack_Helicopter) and [Mi-28](https://odin.t2com.army.mil/WEG/Asset/Mi-28_%28Havoc%29_Russian_Attack_Helicopter).
+
+Before the first batch, v0.20 will revise directional aircraft shadows and combat effects. Verify the cast silhouette of the fuselage, tail and rotor over flat ground, stepped terrain, rooftops and blast craters, including altitude, pose and sun direction. Retain the game's readable tactical-miniature presentation and measure the resulting GPU workload. See VS-021–VS-024 in the [backlog](../../BACKLOG.md) for the corresponding delivery milestones. Original model geometry, textures and any future externally sourced material must have documented provenance and containerized build/validation tooling.

@@ -115,6 +115,16 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Progress: explicit versioned seed links, random seed generation, restart with the original descriptor and Relaxed/Standard/Veteran are implemented. Generator 1.1 introduced the three-layout selection; its deterministic reference pilot completed all nine layout and required-target pair branches across the three presets, and controlled hostile exposure verified progressively earlier armor failure at higher difficulty. Generator/rules 1.2 add a deterministic optional mobile scout. Their reference pilot completed all nine branches and both uint32 boundary seeds, and production Chromium verified moving-target destruction and restored wreck state. See [balance evidence](../docs/gameplay/difficulty.md). Three broad generator 1.2 sweeps completed all 357 cases each (119 seeds across all three presets) with an identical deterministic result digest. Generator 1.3 adds a fourth ridge-outpost layout with a destructible rock ridge and separated scout road; a historical 1.2 repeat reproduced the established digest after shared assembly changes, and two independent 1.3 sweeps completed 357/357 each with identical result digests. Desktop playtesting and human-session/resource calibration remain pending.
   - Dependencies: 5.2. Scope: medium. Paths: `packages/generation/`, `apps/game/`, `content/`.
 
+- [ ] **5.4 Flying enemies and air-to-air combat (VS-023, target v0.22)**
+  - Implement deterministic helicopter movement with terrain/structure avoidance, target selection, bounded attack and retreat behavior, weapon hits in three dimensions, armor and crash/destruction effects. Integrate airborne threats into difficulty, tactical map and seeded objectives. Start with one playable enemy helicopter and broaden the roster using shared behavior and model contracts.
+  - Acceptance: the player can track, evade and destroy an airborne opponent using ordinary controls; flight, hits and destruction remain spatially consistent; fixed-tick and browser tests cover movement, target selection, damage, cover, failure, replay and save restoration. Version new gameplay identities and preserve historical sorties.
+  - Dependencies: 3.1–3.2, 5.2, 6.6 and the first model batch in 6.8. Scope: large.
+
+- [ ] **5.5 Ground enemy and strategic-objective variety (VS-024, target v0.23–v0.24)**
+  - Expand encounter and objective templates with infantry rocket soldiers, light and armored patrols, mobile air defense and strategic systems using the planned [miniature roster](../docs/gameplay/art-direction.md#military-miniature-roster). Choose simplified attack, mobility and durability profiles appropriate for the arcade game.
+  - Acceptance: encounters have readable, meaningfully distinct threat roles, compatible map placements and resource budgets; generated missions are completable at all difficulties and maintain exact versioned replay compatibility. Validate representative missions and the ordinary browser combat loop.
+  - Dependencies: 5.2, 6.8 model batches. Scope: large.
+
 **Checkpoint:** Authored fixtures and seeded missions pass the same gameplay contracts. Seed regression suite and mission playtests show meaningful variety.
 
 ## Milestone 6 — Art, audio and game feel
@@ -151,6 +161,16 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Diagnose abrupt stationary contact under automatic clearance and implement a bounded physical response for impacts against terrain and destructible structures.
   - Acceptance: normal clearance recovery and moving away from an obstacle remain responsive; a real high-speed impact deflects the helicopter without penetration and reduces armor through the combat event pipeline. Slow contact, map boundaries, both fine grid sizes, edited geometry, old replays and ordinary mission completion receive regression checks.
   - Evidence: [investigation](../docs/gameplay/flight-collisions.md) records the exact false stop in rules 1.3, both rules-1.4 warehouse impacts (52 → 47 armor, outward rebound), exact replay continuation, all 24 successful reference-pilot cases and the browser import/keyboard impact and damage feedback. The physical rotor/hull envelope remains an axis-aligned approximation for desktop flight-feel calibration under VS-008.
+
+- [ ] **6.7 Combat effects and directional aircraft shadows (VS-021, target v0.20)**
+  - Improve explosions, smoke, fire, weapon trails and impact feedback. Investigate the existing helicopter shadow and replace the dominant elliptical footprint with readable airframe and rotor silhouettes cast onto destructible geometry from the scene sun.
+  - Acceptance: compare matched fixed-seed screenshots at multiple headings, banks and altitudes; shadow geometry follows aircraft pose, terrain relief, buildings and craters, with stable rotor filtering and no duplicate dark ground footprint. Measure shadow and effects GPU cost at both fine densities; preserve gameplay readability, settings, lifecycle and the fixed benchmark workload.
+  - Dependencies: 6.4, 6.6. Scope: medium.
+
+- [ ] **6.8 Recognizable military miniature asset program (VS-022, target v0.21–v0.24)**
+  - Establish reusable original model construction, shared materials, animation and presentation attachment conventions. Deliver the AH-64D Longbow and initial ground models in v0.21, then helicopter, armored ground and strategic-system batches with their corresponding gameplay milestones. Record the full [miniature roster](../docs/gameplay/art-direction.md#military-miniature-roster).
+  - Acceptance: recognizable silhouettes and characteristic features at ordinary camera scale, consistent miniature scale and muted palette, bounded mesh/material/draw-call budgets, correct moving-part and shadow registration, aim/impact marker alignment and collision-envelope calibration. Review matched views of each batch in both fine terrain modes; document asset provenance and preserve prior replay behavior.
+  - Dependencies: 6.1, 6.6, 6.7. Scope: large, delivered in small batches.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
