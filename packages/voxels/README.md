@@ -22,6 +22,15 @@ edges/corners remain air. The snapshot can be transferred to a worker without mu
 `surfaceHeight` and `traceSegment` query the `VoxelReadView` abstraction. `meshChunk` consumes only a
 snapshot, keeping query and geometry work independent of storage and engine adapters.
 
+## Destruction
+
+`applyBlast(world, {center, radius, strength}, maxDebrisPositions)` commits material-aware spherical
+removals atomically. It returns sorted removed cells, dirty chunks, revision and bounded debris
+samples. `StructureSupport` registers stable structure ownership and evaluates affected structures as
+complete six-connected components. Unsupported fragments are removed from occupancy; the results
+carry a stable fragment ID and source structure ID. Call `collapseAffected([])` on later ticks to
+drain pending work. See the [destruction rules](../../docs/gameplay/destruction.md).
+
 Run package checks through the repository container workflow:
 
 ```sh

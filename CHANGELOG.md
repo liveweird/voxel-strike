@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Material-aware spherical blasts, deterministic removed-cell records, and bounded local structure-support evaluation that detaches unsupported voxel components. The technical range uses the shared blast implementation.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

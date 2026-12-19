@@ -1,6 +1,7 @@
 import { CONTRACT_FORMAT_VERSION, type MaterialDefinition, type WorldVector3 } from '@voxel-strike/contracts';
 import {
   VoxelWorld as VoxelStore,
+  applyBlast,
   meshChunk,
   surfaceHeight,
   traceSegment,
@@ -111,30 +112,12 @@ export class VoxelWorld {
 
   // The benchmark's original zero-resistance spherical workload.
   blast(center: Vec3, radius: number): BlastResult {
-    if (!isFiniteVec3(center) || !Number.isFinite(radius) || radius <= 0) {
-      return { dirtyChunks: [], removedCount: 0, debrisPositions: [] };
-    }
-    const edits: VoxelEdit[] = [];
-    const debrisPositions: Vec3[] = [];
-    const minX = Math.max(0, Math.floor(center.x - radius - 0.5));
-    const maxX = Math.min(this.size - 1, Math.ceil(center.x + radius - 0.5));
-    const minY = Math.max(0, Math.floor(center.y - radius - 0.5));
-    const maxY = Math.min(this.height - 1, Math.ceil(center.y + radius - 0.5));
-    const minZ = Math.max(0, Math.floor(center.z - radius - 0.5));
-    const maxZ = Math.min(this.size - 1, Math.ceil(center.z + radius - 0.5));
-    for (let z = minZ; z <= maxZ; z += 1) {
-      for (let y = minY; y <= maxY; y += 1) {
-        for (let x = minX; x <= maxX; x += 1) {
-          if (Math.hypot(x + 0.5 - center.x, y + 0.5 - center.y, z + 0.5 - center.z) > radius) continue;
-          if (this.store.getVoxel(x, y, z) === 0) continue;
-          edits.push({ coordinate: { x, y, z }, materialId: 0 });
-          if (debrisPositions.length < MAX_DEBRIS_POSITIONS)
-            debrisPositions.push({ x: x + 0.5, y: y + 0.5, z: z + 0.5 });
-        }
-      }
-    }
-    const result = this.store.applyEdits(edits);
-    return { dirtyChunks: [...result.dirtyChunks], removedCount: result.changedVoxelCount, debrisPositions };
+    const result = applyBlast(this.store, { center, radius, strength: 1 }, MAX_DEBRIS_POSITIONS);
+    return {
+      dirtyChunks: [...result.dirtyChunks],
+      removedCount: result.removedCount,
+      debrisPositions: [...result.debrisPositions],
+    };
   }
 
   private generateTerrain(): void {
@@ -191,8 +174,4 @@ function terrainHeight(x: number, z: number): number {
   const broadDune = Math.sin(x * 0.12) * 1.4 + Math.cos(z * 0.1) * 1.1;
   const crossDune = Math.sin((x + z) * 0.055) * 0.9;
   return Math.max(2, Math.round(5 + broadDune + crossDune));
-}
-
-function isFiniteVec3(value: Vec3): boolean {
-  return Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.z);
 }
