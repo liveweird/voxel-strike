@@ -203,6 +203,19 @@ Both modes render the same 183,248 initial and 184,028 final visible triangles. 
 **Decision (VS-011).** Enable the merged collider in ordinary sorties, retaining 16³ as the provisional gameplay chunk edge for smaller dirty regions. The benchmark continues to expose both topologies, and its default remains the historical full collider for repeatable comparisons. Authoritative voxels, targeting, flight clearance, replay data and visible triangles retain their existing semantics. Exact face-coverage tests and actual Havok ray, seam-contact, hole and disposal checks at both chunk sizes guard the collision adapter. The live diagnostic export now includes collision-geometry timings, a cumulative peak for sparse destruction frames, and the extra tracked geometry buffers.
 
 
+## Synchronous debris setup breakdown
+
+The exact experiment source `fe09420e9136a12a352a80ace2a99fae4e8ead58` (runtime 0.15.0) completed eight representative merged-collider runs in pinned Chromium 160 with ANGLE/SwiftShader at 1920×1080. Each configuration ran twice, with the original workload-r2 launch schedule and geometry. All runs reached the requested moving-body peak and exact stage removals `[218, 528, 240, 442]`. The newly recorded intervals measure CPU-side pool allocation/relaunch and instance setup, followed by GPU particle emit/start setup; deferred graphics work remains in subsequent frames. The table shows medians and observed ranges of the four-stage sums.
+
+| Bodies | Chunk edge | Rigid setup (ms) | Dust setup (ms) | Combined (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 300 | 16 | 6.70 (3.8–9.6) | 7.00 (5.0–9.0) | 13.70 (8.8–18.6) |
+| 300 | 32 | 6.70 (3.7–9.7) | 3.85 (3.5–4.2) | 10.55 (7.2–13.9) |
+| 1,000 | 16 | 10.45 (7.8–13.1) | 3.45 (2.7–4.2) | 13.90 (12.0–15.8) |
+| 1,000 | 32 | 7.80 (7.6–8.0) | 3.25 (2.2–4.3) | 11.05 (9.8–12.3) |
+
+For 300 bodies and 16³ chunks the median remaining interval after measured edit, geometry and collision work was 13.85 ms, almost entirely explained by the two new phases. Initial body allocation and the fourth dust burst varied most between repetitions. These two repetitions characterize setup cost and variability; more paired measurements are needed to establish an optimization benefit. Retaining expired particle systems remains a candidate (VS-012), with a tradeoff in retained allocations. The [raw observations](performance-results/2026-12-19-fe09420-debris-phase.json) preserve every stage and workload identity.
+
 ## v0.10 long replay restoration
 
 The production Chromium v0.10.0 build from `6abb018cc4cb66f6d6f149a37297297f4e3e2f7a` was profiled through the ordinary **Import** file input. The deterministic seed-2 generator/rules 1.2 Standard records use the published scout fixture's identity, with stationary flight inputs in three variants. Three repetitions were measured at 1280×720 on the pinned software-rendered Chromium container. A change-event listener measures elapsed time until the loading indicator becomes hidden; a mutation observer records its progress updates, `requestAnimationFrame` samples scheduling gaps during the import, and the Long Tasks API captures tasks intersecting the measurement. Each import was accepted, reported an active sortie and saved the expected tick or later. These are warm imports including replay, scene installation and persistence initiation, without the initial page download or human interaction time.
