@@ -1,0 +1,53 @@
+# Voxel Strike simulation
+
+Pure, engine-independent fixed-tick game rules. Babylon.js, Havok and browser input translation
+belong in adapters outside this package.
+
+## Flight API
+
+```ts
+createFlightSnapshot(
+  spawn: FlightSpawn,
+  environment: FlightEnvironment,
+  config?: FlightConfig,
+): FlightSnapshot;
+
+stepFlight(
+  previous: FlightSnapshot,
+  input: FlightInput,
+  environment: FlightEnvironment,
+  config?: FlightConfig,
+): FlightSnapshot;
+```
+
+Both functions are deterministic and never mutate their arguments. `stepFlight` applies exactly
+one 60 Hz input sample and returns a new contract `FlightSnapshot` whose tick is one greater than
+the previous snapshot. Input adapters must translate camera-relative controls into world X/Z
+before calling it. Weapon buttons are carried by the public input contract but do not affect the
+flight state.
+
+`FlightEnvironment` is deliberately minimal:
+
+- `bounds` are finite geometric X/Z mission edges. The aircraft center stays inside them by its
+  footprint radius plus the configured collision margin.
+- `surfaceHeight(x, z)` returns the finite world-space Y coordinate of the highest solid voxel top
+  face (terrain or roof) at an in-bounds point, or `undefined` for an empty column. Empty columns
+  use the bounded simulation floor at Y=0. The simulation queries every voxel column intersected
+  by the square footprint as it sweeps along segmented lookahead paths. The configured footprint
+  and margin keep all queries inside the bounds. Voxel integration should make this query
+  authoritative and synchronous; rendering meshes and physics colliders are not valid sources.
+
+`DEFAULT_FLIGHT_CONFIG` centralizes playtest tuning. Custom configurations must retain positive
+speeds, accelerations and footprint radius; voxel-aware probe spacing in `[0.25, 1]`; non-negative
+clearances, lookahead and boundary margin; a bounded speed/lookahead probe distance;
+`hoverMaxHorizontalSpeed <= maxHorizontalSpeed`; and
+`hoverClearance <= normalClearance`. The default configuration is frozen; pass a complete
+replacement to tune a scenario.
+
+Angles follow the contract convention: heading zero is +Z, positive rotation points toward +X,
+and snapshots normalize angles to `[-pi, pi)`. A zero aim vector retains the prior aim. Horizontal
+movement normalizes input magnitude above one, accelerates toward requested velocity, and brakes
+without erasing momentum instantaneously. Terrain lookahead requests bounded vertical motion; if
+the next horizontal sweep is not clear at the next altitude, advancement is stopped before the
+obstacle while the aircraft climbs. Vertical acceleration remains bounded while approaching a
+requested altitude; the lower hover clearance is the hard safety floor during mode transitions.

@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Engine-independent 60 Hz helicopter flight simulation with arcade acceleration and braking, independent aim, automatic terrain clearance, and contextual low-altitude hover. Includes deterministic and property-based tests.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

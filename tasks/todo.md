@@ -29,9 +29,10 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 
 ## Milestone 1 — Flight and camera
 
-- [ ] **1.1 Fixed-tick flight controller**
+- [x] **1.1 Fixed-tick flight controller**
   - Implement independent aiming and horizontal acceleration, inertia, damping, yaw and automatic terrain clearance on a small fixture.
   - Acceptance: deterministic input fixtures give reproducible motion; movement range, braking and clearance invariants pass tests.
+  - Evidence: `packages/simulation` exposes pure fixed-tick flight functions and centralized configuration. Fifteen containerized tests passed, including generated command streams, bounded acceleration, independent aim, exact footprint coverage, zero-lookahead climbing, hover transitions, snapshot contracts and malformed tuning. Typecheck and lint passed after independent review and regression fixes.
   - Dependencies: 0.3. Scope: medium. Paths: `packages/simulation/`, `tests/scenarios/`.
 - [ ] **1.2 Playable camera and input**
   - Connect the controller to an original helicopter placeholder, eased orthographic camera, keyboard/mouse and gamepad input. Prototype contextual rescue hover.

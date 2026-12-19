@@ -5,7 +5,7 @@ ENV COREPACK_HOME=/opt/corepack
 
 RUN corepack enable \
     && corepack install --global pnpm@12.30.1 \
-    && mkdir -p /workspace/node_modules /workspace/apps/game/node_modules /workspace/packages/contracts/node_modules \
+    && mkdir -p /workspace/node_modules /workspace/apps/game/node_modules /workspace/packages/contracts/node_modules /workspace/packages/simulation/node_modules \
     && chown -R node:node /workspace /opt/corepack
 
 WORKDIR /workspace
@@ -18,6 +18,7 @@ FROM tooling AS build
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY --chown=node:node apps/game/package.json ./apps/game/package.json
 COPY --chown=node:node packages/contracts/package.json ./packages/contracts/package.json
+COPY --chown=node:node packages/simulation/package.json ./packages/simulation/package.json
 RUN pnpm install --frozen-lockfile
 COPY --chown=node:node . .
 RUN pnpm check
@@ -38,6 +39,7 @@ WORKDIR /workspace
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/game/package.json ./apps/game/package.json
 COPY packages/contracts/package.json ./packages/contracts/package.json
+COPY packages/simulation/package.json ./packages/simulation/package.json
 RUN pnpm install --frozen-lockfile
 COPY . .
 

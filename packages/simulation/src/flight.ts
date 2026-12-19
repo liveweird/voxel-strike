@@ -1,0 +1,454 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  SIMULATION_TICKS_PER_SECOND,
+  assertContract,
+  type FlightInput,
+  type FlightSnapshot,
+} from '@voxel-strike/contracts';
+import { DEFAULT_FLIGHT_CONFIG } from './config.js';
+import { clamp, moveAngleToward, moveToward, normalizeAngle } from './math.js';
+import type { FlightConfig, FlightEnvironment, FlightSpawn } from './types.js';
+
+const TICK_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
+const OBSTACLE_SEARCH_STEPS = 16;
+const MAX_FOOTPRINT_RADIUS = 16;
+const MAX_HORIZONTAL_PROBE_DISTANCE = 256;
+const MAX_TERRAIN_SEGMENTS = 1_024;
+const MAX_TERRAIN_COLUMNS = 16_384;
+const MAX_TUNING_VALUE = 1_000_000;
+const MAX_VERTICAL_BRAKING_TICKS = 100_000;
+const ALTITUDE_ARRIVAL_EPSILON = 1e-9;
+
+interface HorizontalLimits {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+interface HorizontalVelocity {
+  readonly x: number;
+  readonly z: number;
+}
+
+export function createFlightSnapshot(
+  spawn: FlightSpawn,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig> = DEFAULT_FLIGHT_CONFIG,
+): FlightSnapshot {
+  assertValidConfig(config);
+  assertFiniteVector(spawn.position, 'spawn position');
+  if (
+    (spawn.yawRadians !== undefined && !Number.isFinite(spawn.yawRadians)) ||
+    (spawn.aimRadians !== undefined && !Number.isFinite(spawn.aimRadians))
+  ) {
+    throw new RangeError('spawn angles must be finite when provided');
+  }
+  if (!Number.isSafeInteger(spawn.tick ?? 0) || (spawn.tick ?? 0) < 0) {
+    throw new RangeError('spawn tick must be a non-negative safe integer');
+  }
+
+  const limits = getHorizontalLimits(environment, config);
+  const x = clamp(spawn.position.x, limits.minX, limits.maxX);
+  const z = clamp(spawn.position.z, limits.minZ, limits.maxZ);
+  const surface = highestSurfaceAlongPath(x, z, x, z, environment, config);
+  const yawRadians = normalizeAngle(spawn.yawRadians ?? 0);
+
+  const snapshot = {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    tick: spawn.tick ?? 0,
+    playerId: spawn.playerId,
+    position: {
+      x: canonicalNumber(x),
+      y: canonicalNumber(Math.max(spawn.position.y, surface + config.normalClearance)),
+      z: canonicalNumber(z),
+    },
+    velocity: { x: 0, y: 0, z: 0 },
+    yawRadians: canonicalNumber(yawRadians),
+    aimRadians: canonicalNumber(normalizeAngle(spawn.aimRadians ?? yawRadians)),
+    hoverActive: false,
+  } satisfies FlightSnapshot;
+  assertContract('FlightSnapshot', snapshot);
+  return snapshot;
+}
+
+export function stepFlight(
+  previous: FlightSnapshot,
+  input: FlightInput,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig> = DEFAULT_FLIGHT_CONFIG,
+): FlightSnapshot {
+  assertValidConfig(config);
+  if (
+    !Number.isSafeInteger(previous.tick) ||
+    previous.tick < 0 ||
+    previous.tick === Number.MAX_SAFE_INTEGER
+  ) {
+    throw new RangeError('previous tick must be an incrementable non-negative safe integer');
+  }
+
+  const limits = getHorizontalLimits(environment, config);
+  const movement = normalizedInput(input.move.x, input.move.z);
+  const maximumSpeed = input.hover ? config.hoverMaxHorizontalSpeed : config.maxHorizontalSpeed;
+  const targetVelocity = { x: movement.x * maximumSpeed, z: movement.z * maximumSpeed };
+  const horizontalAcceleration = input.hover
+    ? config.hoverHorizontalAcceleration
+    : movement.magnitude === 0
+      ? config.horizontalBraking
+      : config.horizontalAcceleration;
+  let horizontalVelocity = moveHorizontalVelocity(
+    previous.velocity,
+    targetVelocity,
+    horizontalAcceleration * TICK_SECONDS,
+  );
+
+  let candidateX = previous.position.x + horizontalVelocity.x * TICK_SECONDS;
+  let candidateZ = previous.position.z + horizontalVelocity.z * TICK_SECONDS;
+  const boundedX = clamp(candidateX, limits.minX, limits.maxX);
+  const boundedZ = clamp(candidateZ, limits.minZ, limits.maxZ);
+  if (boundedX !== candidateX) horizontalVelocity = { ...horizontalVelocity, x: 0 };
+  if (boundedZ !== candidateZ) horizontalVelocity = { ...horizontalVelocity, z: 0 };
+  candidateX = boundedX;
+  candidateZ = boundedZ;
+
+  const clearance = input.hover ? config.hoverClearance : config.normalClearance;
+  const lookaheadSeconds = Math.max(config.terrainLookaheadSeconds, TICK_SECONDS);
+  const lookaheadX = clamp(
+    previous.position.x + horizontalVelocity.x * lookaheadSeconds,
+    limits.minX,
+    limits.maxX,
+  );
+  const lookaheadZ = clamp(
+    previous.position.z + horizontalVelocity.z * lookaheadSeconds,
+    limits.minZ,
+    limits.maxZ,
+  );
+  const anticipatedSurface = Math.max(
+    highestSurfaceAlongPath(
+      previous.position.x,
+      previous.position.z,
+      lookaheadX,
+      lookaheadZ,
+      environment,
+      config,
+    ),
+    highestSurfaceAlongPath(
+      previous.position.x,
+      previous.position.z,
+      candidateX,
+      candidateZ,
+      environment,
+      config,
+    ),
+  );
+  const targetAltitude = anticipatedSurface + clearance;
+  const minimumAltitude =
+    highestSurfaceAlongPath(
+      previous.position.x,
+      previous.position.z,
+      previous.position.x,
+      previous.position.z,
+      environment,
+      config,
+    ) + config.hoverClearance;
+  const vertical = advanceAltitude(
+    previous.position.y,
+    previous.velocity.y,
+    targetAltitude,
+    minimumAltitude,
+    config,
+  );
+
+  const safeFraction = findSafeHorizontalFraction(
+    previous.position.x,
+    previous.position.z,
+    candidateX,
+    candidateZ,
+    vertical.y,
+    clearance,
+    environment,
+    config,
+  );
+  const x = previous.position.x + (candidateX - previous.position.x) * safeFraction;
+  const z = previous.position.z + (candidateZ - previous.position.z) * safeFraction;
+  if (safeFraction < 1) horizontalVelocity = { x: 0, z: 0 };
+
+  const aimRadians =
+    input.aim.x === 0 && input.aim.z === 0
+      ? normalizeAngle(previous.aimRadians)
+      : normalizeAngle(Math.atan2(input.aim.x, input.aim.z));
+  const yawRadians = moveAngleToward(
+    previous.yawRadians,
+    aimRadians,
+    config.yawRateRadiansPerSecond * TICK_SECONDS,
+  );
+
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    tick: previous.tick + 1,
+    playerId: previous.playerId,
+    position: {
+      x: canonicalNumber(x),
+      y: canonicalNumber(vertical.y),
+      z: canonicalNumber(z),
+    },
+    velocity: {
+      x: canonicalNumber(horizontalVelocity.x),
+      y: canonicalNumber(vertical.velocity),
+      z: canonicalNumber(horizontalVelocity.z),
+    },
+    yawRadians: canonicalNumber(yawRadians),
+    aimRadians: canonicalNumber(aimRadians),
+    hoverActive: input.hover,
+  };
+}
+
+function normalizedInput(x: number, z: number): { x: number; z: number; magnitude: number } {
+  const magnitude = Math.hypot(x, z);
+  if (magnitude === 0) return { x: 0, z: 0, magnitude: 0 };
+  const divisor = Math.max(1, magnitude);
+  return { x: x / divisor, z: z / divisor, magnitude: Math.min(1, magnitude) };
+}
+
+function moveHorizontalVelocity(
+  current: HorizontalVelocity,
+  target: HorizontalVelocity,
+  maximumDelta: number,
+): HorizontalVelocity {
+  const deltaX = target.x - current.x;
+  const deltaZ = target.z - current.z;
+  const distance = Math.hypot(deltaX, deltaZ);
+  if (distance <= maximumDelta || distance === 0) return { x: target.x, z: target.z };
+  const scale = maximumDelta / distance;
+  return { x: current.x + deltaX * scale, z: current.z + deltaZ * scale };
+}
+
+function advanceAltitude(
+  currentY: number,
+  currentVelocity: number,
+  targetY: number,
+  minimumY: number,
+  config: Readonly<FlightConfig>,
+): { y: number; velocity: number } {
+  const delta = targetY - currentY;
+  const maximumSpeed = delta >= 0 ? config.maxClimbSpeed : config.maxDescentSpeed;
+  const maximumVelocityDelta = config.verticalAcceleration * TICK_SECONDS;
+  const stoppingSpeed = maximumStoppingSpeed(Math.abs(delta), maximumSpeed, maximumVelocityDelta);
+  const targetVelocity = Math.sign(delta) * stoppingSpeed;
+  let velocity = moveToward(currentVelocity, targetVelocity, maximumVelocityDelta);
+  let y = currentY + velocity * TICK_SECONDS;
+
+  const crossedTarget = delta !== 0 && Math.sign(targetY - y) !== Math.sign(delta);
+  const reachedTarget = Math.abs(targetY - y) <= ALTITUDE_ARRIVAL_EPSILON;
+  if ((crossedTarget || reachedTarget) && Math.abs(currentVelocity) <= maximumVelocityDelta) {
+    y = targetY;
+    velocity = 0;
+  }
+
+  if (y < minimumY) {
+    const floorVelocity = (minimumY - currentY) / TICK_SECONDS;
+    if (Math.abs(floorVelocity - currentVelocity) <= maximumVelocityDelta) {
+      velocity = floorVelocity;
+    } else {
+      // Only an invalid input snapshot or a floor raised beneath the aircraft can reach this
+      // collision response. Publishing a non-penetrating state takes precedence over inertia.
+      velocity = 0;
+    }
+    y = minimumY;
+  }
+  return { y, velocity };
+}
+
+function maximumStoppingSpeed(distance: number, maximumSpeed: number, velocityDelta: number): number {
+  let lower = 0;
+  let upper = maximumSpeed;
+  for (let iteration = 0; iteration < 32; iteration += 1) {
+    const candidate = (lower + upper) / 2;
+    if (stoppingDistance(candidate, velocityDelta) <= distance) lower = candidate;
+    else upper = candidate;
+  }
+  return lower;
+}
+
+function stoppingDistance(speed: number, velocityDelta: number): number {
+  const brakingTicks = Math.ceil(speed / velocityDelta);
+  const velocitySum = brakingTicks * speed - (velocityDelta * brakingTicks * (brakingTicks - 1)) / 2;
+  return velocitySum * TICK_SECONDS;
+}
+
+function findSafeHorizontalFraction(
+  startX: number,
+  startZ: number,
+  targetX: number,
+  targetZ: number,
+  altitude: number,
+  clearance: number,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig>,
+): number {
+  const isSafe = (fraction: number): boolean => {
+    const x = startX + (targetX - startX) * fraction;
+    const z = startZ + (targetZ - startZ) * fraction;
+    return highestSurfaceAlongPath(startX, startZ, x, z, environment, config) + clearance <= altitude;
+  };
+
+  if (isSafe(1)) return 1;
+  if (!isSafe(0)) return 0;
+
+  let safe = 0;
+  let unsafe = 1;
+  for (let iteration = 0; iteration < OBSTACLE_SEARCH_STEPS; iteration += 1) {
+    const middle = (safe + unsafe) / 2;
+    if (isSafe(middle)) safe = middle;
+    else unsafe = middle;
+  }
+  return safe;
+}
+
+function highestSurfaceAlongPath(
+  startX: number,
+  startZ: number,
+  endX: number,
+  endZ: number,
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig>,
+): number {
+  const distance = Math.hypot(endX - startX, endZ - startZ);
+  if (!Number.isFinite(distance) || distance > MAX_HORIZONTAL_PROBE_DISTANCE) {
+    throw new RangeError('flight terrain query exceeds the bounded probe distance');
+  }
+  const steps = Math.max(1, Math.ceil(distance / config.terrainProbeSpacing));
+  if (!Number.isSafeInteger(steps) || steps > MAX_TERRAIN_SEGMENTS) {
+    throw new RangeError('flight terrain query exceeds the bounded segment count');
+  }
+  let highest = Number.NEGATIVE_INFINITY;
+  const queriedColumns = new Set<string>();
+  for (let step = 0; step < steps; step += 1) {
+    const startFraction = step / steps;
+    const endFraction = (step + 1) / steps;
+    highest = Math.max(
+      highest,
+      highestSurfaceInSweptFootprint(
+        startX + (endX - startX) * startFraction,
+        startZ + (endZ - startZ) * startFraction,
+        startX + (endX - startX) * endFraction,
+        startZ + (endZ - startZ) * endFraction,
+        environment,
+        config.footprintRadius,
+        queriedColumns,
+      ),
+    );
+  }
+  return highest;
+}
+
+function highestSurfaceInSweptFootprint(
+  startX: number,
+  startZ: number,
+  endX: number,
+  endZ: number,
+  environment: FlightEnvironment,
+  radius: number,
+  queriedColumns: Set<string>,
+): number {
+  let highest = Number.NEGATIVE_INFINITY;
+  const firstColumnX = Math.ceil(Math.min(startX, endX) - radius) - 1;
+  const lastColumnX = Math.floor(Math.max(startX, endX) + radius);
+  const firstColumnZ = Math.ceil(Math.min(startZ, endZ) - radius) - 1;
+  const lastColumnZ = Math.floor(Math.max(startZ, endZ) + radius);
+  if (![firstColumnX, lastColumnX, firstColumnZ, lastColumnZ].every(Number.isSafeInteger)) {
+    throw new RangeError('flight terrain query requires safe voxel column coordinates');
+  }
+
+  for (let columnX = firstColumnX; columnX <= lastColumnX; columnX += 1) {
+    const sampleX = columnInteriorSample(columnX, environment.bounds.minX, environment.bounds.maxX);
+    if (sampleX === undefined) continue;
+    for (let columnZ = firstColumnZ; columnZ <= lastColumnZ; columnZ += 1) {
+      const key = `${columnX}:${columnZ}`;
+      if (queriedColumns.has(key)) continue;
+      if (queriedColumns.size >= MAX_TERRAIN_COLUMNS) {
+        throw new RangeError('flight terrain query exceeds the bounded column count');
+      }
+      const sampleZ = columnInteriorSample(columnZ, environment.bounds.minZ, environment.bounds.maxZ);
+      if (sampleZ === undefined) continue;
+      queriedColumns.add(key);
+      const queriedHeight = environment.surfaceHeight(sampleX, sampleZ);
+      if (queriedHeight !== undefined && !Number.isFinite(queriedHeight)) {
+        throw new RangeError('surfaceHeight must return a finite number or undefined');
+      }
+      highest = Math.max(highest, queriedHeight ?? 0);
+    }
+  }
+  return highest;
+}
+
+function columnInteriorSample(column: number, minimum: number, maximum: number): number | undefined {
+  const overlapMinimum = Math.max(column, minimum);
+  const overlapMaximum = Math.min(column + 1, maximum);
+  if (overlapMinimum >= overlapMaximum) return undefined;
+  return (overlapMinimum + overlapMaximum) / 2;
+}
+
+function getHorizontalLimits(
+  environment: FlightEnvironment,
+  config: Readonly<FlightConfig>,
+): HorizontalLimits {
+  const { minX, maxX, minZ, maxZ } = environment.bounds;
+  if (![minX, maxX, minZ, maxZ].every(Number.isFinite) || minX >= maxX || minZ >= maxZ) {
+    throw new RangeError('flight bounds must be finite and have positive width and depth');
+  }
+
+  const inset = config.boundaryMargin + config.footprintRadius;
+  const limits = { minX: minX + inset, maxX: maxX - inset, minZ: minZ + inset, maxZ: maxZ - inset };
+  if (limits.minX > limits.maxX || limits.minZ > limits.maxZ) {
+    throw new RangeError('flight bounds are too small for the configured footprint and margin');
+  }
+  return limits;
+}
+
+function assertFiniteVector(vector: { x: number; y: number; z: number }, label: string): void {
+  if (![vector.x, vector.y, vector.z].every(Number.isFinite)) {
+    throw new RangeError(`${label} must contain finite coordinates`);
+  }
+}
+
+function canonicalNumber(value: number): number {
+  return value === 0 ? 0 : value;
+}
+
+function assertValidConfig(config: Readonly<FlightConfig>): void {
+  const positive = [
+    config.maxHorizontalSpeed,
+    config.horizontalAcceleration,
+    config.horizontalBraking,
+    config.hoverMaxHorizontalSpeed,
+    config.hoverHorizontalAcceleration,
+    config.yawRateRadiansPerSecond,
+    config.footprintRadius,
+    config.maxClimbSpeed,
+    config.maxDescentSpeed,
+    config.verticalAcceleration,
+  ];
+  const nonNegative = [
+    config.normalClearance,
+    config.hoverClearance,
+    config.boundaryMargin,
+    config.terrainLookaheadSeconds,
+  ];
+  if (
+    !positive.every((value) => Number.isFinite(value) && value > 0 && value <= MAX_TUNING_VALUE) ||
+    !nonNegative.every((value) => Number.isFinite(value) && value >= 0 && value <= MAX_TUNING_VALUE) ||
+    !Number.isFinite(config.terrainProbeSpacing) ||
+    config.terrainProbeSpacing < 0.25 ||
+    config.terrainProbeSpacing > 1 ||
+    config.footprintRadius > MAX_FOOTPRINT_RADIUS ||
+    config.maxHorizontalSpeed * Math.max(config.terrainLookaheadSeconds, TICK_SECONDS) >
+      MAX_HORIZONTAL_PROBE_DISTANCE ||
+    Math.max(config.maxClimbSpeed, config.maxDescentSpeed) / (config.verticalAcceleration * TICK_SECONDS) >
+      MAX_VERTICAL_BRAKING_TICKS ||
+    config.hoverMaxHorizontalSpeed > config.maxHorizontalSpeed ||
+    config.hoverClearance > config.normalClearance
+  ) {
+    throw new RangeError('flight configuration contains invalid tuning values');
+  }
+}

@@ -23,13 +23,13 @@ The combined check validates formatting, ESLint, generated schema types, strict 
 
 | Layer | Current coverage |
 | --- | --- |
-| Unit | Voxel geometry, blast edits, bounded inputs, workload scheduling and release-version guard |
+| Unit | Voxel geometry, blast edits, bounded inputs, workload scheduling, fixed-tick flight and release-version guard |
 | Contract | Schema examples, error cases, semantic mission validation and schema-generated type drift |
 | Integration | Real benchmark workload, exported timing and memory data, and normal browser lifecycle |
 | End-to-end | Chromium smoke tests against the production game build, including run completion and reset |
 | Performance | Repeatable reference and representative profiles; host GPU measurements and container smoke tests have distinct purposes |
 
-As gameplay is implemented, add engine-independent simulation unit/property tests and targeted integration scenarios for state changes and mission outcomes. Keep browser coverage focused on the critical user entry points. Compare real-GPU performance using documented hardware and repeatable workloads.
+Engine-independent simulation unit/property tests exercise flight invariants and deterministic command streams. As combat and missions are implemented, extend those tests with targeted integration scenarios for state changes and mission outcomes. Keep browser coverage focused on the critical user entry points. Compare real-GPU performance using documented hardware and repeatable workloads.
 
 ## CI and release
 

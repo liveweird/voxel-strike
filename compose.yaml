@@ -13,6 +13,7 @@ services:
       - dependencies:/workspace/node_modules
       - game-dependencies:/workspace/apps/game/node_modules
       - contracts-dependencies:/workspace/packages/contracts/node_modules
+      - simulation-dependencies:/workspace/packages/simulation/node_modules
     command: ['pnpm', 'dev']
 
   e2e:
@@ -30,5 +31,6 @@ volumes:
   dependencies:
   game-dependencies:
   contracts-dependencies:
+  simulation-dependencies:
   e2e-report:
   e2e-results:

@@ -50,5 +50,6 @@ docker compose run --rm game pnpm install
 - [Simulation and contract decision](docs/adr/0002-simulation-authority-and-contracts.md)
 - [Public contract package](packages/contracts/README.md)
 - [Flight design](docs/gameplay/flight.md)
+- [Flight simulation package](packages/simulation/README.md)
 
 The performance prototype will determine the production stack. Its test scene and workload are designed for repeatable comparison on the same hardware/browser configuration.
