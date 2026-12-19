@@ -1,0 +1,634 @@
+{
+  "provenance": {
+    "sourceCommit": "b21f48006458fb83e28f0d9307459911fc45c91e",
+    "seed": 43,
+    "rulesVersion": "1.2.0",
+    "inputFixture": "v130-ridge-rock-terrain.json",
+    "atSaveTick": 270,
+    "continuationTick": 390
+  },
+  "cases": [
+    {
+      "version": "1.4.0",
+      "atSave": {
+        "snapshot": {
+          "formatVersion": "1.0.0",
+          "missionId": "desert-sortie-v14-0000002b",
+          "combat": {
+            "formatVersion": "1.0.0",
+            "tick": 270,
+            "flight": {
+              "formatVersion": "1.0.0",
+              "tick": 270,
+              "playerId": "pilot-one",
+              "position": {
+                "x": 84.7737,
+                "y": 16.5,
+                "z": 82.613344
+              },
+              "velocity": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "yawRadians": -2.443352,
+              "aimRadians": -2.443352,
+              "hoverActive": false
+            },
+            "resources": {
+              "armor": 100,
+              "fuelTicks": 21330,
+              "cannonAmmo": 500,
+              "rockets": 15
+            },
+            "threats": [
+              {
+                "id": "patrol-scout",
+                "position": {
+                  "x": 61.3,
+                  "y": 6.25,
+                  "z": 106.5
+                },
+                "radius": 1.25,
+                "armor": 45,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-north",
+                "position": {
+                  "x": 42.5,
+                  "y": 6.25,
+                  "z": 36.5
+                },
+                "radius": 1.25,
+                "armor": 65,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-south",
+                "position": {
+                  "x": 21.5,
+                  "y": 8.25,
+                  "z": 90.5
+                },
+                "radius": 1.25,
+                "armor": 75,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-watch",
+                "position": {
+                  "x": 98.5,
+                  "y": 7.25,
+                  "z": 30.5
+                },
+                "radius": 1.25,
+                "armor": 55,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              }
+            ],
+            "projectiles": [
+              {
+                "id": "enemy-round-3",
+                "ownerId": "patrol-scout",
+                "kind": "enemy-round",
+                "position": {
+                  "x": 80.633232,
+                  "y": 14.889608,
+                  "z": 86.36621
+                },
+                "velocity": {
+                  "x": 0.462776,
+                  "y": 0.179992,
+                  "z": -0.419454
+                },
+                "ticksRemaining": 102
+              }
+            ],
+            "supplies": [
+              {
+                "id": "supply-deep",
+                "position": {
+                  "x": 24.5,
+                  "y": 9.25,
+                  "z": 66.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              },
+              {
+                "id": "supply-forward",
+                "position": {
+                  "x": 94.5,
+                  "y": 11.25,
+                  "z": 88.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              }
+            ],
+            "status": "active",
+            "failureReason": null
+          },
+          "objectives": [
+            {
+              "id": "silence-air-defense",
+              "type": "destroy",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 2,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 0
+            },
+            {
+              "id": "retrieve-field-codes",
+              "type": "retrieve",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 1,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 90
+            }
+          ],
+          "status": "active",
+          "extractionTicks": 0,
+          "requiredExtractionTicks": 90
+        },
+        "removedVoxels": 14,
+        "occupiedVoxels": 786868,
+        "worldHash": 2294206169
+      },
+      "continued": {
+        "snapshot": {
+          "formatVersion": "1.0.0",
+          "missionId": "desert-sortie-v14-0000002b",
+          "combat": {
+            "formatVersion": "1.0.0",
+            "tick": 390,
+            "flight": {
+              "formatVersion": "1.0.0",
+              "tick": 390,
+              "playerId": "pilot-one",
+              "position": {
+                "x": 84.7737,
+                "y": 16.5,
+                "z": 82.613344
+              },
+              "velocity": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "yawRadians": -2.443352,
+              "aimRadians": -2.443352,
+              "hoverActive": false
+            },
+            "resources": {
+              "armor": 88,
+              "fuelTicks": 21210,
+              "cannonAmmo": 500,
+              "rockets": 15
+            },
+            "threats": [
+              {
+                "id": "patrol-scout",
+                "position": {
+                  "x": 63.5,
+                  "y": 6.25,
+                  "z": 108.78
+                },
+                "radius": 1.25,
+                "armor": 45,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-north",
+                "position": {
+                  "x": 42.5,
+                  "y": 6.25,
+                  "z": 36.5
+                },
+                "radius": 1.25,
+                "armor": 65,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-south",
+                "position": {
+                  "x": 21.5,
+                  "y": 8.25,
+                  "z": 90.5
+                },
+                "radius": 1.25,
+                "armor": 75,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-watch",
+                "position": {
+                  "x": 98.5,
+                  "y": 7.25,
+                  "z": 30.5
+                },
+                "radius": 1.25,
+                "armor": 55,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              }
+            ],
+            "projectiles": [
+              {
+                "id": "enemy-round-4",
+                "ownerId": "patrol-scout",
+                "kind": "enemy-round",
+                "position": {
+                  "x": 76.999512,
+                  "y": 12.754275,
+                  "z": 91.452033
+                },
+                "velocity": {
+                  "x": 0.409076,
+                  "y": 0.197099,
+                  "z": -0.46509
+                },
+                "ticksRemaining": 117
+              }
+            ],
+            "supplies": [
+              {
+                "id": "supply-deep",
+                "position": {
+                  "x": 24.5,
+                  "y": 9.25,
+                  "z": 66.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              },
+              {
+                "id": "supply-forward",
+                "position": {
+                  "x": 94.5,
+                  "y": 11.25,
+                  "z": 88.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              }
+            ],
+            "status": "active",
+            "failureReason": null
+          },
+          "objectives": [
+            {
+              "id": "silence-air-defense",
+              "type": "destroy",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 2,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 0
+            },
+            {
+              "id": "retrieve-field-codes",
+              "type": "retrieve",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 1,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 90
+            }
+          ],
+          "status": "active",
+          "extractionTicks": 0,
+          "requiredExtractionTicks": 90
+        },
+        "removedVoxels": 14,
+        "occupiedVoxels": 786868,
+        "worldHash": 2294206169
+      }
+    },
+    {
+      "version": "1.5.0",
+      "atSave": {
+        "snapshot": {
+          "formatVersion": "1.0.0",
+          "missionId": "desert-sortie-v15-0000002b",
+          "combat": {
+            "formatVersion": "1.0.0",
+            "tick": 270,
+            "flight": {
+              "formatVersion": "1.0.0",
+              "tick": 270,
+              "playerId": "pilot-one",
+              "position": {
+                "x": 84.7737,
+                "y": 16.75,
+                "z": 82.613344
+              },
+              "velocity": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "yawRadians": -2.443352,
+              "aimRadians": -2.443352,
+              "hoverActive": false
+            },
+            "resources": {
+              "armor": 100,
+              "fuelTicks": 21330,
+              "cannonAmmo": 500,
+              "rockets": 15
+            },
+            "threats": [
+              {
+                "id": "patrol-scout",
+                "position": {
+                  "x": 61.3,
+                  "y": 6.25,
+                  "z": 106.5
+                },
+                "radius": 1.25,
+                "armor": 45,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-north",
+                "position": {
+                  "x": 42.5,
+                  "y": 6.25,
+                  "z": 36.5
+                },
+                "radius": 1.25,
+                "armor": 65,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-south",
+                "position": {
+                  "x": 21.5,
+                  "y": 8.25,
+                  "z": 90.5
+                },
+                "radius": 1.25,
+                "armor": 75,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-watch",
+                "position": {
+                  "x": 98.5,
+                  "y": 7.25,
+                  "z": 30.5
+                },
+                "radius": 1.25,
+                "armor": 55,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              }
+            ],
+            "projectiles": [
+              {
+                "id": "enemy-round-3",
+                "ownerId": "patrol-scout",
+                "kind": "enemy-round",
+                "position": {
+                  "x": 80.591301,
+                  "y": 15.083624,
+                  "z": 86.404217
+                },
+                "velocity": {
+                  "x": 0.461902,
+                  "y": 0.184034,
+                  "z": -0.418662
+                },
+                "ticksRemaining": 102
+              }
+            ],
+            "supplies": [
+              {
+                "id": "supply-deep",
+                "position": {
+                  "x": 24.5,
+                  "y": 9.25,
+                  "z": 66.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              },
+              {
+                "id": "supply-forward",
+                "position": {
+                  "x": 94.5,
+                  "y": 11.25,
+                  "z": 88.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              }
+            ],
+            "status": "active",
+            "failureReason": null
+          },
+          "objectives": [
+            {
+              "id": "silence-air-defense",
+              "type": "destroy",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 2,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 0
+            },
+            {
+              "id": "retrieve-field-codes",
+              "type": "retrieve",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 1,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 90
+            }
+          ],
+          "status": "active",
+          "extractionTicks": 0,
+          "requiredExtractionTicks": 90
+        },
+        "removedVoxels": 107,
+        "occupiedVoxels": 6295368,
+        "worldHash": 247389741
+      },
+      "continued": {
+        "snapshot": {
+          "formatVersion": "1.0.0",
+          "missionId": "desert-sortie-v15-0000002b",
+          "combat": {
+            "formatVersion": "1.0.0",
+            "tick": 390,
+            "flight": {
+              "formatVersion": "1.0.0",
+              "tick": 390,
+              "playerId": "pilot-one",
+              "position": {
+                "x": 84.7737,
+                "y": 16.75,
+                "z": 82.613344
+              },
+              "velocity": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "yawRadians": -2.443352,
+              "aimRadians": -2.443352,
+              "hoverActive": false
+            },
+            "resources": {
+              "armor": 88,
+              "fuelTicks": 21210,
+              "cannonAmmo": 500,
+              "rockets": 15
+            },
+            "threats": [
+              {
+                "id": "patrol-scout",
+                "position": {
+                  "x": 63.5,
+                  "y": 6.25,
+                  "z": 108.78
+                },
+                "radius": 1.25,
+                "armor": 45,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-north",
+                "position": {
+                  "x": 42.5,
+                  "y": 6.25,
+                  "z": 36.5
+                },
+                "radius": 1.25,
+                "armor": 65,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-south",
+                "position": {
+                  "x": 21.5,
+                  "y": 8.25,
+                  "z": 90.5
+                },
+                "radius": 1.25,
+                "armor": 75,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              },
+              {
+                "id": "turret-watch",
+                "position": {
+                  "x": 98.5,
+                  "y": 7.25,
+                  "z": 30.5
+                },
+                "radius": 1.25,
+                "armor": 55,
+                "aimingAt": null,
+                "windupTicksRemaining": 0
+              }
+            ],
+            "projectiles": [
+              {
+                "id": "enemy-round-4",
+                "ownerId": "patrol-scout",
+                "kind": "enemy-round",
+                "position": {
+                  "x": 76.968972,
+                  "y": 12.897842,
+                  "z": 91.486754
+                },
+                "velocity": {
+                  "x": 0.408151,
+                  "y": 0.20145,
+                  "z": -0.464038
+                },
+                "ticksRemaining": 117
+              }
+            ],
+            "supplies": [
+              {
+                "id": "supply-deep",
+                "position": {
+                  "x": 24.5,
+                  "y": 9.25,
+                  "z": 66.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              },
+              {
+                "id": "supply-forward",
+                "position": {
+                  "x": 94.5,
+                  "y": 11.25,
+                  "z": 88.5
+                },
+                "radius": 5,
+                "collected": false,
+                "interactionTicks": 0
+              }
+            ],
+            "status": "active",
+            "failureReason": null
+          },
+          "objectives": [
+            {
+              "id": "silence-air-defense",
+              "type": "destroy",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 2,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 0
+            },
+            {
+              "id": "retrieve-field-codes",
+              "type": "retrieve",
+              "status": "pending",
+              "completedCount": 0,
+              "requiredCount": 1,
+              "interactionTicks": 0,
+              "requiredInteractionTicks": 90
+            }
+          ],
+          "status": "active",
+          "extractionTicks": 0,
+          "requiredExtractionTicks": 90
+        },
+        "removedVoxels": 107,
+        "occupiedVoxels": 6295368,
+        "worldHash": 247389741
+      }
+    }
+  ]
+}

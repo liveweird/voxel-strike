@@ -2,6 +2,8 @@ import { DEFAULT_COMBAT_CONFIG } from '@voxel-strike/simulation';
 import { StructureSupport, applyBlast, surfaceHeight } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
+import golden from './fixtures/fine-resolution-generator-goldens.json';
+import { generatorSignature } from './generator-signature.test-helper.js';
 import {
   HALF_RESOLUTION_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
@@ -16,6 +18,14 @@ describe('fine-resolution desert generation', () => {
     const fine = generateSortie(43, HALF_RESOLUTION_GENERATOR_VERSION);
 
     expect(LATEST_GENERATOR_VERSION).toBe(HALF_RESOLUTION_GENERATOR_VERSION);
+    expect(golden.provenance).toEqual({
+      sourceCommit: 'b21f48006458fb83e28f0d9307459911fc45c91e',
+      generatorId: 'desert-sortie-generator',
+      generatorVersions: ['1.4.0', '1.5.0'],
+      traversal: 'voxel-material-z-y-x',
+      numericNormalizationDigits: 9,
+      hash: 'fnv1a-uint32',
+    });
     expect(fine.world.voxelSize).toBe(0.5);
     expect(physicalDimensions(fine)).toEqual(fine.mission.worldSize);
     expect(fine.mission.id).toBe('desert-sortie-v14-0000002b');
@@ -31,6 +41,7 @@ describe('fine-resolution desert generation', () => {
     const naturalHeights = sampleNaturalHeights(fine);
     expect(naturalHeights.some((height) => !Number.isInteger(height))).toBe(true);
     expect(new Set(naturalHeights).size).toBeGreaterThan(2);
+    expect(generatorSignature(fine, 'ridge-outpost')).toEqual(golden.signatures.half);
   });
 
   it('offers deterministic quarter-unit voxels as an explicit higher-density comparison', () => {
@@ -48,6 +59,7 @@ describe('fine-resolution desert generation', () => {
     expect(sampleNaturalHeights(second)).toEqual(sampleNaturalHeights(first));
     expect(() => new StructureSupport(first.world, first.structures)).not.toThrow();
     assertStructureOccupancy(first);
+    expect(generatorSignature(first, 'crosswind')).toEqual(golden.signatures.quarter);
   }, 20_000);
 
   it('keeps dense ridge terrain authoritatively destructible in physical world units', () => {
