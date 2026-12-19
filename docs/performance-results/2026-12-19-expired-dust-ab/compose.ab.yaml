@@ -1,0 +1,4 @@
+services:
+  production:
+    # Keep the experiment server reachable only from its isolated Compose network.
+    ports: !reset []

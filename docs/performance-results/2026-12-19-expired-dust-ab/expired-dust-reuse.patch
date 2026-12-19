@@ -1,0 +1,300 @@
+--- a/apps/game/src/debris-effects.ts
++++ b/apps/game/src/debris-effects.ts
+@@ -33,6 +33,7 @@
+   fragmentSize?: number;
+   dustStyle?: DebrisDustStyle;
+   fragmentColors?: boolean;
++  retainExpiredParticleBursts?: boolean;
+ }
+ 
+ export interface DebrisPosition {
+@@ -58,6 +59,7 @@
+ 
+ interface ParticleBurstSlot {
+   system: GPUParticleSystem;
++  idle: boolean;
+   stopTimer?: number;
+   resetTimer?: number;
+ }
+@@ -72,6 +74,7 @@
+   readonly #fragmentSize: number;
+   readonly #dustStyle: DebrisDustStyle;
+   readonly #usesFragmentColors: boolean;
++  readonly #retainExpiredParticleBursts: boolean;
+   readonly #fragmentShape: PhysicsShapeBox;
+   readonly #fragmentMaterial: StandardMaterial;
+   readonly #burstTexture: DynamicTexture;
+@@ -102,6 +105,7 @@
+     this.#fragmentSize = positiveNumber(options.fragmentSize ?? DEFAULT_FRAGMENT_SIZE, 'fragmentSize');
+     this.#dustStyle = options.dustStyle ?? 'technical';
+     this.#usesFragmentColors = options.fragmentColors ?? false;
++    this.#retainExpiredParticleBursts = options.retainExpiredParticleBursts ?? false;
+     this.#fragmentShape = new PhysicsShapeBox(
+       Vector3.Zero(),
+       Quaternion.Identity(),
+@@ -343,8 +347,12 @@
+ 
+   #emitParticleBurst(center: DebrisPosition): void {
+     let slot: ParticleBurstSlot;
+-    if (this.#particleSlots.length < this.#maxParticleBursts) {
+-      slot = { system: this.#createParticleSystem() };
++    const idleSlot = this.#particleSlots.find((candidate) => candidate.idle);
++    if (idleSlot) {
++      slot = idleSlot;
++      clearParticleTimers(slot);
++    } else if (this.#particleSlots.length < this.#maxParticleBursts) {
++      slot = { system: this.#createParticleSystem(), idle: false };
+       this.#particleSlots.push(slot);
+     } else {
+       slot = this.#particleSlots[this.#particleCursor % this.#particleSlots.length]!;
+@@ -354,6 +362,7 @@
+       slot.system.reset();
+     }
+ 
++    slot.idle = false;
+     slot.system.emitter = new Vector3(center.x, center.y, center.z);
+     slot.system.start();
+     slot.stopTimer = window.setTimeout(() => {
+@@ -364,6 +373,10 @@
+       slot.resetTimer = undefined;
+       slot.system.stop();
+       slot.system.reset();
++      if (this.#retainExpiredParticleBursts) {
++        slot.idle = true;
++        return;
++      }
+       slot.system.dispose(false);
+       const index = this.#particleSlots.indexOf(slot);
+       if (index >= 0) this.#particleSlots.splice(index, 1);
+--- a/apps/game/src/debris-effects.havok.test.ts
++++ b/apps/game/src/debris-effects.havok.test.ts
+@@ -25,8 +25,8 @@
+ beforeEach(() => {
+   vi.stubGlobal('OffscreenCanvas', TestCanvas);
+   vi.stubGlobal('window', {
+-    setTimeout,
+-    clearTimeout,
++    setTimeout: (callback: TimerHandler, delay?: number) => setTimeout(callback, delay),
++    clearTimeout: (timer?: number) => clearTimeout(timer),
+     addEventListener: () => undefined,
+     removeEventListener: () => undefined,
+   });
+@@ -45,6 +45,7 @@
+     fixture.engine.dispose();
+   }
+   vi.unstubAllGlobals();
++  vi.useRealTimers();
+ });
+ 
+ describe('DebrisEffects material colors', () => {
+@@ -119,9 +120,38 @@
+     expect(launched.rigidDebrisSetupMs).toBeGreaterThanOrEqual(0);
+     expect(launched.dustSetupMs).toBeGreaterThanOrEqual(0);
+   });
++
++  it('optionally reuses expired dust slots while reset and dispose release them', async () => {
++    vi.useFakeTimers();
++    const { debris, scene } = await createFixture(false, true);
++    debris.relaunchBenchmark([{ x: 0, y: 0, z: 0 }], 1, 0);
++    expect(scene.particleSystems).toHaveLength(1);
++    const first = scene.particleSystems[0];
++
++    vi.advanceTimersByTime(1_400);
++    expect(scene.particleSystems).toEqual([first]);
++    debris.relaunchBenchmark([{ x: 1, y: 0, z: 0 }], 1, 1);
++    expect(scene.particleSystems).toEqual([first]);
++
++    debris.reset();
++    expect(scene.particleSystems).toHaveLength(0);
++    debris.relaunchBenchmark([{ x: 2, y: 0, z: 0 }], 1, 2);
++    expect(scene.particleSystems).toHaveLength(1);
++    debris.dispose();
++    expect(scene.particleSystems).toHaveLength(0);
++  });
++
++  it('keeps disposal and recreation as the default expired-dust lifecycle', async () => {
++    vi.useFakeTimers();
++    const { debris, scene } = await createFixture(false);
++    debris.relaunchBenchmark([{ x: 0, y: 0, z: 0 }], 1, 0);
++    expect(scene.particleSystems).toHaveLength(1);
++    vi.advanceTimersByTime(1_400);
++    expect(scene.particleSystems).toHaveLength(0);
++  });
+ });
+ 
+-async function createFixture(fragmentColors: boolean): Promise<Fixture> {
++async function createFixture(fragmentColors: boolean, retainExpiredParticleBursts = false): Promise<Fixture> {
+   const engine = new NullEngine();
+   const scene = new Scene(engine);
+   const wasmBinary = new Uint8Array(await readFile(havokWasmPath)).buffer;
+@@ -133,6 +163,7 @@
+     maxBodies: 3,
+     maxParticleBursts: 1,
+     fragmentColors,
++    retainExpiredParticleBursts,
+   });
+   const fixture = { engine, scene, debris };
+   fixtures.push(fixture);
+--- a/apps/game/src/main.ts
++++ b/apps/game/src/main.ts
+@@ -100,6 +100,7 @@
+   physicsMs: ReturnType<typeof summarizeTimings>;
+   bursts: readonly MeasuredBurst[];
+   memory: { final: ReturnType<typeof getTrackedMemory>; peakTotalTrackedBytes: number };
++  experiment?: { expiredDustReuse: 'retain' };
+ }
+ 
+ const canvas = getElement<HTMLCanvasElement>('game');
+@@ -118,12 +119,14 @@
+ const camera = createCamera();
+ const shadowGenerator = createLights();
+ const terrainMaterial = createTerrainMaterial();
++const retainExpiredDust = new URLSearchParams(location.search).get('dustReuse') === 'retain';
+ let selectedColliderTopology: ColliderTopology = 'full';
+ let chunkRenderer = createChunkRenderer();
+ const debris = new DebrisEffects(scene, shadowGenerator, {
+   maxBodies: BENCHMARK_DEBRIS_BODY_LIMIT,
+   maxParticleBursts: 8,
+   fragmentSize: DEFAULT_FRAGMENT_SIZE,
++  retainExpiredParticleBursts: retainExpiredDust,
+ });
+ 
+ let selectedProfile: VoxelWorldProfile = 'representative';
+@@ -451,6 +454,7 @@
+     physicsMs: summarizeTimings(run.physicsSamples),
+     bursts: run.bursts.map((burst) => ({ ...burst })),
+     memory: { final: getTrackedMemory(), peakTotalTrackedBytes: run.peakTrackedMemoryBytes },
++    ...(retainExpiredDust ? { experiment: { expiredDustReuse: 'retain' as const } } : {}),
+   };
+   completedRuns.push(lastCompletedRun);
+   currentRun = undefined;
+--- a/scripts/profile-browser.mjs
++++ b/scripts/profile-browser.mjs
+@@ -62,6 +62,7 @@
+     '--output',
+     '--timeout-ms',
+     '--url',
++    '--dust-reuse',
+   ]);
+   for (const option of values.keys()) {
+     if (!known.has(option)) throw new Error(`Unknown option ${option}.`);
+@@ -80,6 +81,10 @@
+     '--timeout-ms',
+   );
+   const output = values.get('--output') ?? '/output/voxel-strike-browser-profile.json';
++  const dustReuse = values.get('--dust-reuse') ?? 'recreate';
++  if (dustReuse !== 'recreate' && dustReuse !== 'retain') {
++    throw new Error('--dust-reuse must be recreate or retain.');
++  }
+   if (!isAbsolute(output))
+     throw new Error('--output must be an absolute path inside a mounted container directory.');
+   const baseUrl = values.get('--url') ?? environment.VOXEL_STRIKE_TEST_URL ?? 'http://production:8080';
+@@ -98,6 +103,7 @@
+     output,
+     timeoutMs,
+     baseUrl: parsedUrl.toString().replace(/\/$/, ''),
++    dustReuse,
+   };
+ }
+ 
+@@ -118,7 +124,7 @@
+   );
+ }
+ 
+-export function validateProfileExport(payload, plan) {
++export function validateProfileExport(payload, plan, dustReuse = 'recreate') {
+   if (!isRecord(payload) || payload.benchmark !== 'voxel-strike-stack-validation') {
+     throw new Error('Downloaded file is not a Voxel Strike stack-validation export.');
+   }
+@@ -133,6 +139,10 @@
+     const run = payload.results[index];
+     if (!isRecord(run) || run.profile !== expected.profile || run.bodyTarget !== expected.bodyTarget) {
+       throw new Error(`Exported run ${index + 1} does not match the requested profile and body target.`);
++    }
++    const retained = isRecord(run.experiment) && run.experiment.expiredDustReuse === 'retain';
++    if (retained !== (dustReuse === 'retain')) {
++      throw new Error(`Exported run ${index + 1} does not match the requested dust reuse experiment.`);
+     }
+     const workload = run.workload;
+     if (!isRecord(workload) || workload.chunkEdgeVoxels !== expected.chunkEdgeVoxels) {
+@@ -213,7 +223,8 @@
+     });
+     page.on('pageerror', (error) => browserErrors.push(`page: ${error.message}`));
+ 
+-    await page.goto(`${options.baseUrl}/benchmark.html`, {
++    const experimentQuery = options.dustReuse === 'retain' ? '?dustReuse=retain' : '';
++    await page.goto(`${options.baseUrl}/benchmark.html${experimentQuery}`, {
+       waitUntil: 'domcontentloaded',
+       timeout: options.timeoutMs,
+     });
+@@ -253,7 +264,11 @@
+     const download = await pendingDownload;
+     const downloadPath = await download.path();
+     if (!downloadPath) throw new Error('Browser benchmark export was not written.');
+-    const payload = validateProfileExport(JSON.parse(await readFile(downloadPath, 'utf8')), plan);
++    const payload = validateProfileExport(
++      JSON.parse(await readFile(downloadPath, 'utf8')),
++      plan,
++      options.dustReuse,
++    );
+     throwBrowserErrors(browserErrors);
+     await writeAtomicJson(options.output, payload);
+     process.stderr.write(
+@@ -506,6 +521,7 @@
+   --output /output/results.json        Absolute path in a mounted output directory
+   --timeout-ms 15000..180000           Per-navigation and per-run timeout
+   --url http://production:8080         Running benchmark server
++  --dust-reuse recreate|retain         Expired dust lifecycle experiment (default: recreate)
+   --help                               Show this help
+ 
+ Run order is bodies, chunk edges, repetitions, then collider modes. Use
+--- a/scripts/profile-browser.test.mjs
++++ b/scripts/profile-browser.test.mjs
+@@ -16,6 +16,7 @@
+       output: '/output/voxel-strike-browser-profile.json',
+       timeoutMs: 60_000,
+       baseUrl: 'http://production:8080',
++      dustReuse: 'recreate',
+     });
+     assert.deepEqual(
+       planProfileRuns({ ...options, bodies: [300], colliders: ['full', 'merged'], repetitions: 2 }),
+@@ -98,6 +99,8 @@
+           '/results/profile.json',
+           '--timeout-ms',
+           '90000',
++          '--dust-reuse',
++          'retain',
+         ],
+         { VOXEL_STRIKE_TEST_URL: 'http://server:8080/' },
+       ),
+@@ -111,6 +114,7 @@
+         output: '/results/profile.json',
+         timeoutMs: 90_000,
+         baseUrl: 'http://server:8080',
++        dustReuse: 'retain',
+       },
+     );
+   });
+@@ -128,6 +132,7 @@
+       ['--output', 'relative.json'],
+       ['--timeout-ms', '5000'],
+       ['--url', 'file:///tmp/page'],
++      ['--dust-reuse', 'unknown'],
+       ['--unknown', 'value'],
+       ['--profile'],
+     ]) {
+@@ -213,6 +218,14 @@
+     assert.equal(validateProfileExport(valid, plan), valid);
+   });
+ 
++  it('requires an explicit matching retained-dust experiment identity', () => {
++    const retained = structuredClone(valid);
++    retained.results[0].experiment = { expiredDustReuse: 'retain' };
++    assert.equal(validateProfileExport(retained, plan, 'retain'), retained);
++    assert.throws(() => validateProfileExport(retained, plan), /dust reuse experiment/);
++    assert.throws(() => validateProfileExport(valid, plan, 'retain'), /dust reuse experiment/);
++  });
++
+   it('accepts a complete debris setup phase pair while preserving historical exports', () => {
+     assert.equal(validateProfileExport(valid, plan), valid);
+     const measured = structuredClone(valid);

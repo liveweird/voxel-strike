@@ -214,7 +214,24 @@ The exact experiment source `fe09420e9136a12a352a80ace2a99fae4e8ead58` (runtime 
 | 1,000 | 16 | 10.45 (7.8–13.1) | 3.45 (2.7–4.2) | 13.90 (12.0–15.8) |
 | 1,000 | 32 | 7.80 (7.6–8.0) | 3.25 (2.2–4.3) | 11.05 (9.8–12.3) |
 
-For 300 bodies and 16³ chunks the median remaining interval after measured edit, geometry and collision work was 13.85 ms, almost entirely explained by the two new phases. Initial body allocation and the fourth dust burst varied most between repetitions. These two repetitions characterize setup cost and variability; more paired measurements are needed to establish an optimization benefit. Retaining expired particle systems remains a candidate (VS-012), with a tradeoff in retained allocations. The [raw observations](performance-results/2026-12-19-fe09420-debris-phase.json) preserve every stage and workload identity.
+For 300 bodies and 16³ chunks the median remaining interval after measured edit, geometry and collision work was 13.85 ms, almost entirely explained by the two new phases. Initial body allocation and the fourth dust burst varied most between repetitions. These two repetitions characterize setup cost and variability; more paired measurements are needed to establish an optimization benefit. The subsequent retention experiment (VS-012) evaluates the tradeoff in retained allocations. The [raw observations](performance-results/2026-12-19-fe09420-debris-phase.json) preserve every stage and workload identity.
+
+### Expired dust retention A/B experiment (VS-012)
+
+An isolated scratch build applied the [experiment patch](performance-results/2026-12-19-expired-dust-ab/expired-dust-reuse.patch) to `fe09420e9136a12a352a80ace2a99fae4e8ead58` (runtime 0.15.0). Both modes use the same build and server. Recreation follows the published lifecycle; retention stops and resets expired GPU particle systems, holds them in bounded idle slots and reuses them on later bursts. Reset and disposal release all slots. The scratch implementation passed the full container check, including focused lifecycle tests for expiry, same-system reuse and disposal.
+
+The runner executed the order ABBA BAAB, where A recreates and B retains, with one run each at 300 and 1,000 bodies per invocation. All 16 runs used pinned Chromium 160 with ANGLE/Vulkan SwiftShader, the representative workload-r2, merged 16³ colliders and the 1920×1080 buffer. Every run reached its full configured moving-body peak and exact stage removals `[218, 528, 240, 442]`. The table shows medians and ranges from four repetitions per mode/body target, in milliseconds.
+
+| Bodies | Mode | Dust stages 3–4 sum | All dust setup | All burst work | Frame p95 | Physics p95 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 300 | Recreate | 3.70 (2.3–5.0) | 8.05 (5.8–8.9) | 25.70 (24.8–31.8) | 151.15 (148.8–155.9) | 1.95 (1.5–2.7) |
+| 300 | Retain | 0.10 (0–0.2) | 3.60 (3.4–6.0) | 22.10 (20.1–23.5) | 217.30 (211.6–228.1) | 2.20 (1.9–3.3) |
+| 1,000 | Recreate | 1.25 (1.2–1.3) | 3.45 (2.7–4.3) | 26.00 (24.0–31.2) | 172.95 (169.2–173.6) | 4.05 (3.6–4.8) |
+| 1,000 | Retain | 0 (0–0) | 1.95 (1.7–2.3) | 26.00 (24.7–29.7) | 233.00 (225.1–247.0) | 3.75 (3.3–4.7) |
+
+Retention reduced median synchronous dust setup by 55% at 300 bodies and 43% at 1,000. Total burst work fell 14% at 300 and was unchanged at 1,000. Frame p95 increased by 44% and 35% respectively, with disjoint observed ranges in each configuration. Continued scene traversal of stopped systems is a possible cause. The experiment measures synchronous setup and frame scheduling in a software renderer. GPU allocation bytes, actual hardware frame timings and visual equivalence remain unmeasured.
+
+**Decision:** keep the existing expired-system disposal policy. Revisit only if target-hardware measurements establish a meaningful dust bottleneck and a candidate preserves frame budgets and visual behavior. [Reproduction steps and raw exports](performance-results/2026-12-19-expired-dust-ab/README.md) include all eight ordered invocations and the exact experimental code.
 
 ## v0.10 long replay restoration
 
