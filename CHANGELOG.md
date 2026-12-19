@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-19
+
 ### Changed
 
 - New sorties and training use a more inertial flight model with slower cruise acceleration, longer passive coast-down, more drift through turns and slower heading changes. Explicit Space-hover braking remains responsive. The mission panel identifies the active steering profile; new rules 1.3 coexist with published versions and replay identities.
@@ -243,7 +245,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.18.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.19.0...master
+[0.19.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.0
 [0.18.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.18.0
 [0.17.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.17.0
 [0.16.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.1
