@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-19
+
 ### Added
 
 - Contextual low-resource guidance points to the nearest available cache that replenishes the priority resource, with a directional arrow, distance and tactical-map emphasis.
@@ -201,7 +203,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.14.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.15.0...master
+[0.15.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.15.0
 [0.14.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.14.0
 [0.13.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.13.0
 [0.12.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.12.0
