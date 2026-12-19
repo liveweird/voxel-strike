@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 
 - Engine-independent 60 Hz helicopter flight simulation with arcade acceleration and braking, independent aim, automatic terrain clearance, and contextual low-altitude hover. Includes deterministic and property-based tests.
@@ -50,6 +52,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.2.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.3.0...master
+[0.3.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.3.0
 [0.2.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.2.0
 [0.1.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.1.0
