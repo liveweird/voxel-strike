@@ -18,6 +18,7 @@ Open [http://localhost:5173](http://localhost:5173) in your browser. The server 
 - **Pointer** — independent aiming against terrain and ground threats. **Left click** fires the cannon, **right click** launches a rocket.
 - **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
+- **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.
 - Gamepad left stick moves, right stick aims, right trigger fires the cannon, left trigger launches a rocket, left bumper requests low hover, and the west face button interacts.
 
 Enter a seed and deploy to replay a generated layout, or choose the random seed button for a fresh operation. Follow the mission waypoint and tactical map. Complete the objectives before returning to extraction. Use the [flight training range](http://localhost:5173/flight.html) to practice movement and low hover, and the [performance range](http://localhost:5173/benchmark.html) for interactive destruction and benchmark profiles.

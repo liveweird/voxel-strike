@@ -31,6 +31,8 @@ import {
 } from './flight-view';
 import { createHelicopter } from './helicopter';
 import { getElement, SortieHud } from './sortie-hud';
+import { createSortieAudio } from './sortie-audio';
+import { connectAudioControls } from './sortie-audio-controls';
 import {
   createSortieRuntime,
   restoreSortieAsync,
@@ -104,6 +106,14 @@ let lastSavedTick = -1;
 let autosaveEnabled = true;
 
 const controls = new FlightControls(canvas, { onPause: togglePause, onRestart: restart });
+const audio = createSortieAudio();
+connectAudioControls(
+  audio,
+  canvas,
+  getElement<HTMLButtonElement>('sound-toggle'),
+  getElement<HTMLInputElement>('sound-volume'),
+  abort.signal,
+);
 
 function startSortie(seed: number): void {
   if (restoring || disposed) return;
@@ -123,11 +133,13 @@ function installRuntime(next: SortieRuntime): void {
   terrain = next.terrain;
   current = next.snapshot;
   previous = current;
+  audio.reset(current);
   chunkRenderer.rebuildAll(terrain);
   visuals = createSortieVisuals(scene, shadows, generated);
   if (pauseDialog.open) pauseDialog.close();
   if (debriefDialog.open) debriefDialog.close();
   paused = false;
+  if (!restoring) audio.resume();
   accumulator = 0;
   presentationTimeSeconds = 0;
   saveGeneration += 1;
@@ -191,8 +203,9 @@ function advanceSimulation(frameSeconds: number): void {
   while (accumulator >= FIXED_STEP_SECONDS && steps < MAX_CATCHUP_STEPS && current.status === 'active') {
     const target = pointerTarget();
     const flight = current.combat.flight;
+    const basis = getCameraBasis(camera);
     const input = controls.sample(
-      getCameraBasis(camera),
+      basis,
       target ? { x: target.x - flight.position.x, z: target.z - flight.position.z } : undefined,
     );
     const command: SortieCommand = {
@@ -208,6 +221,7 @@ function advanceSimulation(frameSeconds: number): void {
     for (const key of frame.dirtyChunks) dirtyChunks.add(key);
     commits.push(...frame.destructionCommits);
     visuals?.consumeEvents(frame.events);
+    audio.consumeFrame(current, frame.events, { cameraRight: { ...basis.right, y: 0 } });
     accumulator -= FIXED_STEP_SECONDS;
     steps += 1;
   }
@@ -312,11 +326,15 @@ function restoreProgress(completed: number, total: number): void {
 
 function setRestorePending(pending: boolean): void {
   restoring = pending;
+  if (pending) audio.pause();
   canvas.inert = pending;
   getElement('seed-form').inert = pending;
   getElement('save-tools').inert = pending;
   getElement('sortie-actions').inert = pending;
-  if (!pending && !paused && current.status === 'active') canvas.focus({ preventScroll: true });
+  if (!pending && !paused && current.status === 'active') {
+    audio.resume();
+    canvas.focus({ preventScroll: true });
+  }
 }
 
 async function importSave(file: File): Promise<void> {
@@ -385,10 +403,12 @@ function setPaused(next: boolean): void {
   scene.physicsEnabled = !paused;
   pauseButton.textContent = paused ? 'Resume' : 'Pause';
   if (paused) {
+    audio.pause();
     queueSave(true);
     pauseDialog.showModal();
     getElement<HTMLButtonElement>('resume-button').focus();
   } else {
+    audio.resume();
     if (pauseDialog.open) pauseDialog.close();
     canvas.focus({ preventScroll: true });
   }
@@ -491,7 +511,12 @@ window.addEventListener('resize', resize, { signal: abort.signal });
 document.addEventListener(
   'visibilitychange',
   () => {
-    if (document.visibilityState === 'hidden' && runtime) queueSave(true);
+    if (document.visibilityState !== 'hidden' || !runtime || restoring || disposed) return;
+    if (!paused && current.status === 'active') setPaused(true);
+    else {
+      audio.pause();
+      queueSave(true);
+    }
   },
   { signal: abort.signal },
 );
@@ -571,6 +596,7 @@ function dispose(): void {
   disposed = true;
   abort.abort();
   saveStore.close();
+  void audio.dispose().catch(() => undefined);
   controls.dispose();
   engine.stopRenderLoop();
   visuals?.dispose();

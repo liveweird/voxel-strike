@@ -499,6 +499,19 @@ kbd {
   text-transform: uppercase;
   margin: 10px 0 17px;
 }
+.volume-setting {
+  display: grid;
+  gap: 8px;
+  margin: 0 auto 20px;
+  width: min(230px, 100%);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+.volume-setting input {
+  width: 100%;
+  accent-color: var(--amber);
+}
 #debrief-summary {
   color: var(--muted);
   font-size: 12px;

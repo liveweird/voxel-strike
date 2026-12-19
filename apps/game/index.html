@@ -122,6 +122,15 @@
       <nav id="sortie-actions" class="actions" aria-label="Sortie actions" inert>
         <button id="pause-button" type="button">Pause</button>
         <button id="restart-button" type="button">Restart</button>
+        <button
+          id="sound-toggle"
+          type="button"
+          aria-label="Sound"
+          aria-pressed="true"
+          data-audio-status="locked"
+        >
+          Sound on
+        </button>
         <a href="/flight.html">Flight range</a>
         <a href="/benchmark.html">Benchmark</a>
       </nav>
@@ -136,6 +145,9 @@
         <div class="dialog-card">
           <p>Sortie suspended</p>
           <h2 id="pause-title">Paused</h2>
+          <label class="volume-setting" for="sound-volume"
+            >Sound volume <input id="sound-volume" type="range" min="0" max="100" step="5" value="65"
+          /></label>
           <button id="resume-button" type="button">Resume flight</button>
         </div>
       </dialog>

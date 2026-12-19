@@ -127,7 +127,7 @@ Source plan: [plan.md](plan.md). Status: draft. Tasks are sequenced by dependenc
 - [ ] **6.2 Presentation polish**
   - Add impact effects, bounded debris, rotor wash, spatial audio, camera feedback, objective markers and accessible HUD.
   - Acceptance: representative visual scenes and audio events are reviewed, controls and status are legible, performance remains within calibrated budgets.
-  - Progress: original threat/projectile/subject visuals, bounded physical and GPU blast effects, map/waypoint guidance, resource and objective status, passive nonblocking HUD and modal debrief integrated. Audio, further art/feedback polish, viewport and hardware review remain planned.
+  - Progress: original threat/projectile/subject visuals, bounded physical and GPU blast effects, map/waypoint guidance, resource and objective status, passive nonblocking HUD and modal debrief integrated. Original synthesized Web Audio provides a motion-dependent rotor, spatial hostile-fire/explosion sounds, warning and mission cues. Fifteen audio unit tests cover graph cleanup, voice caps, spatial mix and unlock retry, and six production browser scenarios passed including audio preference persistence and terminal/save flows. Further visual polish, audible desktop and hardware review remain planned.
   - Dependencies: 5.3, 6.1. Scope: medium. Paths: `apps/game/`, `content/`.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
