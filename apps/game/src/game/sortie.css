@@ -445,22 +445,24 @@ kbd {
   font-size: inherit;
 }
 .aim-reticle {
+  --reticle-color: #e4ebe3;
   position: fixed;
   width: 28px;
   height: 28px;
   transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 1px #171a14) drop-shadow(0 0 2px #171a14);
   pointer-events: none;
 }
 .aim-reticle::before {
   position: absolute;
   inset: 4px;
-  border: 1px solid #ffcc78d9;
+  border: 1px dashed var(--reticle-color);
   border-radius: 50%;
   content: '';
 }
 .aim-reticle i {
   position: absolute;
-  background: #ffcc78df;
+  background: var(--reticle-color);
 }
 .aim-reticle i:first-child {
   top: 13px;
@@ -473,6 +475,29 @@ kbd {
   left: 13px;
   width: 1px;
   height: 28px;
+}
+.aim-reticle[data-aim-target='terrain'] {
+  --reticle-color: #ffcc78;
+}
+.aim-reticle[data-aim-target='terrain']::before {
+  border-style: solid;
+  border-radius: 2px;
+}
+.aim-reticle[data-aim-target='hostile'] {
+  --reticle-color: #ff7061;
+}
+.aim-reticle[data-aim-target='hostile']::before {
+  inset: 3px;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.aim-reticle[data-aim-target='hostile'] i:first-child {
+  height: 2px;
+}
+.aim-reticle[data-aim-target='hostile'] i:last-child {
+  width: 2px;
 }
 .loading {
   position: fixed;

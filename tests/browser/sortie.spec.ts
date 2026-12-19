@@ -19,6 +19,10 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
   await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '16');
   await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '500');
   await page.screenshot({ path: testInfo.outputPath('sortie-start.png') });
+  await page.mouse.move(640, 65);
+  await expect(page.locator('#aim-reticle')).toBeVisible();
+  await expect(page.locator('#aim-reticle')).toHaveAttribute('data-aim-target', 'empty');
+  await page.screenshot({ path: testInfo.outputPath('sortie-aim-empty.png') });
 
   // Aim at visible terrain near the aircraft, using real pointer and mouse-button input.
   await page.mouse.move(640, 490);
@@ -47,6 +51,8 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
     await page.locator('#terrain-edits').getAttribute('data-removed-voxels'),
   );
   await page.mouse.move(605, 500);
+  await expect(page.locator('#aim-reticle')).toBeVisible();
+  await expect(page.locator('#aim-reticle')).toHaveAttribute('data-aim-target', 'terrain');
   await page.mouse.down({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#rockets').getAttribute('data-resource-rockets')), {
@@ -63,12 +69,16 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
 
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(page.locator('#aim-reticle')).toBeHidden();
+  await expect(page.locator('#aim-reticle')).toHaveAttribute('data-aim-target', 'empty');
   const pausedFuel = await page.locator('#fuel').getAttribute('data-resource-fuel');
   await page.waitForTimeout(300);
   expect(await page.locator('#fuel').getAttribute('data-resource-fuel')).toBe(pausedFuel);
   await page.getByRole('button', { name: 'Resume flight' }).click();
   await expect(page.locator('#pause-dialog')).toBeHidden();
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect(page.locator('#aim-reticle')).toBeHidden();
+  await expect(page.locator('#aim-reticle')).toHaveAttribute('data-aim-target', 'empty');
   await expect(page.locator('#position')).toHaveAttribute('data-flight-position', start!);
   await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '16');
   await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');

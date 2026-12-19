@@ -154,6 +154,14 @@ let lastSavedTick = -1;
 let autosaveEnabled = true;
 let rejectedLinkIssue: string | undefined;
 let unloadedLocalSave: LocalSaveRead = { present: false };
+type AimReticleTarget = 'empty' | 'terrain' | 'hostile';
+interface PointerTargetSelection {
+  readonly point: WorldVector3 | null;
+  readonly reticleTarget: AimReticleTarget;
+  readonly pointer?: Readonly<{ x: number; y: number }>;
+  readonly threatId?: string;
+}
+let pointerTargetSelection: PointerTargetSelection = { point: null, reticleTarget: 'empty' };
 
 const controls = new FlightControls(canvas, { onPause: togglePause, onRestart: restart });
 const audio = createSortieAudio();
@@ -189,6 +197,7 @@ function deploySortie(descriptor: SortieRuntimeDescriptor): void {
 }
 
 function installRuntime(next: SortieRuntime): void {
+  resetAimFeedback();
   controls.clear();
   visuals?.dispose();
   debris.reset();
@@ -255,17 +264,25 @@ function installRuntime(next: SortieRuntime): void {
   if (current.status !== 'active') finishSortie();
 }
 
-function pointerTarget(): WorldVector3 | null {
+function pointerTarget(): PointerTargetSelection {
   const pointer = controls.pointerPosition;
-  if (!pointer || canvas.clientWidth === 0 || canvas.clientHeight === 0) return null;
+  if (!pointer || canvas.clientWidth === 0 || canvas.clientHeight === 0)
+    return { point: null, reticleTarget: 'empty' };
   const { x, y } = pointerCoordinatesForPicking(pointer);
   const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera, false);
   const end = ray.origin.add(ray.direction.scale(camera.maxZ));
   const hit = findWeaponImpact(terrain, ray.origin, end, current.combat.threats);
-  if (!hit) return null;
-  if (hit.kind === 'threat')
-    return current.combat.threats.find(({ id }) => id === hit.threatId)?.position ?? hit.point;
-  return hit.point;
+  if (!hit) return { point: null, reticleTarget: 'empty', pointer };
+  if (hit.kind === 'threat') {
+    const threat = current.combat.threats.find(({ id }) => id === hit.threatId);
+    return {
+      point: threat?.position ?? hit.point,
+      reticleTarget: threat && threat.armor > 0 ? 'hostile' : 'empty',
+      pointer,
+      threatId: hit.threatId,
+    };
+  }
+  return { point: hit.point, reticleTarget: 'terrain', pointer };
 }
 
 function applyDestruction(commits: readonly DestructionCommit[]): void {
@@ -293,7 +310,8 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
   const dirtyChunks = new Set<string>();
   const commits: DestructionCommit[] = [];
   while (accumulator >= FIXED_STEP_SECONDS && steps < MAX_CATCHUP_STEPS && current.status === 'active') {
-    const target = pointerTarget();
+    pointerTargetSelection = pointerTarget();
+    const target = pointerTargetSelection.point;
     const flight = current.combat.flight;
     const basis = getCameraBasis(camera);
     const input = controls.sample(
@@ -371,10 +389,30 @@ function updateHud(nowMs: number): void {
 
 function updateReticle(): void {
   const pointer = controls.pointerPosition;
-  reticle.hidden = pointer === undefined || paused || current.status !== 'active';
+  const hidden =
+    pointer === undefined || controls.aimSource === 'gamepad' || paused || current.status !== 'active';
+  const sampledPointer = pointerTargetSelection.pointer;
+  let target: AimReticleTarget = 'empty';
+  if (!hidden && pointer && sampledPointer?.x === pointer.x && sampledPointer.y === pointer.y) {
+    target = pointerTargetSelection.reticleTarget;
+    if (
+      target === 'hostile' &&
+      !current.combat.threats.some(({ id, armor }) => id === pointerTargetSelection.threatId && armor > 0)
+    ) {
+      target = 'empty';
+    }
+  }
+  if (reticle.dataset.aimTarget !== target) reticle.dataset.aimTarget = target;
+  reticle.hidden = hidden;
   if (!pointer) return;
   reticle.style.left = `${pointer.x}px`;
   reticle.style.top = `${pointer.y}px`;
+}
+
+function resetAimFeedback(): void {
+  pointerTargetSelection = { point: null, reticleTarget: 'empty' };
+  reticle.dataset.aimTarget = 'empty';
+  reticle.hidden = true;
 }
 
 function showSaveStatus(status: 'saving' | 'saved' | 'error', message: string): void {
@@ -541,7 +579,10 @@ function restoreProgress(completed: number, total: number): void {
 
 function setRestorePending(pending: boolean): void {
   restoring = pending;
-  if (pending) audio.pause();
+  if (pending) {
+    audio.pause();
+    resetAimFeedback();
+  }
   canvas.inert = pending;
   getElement('seed-form').inert = pending;
   getElement('save-tools').inert = pending;
@@ -591,6 +632,7 @@ async function importSave(file: File): Promise<void> {
 
 function finishSortie(): void {
   if (debriefDialog.open) return;
+  resetAimFeedback();
   controls.clear();
   accumulator = 0;
   pauseButton.disabled = true;
@@ -630,6 +672,7 @@ function setPaused(next: boolean): void {
   if (restoring || disposed || current.status !== 'active' || next === paused) return;
   paused = next;
   accumulator = 0;
+  resetAimFeedback();
   controls.clear();
   previousFrameTime = performance.now();
   scene.physicsEnabled = !paused;

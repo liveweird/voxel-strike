@@ -63,6 +63,12 @@ test('standard gamepad pauses safely and resumes flight without firing held weap
     timeout: 45_000,
   });
   await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '500');
+  await page.mouse.move(605, 500);
+  await expect(page.locator('#aim-reticle')).toBeVisible();
+  await setGamepad(page, { axes: [0, 0, 1, 0] });
+  await expect(page.locator('#aim-reticle')).toBeHidden();
+  await setGamepad(page, { axes: [0, 0, 0, 0] });
+  await expect(page.locator('#aim-reticle')).toBeVisible();
 
   await page.locator('#game').evaluate((canvas) => {
     const controls = window as typeof window & {

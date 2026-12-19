@@ -9,6 +9,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Repeatable broad seed-sortie diagnostic using the authoritative reference pilot, with three matching 357-case sweeps and raw result evidence.
 - Material-colored physical voxel fragments use one opaque shared thin-instance color buffer, preserving the original fixed physics budget and technical-range workload.
 - Desktop HUD and pause-layout regression coverage at 1440×900, 1024×600, and 760×600, with six-size viewport review evidence.
+- Shape-and-color pointer selection feedback for terrain, live hostile and empty ray hits, with pointer reticle suppression during active gamepad aiming.
 
 ### Changed
 

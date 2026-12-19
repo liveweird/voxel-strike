@@ -17,7 +17,7 @@ Run the checked production build locally with `docker compose --profile producti
 ## Play a sortie
 
 - **WASD** — camera-relative flight and automatic terrain clearance.
-- **Pointer** — independent aiming against terrain and ground threats. **Left click** fires the cannon, **right click** launches a rocket.
+- **Pointer** — independent aiming against terrain and ground threats. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. **Left click** fires the cannon, **right click** launches a rocket.
 - **Space** — descend into low hover. Hold **E** while hovering steadily to collect supplies, rescue or retrieve a field objective, and extract.
 - **P / Esc** — pause or resume. **R** — restart.
 - **Sound** toggles the original synthesized audio. Adjust game volume in the pause menu. Audio starts with a flight input and preferences are stored locally. Leaving the tab pauses an active sortie.

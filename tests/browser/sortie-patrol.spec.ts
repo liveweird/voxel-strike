@@ -28,6 +28,7 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   const held = new Set<string>();
   let firing = false;
   let photographed = false;
+  let hostileCueObserved = false;
   try {
     for (let frame = 0; frame < 230; frame += 1) {
       if (Number(await scout.getAttribute('data-armor')) === 0) break;
@@ -54,6 +55,13 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
         firing = shouldFire;
       }
       await page.clock.fastForward(140);
+      if (
+        !hostileCueObserved &&
+        (await page.locator('#aim-reticle').getAttribute('data-aim-target')) === 'hostile'
+      ) {
+        hostileCueObserved = true;
+        await page.screenshot({ path: testInfo.outputPath('patrol-hostile-cue.png') });
+      }
     }
   } finally {
     await updateKeys(page, held, []);
@@ -61,8 +69,10 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
     await page.clock.resume();
   }
   expect(photographed).toBe(true);
+  expect(hostileCueObserved).toBe(true);
   await expect(scout).toHaveAttribute('data-armor', '0');
   await expect(scout).toBeHidden();
+  await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-aim-target', 'hostile');
   const destroyedPosition = await scout.getAttribute('data-world-position');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
