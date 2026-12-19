@@ -17,3 +17,22 @@ export const DEFAULT_FLIGHT_CONFIG: Readonly<FlightConfig> = Object.freeze({
   maxDescentSpeed: 6,
   verticalAcceleration: 18,
 });
+
+/** More deliberate cruise handling for new v0.19 gameplay rules. */
+export const INERTIAL_FLIGHT_CONFIG: Readonly<FlightConfig> = Object.freeze({
+  maxHorizontalSpeed: 24,
+  horizontalAcceleration: 14,
+  horizontalBraking: 6,
+  hoverMaxHorizontalSpeed: 4,
+  hoverHorizontalAcceleration: 30,
+  yawRateRadiansPerSecond: Math.PI,
+  normalClearance: 9,
+  hoverClearance: 3.25,
+  footprintRadius: 3.75,
+  boundaryMargin: 1,
+  terrainLookaheadSeconds: 0.75,
+  terrainProbeSpacing: 0.5,
+  maxClimbSpeed: 10,
+  maxDescentSpeed: 6,
+  verticalAcceleration: 18,
+});

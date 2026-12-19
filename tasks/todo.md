@@ -139,8 +139,12 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [x] **6.4 Diorama surface depth and building details (v0.18)**
   - Implement measured ambient/contact shading and coherent world-space terrain grain; enrich the original destructible buildings using versioned generation.
   - Acceptance: shading respects current geometry after craters, no seams or large stripe artifacts; terrain grain remains continuous across merged rectangles; architectural details use real voxel occupancy, ownership and support. Preserve existing generator/replay fixtures and measure representative Fine and Extra fine scenes.
-  - Player feedback: v0.17 looks much better. Steering inertia and turning drift are scheduled separately in VS-019.
+  - Player feedback: v0.17 and v0.18 look much better. Steering inertia and turning drift are scheduled in VS-019.
   - Evidence: matched visual screenshots, eight destruction/restoration runs, four native AO comparisons and four native 192² physics runs are recorded in the [diorama comparison](../docs/performance-results/2026-12-19-diorama-detail/README.md). Versioned generator and edited-world replay goldens pin actual detailed-cell destruction. The eight Standard reference-pilot runs completed with all threats disabled and full armor. Further full-size live gameplay performance remains VS-007.
+
+- [ ] **6.5 Helicopter flight feel (v0.19)**
+  - Increase horizontal momentum, coast distance and lateral drift on changing direction; provide distinct low-hover handling and visual pitch/banking cues.
+  - Acceptance: fixed-tick coast-down and turn trajectories quantify the change, explicit hover and rotor clearance remain safe, and the same new flight tuning is usable in training and a fresh sortie. Version the gameplay rules, preserve exact prior replay identities, verify deterministic mission completion and ordinary keyboard/pointer/gamepad scenarios.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 

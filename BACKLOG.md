@@ -25,11 +25,11 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 
 | VS-018 | Completed | Contact and ambient occlusion | v0.18 adds optional scene-owned SSAO, coherent world-space terrain grain and versioned destructible building detail. Both fine grids passed visual, lifecycle, replay and reference-pilot checks; native idle comparison supports the default setting. Full-size gameplay profiling continues in VS-007. |
 
-| VS-019 | Planned | Helicopter inertia and turning drift | Player feedback: releasing movement input stops the helicopter and settles into hover too quickly; direction changes have too little lateral drift. Revisit in flight-feel release 0.21. Tune acceleration, braking, heading changes and hover capture using reproducible coast-down/turn trajectories and keyboard/gamepad playtests. Keep clearance safe and version authoritative flight rules for existing replays. |
+| VS-019 | Active | Helicopter inertia and turning drift | Player feedback: releasing movement input stops the helicopter and settles into hover too quickly; direction changes have too little lateral drift. The player approved moving this work forward to flight-feel release 0.19. Tune acceleration, braking, direction changes and hover capture using reproducible coast-down/turn trajectories and keyboard/gamepad playtests. Add bounded visual banking, keep clearance safe and version authoritative flight rules for existing replays. |
 
 ## Next active work
 
-- Continue desert biome and mission presentation polish after the v0.18 diorama checkpoint.
-- Plan the steering inertia and turning-drift calibration (VS-019) for the flight-feel release. Keep continuous sloped surfaces (VS-017) parked pending coherent geometry and collision design.
+- Deliver flight feel (VS-019) in v0.19, then improve combat effects in v0.20, mission variety and enemy encounters in v0.21, and desktop audio/difficulty/performance calibration in v0.22.
+- Keep continuous sloped surfaces (VS-017) parked pending coherent geometry and collision design.
 - Finish representative target-GPU workload and chunk-edge validation (VS-007), and run the desktop calibration session for flight, audio, controller and difficulty (VS-008).
 - Monitor the page-memory signal (VS-014). Dust retention has been evaluated and remains parked (VS-012). The [milestone checklist](tasks/todo.md) records verified gameplay and persistence work alongside outstanding acceptance checks.
