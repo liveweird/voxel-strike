@@ -4,10 +4,14 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-19
+
 ### Added
 
 - Technical range exports separate synchronous rigid-debris pool/relaunch and GPU dust emit/start setup timings, with backward-compatible validation of previous workload exports.
 - Focused Firefox production compatibility smoke using the pinned browser image's virtual display, alongside the full Chromium quality suite.
+
+- Eight representative merged-collider runs record the new debris setup phases. Paired 16-cycle idle and destruction lifecycle runs preserve exact reset resources and saved ticks.
 
 ## [0.15.0] - 2026-12-19
 
@@ -208,7 +212,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.15.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.16.0...master
+[0.16.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.16.0
 [0.15.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.15.0
 [0.14.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.14.0
 [0.13.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.13.0
