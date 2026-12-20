@@ -61,7 +61,7 @@ Every building and freestanding prop occupies authoritative solid voxels with un
 
 Generators 1.20 (Fine) and 1.21 (Extra fine) introduce dry shrubs, muted olive foliage, warm scrub wood, sun-dried grass and small rocky outcrops. A dedicated seed stream chooses sparse clusters of vegetation and rocks away from the authored installations and operational routes. Around 24–48 shrubs, 8–12 tufts and 4–7 rock clusters provide varied natural silhouettes without filling the terrain with props. The same physical shape and placement intent scales to the selected voxel density. All added cells are authoritative solid voxels belonging to independently supported structures and participate in ordinary blast removal. The version-specific palette is registered at world construction; earlier generators retain the published four materials.
 
-Vegetation remains low in the arid biome so it interacts predictably with automatic helicopter clearance, aiming and terrain destruction. The forest biome will have its own tree silhouettes, density and clearance calibration when that biome is introduced.
+Vegetation remains low in the arid biome so it interacts predictably with automatic helicopter clearance, aiming and terrain destruction. The forest biome will have its own tree silhouettes, density and clearance calibration when that biome is introduced. The [matched browser views and geometry diagnostics](desert-detail-results/v029/README.md) record the new props and their rendering and collision costs for both playable terrain densities.
 
 ## Military miniature roster
 
