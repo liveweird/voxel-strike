@@ -1,0 +1,144 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import { describe, expect, it } from 'vitest';
+
+import { createEnemyHelicopterModel } from './enemy-helicopters.js';
+
+describe('enemy helicopter miniatures', () => {
+  it.each(['mi-24', 'mi-28', 'ka-50'] as const)(
+    'keeps the %s silhouette inside the authored presentation envelope',
+    (variant) => {
+      const { engine, scene } = createFixture();
+      const model = createEnemyHelicopterModel(scene, variant, variant);
+
+      try {
+        const bounds = model.body.getHierarchyBoundingVectors(true);
+        const meshes = model.root.getChildMeshes() as Mesh[];
+        const expectedCasters = meshes.filter(
+          ({ name }) => !name.includes('cockpit') && !name.endsWith('-blur'),
+        );
+
+        expect(model.root.position.asArray()).toEqual([0, 0, 0]);
+        expect(model.weaponAnchor.parent).toBe(model.body);
+        expect(model.weaponAnchor.position.z).toBeGreaterThan(0);
+        expect(new Set(model.opaqueShadowMeshes)).toEqual(new Set(expectedCasters));
+        expect(model.opaqueShadowMeshes.every(({ name }) => !name.includes('cockpit'))).toBe(true);
+        expect(model.opaqueShadowMeshes.every(({ name }) => !name.endsWith('-blur'))).toBe(true);
+        expect(meshes.length).toBeGreaterThanOrEqual(20);
+        expect(meshes.length).toBeLessThanOrEqual(40);
+        expect(bounds.min.x).toBeGreaterThanOrEqual(-2.25);
+        expect(bounds.max.x).toBeLessThanOrEqual(2.25);
+        expect(bounds.min.z).toBeGreaterThanOrEqual(-2.25);
+        expect(bounds.max.z).toBeLessThanOrEqual(2.25);
+        expect(bounds.min.y).toBeGreaterThanOrEqual(-0.8);
+        expect(bounds.max.y).toBeLessThanOrEqual(1.5);
+      } finally {
+        model.dispose();
+        scene.dispose();
+        engine.dispose();
+      }
+    },
+  );
+
+  it('gives the Hind a bulky cabin, tandem glazing and five-blade rotors', () => {
+    const { engine, scene } = createFixture();
+    const model = createEnemyHelicopterModel(scene, 'hind', 'mi-24');
+
+    try {
+      expect(scene.getMeshByName('enemy-hind-mi24-cabin')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-hind-mi24-cockpit-front')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-hind-mi24-cockpit-rear')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-hind-mi24-tail-boom')).not.toBeNull();
+      expect(mainBlades(model)).toHaveLength(5);
+      expect(tailBlades(model)).toHaveLength(5);
+    } finally {
+      model.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('gives the Havoc stepped glazing, a nose radome and a four-blade tail rotor', () => {
+    const { engine, scene } = createFixture();
+    const model = createEnemyHelicopterModel(scene, 'havoc', 'mi-28');
+
+    try {
+      expect(scene.getMeshByName('enemy-havoc-mi28-cockpit-front')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-havoc-mi28-cockpit-rear')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-havoc-mi28-nose-radome')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-havoc-mi28-tail-plane')).not.toBeNull();
+      expect(mainBlades(model)).toHaveLength(5);
+      expect(tailBlades(model)).toHaveLength(4);
+    } finally {
+      model.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('gives the single-seat Ka-50 counter-rotating coaxial rotors and no tail rotor', () => {
+    const { engine, scene } = createFixture();
+    const model = createEnemyHelicopterModel(scene, 'hokum', 'ka-50');
+
+    try {
+      expect(scene.getMeshByName('enemy-hokum-ka50-cockpit-single')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-hokum-ka50-side-cannon')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-hokum-ka50-tail-fin--1')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-hokum-ka50-tail-fin-1')).not.toBeNull();
+      expect(model.mainRotors).toHaveLength(2);
+      expect(model.tailRotor).toBeNull();
+      expect(mainBlades(model)).toHaveLength(6);
+
+      model.animateRotors(1 / 60);
+      expect(model.mainRotors[0]?.rotation.y).toBeGreaterThan(0);
+      expect(model.mainRotors[1]?.rotation.y).toBeLessThan(0);
+      expect(model.mainRotors[0]?.rotation.y).toBeCloseTo(-(model.mainRotors[1]?.rotation.y ?? 0));
+    } finally {
+      model.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it.each(['mi-24', 'mi-28'] as const)(
+    'animates %s rotors without allocating and disposes owned resources',
+    (variant) => {
+      const { engine, scene } = createFixture();
+      const model = createEnemyHelicopterModel(scene, variant, variant);
+      const meshCount = scene.meshes.length;
+      const materialCount = scene.materials.length;
+
+      expect(materialCount).toBe(6);
+      expect(model.tailRotor).not.toBeNull();
+      model.animateRotors(1 / 60);
+      model.animateRotors(1 / 30);
+      expect(scene.meshes).toHaveLength(meshCount);
+      expect(model.mainRotors[0]?.rotation.y).toBeGreaterThan(0);
+      expect(model.tailRotor?.rotation.x).toBeGreaterThan(0);
+
+      model.dispose();
+      expect(scene.meshes).toHaveLength(0);
+      expect(scene.materials).toHaveLength(0);
+      expect(() => model.dispose()).not.toThrow();
+
+      scene.dispose();
+      engine.dispose();
+    },
+  );
+});
+
+function mainBlades(model: ReturnType<typeof createEnemyHelicopterModel>): readonly Mesh[] {
+  return model.opaqueShadowMeshes.filter(
+    ({ name }) => name.includes('main-rotor') && name.includes('-blade-'),
+  );
+}
+
+function tailBlades(model: ReturnType<typeof createEnemyHelicopterModel>): readonly Mesh[] {
+  return model.opaqueShadowMeshes.filter(({ name }) => name.includes('tail-rotor-blade-'));
+}
+
+function createFixture(): { engine: NullEngine; scene: Scene } {
+  const engine = new NullEngine();
+  return { engine, scene: new Scene(engine) };
+}
