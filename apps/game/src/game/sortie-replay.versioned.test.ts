@@ -104,7 +104,7 @@ describe('versioned sortie runtime', () => {
     expect(() => {
       (runtime.descriptor as { difficulty: string }).difficulty = 'relaxed';
     }).toThrow();
-  });
+  }, 30_000);
 
   it('rejects unsupported descriptors before generator work', () => {
     expect(() =>

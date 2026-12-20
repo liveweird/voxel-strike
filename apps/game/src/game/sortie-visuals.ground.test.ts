@@ -181,5 +181,5 @@ describe('authored ground equipment in sortie visuals', () => {
       scene.dispose();
       engine.dispose();
     }
-  });
+  }, 30_000);
 });

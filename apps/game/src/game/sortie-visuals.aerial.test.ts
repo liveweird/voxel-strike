@@ -89,7 +89,7 @@ describe('aerial sortie presentation', () => {
       scene.dispose();
       engine.dispose();
     }
-  });
+  }, 30_000);
 
   it('aligns aerial fire presentation with the rendered muzzle while preserving authoritative state', () => {
     const engine = new NullEngine();

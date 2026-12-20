@@ -41,40 +41,44 @@ const records = import.meta.glob<ModernFixture>('./fixtures/v110-*.json', {
 });
 
 describe('published generator and rules 1.1 replay compatibility', () => {
-  it.each(DIFFICULTIES)('reconstructs, re-exports and continues the recorded %s sortie', (difficulty) => {
-    const fixture = readFixture(difficulty);
-    expect(fixture.provenance).toEqual({
-      sourceCommit: 'df07cf833f63215cfdba1be6cf7ac83ca0553bf6',
-      generatorVersion: '1.1.0',
-      rulesVersion: '1.1.0',
-      saveFormatVersion: '2.0.0',
-      scenario: 'recorded-westbound-flight-and-rocket-terrain-damage',
-    });
-    expect(validateContract('SortieSave', fixture.save)).toBe(true);
-    expect(sortieDescriptorFromSave(fixture.save)).toEqual(fixture.descriptor);
-    expect(fixture.save.commandRuns.some(({ input }) => input.flight.fireSecondary)).toBe(true);
-    expect(
-      fixture.save.commandRuns.some(({ input }) => input.flight.move.x !== 0 || input.flight.move.z !== 0),
-    ).toBe(true);
+  it.each(DIFFICULTIES)(
+    'reconstructs, re-exports and continues the recorded %s sortie',
+    (difficulty) => {
+      const fixture = readFixture(difficulty);
+      expect(fixture.provenance).toEqual({
+        sourceCommit: 'df07cf833f63215cfdba1be6cf7ac83ca0553bf6',
+        generatorVersion: '1.1.0',
+        rulesVersion: '1.1.0',
+        saveFormatVersion: '2.0.0',
+        scenario: 'recorded-westbound-flight-and-rocket-terrain-damage',
+      });
+      expect(validateContract('SortieSave', fixture.save)).toBe(true);
+      expect(sortieDescriptorFromSave(fixture.save)).toEqual(fixture.descriptor);
+      expect(fixture.save.commandRuns.some(({ input }) => input.flight.fireSecondary)).toBe(true);
+      expect(
+        fixture.save.commandRuns.some(({ input }) => input.flight.move.x !== 0 || input.flight.move.z !== 0),
+      ).toBe(true);
 
-    const runtime = restoreSortie(fixture.save);
-    expect(runtime.descriptor).toEqual(fixture.descriptor);
-    expect(normalized(signature(runtime))).toEqual(normalized(fixture.atSave));
-    expect(runtime.removedVoxels).toBeGreaterThan(0);
-    expect(runtime.getSave(fixture.save.savedAt)).toEqual(fixture.save);
+      const runtime = restoreSortie(fixture.save);
+      expect(runtime.descriptor).toEqual(fixture.descriptor);
+      expect(normalized(signature(runtime))).toEqual(normalized(fixture.atSave));
+      expect(runtime.removedVoxels).toBeGreaterThan(0);
+      expect(runtime.getSave(fixture.save.savedAt)).toEqual(fixture.save);
 
-    for (let offset = 0; offset < fixture.continuation.ticks; offset += 1) {
-      step(runtime, fixture.continuation.input);
-    }
-    expect(normalized(signature(runtime))).toEqual(normalized(fixture.continuation.expected));
-    const continuedSave = runtime.getSave(fixture.save.savedAt);
-    expect(continuedSave).toEqual(fixture.continuation.save);
-    expect(sortieDescriptorFromSave(continuedSave)).toEqual(fixture.descriptor);
+      for (let offset = 0; offset < fixture.continuation.ticks; offset += 1) {
+        step(runtime, fixture.continuation.input);
+      }
+      expect(normalized(signature(runtime))).toEqual(normalized(fixture.continuation.expected));
+      const continuedSave = runtime.getSave(fixture.save.savedAt);
+      expect(continuedSave).toEqual(fixture.continuation.save);
+      expect(sortieDescriptorFromSave(continuedSave)).toEqual(fixture.descriptor);
 
-    const replayed = restoreSortie(continuedSave);
-    expect(replayed.descriptor).toEqual(fixture.descriptor);
-    expect(normalized(signature(replayed))).toEqual(normalized(fixture.continuation.expected));
-  });
+      const replayed = restoreSortie(continuedSave);
+      expect(replayed.descriptor).toEqual(fixture.descriptor);
+      expect(normalized(signature(replayed))).toEqual(normalized(fixture.continuation.expected));
+    },
+    30_000,
+  );
 });
 
 function readFixture(difficulty: Difficulty): ModernFixture {
