@@ -1035,6 +1035,21 @@ getElement('retry-button').addEventListener('click', restart, { signal: abort.si
 getElement('restart-button').addEventListener('click', restart, { signal: abort.signal });
 pauseButton.addEventListener('click', togglePause, { signal: abort.signal });
 getElement('resume-button').addEventListener('click', togglePause, { signal: abort.signal });
+// Nonmodal pointer actions should return flight input to the battlefield. Keyboard activation retains
+// button focus so the player can continue navigating the controls with Tab.
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  '#save-now, #export-save, #export-local-record, #sound-toggle, [data-export-performance]',
+)) {
+  button.addEventListener(
+    'click',
+    (event) => {
+      if (event.detail > 0 && !restoring && !disposed && !paused && current.status === 'active') {
+        canvas.focus({ preventScroll: true });
+      }
+    },
+    { signal: abort.signal },
+  );
+}
 pauseDialog.addEventListener(
   'cancel',
   (event) => {

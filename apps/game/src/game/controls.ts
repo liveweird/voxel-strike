@@ -362,6 +362,10 @@ export class FlightControls {
   };
 
   readonly #onPointerDown = (event: PointerEvent): void => {
+    if (document.elementFromPoint(event.clientX, event.clientY) !== this.#canvas) {
+      this.#clearPointerInput();
+      return;
+    }
     this.#canvas.focus({ preventScroll: true });
     this.#mouseButtons.add(event.button);
     this.#updatePointerPosition(event);
@@ -369,12 +373,16 @@ export class FlightControls {
   };
 
   readonly #onPointerMove = (event: PointerEvent): void => {
+    // Pointer capture can keep routing a held drag to the canvas without firing pointerleave.
+    if (document.elementFromPoint(event.clientX, event.clientY) !== this.#canvas) {
+      this.#clearPointerInput();
+      return;
+    }
     this.#updatePointerPosition(event);
   };
 
   readonly #onPointerLeave = (): void => {
-    this.#pointerPosition = undefined;
-    this.#aimSource = 'none';
+    this.#clearPointerInput();
   };
 
   readonly #onPointerUp = (event: PointerEvent): void => {
@@ -382,7 +390,7 @@ export class FlightControls {
   };
 
   readonly #onPointerCancel = (): void => {
-    this.#mouseButtons.clear();
+    this.#clearPointerInput();
   };
 
   readonly #onContextMenu = (event: MouseEvent): void => {
@@ -409,6 +417,12 @@ export class FlightControls {
   #updatePointerPosition(event: PointerEvent): void {
     const bounds = this.#canvas.getBoundingClientRect();
     this.#pointerPosition = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+
+  #clearPointerInput(): void {
+    this.#mouseButtons.clear();
+    this.#pointerPosition = undefined;
+    this.#aimSource = 'none';
   }
 
   #publishDiagnostics(diagnostics: ControllerDiagnostics): void {

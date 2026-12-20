@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop held pointer weapons when the pointer leaves the battlefield and require a fresh in-bounds press; return keyboard flight focus after pointer-activated nonmodal sortie actions.
+
 ## [0.32.0] - 2026-12-20
 
 ### Changed
