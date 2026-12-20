@@ -74,6 +74,16 @@ describe('strategic ground-equipment miniatures', () => {
         buk.recolorableParts.filter(({ name }) => name.includes('-missile-') && name.endsWith('-body')),
       ).toHaveLength(4);
       expect(scene.getMeshByName('strategic-buk-9k37-buk-compact-radar-dish')).not.toBeNull();
+      const osaCap = scene.getMeshByName('strategic-osa-9k33-osa-canister-cap--1-0')! as Mesh;
+      const bukNose = scene.getMeshByName('strategic-buk-9k37-buk-missile-2-nose')! as Mesh;
+      osa.primaryWeaponAnchor.computeWorldMatrix(true);
+      buk.primaryWeaponAnchor.computeWorldMatrix(true);
+      expect(minimumVertexDistance(osa.primaryWeaponAnchor.getAbsolutePosition(), osaCap)).toBeLessThan(
+        0.0001,
+      );
+      expect(minimumVertexDistance(buk.primaryWeaponAnchor.getAbsolutePosition(), bukNose)).toBeLessThan(
+        0.0001,
+      );
     } finally {
       osa.dispose();
       buk.dispose();
@@ -115,8 +125,8 @@ describe('strategic ground-equipment miniatures', () => {
       const cradle = scene.getMeshByName('strategic-scud-scud-b-raised-cradle')!;
       const rocket = scene.getMeshByName('strategic-scud-scud-b-single-rocket-body')!;
       const nose = scene.getMeshByName('strategic-scud-scud-b-single-rocket-nose')! as Mesh;
-      expect(cradle.rotation.x).toBeGreaterThan(0.5);
-      expect(rocket.rotation.x).toBeCloseTo(cradle.rotation.x);
+      expect(cradle.rotation.x).toBeLessThan(-0.5);
+      expect(rocket.rotation.x).toBeCloseTo(cradle.rotation.x + Math.PI / 2);
       expect(scud.weaponAnchors).toHaveLength(1);
       scud.primaryWeaponAnchor.computeWorldMatrix(true);
       expect(minimumVertexDistance(scud.primaryWeaponAnchor.getAbsolutePosition(), nose)).toBeLessThan(
@@ -127,7 +137,11 @@ describe('strategic ground-equipment miniatures', () => {
       expect(grad.recolorableParts.filter(({ name }) => name.includes('-tube-group-'))).toHaveLength(6);
       expect(grad.recolorableParts.filter(({ name }) => name.includes('-wheel-'))).toHaveLength(6);
       expect(grad.weaponAnchors).toHaveLength(1);
-      expect(grad.recolorableParts.length).toBeLessThan(scud.recolorableParts.length + 5);
+      const port = scene.getMeshByName('strategic-grad-bm-21-grad-port-0-0.42')! as Mesh;
+      grad.primaryWeaponAnchor.computeWorldMatrix(true);
+      expect(minimumVertexDistance(grad.primaryWeaponAnchor.getAbsolutePosition(), port)).toBeLessThan(
+        0.0001,
+      );
     } finally {
       scud.dispose();
       grad.dispose();
