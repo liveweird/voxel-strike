@@ -17,7 +17,7 @@ New sorties use half-unit voxel edges by default, with quarter-unit Extra fine t
 | Supply | Teal ring and crate silhouette |
 | Extraction | Green feedback with a distinct helipad marker |
 
-The directional sun supplies warm sunlight and filtering-softened shadows. Reduced, cooler sky fill and a matte terrain material increase the separation between illuminated faces and shade. Coplanar terrain faces share a normal-based tint regardless of greedy mesh partition; this avoids streaks across long merged rectangles. The game uses a ground footprint shadow to retain helicopter position and height readability during low hover.
+The directional sun supplies warm sunlight and filtering-softened shadows. Reduced, cooler sky fill and a matte terrain material increase the separation between illuminated faces and shade. Coplanar terrain faces share a normal-based tint regardless of greedy mesh partition; this avoids streaks across long merged rectangles. Aircraft cast sun-directed silhouettes from opaque geometry onto the live terrain and structures; the shadow displacement communicates height.
 
 ## Presentation rules
 
@@ -67,4 +67,4 @@ Model recognizable real-world military hardware as original, slightly simplified
 
 The plan includes both the Mi-24 Hind and Mi-28 Havoc (the Hind designation belongs to the Mi-24 family). See the US Army equipment recognition references for [Mi-24](https://odin.t2com.army.mil/WEG/Asset/Mi-24_%28Hind%29_Russian_Attack_Helicopter) and [Mi-28](https://odin.t2com.army.mil/WEG/Asset/Mi-28_%28Havoc%29_Russian_Attack_Helicopter).
 
-Before the first batch, v0.20 will revise directional aircraft shadows and combat effects. Verify the cast silhouette of the fuselage, tail and rotor over flat ground, stepped terrain, rooftops and blast craters, including altitude, pose and sun direction. Retain the game's readable tactical-miniature presentation and measure the resulting GPU workload. See VS-021–VS-024 in the [backlog](../../BACKLOG.md) for the corresponding delivery milestones. Original model geometry, textures and any future externally sourced material must have documented provenance and containerized build/validation tooling.
+v0.20 revises directional aircraft shadows and combat effects. The [shadow comparison](../performance-results/2026-12-20-combat-presentation/README.md) records the selected configuration and measured baseline. Verify the cast silhouette of the fuselage, tail and rotor over flat ground, stepped terrain, rooftops and blast craters, including altitude, pose and sun direction. Retain the game's readable tactical-miniature presentation and measure the resulting GPU workload. See VS-021–VS-024 in the [backlog](../../BACKLOG.md) for the corresponding delivery milestones. Original model geometry, textures and any future externally sourced material must have documented provenance and containerized build/validation tooling.

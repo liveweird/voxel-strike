@@ -178,7 +178,7 @@ export function createHelicopter(scene: Scene): HelicopterView {
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2;
     const blade = register(
-      CreateBox(`main-rotor-blade-${index}`, { width: 2.35, height: 0.045, depth: 0.16 }, scene),
+      CreateBox(`main-rotor-blade-${index}`, { width: 2.35, height: 0.045, depth: 0.24 }, scene),
       mainRotor,
     );
     blade.position.set(Math.cos(angle) * 1.28, 0, -Math.sin(angle) * 1.28);

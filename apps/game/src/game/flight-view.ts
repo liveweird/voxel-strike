@@ -9,8 +9,6 @@ import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
-import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot, WorldVector2, WorldVector3 } from '@voxel-strike/contracts';
 import { createTerrainGrainTexture } from './terrain-material';
@@ -19,13 +17,6 @@ export interface FlightCameraBasis {
   right: WorldVector2;
   forward: WorldVector2;
 }
-
-export interface GroundShadowView {
-  node: Mesh;
-  material: StandardMaterial;
-}
-
-export type SurfaceHeightQuery = (x: number, z: number) => number | undefined;
 
 export function configureDesertScene(scene: Scene): void {
   scene.useRightHandedSystem = true;
@@ -106,10 +97,12 @@ export function createDesertLights(scene: Scene): ShadowGenerator {
 
   const shadows = new ShadowGenerator(2048, sun);
   shadows.usePercentageCloserFiltering = true;
+  // Keep the low-poly airframe and rotor silhouette readable at the full-world shadow extent.
+  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.001;
   shadows.normalBias = 0.015;
   // Babylon defines 0 as the strongest shadow and 1 as no shadow.
-  shadows.setDarkness(0.22);
+  shadows.setDarkness(0.04);
   return shadows;
 }
 
@@ -121,37 +114,6 @@ export function createTerrainMaterial(scene: Scene): StandardMaterial {
   material.specularPower = 24;
   material.ambientColor = Color3.FromHexString('#6b5438');
   return material;
-}
-
-export function createGroundShadow(scene: Scene): GroundShadowView {
-  const material = new StandardMaterial('helicopter-ground-shadow-material', scene);
-  material.diffuseColor = Color3.FromHexString('#17170f');
-  material.emissiveColor = Color3.FromHexString('#17170f');
-  material.specularColor = Color3.Black();
-  material.alpha = 0.22;
-  material.disableLighting = true;
-  material.backFaceCulling = false;
-  material.zOffset = -2;
-  const node = CreateDisc('helicopter-ground-shadow', { radius: 2.5, tessellation: 32 }, scene);
-  node.rotation.x = Math.PI / 2;
-  node.scaling.set(1.2, 0.68, 1);
-  node.material = material;
-  node.isPickable = false;
-  return { node, material };
-}
-
-export function updateGroundShadow(
-  shadow: GroundShadowView,
-  snapshot: FlightSnapshot,
-  surfaceHeight: SurfaceHeightQuery,
-): void {
-  const surface = surfaceHeight(snapshot.position.x, snapshot.position.z) ?? 0;
-  const clearance = Math.max(0, snapshot.position.y - surface);
-  shadow.node.position.set(snapshot.position.x, surface + 0.04, snapshot.position.z);
-  const scale = 1 + Math.min(clearance, 14) * 0.035;
-  shadow.node.scaling.x = scale * 1.2;
-  shadow.node.scaling.y = scale * 0.68;
-  shadow.material.alpha = Math.max(0.08, 0.25 - clearance * 0.01);
 }
 
 export function interpolateFlightSnapshot(

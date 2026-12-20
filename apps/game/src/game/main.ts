@@ -32,7 +32,6 @@ import {
   configureDesertScene,
   createDesertLights,
   createFlightCamera,
-  createGroundShadow,
   createTerrainMaterial,
   getCameraBasis,
   horizontalSpeed,
@@ -40,7 +39,6 @@ import {
   resizeFlightCamera,
   snapCameraTo,
   updateFollowCamera,
-  updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
 import {
@@ -123,7 +121,6 @@ chunkRenderer.rebuildAll(world);
 
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadowGenerator.addShadowCaster(mesh, false);
-const groundShadow = createGroundShadow(scene);
 const pickupMarker = createPickupMarker(scene, pickupPosition.x, pickupSurface, pickupPosition.z);
 
 let previousSnapshot = createSpawnSnapshot();
@@ -185,7 +182,6 @@ engine.runRenderLoop(() => {
   const visualDelta = paused ? 0 : frameSeconds;
   helicopter.update(renderedSnapshot, visualDelta);
   updateFollowCamera(camera, renderedSnapshot, visualDelta);
-  updateGroundShadow(groundShadow, renderedSnapshot, environment.surfaceHeight);
   pickupMarker.update(now / 1_000, pickupComplete);
   updateAimReticle();
   updateHud(currentSnapshot);

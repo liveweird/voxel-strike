@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- Helicopter shadows use the directional sun and the live airframe and rotor geometry across destructible terrain and structures. The former elliptical footprint is removed; medium PCF, stronger shadow contrast and slightly broader miniature rotor blades improve silhouette readability.
+
 ## [0.19.1] - 2026-12-20
 
 ### Fixed

@@ -165,6 +165,7 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [ ] **6.7 Combat effects and directional aircraft shadows (VS-021, target v0.20)**
   - Improve explosions, smoke, fire, weapon trails and impact feedback. Investigate the existing helicopter shadow and replace the dominant elliptical footprint with readable airframe and rotor silhouettes cast onto destructible geometry from the scene sun.
   - Acceptance: compare matched fixed-seed screenshots at multiple headings, banks and altitudes; shadow geometry follows aircraft pose, terrain relief, buildings and craters, with stable rotor filtering and no duplicate dark ground footprint. Measure shadow and effects GPU cost at both fine densities; preserve gameplay readability, settings, lifecycle and the fixed benchmark workload.
+  - Progress: the aircraft ground disc has been removed. The selected 2048 medium-PCF sun shadow and slightly wider rotor blade chord resolve the visible silhouette; higher-resolution and low-PCF variants were compared and rejected. The [shadow evidence](../docs/performance-results/2026-12-20-combat-presentation/README.md) records the visual comparisons and native release baseline. Combat effects and final matched performance checks are in progress.
   - Dependencies: 6.4, 6.6. Scope: medium.
 
 - [ ] **6.8 Recognizable military miniature asset program (VS-022, target v0.21–v0.24)**

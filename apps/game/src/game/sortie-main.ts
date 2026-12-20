@@ -36,14 +36,12 @@ import {
   configureDesertScene,
   createDesertLights,
   createFlightCamera,
-  createGroundShadow,
   createTerrainMaterial,
   getCameraBasis,
   interpolateFlightSnapshot,
   resizeFlightCamera,
   snapCameraTo,
   updateFollowCamera,
-  updateGroundShadow,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
 import {
@@ -150,7 +148,6 @@ const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), sha
 });
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
-const groundShadow = createGroundShadow(scene);
 function createDebrisEffects(voxelSize: number): DebrisEffects {
   return new DebrisEffects(scene, shadows, {
     maxBodies: GAME_DEBRIS_BODY_LIMIT,
@@ -315,7 +312,6 @@ function installRuntime(next: SortieRuntime): void {
   targetIndicators.reset(generated);
   helicopter.reset(current.combat.flight);
   snapCameraTo(camera, current.combat.flight);
-  updateGroundShadow(groundShadow, current.combat.flight, (x, z) => terrain.surfaceHeight(x, z));
   visuals.update(current, 0, presentationTimeSeconds);
   previousFrameTime = performance.now();
   lastHudAt = 0;
@@ -1040,7 +1036,6 @@ if (!disposed) {
     presentationTimeSeconds += visualDelta;
     helicopter.update(rendered, visualDelta);
     updateFollowCamera(camera, rendered, visualDelta);
-    updateGroundShadow(groundShadow, rendered, (x, z) => terrain.surfaceHeight(x, z));
     const active = !paused && current.status === 'active';
     const surfaceY =
       rotorWash.supported && active && rendered.hoverActive

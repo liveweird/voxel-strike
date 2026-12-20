@@ -28,6 +28,10 @@ describe('helicopter view', () => {
       expect(initialMeshCount).toBeGreaterThan(20);
       expect(blurNames.every((name) => scene.getMeshByName(name) !== null)).toBe(true);
       expect(view.shadowMeshes.some(({ name }) => blurNames.includes(name))).toBe(false);
+      expect(view.shadowMeshes.some(({ name }) => name === 'helicopter-fuselage')).toBe(true);
+      expect(view.shadowMeshes.some(({ name }) => name === 'tail-boom')).toBe(true);
+      expect(view.shadowMeshes.filter(({ name }) => name.startsWith('main-rotor-blade-'))).toHaveLength(4);
+      expect(view.shadowMeshes.filter(({ name }) => name.startsWith('tail-rotor-blade-'))).toHaveLength(3);
 
       view.update(snapshot, 1 / 60);
       view.update(
