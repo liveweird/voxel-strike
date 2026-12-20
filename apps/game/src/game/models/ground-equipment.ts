@@ -1,7 +1,6 @@
 import type { Material } from '@babylonjs/core/Materials/material.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
-import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
@@ -187,14 +186,15 @@ function buildBmp2(context: BuildContext): readonly TransformNode[] {
 function buildT72(context: BuildContext): readonly TransformNode[] {
   const { scene, prefix, swivel, materials, part } = context;
   swivel.position.set(0, 0.8, -0.08);
-  addEngineDeck(context, 't72', 0.18);
+  addEngineDeck(context, 't72', 0.12);
+  addSideSkirts(context, materials.olive, 0.15);
   const turret = part(
     CreateSphere(`${prefix}-cast-turret`, { diameter: 1, segments: 8 }, scene),
     materials.olive,
     swivel,
   );
   turret.position.y = 0.15;
-  turret.scaling.set(0.64, 0.32, 0.7);
+  turret.scaling.set(1.05, 0.48, 1.06);
   turret.convertToFlatShadedMesh();
   const mantlet = part(
     CreateCylinder(`${prefix}-round-mantlet`, { height: 0.22, diameter: 0.34, tessellation: 10 }, scene),
@@ -210,6 +210,7 @@ function buildT80(context: BuildContext): readonly TransformNode[] {
   const { scene, prefix, swivel, materials, part } = context;
   swivel.position.set(0, 0.81, -0.1);
   addEngineDeck(context, 't80', 0.28);
+  addSideSkirts(context, materials.sand, 0.24);
   const turret = part(
     CreateCylinder(
       `${prefix}-angular-turret`,
@@ -295,16 +296,28 @@ function addEngineDeck(context: BuildContext, label: string, height: number): vo
     context.materials.olive,
   );
   deck.position.set(0, 0.78 + height / 2, -0.76);
-  for (const side of [-1, 0, 1] as const) {
+  const grilles = label === 't72' ? [-1, 1] : [-1, 0, 1];
+  for (const side of grilles) {
     const grille = context.part(
       CreateBox(
         `${context.prefix}-${label}-engine-grille-${side}`,
-        { width: 0.27, height: 0.03, depth: 0.48 },
+        { width: label === 't72' ? 0.38 : 0.27, height: 0.03, depth: 0.48 },
         context.scene,
       ),
       context.materials.dark,
     );
     grille.position.set(side * 0.36, 0.8 + height, -0.76);
+    if (label === 't72') grille.rotation.y = Math.PI / 2;
+  }
+}
+
+function addSideSkirts(context: BuildContext, material: Material, height: number): void {
+  for (const side of [-1, 1]) {
+    const skirt = context.part(
+      CreateBox(`${context.prefix}-side-skirt-${side}`, { width: 0.12, height, depth: 2.45 }, context.scene),
+      material,
+    );
+    skirt.position.set(side * 0.79, 0.49, 0);
   }
 }
 
@@ -353,10 +366,15 @@ function addRadar(
   );
   mast.position.set(x, y - 0.18, z);
   const dish = context.part(
-    CreateDisc(`${context.prefix}-${label}-dish`, { radius: diameter / 2, tessellation: 18 }, context.scene),
+    CreateCylinder(
+      `${context.prefix}-${label}-dish`,
+      { diameter, height: 0.06, tessellation: 12 },
+      context.scene,
+    ),
     context.materials.sand,
     context.swivel,
   );
   dish.position.set(x, y, z);
-  dish.rotation.x = -0.22;
+  dish.rotation.x = Math.PI / 2 - 0.48;
+  dish.scaling.z = 0.66;
 }
