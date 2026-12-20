@@ -4,9 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-20
+
 ### Changed
 
 - New generator 1.14/1.15 and rules 1.8 distinguish unarmored, light, heavy and aircraft protection. The cannon is effective against infantry and light vehicles; a direct rocket is favored against tanks. Splash, cover and self-damage retain their existing behavior. Historical generator/rules identities remain reproducible.
+
+### Validation
+
+- All 714 armor-calibrated reference sorties across both fine terrain densities passed. All 870 local automated tests, the dependency audit and four ordinary-control Chromium scenarios passed.
+- Four historical replay and authored-visual integration scenarios now use explicit 30-second correctness-test timeouts. Their state, collision and presentation assertions remain unchanged; the bounded timeouts accommodate concurrent container build and seed validation workloads.
 
 ## [0.25.0] - 2026-12-20
 
@@ -332,7 +339,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.25.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.26.0...master
+[0.26.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.26.0
 [0.25.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.25.0
 [0.24.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.24.1
 [0.24.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.24.0

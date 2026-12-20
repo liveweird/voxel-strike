@@ -31,7 +31,7 @@ Generator 1.14 (Fine) and 1.15 (Extra fine) assign armor protection to the exist
 | Heavy | T-72, T-80 | 3 | 70 |
 | Aircraft | Enemy helicopters | 18 | 70 |
 
-A direct rocket deals its configured damage once to the struck target. Nearby actors use the pre-blast cover and radial falloff calculation, including player self-damage. Terrain removal and loss of ground support can still disable actors independently of hit points. Unarmored and light targets can be engaged with the cannon to reserve rockets for heavy armor. Cannon fire can eventually defeat tanks, including when rockets are exhausted. Rules 1.7 and earlier retain their published target-independent behavior and direct-rocket radial damage.
+A direct rocket deals its configured damage once to the struck target. Nearby actors use the pre-blast cover and radial falloff calculation, including player self-damage. Terrain removal and loss of ground support can still disable actors independently of hit points. Unarmored and light targets can be engaged with the cannon to reserve rockets for heavy armor. Cannon fire can eventually defeat tanks, including when rockets are exhausted. Rules 1.7 and earlier retain their published target-independent behavior and direct-rocket radial damage. The [714-case reference-pilot sweep](balance-results/armor-1.8/README.md) verifies both fine terrain densities and all three difficulty presets with zero failures.
 
 ## Ground threats
 

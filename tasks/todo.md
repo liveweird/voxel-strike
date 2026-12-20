@@ -180,8 +180,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Show a world-projected enemy HP bar on real damage. Retain the current target marker and aerial lock, hold the bar briefly, fade during active play without further hits, conceal occluded/destroyed threats and reset the transient presentation when starting or restoring a sortie.
   - Acceptance: focused presentation-policy tests cover initial, repeated damage, fade, pause and reset behavior; browser combat confirms the damaged bar, its proportional fill and disappearance.
   - Evidence: `target-indicators.test.ts` verifies the hold, gradual fade, repeated hit, destruction and restoration policy. Chromium ground combat verified initial concealment, damage, accessible values, pause freeze and restart through ordinary controls. Independent review confirmed the aerial marker and common reset paths. See [combat feedback](../docs/gameplay/combat.md#ground-threats).
-- [ ] **6.10 Weapon effectiveness by armor (VS-026, v0.26)**
+- [x] **6.10 Weapon effectiveness by armor (VS-026, v0.26)**
   - Calibrate cannon and rocket damage by target equipment role, with the cannon useful against infantry and light armor and rockets preferred for heavy armor. Preserve exact historical rules/replays and test reference mission completion, ammunition economy and damage feedback.
+  - Evidence: rules 1.8 and generator 1.14/1.15 preserve earlier identities. All 870 local tests and audit, four ordinary-control Chromium scenarios and [714 paired-grid reference sorties](../docs/gameplay/balance-results/armor-1.8/README.md) passed.
 - [ ] **6.11 Hostile weapon differentiation (VS-028, v0.27)**
   - Add distinct hostile weapon damage/behavior and readable visuals for machine guns, MANPADS, mortars and air-to-air missiles, with appropriately distinct air-defense and cannon fire. Verify damage, targeting, collision, projectile expiry and presentation resource bounds.
 - [ ] **6.12 Military installation detail (VS-025, v0.28)**
