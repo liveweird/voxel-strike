@@ -1,5 +1,5 @@
 import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
-import type { VoxelSweepHit } from '@voxel-strike/voxels';
+import type { VoxelSweepContactPolicy, VoxelSweepHit } from '@voxel-strike/voxels';
 
 /** Geometric world-space edges available to the flight simulation. */
 export interface FlightBounds {
@@ -24,6 +24,7 @@ export interface FlightEnvironment {
     start: Readonly<WorldVector3>,
     end: Readonly<WorldVector3>,
     halfExtents: Readonly<WorldVector3>,
+    contactPolicy?: VoxelSweepContactPolicy,
   ) => Readonly<VoxelSweepHit> | undefined;
 }
 
@@ -32,6 +33,8 @@ export interface FlightCollisionConfig {
   readonly halfExtents: Readonly<WorldVector3>;
   readonly restitution: number;
   readonly minimumBounceSpeed: number;
+  /** Numerical face-contact behavior; omitted configurations retain published results. */
+  readonly contactPolicy?: VoxelSweepContactPolicy;
 }
 
 /** Centralized tuning values. Units are world units, seconds, and radians. */

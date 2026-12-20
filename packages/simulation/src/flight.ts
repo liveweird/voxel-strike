@@ -122,6 +122,7 @@ export function getFlightClearance(
       snapshot.position,
       { x, y: floorCenterY, z },
       config.collision.halfExtents,
+      config.collision.contactPolicy,
     );
     if (!hit) return Math.max(0, y);
     assertValidSweepHit(hit);
@@ -425,7 +426,12 @@ function resolveTerrainContacts(
     const plane = findVirtualPlaneCrossing(position, endpoint, limits, collision.halfExtents.y);
     const segmentEnd = interpolateVector(position, endpoint, plane?.fraction ?? 1);
     const segmentSeconds = remainingSeconds * (plane?.fraction ?? 1);
-    const hit = environment.sweepTerrain(position, segmentEnd, collision.halfExtents);
+    const hit = environment.sweepTerrain(
+      position,
+      segmentEnd,
+      collision.halfExtents,
+      collision.contactPolicy,
+    );
     if (!hit) {
       position = segmentEnd;
       remainingSeconds -= segmentSeconds;
@@ -828,7 +834,10 @@ function assertValidConfig(config: Readonly<FlightConfig>): void {
         collision.restitution > 1 ||
         !Number.isFinite(collision.minimumBounceSpeed) ||
         collision.minimumBounceSpeed < 0 ||
-        collision.minimumBounceSpeed > MAX_TUNING_VALUE))
+        collision.minimumBounceSpeed > MAX_TUNING_VALUE ||
+        (collision.contactPolicy !== undefined &&
+          collision.contactPolicy !== 'legacy' &&
+          collision.contactPolicy !== 'stable')))
   ) {
     throw new RangeError('flight configuration contains invalid tuning values');
   }

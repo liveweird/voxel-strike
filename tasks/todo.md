@@ -199,6 +199,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: keyboard-accessible compact pause controls, pointer exit, synthetic device loss/reconnection, held-fire suppression, preference persistence, audio startup and mute/retry regressions pass. Exercise current warehouse geometry and controlled hostile pressure in both terrain densities.
   - Evidence: [v0.30 calibration results](../docs/gameplay/calibration-results/v030/README.md) record current flight/collision and difficulty scenarios, controller settings and audio behavior. Physical controller, audible desktop and ordinary-player pacing checks remain open under VS-008 and the related milestone acceptance items.
 
+- [x] **6.15 Stable contact response at building corners (VS-030, v0.30.1)**
+  - Correct the reproducible numerical contact miss that can leave the aircraft overlapping a solid wall and stationary on subsequent ticks. Preserve previous replay identities and keep flight and damage tuning.
+  - Acceptance: both fine grids rebound from the exact corner reproduction with outward movement, no penetration, appropriate collision damage, and a valid escape trajectory. Verify tangential motion, outward separation, true overlap, current generated camp clearance, deterministic restoration and mission completion.
+  - Evidence: exact two-wall regression passes both grids, with legacy freeze pinned and corrected outward motion plus actual armor damage and grace-period tests. Current generated camp clearance, both identities on replay, and [96 reference sorties](../docs/gameplay/balance-results/collision-1.10/README.md) pass with results identical to the earlier rule baseline. Four targeted Chromium scenarios passed after updating the one prior default-rule URL expectation. Follow-up personal playtest remains VS-008.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

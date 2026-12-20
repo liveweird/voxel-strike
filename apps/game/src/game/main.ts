@@ -18,7 +18,7 @@ import {
   type WorldVector2,
 } from '@voxel-strike/contracts';
 import {
-  COLLISION_FLIGHT_CONFIG,
+  STABILIZED_COLLISION_FLIGHT_CONFIG,
   createFlightSnapshot,
   getFlightClearance,
   stepFlight,
@@ -61,7 +61,7 @@ const PICKUP_MAX_SPEED = 1.6;
 const PICKUP_SETTLE_SECONDS = 1.25;
 const CAMERA_VIEW_HEIGHT = 38;
 const SPAWN_POSITION = { x: 32, z: 32 };
-const FLIGHT_CONFIG = COLLISION_FLIGHT_CONFIG;
+const FLIGHT_CONFIG = STABILIZED_COLLISION_FLIGHT_CONFIG;
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
@@ -98,7 +98,8 @@ const environment: FlightEnvironment = {
   bounds: { minX: 0, maxX: world.size, minZ: 0, maxZ: world.size },
   terrainCellSize: world.store.voxelSize,
   surfaceHeight: (x: number, z: number): number | undefined => world.surfaceHeight(x, z),
-  sweepTerrain: (start, end, halfExtents) => sweepVoxelBox(world.store, start, end, halfExtents),
+  sweepTerrain: (start, end, halfExtents, contactPolicy) =>
+    sweepVoxelBox(world.store, start, end, halfExtents, contactPolicy),
 };
 const pickupPosition = { x: world.size * 0.76, z: world.size * 0.72 };
 const pickupSurface = world.surfaceHeight(pickupPosition.x, pickupPosition.z) ?? 0;

@@ -33,6 +33,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-027 | Completed | Responsive enemy health bars | v0.25 displays accessible health bars after actual damage, holds for 2.5 seconds and fades over 1.5 seconds of active play. Target locks, occlusion, destruction, pause and reset behavior have focused policy and browser coverage. |
 | VS-028 | Completed | Distinct hostile weapons | v0.27 introduces seven deterministic weapon roles, guided and ballistic projectiles, mortar teams, typed replay contracts and differentiated visual/audio feedback. Browser and 96 paired-grid reference runs passed. |
 | VS-029 | Completed | Biome-specific environmental details | v0.29 adds sparse seeded destructible desert shrubs, scrub wood, grass and rock clusters, protects operational routes and records geometry overhead at both densities. Forest bushes and trees remain in VS-002. |
+| VS-030 | Completed | Building corner collision robustness | v0.30 desktop feedback reported abrupt stops or sticking during ordinary keyboard/mouse cruise near buildings. Rules 1.10 correct a reproduced numerical missed simultaneous wall contact in both voxel grids. Rebound, armor feedback, continued movement, generated camp clearance and exact rule selection pass, as do all 96 reference sorties with unchanged deterministic results. The specific player replay and follow-up desktop feel remain VS-008. [Investigation](docs/gameplay/flight-collisions.md#building-corner-sticking-follow-up-v0301). |
 
 ## Next active work
 
@@ -49,6 +50,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.28  | Completed: distinctive miniature military installations (VS-025).                                                                    |
 | v0.29  | Completed: biome-specific environmental details, starting with desert vegetation (VS-029).                                           |
 | v0.30  | Technical flight, collision, difficulty, audio and controller calibration controls (VS-008); desktop user observations remain open.                             |
+| v0.30.1 | Completed: building corner collision robustness (VS-030). |
 | v0.31  | Representative target-GPU performance, destruction and memory validation (VS-007, VS-014).                                |
 | v1.0   | Stable single-player release after milestone acceptance checks.                                                            |
 

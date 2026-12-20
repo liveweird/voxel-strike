@@ -93,6 +93,41 @@ describe('sweepVoxelBox', () => {
     });
   });
 
+  it('can absorb sub-nanometer contact residue without masking genuine overlap', () => {
+    const world = makeWorld(0.5);
+    world.applyEdits([{ coordinate: { x: 16, y: 8, z: 8 }, materialId: 1 }]);
+    const halfExtents = { x: 2.6, y: 0.4, z: 0.4 };
+    const residue = { x: 5.400000000000001, y: 4.25, z: 4.25 };
+    const inward = { x: 5.5, y: 4.25, z: 4.25 };
+
+    expect(sweepVoxelBox(world, residue, inward, halfExtents)).toBeUndefined();
+    expect(sweepVoxelBox(world, residue, inward, halfExtents, 'stable')).toMatchObject({
+      fraction: 0,
+      normal: { x: -1, y: 0, z: 0 },
+      startsInside: false,
+    });
+    const expandedMaximum = 8.5 + halfExtents.x;
+    const faceBandEdge = 5.4 + Math.max(1, expandedMaximum) * Number.EPSILON * 32;
+    expect(
+      sweepVoxelBox(world, { ...residue, x: faceBandEdge }, inward, halfExtents, 'stable'),
+    ).toMatchObject({ fraction: 0, startsInside: false });
+    expect(
+      sweepVoxelBox(world, residue, { x: 5.3, y: 4.25, z: 4.25 }, halfExtents, 'stable'),
+    ).toBeUndefined();
+    expect(
+      sweepVoxelBox(
+        world,
+        { x: 5.400000000000001, y: 4.25, z: 3 },
+        { x: 5.400000000000001, y: 4.25, z: 5 },
+        halfExtents,
+        'stable',
+      ),
+    ).toBeUndefined();
+    expect(sweepVoxelBox(world, { x: 5.401, y: 4.25, z: 4.25 }, inward, halfExtents, 'stable')).toMatchObject(
+      { fraction: 0, startsInside: true },
+    );
+  });
+
   it('ignores a voxel touched only at a diagonal corner', () => {
     const world = makeWorld(1);
     world.applyEdits([{ coordinate: { x: 4, y: 4, z: 4 }, materialId: 1 }]);
@@ -103,6 +138,15 @@ describe('sweepVoxelBox', () => {
         { x: 2.5, y: 2.5, z: 4.5 },
         { x: 3.5, y: 3.5, z: 4.5 },
         { x: 0.5, y: 0.5, z: 0.4 },
+      ),
+    ).toBeUndefined();
+    expect(
+      sweepVoxelBox(
+        world,
+        { x: 2.5, y: 2.5, z: 4.5 },
+        { x: 3.500000000000001, y: 3.5, z: 4.5 },
+        { x: 0.5, y: 0.5, z: 0.4 },
+        'stable',
       ),
     ).toBeUndefined();
     expect(
@@ -187,6 +231,15 @@ describe('sweepVoxelBox', () => {
     ).toThrow(RangeError);
     expect(() =>
       sweepVoxelBox(world, { x: 1, y: 1, z: 1 }, { x: 2, y: 1, z: 1 }, { x: -0.5, y: 0.5, z: 0.5 }),
+    ).toThrow(RangeError);
+    expect(() =>
+      sweepVoxelBox(
+        world,
+        { x: 1, y: 1, z: 1 },
+        { x: 2, y: 1, z: 1 },
+        { x: 0.5, y: 0.5, z: 0.5 },
+        'unsupported' as never,
+      ),
     ).toThrow(RangeError);
     const broadWorld = new CountingReadView({ x: 1_024, y: 512, z: 1_024 });
     expect(() =>

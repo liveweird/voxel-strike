@@ -7,6 +7,7 @@ import {
   AERIAL_THREAT_CONFIG,
   COLLISION_DAMAGE_CONFIG,
   COLLISION_FLIGHT_CONFIG,
+  STABILIZED_COLLISION_FLIGHT_CONFIG,
   INERTIAL_FLIGHT_CONFIG,
   type CombatConfig,
   type FlightConfig,
@@ -55,7 +56,8 @@ export const GROUND_SORTIE_RULES_VERSION = '1.6.0';
 export const STRATEGIC_SORTIE_RULES_VERSION = '1.7.0';
 export const ARMOR_SORTIE_RULES_VERSION = '1.8.0';
 export const HOSTILE_SORTIE_RULES_VERSION = '1.9.0';
-export const LATEST_SORTIE_RULES_VERSION = HOSTILE_SORTIE_RULES_VERSION;
+export const STABILIZED_COLLISION_SORTIE_RULES_VERSION = '1.10.0';
+export const LATEST_SORTIE_RULES_VERSION = STABILIZED_COLLISION_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -70,7 +72,8 @@ export type SortieRulesVersion =
   | typeof GROUND_SORTIE_RULES_VERSION
   | typeof STRATEGIC_SORTIE_RULES_VERSION
   | typeof ARMOR_SORTIE_RULES_VERSION
-  | typeof HOSTILE_SORTIE_RULES_VERSION;
+  | typeof HOSTILE_SORTIE_RULES_VERSION
+  | typeof STABILIZED_COLLISION_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -228,6 +231,18 @@ const HOSTILE_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const STABILIZED_COLLISION_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      deepFreeze({
+        ...HOSTILE_COMBAT_BY_DIFFICULTY[difficulty],
+        flight: STABILIZED_COLLISION_FLIGHT_CONFIG,
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 /** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
 function groundThreatProfiles(
   base: Readonly<CombatConfig['threat']>,
@@ -328,7 +343,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === ARMOR_SORTIE_RULES_VERSION &&
         isArmorGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === HOSTILE_SORTIE_RULES_VERSION &&
-        isHostileGenerator(descriptor.generatorVersion));
+        isHostileGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === STABILIZED_COLLISION_SORTIE_RULES_VERSION &&
+        isDesertDetailGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -355,6 +372,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = ARMOR_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === HOSTILE_SORTIE_RULES_VERSION)
     combat = HOSTILE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === STABILIZED_COLLISION_SORTIE_RULES_VERSION)
+    combat = STABILIZED_COLLISION_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -373,11 +392,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === GROUND_SORTIE_RULES_VERSION ||
     value === STRATEGIC_SORTIE_RULES_VERSION ||
     value === ARMOR_SORTIE_RULES_VERSION ||
-    value === HOSTILE_SORTIE_RULES_VERSION
+    value === HOSTILE_SORTIE_RULES_VERSION ||
+    value === STABILIZED_COLLISION_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isDesertDetailGenerator(version)) return STABILIZED_COLLISION_SORTIE_RULES_VERSION;
   if (isHostileGenerator(version)) return HOSTILE_SORTIE_RULES_VERSION;
   if (isArmorGenerator(version)) return ARMOR_SORTIE_RULES_VERSION;
   if (isStrategicGenerator(version)) return STRATEGIC_SORTIE_RULES_VERSION;
@@ -393,8 +414,13 @@ function isHostileGenerator(version: SortieGeneratorVersion): boolean {
     version === HOSTILE_EXTRA_FINE_GENERATOR_VERSION ||
     version === CAMP_FINE_GENERATOR_VERSION ||
     version === CAMP_EXTRA_FINE_GENERATOR_VERSION ||
-    version === DESERT_DETAIL_FINE_GENERATOR_VERSION ||
-    version === DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION
+    isDesertDetailGenerator(version)
+  );
+}
+
+function isDesertDetailGenerator(version: SortieGeneratorVersion): boolean {
+  return (
+    version === DESERT_DETAIL_FINE_GENERATOR_VERSION || version === DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 

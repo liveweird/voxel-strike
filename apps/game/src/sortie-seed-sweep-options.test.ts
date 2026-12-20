@@ -27,6 +27,7 @@ import {
   STRATEGIC_SORTIE_RULES_VERSION,
   ARMOR_SORTIE_RULES_VERSION,
   HOSTILE_SORTIE_RULES_VERSION,
+  STABILIZED_COLLISION_SORTIE_RULES_VERSION,
 } from './game/sortie-rules.js';
 import { resolveSweepVersions } from './sortie-seed-sweep-options.js';
 
@@ -99,7 +100,11 @@ describe('sortie seed-sweep version options', () => {
     (generatorVersion) => {
       expect(resolveSweepVersions(generatorVersion, undefined)).toEqual({
         generatorVersion,
-        rulesVersion: HOSTILE_SORTIE_RULES_VERSION,
+        rulesVersion: STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+      });
+      expect(resolveSweepVersions(generatorVersion, STABILIZED_COLLISION_SORTIE_RULES_VERSION)).toEqual({
+        generatorVersion,
+        rulesVersion: STABILIZED_COLLISION_SORTIE_RULES_VERSION,
       });
       expect(resolveSweepVersions(generatorVersion, HOSTILE_SORTIE_RULES_VERSION)).toEqual({
         generatorVersion,
@@ -130,7 +135,7 @@ describe('sortie seed-sweep version options', () => {
       '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0, 1.17.0, 1.18.0, 1.19.0, 1.20.0 or 1.21.0.',
     );
     expect(() => resolveSweepVersions(undefined, '1.1.0')).toThrow(
-      '--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0 or 1.9.0.',
+      '--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0 or 1.10.0.',
     );
   });
 

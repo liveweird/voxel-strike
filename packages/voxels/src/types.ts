@@ -81,3 +81,6 @@ export interface VoxelSweepHit {
   /** True when the box overlaps the voxel with positive volume at the start. */
   startsInside: boolean;
 }
+
+/** Versioned numerical contact behavior for a swept box query. */
+export type VoxelSweepContactPolicy = 'legacy' | 'stable';

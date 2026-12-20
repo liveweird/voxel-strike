@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-20
+
+### Fixed
+
+- Prevent a missed simultaneous wall contact from wedging the helicopter inside a building corner. New sorties and training use stabilized contact response, with the established rebound and impact damage tuning. Published sortie identities remain supported.
+
+### Validation
+
+- Both fine voxel densities pass the exact corner and armor-damage regressions, current warehouse contact tests and replay compatibility checks. All 96 reference sorties succeeded with unchanged deterministic outcomes. Four targeted Chromium scenarios passed after correcting a stale expected default-rule URL.
+
 ## [0.30.0] - 2026-12-20
 
 ### Added
@@ -387,7 +397,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.30.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.30.1...master
+[0.30.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.1
 [0.30.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.0
 [0.29.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.29.0
 [0.28.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.28.0

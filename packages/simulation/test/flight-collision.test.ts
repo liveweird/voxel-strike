@@ -11,6 +11,7 @@ import { surfaceHeight, sweepVoxelBox, VoxelWorld, type VoxelSize } from '@voxel
 import {
   COLLISION_FLIGHT_CONFIG,
   INERTIAL_FLIGHT_CONFIG,
+  STABILIZED_COLLISION_FLIGHT_CONFIG,
   getFlightClearance,
   stepFlight,
   stepFlightWithImpact,
@@ -66,7 +67,8 @@ function worldEnvironment(world: VoxelWorld): FlightEnvironment {
     bounds: { minX: 0, maxX: 40, minZ: 0, maxZ: 40 },
     terrainCellSize: world.voxelSize,
     surfaceHeight: (x, z) => surfaceHeight(world, x, z),
-    sweepTerrain: (start, end, halfExtents) => sweepVoxelBox(world, start, end, halfExtents),
+    sweepTerrain: (start, end, halfExtents, contactPolicy) =>
+      sweepVoxelBox(world, start, end, halfExtents, contactPolicy),
   };
 }
 
@@ -89,6 +91,18 @@ function addWall(world: VoxelWorld): void {
   world.applyEdits(edits);
 }
 
+function addPerpendicularWalls(world: VoxelWorld): void {
+  const size = world.voxelSize;
+  const edits = [];
+  for (let y = 0; y < 32 / size; y += 1) {
+    for (let horizontal = 0; horizontal < 32 / size; horizontal += 1) {
+      edits.push({ coordinate: { x: 8 / size, y, z: horizontal }, materialId: 1 });
+      edits.push({ coordinate: { x: horizontal, y, z: 8 / size }, materialId: 1 });
+    }
+  }
+  world.applyEdits(edits);
+}
+
 describe('physical flight contacts', () => {
   it('publishes deeply frozen opt-in collision tuning without changing v0.19 tuning', () => {
     expect(COLLISION_FLIGHT_CONFIG).toEqual({
@@ -103,6 +117,90 @@ describe('physical flight contacts', () => {
     expect(Object.isFrozen(COLLISION_FLIGHT_CONFIG.collision)).toBe(true);
     expect(Object.isFrozen(COLLISION_FLIGHT_CONFIG.collision?.halfExtents)).toBe(true);
     expect(INERTIAL_FLIGHT_CONFIG.collision).toBeUndefined();
+    expect(COLLISION_FLIGHT_CONFIG.collision?.contactPolicy).toBeUndefined();
+    expect(STABILIZED_COLLISION_FLIGHT_CONFIG).toEqual({
+      ...COLLISION_FLIGHT_CONFIG,
+      collision: { ...COLLISION_FLIGHT_CONFIG.collision, contactPolicy: 'stable' },
+    });
+    expect(Object.isFrozen(STABILIZED_COLLISION_FLIGHT_CONFIG)).toBe(true);
+    expect(Object.isFrozen(STABILIZED_COLLISION_FLIGHT_CONFIG.collision)).toBe(true);
+  });
+
+  it.each([0.5, 0.25] as const)(
+    'rebounds from a simultaneous %s-unit wall corner without entering a permanent overlap',
+    (voxelSize) => {
+      const world = new VoxelWorld({
+        dimensions: { x: 80 / voxelSize, y: 32 / voxelSize, z: 80 / voxelSize },
+        voxelSize,
+        materials: MATERIALS,
+      });
+      addPerpendicularWalls(world);
+      const environment: FlightEnvironment = {
+        bounds: { minX: 0, maxX: 80, minZ: 0, maxZ: 80 },
+        terrainCellSize: voxelSize,
+        surfaceHeight: (x, z) =>
+          (x >= 8 && x < 8 + voxelSize) || (z >= 8 && z < 8 + voxelSize) ? 32 : undefined,
+        sweepTerrain: (start, end, halfExtents, contactPolicy) =>
+          sweepVoxelBox(world, start, end, halfExtents, contactPolicy),
+      };
+      const initial = snapshot({ x: 5.300000000000001, y: 9, z: 5.3 }, { x: 12, y: 0, z: 12 });
+      const diagonalInput = { ...CRUISE_INPUT, move: { x: 1, z: 1 } };
+      let legacy = initial;
+      for (let tick = 0; tick < 3; tick += 1) {
+        legacy = stepFlightWithImpact(legacy, diagonalInput, environment, COLLISION_FLIGHT_CONFIG).snapshot;
+      }
+      expect(legacy.position.x).toBeGreaterThan(5.4);
+      expect(legacy.velocity).toEqual({ x: 0, y: 0, z: 0 });
+
+      let current = initial;
+      const first = stepFlightWithImpact(
+        current,
+        diagonalInput,
+        environment,
+        STABILIZED_COLLISION_FLIGHT_CONFIG,
+      );
+      current = first.snapshot;
+
+      expect(first.impact?.speed).toBeGreaterThan(12);
+      expect(current.position.x).toBeLessThanOrEqual(5.4);
+      expect(current.position.z).toBeLessThanOrEqual(5.4);
+      expect(current.velocity.x).toBeLessThan(0);
+      expect(current.velocity.z).toBeLessThan(0);
+
+      for (let tick = 0; tick < 5; tick += 1) {
+        current = stepFlightWithImpact(
+          current,
+          { ...CRUISE_INPUT, move: { x: -1, z: -1 } },
+          environment,
+          STABILIZED_COLLISION_FLIGHT_CONFIG,
+        ).snapshot;
+      }
+      expect(current.position.x).toBeLessThan(5.3);
+      expect(current.position.z).toBeLessThan(5.3);
+      expect(Math.hypot(current.velocity.x, current.velocity.z)).toBeGreaterThan(1);
+    },
+  );
+
+  it('keeps a genuine restored overlap stationary across subsequent ticks', () => {
+    const world = makeWorld(0.5);
+    addWall(world);
+    const environment = worldEnvironment(world);
+    const initial = snapshot({ x: 13.5, y: 9, z: 20 }, { x: -3, y: 0, z: 0 });
+    const moveAway = { ...CRUISE_INPUT, move: { x: -1, z: 0 } };
+    const first = stepFlightWithImpact(initial, moveAway, environment, STABILIZED_COLLISION_FLIGHT_CONFIG);
+    const second = stepFlightWithImpact(
+      first.snapshot,
+      moveAway,
+      environment,
+      STABILIZED_COLLISION_FLIGHT_CONFIG,
+    );
+
+    expect(first.impact).toBeUndefined();
+    expect(first.snapshot.position).toEqual(initial.position);
+    expect(first.snapshot.velocity).toEqual({ x: 0, y: 0, z: 0 });
+    expect(second.impact).toBeUndefined();
+    expect(second.snapshot.position).toEqual(initial.position);
+    expect(second.snapshot.velocity).toEqual({ x: 0, y: 0, z: 0 });
   });
 
   it('requires an authoritative solid sweep only for collision-enabled flight', () => {

@@ -49,3 +49,15 @@ Both current-density regressions pass with the actual half- and quarter-unit war
 ```sh
 docker compose run --rm game pnpm --filter @voxel-strike/game exec vitest run src/game/sortie-collision.current.test.ts
 ```
+
+## Building-corner sticking follow-up (v0.30.1)
+
+Desktop feedback during v0.30 identified abrupt stops or sticking near buildings while cruising with keyboard and mouse. The earlier straight-wall and automatic clearance regressions exercise different contact geometry. A separate controlled numerical fixture reproduces a permanent stop at two perpendicular wall faces in both Fine (0.5) and Extra fine (0.25) occupancy grids. The specific player sortie and command history have not been captured. The regression uses actual wall-column heights for terrain guidance.
+
+The fixture begins outside solid occupancy at center `(5.300000000000001, 9, 5.3)`, with velocity `(12, 0, 12)`, diagonal cruise input and perpendicular walls beginning at `x = 8` and `z = 8`. With the 2.6-unit horizontal half extents, the simultaneous contact belongs at `(5.4, 9, 5.4)`. Floating-point reconstruction of the first contact places the center at `x = 5.400000000000001`. The next horizontal sweep classifies that near-face start as nonoverlapping but rejects the negative entry fraction, which allows the aircraft to advance through the second wall. The next tick detects genuine overlap and the existing exceptional-overlap safeguard zeroes motion indefinitely. This is a deterministic contact precision defect independent of normal cruise acceleration or collision damage tuning.
+
+The stable sweep policy normalizes each slab-local starting coordinate to an expanded voxel face within the existing machine-precision coordinate tolerance. The original displacement, actual flight position, velocity response, simultaneous-contact ordering and contact iteration bounds remain in use. Both grids rebound along both horizontal axes and allow continued movement away from the contacted corner. A genuine positive-volume overlap still uses the exceptional-overlap safeguard.
+
+New sorties on generators 1.20 and 1.21 select rules 1.10. Training uses the same corrected player contact policy. Explicit rules 1.9 saves and links retain their prior trajectory, and a fresh deployment is required to exercise the correction. The actual generated warehouse straight-wall and cruise-clearance scenarios continue to exercise current flight rules.
+
+The full collision damage pipeline applies armor loss and grace periods with the corrected flight configuration in both fine densities. The current warehouse tests and both current/historical replay identities pass. The [96-case reference-pilot sweep](balance-results/collision-1.10/README.md) has identical deterministic results to the published rules 1.9 sweep, with 71 as the lowest remaining armor. Chromium verifies warehouse impact feedback, fresh deployment and save protection, and historical replay import. A stale default-rule URL expectation was adjusted and the affected browser scenario passed its follow-up run.

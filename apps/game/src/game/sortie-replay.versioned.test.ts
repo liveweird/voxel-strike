@@ -106,6 +106,25 @@ describe('versioned sortie runtime', () => {
     }).toThrow();
   }, 30_000);
 
+  it.each(['1.9.0', '1.10.0'] as const)(
+    'restores desert sorties under exact flight rules %s',
+    (rulesVersion) => {
+      const descriptor = { ...latestSortieDescriptor(43, 'relaxed'), rulesVersion };
+      const original = createSortieRuntimeFromDescriptor(descriptor);
+      const move = { ...IDLE, flight: { ...IDLE.flight, move: { x: 1, z: 1 } } };
+      for (let tick = 0; tick < 160; tick += 1) step(original, move);
+      const save = original.getSave('2026-12-20T14:00:00Z');
+      expect(save.rulesVersion).toBe(rulesVersion);
+      const restored = restoreSortie(save);
+      expect(restored.descriptor).toEqual(descriptor);
+      expect(restored.snapshot).toEqual(original.snapshot);
+      step(original, IDLE);
+      step(restored, IDLE);
+      expect(restored.snapshot).toEqual(original.snapshot);
+    },
+    60_000,
+  );
+
   it('rejects unsupported descriptors before generator work', () => {
     expect(() =>
       createSortieRuntimeFromDescriptor({

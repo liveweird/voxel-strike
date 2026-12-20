@@ -81,8 +81,11 @@ A save stores a versioned sortie descriptor and canonical run-length encoded `So
 | `2.0.0`     | `1.8.0`, `1.9.0`   | `1.5.0`       | Explicit Relaxed, Standard or Veteran |
 | `2.0.0`     | `1.10.0`, `1.11.0` | `1.6.0`       | Explicit Relaxed, Standard or Veteran |
 | `2.0.0`     | `1.12.0`, `1.13.0` | `1.7.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.14.0`, `1.15.0` | `1.8.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.16.0`–`1.21.0` | `1.9.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.20.0`, `1.21.0` | `1.10.0`      | Explicit Relaxed, Standard or Veteran |
 
-The current application emits format `2.0.0` and rules `1.7.0` for new strategic and ground encounters and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. [ADR 0010](adr/0010-versioned-inertial-flight.md) records the flight tuning boundary; [ADR 0011](adr/0011-authoritative-aircraft-contact.md) records the physical contact response. Patrol route progress and the private aerial controller are reconstructed by normal command replay. [ADR 0012](adr/0012-versioned-aerial-encounters.md) records the aerial identity and presentation boundary. Unknown descriptor combinations are rejected before world generation.
+The current application emits format `2.0.0` and rules `1.10.0` with the current desert generators for new sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. [ADR 0010](adr/0010-versioned-inertial-flight.md) records the flight tuning boundary; [ADR 0011](adr/0011-authoritative-aircraft-contact.md) records the physical contact response. Patrol route progress and the private aerial controller are reconstructed by normal command replay. [ADR 0012](adr/0012-versioned-aerial-encounters.md) records the aerial identity and presentation boundary. Unknown descriptor combinations are rejected before world generation.
 
 Treat these versions independently.
 

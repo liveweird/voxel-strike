@@ -48,3 +48,12 @@ export const COLLISION_FLIGHT_CONFIG: Readonly<FlightConfig> = Object.freeze({
     minimumBounceSpeed: 1,
   }),
 });
+
+/** Numerically stable physical contact response for new gameplay rules. */
+export const STABILIZED_COLLISION_FLIGHT_CONFIG: Readonly<FlightConfig> = Object.freeze({
+  ...COLLISION_FLIGHT_CONFIG,
+  collision: Object.freeze({
+    ...COLLISION_FLIGHT_CONFIG.collision!,
+    contactPolicy: 'stable',
+  }),
+});

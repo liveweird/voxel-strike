@@ -52,6 +52,34 @@ describe('authoritative sortie integration', () => {
     expect(terrain.continueDestruction()).toBeUndefined();
   });
 
+  it('forwards stable contact policy to authoritative voxel occupancy', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 32, y: 16, z: 16 },
+      voxelSize: 0.5,
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-wall',
+          solid: true,
+          blastResistance: 0.8,
+          color: { r: 0.6, g: 0.5, b: 0.3, a: 1 },
+        },
+      ],
+    });
+    world.applyEdits([{ coordinate: { x: 16, y: 8, z: 8 }, materialId: 1 }]);
+    const terrain = new SortieTerrain(world, []);
+    const start = { x: 5.400000000000001, y: 4.25, z: 4.25 };
+    const end = { x: 5.5, y: 4.25, z: 4.25 };
+    const halfExtents = { x: 2.6, y: 0.4, z: 0.4 };
+    expect(terrain.sweepTerrain(start, end, halfExtents)).toBeUndefined();
+    expect(terrain.sweepTerrain(start, end, halfExtents, 'stable')).toMatchObject({
+      fraction: 0,
+      normal: { x: -1, y: 0, z: 0 },
+      startsInside: false,
+    });
+  });
+
   it('derives a smaller positive collider surface from ordinary generated terrain', () => {
     const terrain = createSortieRuntime(42).terrain;
     const visible = terrain.meshChunk('0,0,0');

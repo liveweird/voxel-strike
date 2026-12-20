@@ -1,6 +1,6 @@
 import type { VoxelCoordinate, WorldVector3 } from '@voxel-strike/contracts';
 
-import type { VoxelReadView, VoxelSweepHit } from './types.js';
+import type { VoxelReadView, VoxelSweepContactPolicy, VoxelSweepHit } from './types.js';
 
 const AXES = ['x', 'y', 'z'] as const;
 const MAXIMUM_CANDIDATE_CELLS = 262_144;
@@ -34,6 +34,7 @@ export function sweepVoxelBox(
   start: Readonly<WorldVector3>,
   end: Readonly<WorldVector3>,
   halfExtents: Readonly<WorldVector3>,
+  contactPolicy: VoxelSweepContactPolicy = 'legacy',
 ): VoxelSweepHit | undefined {
   const voxelSize = readVoxelSize(world);
   if (voxelSize === undefined) throw new RangeError('Voxel sweep requires a supported voxel size.');
@@ -44,6 +45,9 @@ export function sweepVoxelBox(
   }
   if (AXES.some((axis) => halfExtents[axis] < 0)) {
     throw new RangeError('Voxel sweep half extents cannot be negative.');
+  }
+  if (contactPolicy !== 'legacy' && contactPolicy !== 'stable') {
+    throw new RangeError('Voxel sweep contact policy is unsupported.');
   }
 
   const rawFirst = candidateMinimum(start, end, halfExtents, voxelSize);
@@ -82,7 +86,7 @@ export function sweepVoxelBox(
 
         const voxel = { x, y, z };
         const bounds = expandedVoxelBounds(voxel, voxelSize, halfExtents);
-        const candidate = intersectSegmentWithExpandedVoxel(start, delta, bounds);
+        const candidate = intersectSegmentWithExpandedVoxel(start, delta, bounds, contactPolicy);
         if (candidate === undefined) continue;
 
         const hit: VoxelSweepHit = {
@@ -104,6 +108,7 @@ function intersectSegmentWithExpandedVoxel(
   start: Readonly<WorldVector3>,
   delta: Readonly<WorldVector3>,
   bounds: Bounds,
+  contactPolicy: VoxelSweepContactPolicy,
 ): CandidateHit | undefined {
   if (isStrictlyInside(start, bounds)) {
     return { fraction: 0, normal: nearestExitNormal(start, bounds), startsInside: true };
@@ -115,10 +120,11 @@ function intersectSegmentWithExpandedVoxel(
   let tiedEntryAxes = 0;
 
   for (const axis of AXES) {
-    const origin = start[axis];
+    const rawOrigin = start[axis];
     const direction = delta[axis];
     const minimum = bounds.minimum[axis];
     const maximum = bounds.maximum[axis];
+    const origin = contactPolicy === 'stable' ? normalizeFaceContact(rawOrigin, minimum, maximum) : rawOrigin;
 
     if (direction === 0) {
       // Resting on a boundary is contact, not positive-volume overlap.
@@ -257,6 +263,13 @@ function isStrictlyInside(point: Readonly<WorldVector3>, bounds: Bounds): boolea
 function strictlyBetween(value: number, minimum: number, maximum: number): boolean {
   const tolerance = toleranceFor(value, minimum, maximum);
   return value > minimum + tolerance && value < maximum - tolerance;
+}
+
+function normalizeFaceContact(value: number, minimum: number, maximum: number): number {
+  const tolerance = toleranceFor(value, minimum, maximum);
+  if (value >= minimum - tolerance && value <= minimum + tolerance) return minimum;
+  if (value >= maximum - tolerance && value <= maximum + tolerance) return maximum;
+  return value;
 }
 
 function hasValidDimensions(world: VoxelReadView): boolean {

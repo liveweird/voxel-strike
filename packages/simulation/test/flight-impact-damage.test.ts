@@ -9,6 +9,7 @@ import { VoxelWorld, surfaceHeight, sweepVoxelBox, traceSegment, type VoxelSize 
 
 import {
   COLLISION_FLIGHT_CONFIG,
+  STABILIZED_COLLISION_FLIGHT_CONFIG,
   COLLISION_DAMAGE_CONFIG,
   DEFAULT_COMBAT_CONFIG,
   createCombatSession,
@@ -25,7 +26,7 @@ const COMMAND: FlightInput = {
   interact: false,
 };
 
-function createWall(size: VoxelSize, armor = 100) {
+function createWall(size: VoxelSize, armor = 100, flight = COLLISION_FLIGHT_CONFIG) {
   const world = new VoxelWorld({
     dimensions: { x: 40 / size, y: 32 / size, z: 40 / size },
     voxelSize: size,
@@ -51,7 +52,8 @@ function createWall(size: VoxelSize, armor = 100) {
     bounds: { minX: 0, maxX: 40, minZ: 0, maxZ: 40 },
     terrainCellSize: size,
     surfaceHeight: (x, z) => surfaceHeight(world, x, z),
-    sweepTerrain: (start, end, halfExtents) => sweepVoxelBox(world, start, end, halfExtents),
+    sweepTerrain: (start, end, halfExtents, contactPolicy) =>
+      sweepVoxelBox(world, start, end, halfExtents, contactPolicy),
     traceTerrain: (start, end) => traceSegment(world, start, end),
     destroyTerrain: () => {
       throw new Error('No weapons expected in this impact scenario.');
@@ -69,7 +71,7 @@ function createWall(size: VoxelSize, armor = 100) {
     environment,
     {
       ...DEFAULT_COMBAT_CONFIG,
-      flight: COLLISION_FLIGHT_CONFIG,
+      flight,
       collisionDamage: COLLISION_DAMAGE_CONFIG,
     },
   );
@@ -87,8 +89,13 @@ function command(tick: number, overrides: Partial<FlightInput> = {}): SortieComm
 }
 
 describe('aircraft contact damage', () => {
-  it.each([0.5, 0.25] as const)('deflects and damages armor against an occupied %s-unit wall', (size) => {
-    const { session } = createWall(size);
+  it.each([
+    [0.5, 'legacy', COLLISION_FLIGHT_CONFIG],
+    [0.25, 'legacy', COLLISION_FLIGHT_CONFIG],
+    [0.5, 'stable', STABILIZED_COLLISION_FLIGHT_CONFIG],
+    [0.25, 'stable', STABILIZED_COLLISION_FLIGHT_CONFIG],
+  ] as const)('deflects and damages armor against an occupied %s-unit wall (%s)', (size, _policy, flight) => {
+    const { session } = createWall(size, 100, flight);
     let impactTick = 0;
     for (let tick = 1; tick <= 180; tick += 1) {
       const frame = session.step(command(tick));

@@ -97,11 +97,11 @@ Use the checked production entry (`http://localhost:4173`) on the intended deskt
 
 | Scenario | Standard baseline |
 | --- | --- |
-| Ground encounter, Fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.20.0&rules=1.9.0) |
-| Ridge outpost and rebuilt warehouse, Fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.20.0&rules=1.9.0) |
-| Osa and Scud-B, Fine | [Seed 67](http://localhost:4173/?seed=67&difficulty=standard&generator=1.20.0&rules=1.9.0) |
-| S-300PS and Grad, Extra fine | [Seed 10](http://localhost:4173/?seed=10&difficulty=standard&generator=1.21.0&rules=1.9.0) |
-| Mortar encounter, Extra fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.21.0&rules=1.9.0) |
+| Ground encounter, Fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.20.0&rules=1.10.0) |
+| Ridge outpost and rebuilt warehouse, Fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.20.0&rules=1.10.0) |
+| Osa and Scud-B, Fine | [Seed 67](http://localhost:4173/?seed=67&difficulty=standard&generator=1.20.0&rules=1.10.0) |
+| S-300PS and Grad, Extra fine | [Seed 10](http://localhost:4173/?seed=10&difficulty=standard&generator=1.21.0&rules=1.10.0) |
+| Mortar encounter, Extra fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.21.0&rules=1.10.0) |
 
 Use the [flight range](http://localhost:4173/flight.html) for a short isolated controller check before combat. Accelerate, release movement, countersteer into a turn, hold low hover and steer past obstacles. During combat compare the cannon on an unarmored target with a rocket against heavy armor, watch the hit-point bars fade and identify the different hostile fire and warning cues.
 

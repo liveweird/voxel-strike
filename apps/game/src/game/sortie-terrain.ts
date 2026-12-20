@@ -15,6 +15,7 @@ import {
   type StructureDefinition,
   type VoxelHit,
   type VoxelSweepHit,
+  type VoxelSweepContactPolicy,
   type VoxelWorld,
 } from '@voxel-strike/voxels';
 import type { ChunkGeometrySource } from '../chunk-renderer';
@@ -68,8 +69,9 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     start: Readonly<WorldVector3>,
     end: Readonly<WorldVector3>,
     halfExtents: Readonly<WorldVector3>,
+    contactPolicy?: VoxelSweepContactPolicy,
   ): VoxelSweepHit | undefined {
-    return sweepVoxelBox(this.world, start, end, halfExtents);
+    return sweepVoxelBox(this.world, start, end, halfExtents, contactPolicy);
   }
 
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): VoxelHit | undefined {

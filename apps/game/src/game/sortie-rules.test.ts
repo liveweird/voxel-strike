@@ -10,6 +10,7 @@ import {
   STRATEGIC_SORTIE_RULES_VERSION,
   ARMOR_SORTIE_RULES_VERSION,
   HOSTILE_SORTIE_RULES_VERSION,
+  STABILIZED_COLLISION_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -55,7 +56,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new desert detail to 1.20/1.9', () => {
+  it('keeps published generators on their rules family and defaults new desert detail to 1.20/1.10', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -76,7 +77,7 @@ describe('versioned sortie rules', () => {
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
       generatorVersion: '1.20.0',
-      rulesVersion: '1.9.0',
+      rulesVersion: '1.10.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
     expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
@@ -87,8 +88,8 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.17.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.18.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.19.0').rulesVersion).toBe('1.9.0');
-    expect(latestSortieDescriptor(1, 'standard', '1.20.0').rulesVersion).toBe('1.9.0');
-    expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.9.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.20.0').rulesVersion).toBe('1.10.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.10.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -200,6 +201,17 @@ describe('versioned sortie rules', () => {
     },
   );
 
+  it.each(DIFFICULTIES)('selects stabilized flight without changing combat tuning on %s', (difficulty) => {
+    const descriptor = latestSortieDescriptor(43, difficulty);
+    const historical = resolveSortieRules({ ...descriptor, rulesVersion: HOSTILE_SORTIE_RULES_VERSION });
+    const current = resolveSortieRules(descriptor);
+    expect(current.descriptor.rulesVersion).toBe(STABILIZED_COLLISION_SORTIE_RULES_VERSION);
+    expect(current.combat.flight).not.toEqual(historical.combat.flight);
+    expect(current.combat).toEqual({ ...historical.combat, flight: current.combat.flight });
+    expect(current.mission).toEqual(historical.mission);
+    expectRecursivelyFrozen(current);
+  });
+
   it('accepts only the published modern generator and rules compatibility matrix', () => {
     const compatible = new Set([
       '1.0.0/1.1.0',
@@ -228,6 +240,8 @@ describe('versioned sortie rules', () => {
       '1.19.0/1.9.0',
       '1.20.0/1.9.0',
       '1.21.0/1.9.0',
+      '1.20.0/1.10.0',
+      '1.21.0/1.10.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -239,6 +253,7 @@ describe('versioned sortie rules', () => {
       STRATEGIC_SORTIE_RULES_VERSION,
       ARMOR_SORTIE_RULES_VERSION,
       HOSTILE_SORTIE_RULES_VERSION,
+      STABILIZED_COLLISION_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

@@ -1,4 +1,9 @@
-export { COLLISION_FLIGHT_CONFIG, DEFAULT_FLIGHT_CONFIG, INERTIAL_FLIGHT_CONFIG } from './config.js';
+export {
+  COLLISION_FLIGHT_CONFIG,
+  DEFAULT_FLIGHT_CONFIG,
+  INERTIAL_FLIGHT_CONFIG,
+  STABILIZED_COLLISION_FLIGHT_CONFIG,
+} from './config.js';
 export { createFlightSnapshot, getFlightClearance, stepFlight, stepFlightWithImpact } from './flight.js';
 export type {
   FlightBounds,

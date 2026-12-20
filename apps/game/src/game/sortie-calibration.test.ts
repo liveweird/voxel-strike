@@ -118,7 +118,7 @@ function measureExposure(
     }
   }
 
-  expect(runtime.descriptor.rulesVersion).toBe('1.9.0');
+  expect(runtime.descriptor.rulesVersion).toBe('1.10.0');
   expect(firstInRangeTick, `${weapon} never entered range on the scripted approach`).toBeDefined();
   expect(firstLaunchTick, `${weapon} never launched`).toBeDefined();
   expect(firstHitDamage, `${weapon} never hit`).toBe(profile.projectileDamage);
