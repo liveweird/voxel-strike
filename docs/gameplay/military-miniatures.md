@@ -47,3 +47,5 @@ Matched ordinary game views compare v0.20 with the integrated v0.21 candidate in
 | Extra fine, scout | ![Baseline scout](miniature-results/v021/baseline-extra-scout.png) | ![UAZ-469 scout](miniature-results/v021/candidate-extra-scout.png) |
 
 All four ordinary visual comparisons and the model lineup completed with zero browser errors. Eight focused production browser regressions passed, covering training, inertial steering, historical rules 1.2–1.4, collision feedback, live rocket effects, scout destruction and wreck restoration. Model geometry tests verify four opaque main rotor blades reaching ±2.455 units, four- versus eight-wheel signatures, characteristic cockpit and turret parts, original weapon attachments, caster exclusions and material/resource lifetime. Infantry gameplay integration follows in VS-024.
+
+The [second miniature batch](air-combat.md#models-and-crash-presentation) covers the original Mi-24 Hind, Mi-28 Havoc and Ka-50 aircraft, with shared flying-threat presentation and model-specific weapon anchors.

@@ -4,6 +4,17 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- One optional hostile helicopter patrol in new generator 1.8 (Fine) and 1.9 (Extra fine) sorties under rules 1.5. Enemy aircraft engage, return to patrol, maintain terrain clearance, rebound and take damage through deterministic swept-flight contacts.
+- Original Mi-24 Hind, Mi-28 Havoc and Ka-50 miniatures selected by the mission seed, with separate rotor/attitude presentation, model-aligned weapon fire, directional shadows, crash descent and smoke following the wreck.
+- Three-dimensional pointer air targeting, limited right-stick aim assistance with an AIR LOCK cue, and distinct airborne tactical-map and target markers.
+- Immutable aerial generator signatures, exact save continuation, ordinary pointer/controller air-combat scenarios at both fine densities, and a 357-case reference-pilot sweep with zero failures.
+
+### Changed
+
+- Newly deployed sorties select the aerial identities. Published generator, rules and save combinations retain their exact mappings, including historical rules-only links.
+
 ## [0.21.0] - 2026-12-20
 
 ### Added

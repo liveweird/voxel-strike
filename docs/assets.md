@@ -7,6 +7,7 @@ Voxel Strike uses original procedural artwork and synthesized sounds. Its helico
 | AH-64D Longbow miniature and rotor/flight presentation | `apps/game/src/game/models/apache.ts`, `apps/game/src/game/helicopter.ts` |
 | Structures, pads, tracks and desert terrain | `packages/generation/src/sortie.ts` |
 | Tileable ground and structure material grain | `apps/game/src/game/terrain-material.ts`, `apps/game/src/chunk-geometry.ts` |
+| Mi-24 Hind, Mi-28 Havoc and Ka-50 hostile helicopter miniatures | `apps/game/src/game/models/enemy-helicopters.ts`, `apps/game/src/game/aerial-threat-view.ts` |
 | UAZ-469, BTR-80, Igla and Strela miniatures | `apps/game/src/game/models/scout-vehicles.ts`, `apps/game/src/game/models/shoulder-fired-soldier.ts`, `apps/game/src/game/models/model-parts.ts` |
 | Ground actors, supplies, projectiles and mission indicators | `apps/game/src/game/sortie-visuals.ts` |
 | Physical fragments and GPU blast textures | `apps/game/src/debris-effects.ts` |
@@ -22,3 +23,5 @@ The production build includes notices from its exact installed runtime component
 Gameplay physical fragment colors derive from the original material definitions in `packages/generation/src/sortie.ts`, sampled through `apps/game/src/game/debris-fragments.ts` and rendered by the bounded `apps/game/src/debris-effects.ts` adapter.
 
 The [military miniature program](gameplay/military-miniatures.md) records visual recognition sources, original geometry conventions and browser review evidence.
+
+The [hostile aircraft guide](gameplay/air-combat.md) records visual recognition sources, original aircraft construction and air-targeting/crash evidence.
