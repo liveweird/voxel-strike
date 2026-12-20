@@ -30,6 +30,28 @@ interface PerformanceExport {
       currentCollisionGeometryBytes: number;
       peakCollisionGeometryBytes: number;
     };
+    destructions: {
+      sampleCapacity: number;
+      totalObserved: number;
+      retainedSamples: Array<{
+        firstTick: number;
+        lastTick: number;
+        commitCount: number;
+        removedVoxels: number;
+        dirtyChunks: number;
+        simulationAndEditMs: number;
+        meshGenerationMs: number;
+        collisionGeometryMs: number;
+        meshUpdateMs: number;
+        colliderRebuildMs: number;
+        debrisSpawnMs: number;
+        cpuToRenderCompletionMs: number;
+      }>;
+      timingsMs: {
+        simulationAndEdit: { samples: number };
+        cpuToRenderCompletion: { p95: number; p99: number; samples: number };
+      };
+    };
   };
 }
 
@@ -57,6 +79,7 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   await page.goto('/?seed=42&perf=1');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.locator('#performance-panel')).toBeVisible();
+  await expect(page.locator('#perf-blast-cpu')).toHaveText('— · 0 samples');
   await expect
     .poll(
       async () => Number(await page.locator('#performance-metrics').getAttribute('data-observed-frames')),
@@ -116,6 +139,35 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   expect(measurements.resources.peakCollisionGeometryBytes).toBeGreaterThanOrEqual(
     measurements.resources.currentCollisionGeometryBytes,
   );
+  expect(measurements.destructions.totalObserved).toBeGreaterThan(0);
+  expect(measurements.destructions.retainedSamples).toHaveLength(
+    Math.min(measurements.destructions.totalObserved, measurements.destructions.sampleCapacity),
+  );
+  expect(measurements.destructions.timingsMs.simulationAndEdit.samples).toBe(
+    measurements.destructions.retainedSamples.length,
+  );
+  expect(measurements.destructions.timingsMs.cpuToRenderCompletion.samples).toBe(
+    measurements.destructions.retainedSamples.length,
+  );
+  expect(measurements.destructions.timingsMs.cpuToRenderCompletion.p95).toBeGreaterThan(0);
+  expect(measurements.destructions.timingsMs.cpuToRenderCompletion.p99).toBeGreaterThanOrEqual(
+    measurements.destructions.timingsMs.cpuToRenderCompletion.p95,
+  );
+  await expect(page.locator('#perf-blast-cpu')).toContainText('ms · ');
+  for (const sample of measurements.destructions.retainedSamples) {
+    expect(sample.firstTick).toBeGreaterThanOrEqual(captured.startTick);
+    expect(sample.lastTick).toBeGreaterThanOrEqual(sample.firstTick);
+    expect(sample.lastTick).toBeLessThanOrEqual(captured.endTick);
+    expect(sample.commitCount).toBeGreaterThan(0);
+    expect(sample.removedVoxels).toBeGreaterThan(0);
+    expect(sample.dirtyChunks).toBeGreaterThan(0);
+    expect(sample.cpuToRenderCompletionMs).toBeGreaterThanOrEqual(sample.simulationAndEditMs);
+    expect(sample.cpuToRenderCompletionMs).toBeGreaterThanOrEqual(sample.meshGenerationMs);
+    expect(sample.cpuToRenderCompletionMs).toBeGreaterThanOrEqual(sample.collisionGeometryMs);
+    expect(sample.cpuToRenderCompletionMs).toBeGreaterThanOrEqual(sample.meshUpdateMs);
+    expect(sample.cpuToRenderCompletionMs).toBeGreaterThanOrEqual(sample.colliderRebuildMs);
+    expect(sample.cpuToRenderCompletionMs).toBeGreaterThanOrEqual(sample.debrisSpawnMs);
+  }
   await page.waitForTimeout(500);
   const duringPause = await exportPausedPerformance(page);
   expect(duringPause.endTick).toBe(captured.endTick);
@@ -127,5 +179,8 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   expect(restarted.startTick).toBe(0);
   expect(restarted.measurements.work.totalDirtyChunks).toBe(0);
   expect(restarted.measurements.resources.peakAllocatedBodies).toBe(0);
+  expect(restarted.measurements.destructions.totalObserved).toBe(0);
+  expect(restarted.measurements.destructions.retainedSamples).toEqual([]);
+  await expect(page.locator('#perf-blast-cpu')).toHaveText('— · 0 samples');
   expect(errors, errors.join('\n')).toEqual([]);
 });

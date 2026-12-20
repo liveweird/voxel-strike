@@ -37,7 +37,7 @@ New Fine and Extra fine deployments select rules 1.7, adding a longer-range stra
 
 ## Gameplay diagnostics
 
-Open [a sortie with performance diagnostics](http://localhost:5173/?perf=1) to collect a bounded rolling frame sample and deployment totals. The panel separates game/render CPU, authoritative tick work, Havok physics, terrain rebuilds and debris setup. Export a JSON report during flight, from the pause menu or at debrief. The option remains off during ordinary play. See [the profiling methodology](docs/performance-prototype.md#live-sortie-diagnostics) for measurement definitions and the repeatable container profiling command. The optional [broad seed sweep](docs/gameplay/difficulty.md#broad-deterministic-seed-sweep) evaluates generated sorties with the deterministic reference pilot.
+Open [a sortie with performance diagnostics](http://localhost:5173/?perf=1) to collect a bounded rolling frame sample and deployment totals. The panel separates game/render CPU, authoritative tick work, Havok physics, terrain rebuilds and debris setup. A separate bounded blast sample records authoritative edits through CPU-side render completion. Export a JSON report during flight, from the pause menu or at debrief. The option remains off during ordinary play. See [the profiling methodology](docs/performance-prototype.md#live-sortie-diagnostics) for measurement definitions and the repeatable container profiling command. The optional [broad seed sweep](docs/gameplay/difficulty.md#broad-deterministic-seed-sweep) evaluates generated sorties with the deterministic reference pilot.
 
 ## Save and resume
 

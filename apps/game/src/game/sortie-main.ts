@@ -26,7 +26,11 @@ import { findWeaponImpact, type CombatConfig, type DestructionCommit } from '@vo
 import { ChunkRenderer } from '../chunk-renderer';
 import { formatBytes } from '../benchmark';
 import { getRuntimeMetadata } from '../runtime-metadata';
-import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
+import {
+  GameplayTelemetry,
+  type GameplayFrameTelemetrySample,
+  type RenderedDestructionTelemetrySample,
+} from './game-telemetry';
 import { DebrisEffects, DEFAULT_FRAGMENT_SIZE, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
 import { connectControllerCalibration } from './controller-preferences';
@@ -391,11 +395,15 @@ function applyDestruction(commits: readonly DestructionCommit[]): void {
   }
 }
 
+type RenderedDestructionWork = Omit<RenderedDestructionTelemetrySample, 'cpuToRenderCompletionMs'> & {
+  readonly startedAtMs: number;
+};
+
 type SimulationWork = {
   -readonly [
     Key in keyof Omit<GameplayFrameTelemetrySample, 'frameIntervalMs' | 'gameCpuMs' | 'physicsMs'>
   ]: GameplayFrameTelemetrySample[Key];
-};
+} & { destruction?: RenderedDestructionWork };
 
 function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWork | undefined {
   const startedAt = measure ? performance.now() : 0;
@@ -403,6 +411,12 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
   let steps = 0;
   const dirtyChunks = new Set<string>();
   const commits: DestructionCommit[] = [];
+  let destructionStartedAtMs: number | undefined;
+  let destructionFirstTick = 0;
+  let destructionLastTick = 0;
+  let destructionCommitCount = 0;
+  let destructionRemovedVoxels = 0;
+  let destructionDirtyChunks: Set<string> | undefined;
   while (accumulator >= FIXED_STEP_SECONDS && steps < MAX_CATCHUP_STEPS && current.status === 'active') {
     pointerTargetSelection = pointerTarget();
     const target = pointerTargetSelection.point;
@@ -431,11 +445,28 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
       playerId: flight.playerId,
       input: { flight: input, aimPoint },
     };
+    const stepStartedAtMs = measure ? performance.now() : 0;
     const frame = runtime.step(command);
     previous = current;
     current = frame.snapshot;
     for (const key of frame.dirtyChunks) dirtyChunks.add(key);
     commits.push(...frame.destructionCommits);
+    if (measure) {
+      for (const commit of frame.destructionCommits) {
+        // Empty blast/collapse attempts do not change presentation and therefore do not
+        // create a rendered-destruction observation.
+        if (commit.removedVoxels.length === 0) continue;
+        if (destructionStartedAtMs === undefined) {
+          destructionStartedAtMs = stepStartedAtMs;
+          destructionFirstTick = command.tick;
+        }
+        destructionLastTick = command.tick;
+        destructionCommitCount += 1;
+        destructionRemovedVoxels += commit.removedVoxels.length;
+        destructionDirtyChunks ??= new Set<string>();
+        for (const key of commit.dirtyChunks) destructionDirtyChunks.add(key);
+      }
+    }
     const presentationEvents = visuals?.consumeEvents(frame.events) ?? frame.events;
     combatEffects?.consumeFrame(current, presentationEvents);
     damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);
@@ -498,6 +529,22 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
   if (work && commits.length > 0) work.debrisSpawnMs = performance.now() - debrisStartedAt;
   if (steps > 0) queueSave(false);
   if (current.status !== 'active') finishSortie();
+  if (work && destructionStartedAtMs !== undefined) {
+    work.destruction = {
+      startedAtMs: destructionStartedAtMs,
+      firstTick: destructionFirstTick,
+      lastTick: destructionLastTick,
+      commitCount: destructionCommitCount,
+      removedVoxels: destructionRemovedVoxels,
+      dirtyChunks: destructionDirtyChunks?.size ?? 0,
+      simulationAndEditMs: work.simulationMs - (destructionStartedAtMs - startedAt),
+      meshGenerationMs: work.meshGenerationMs,
+      collisionGeometryMs: work.collisionGeometryMs,
+      meshUpdateMs: work.meshUpdateMs,
+      colliderRebuildMs: work.colliderRebuildMs,
+      debrisSpawnMs: work.debrisSpawnMs,
+    };
+  }
   return work;
 }
 
@@ -650,6 +697,11 @@ function updatePerformancePanel(): void {
   getElement('perf-cpu').textContent = ms(timing.gameCpu.p95);
   getElement('perf-work').textContent = pair(timing.simulation.p95, timing.physics.p95);
   getElement('perf-burst').textContent = ms(snapshot.work.peakDestructionFrameMs);
+  const blastCpu = snapshot.destructions.timingsMs.cpuToRenderCompletion;
+  getElement('perf-blast-cpu').textContent =
+    blastCpu.samples === 0
+      ? '— · 0 samples'
+      : `${pair(blastCpu.p95, blastCpu.p99)} · ${blastCpu.samples} samples`;
   getElement('perf-bodies').textContent =
     `${snapshot.resources.currentMovingBodies} moving / ${snapshot.resources.currentAllocatedBodies}`;
   getElement('perf-memory').textContent = formatBytes(snapshot.resources.currentTrackedBytes);
@@ -885,6 +937,7 @@ function setPaused(next: boolean): void {
     canvas.focus({ preventScroll: true });
   }
   updateHud(previousFrameTime);
+  if (telemetry) updatePerformancePanel();
 }
 function togglePause(): void {
   setPaused(!paused);
@@ -1137,6 +1190,7 @@ if (!disposed) {
     if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
     const physicsActive = scene.physicsEnabled;
     scene.render();
+    const destructionRenderCompletedAtMs = telemetry && work?.destruction ? performance.now() : undefined;
     targetIndicators.update(
       current.combat.threats,
       terrain,
@@ -1147,13 +1201,22 @@ if (!disposed) {
       active && controls.aimSource === 'gamepad' ? lockedAirThreatId : undefined,
     );
     if (telemetry && work) {
+      const { destruction, ...frameWork } = work;
+      const gameCpuMs = performance.now() - nowMs;
       telemetry.recordFrame({
-        ...work,
+        ...frameWork,
         frameIntervalMs,
-        gameCpuMs: performance.now() - nowMs,
+        gameCpuMs,
         droppedTimeMs: work.droppedTimeMs + Math.max(0, frameIntervalMs - frameSeconds * 1000),
         physicsMs: physicsActive ? (instrumentation?.physicsTimeCounter.current ?? 0) : 0,
       });
+      if (destruction && destructionRenderCompletedAtMs !== undefined) {
+        const { startedAtMs, ...sample } = destruction;
+        telemetry.recordRenderedDestruction({
+          ...sample,
+          cpuToRenderCompletionMs: destructionRenderCompletedAtMs - startedAtMs,
+        });
+      }
       if (work.dirtyChunks > 0 || lastResourceAt === 0 || nowMs - lastResourceAt >= PERF_RESOURCE_MS) {
         observePerformanceResources();
         lastResourceAt = nowMs;

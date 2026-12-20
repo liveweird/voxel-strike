@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in gameplay diagnostics retain bounded destruction-batch samples, including authoritative tick range, voxel and chunk counts, separate rebuild phases and CPU-side time through render completion. The live performance panel shows blast CPU percentiles and sample count.
+
 ## [0.30.1] - 2026-12-20
 
 ### Fixed

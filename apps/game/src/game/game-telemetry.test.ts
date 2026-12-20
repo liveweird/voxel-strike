@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
+import {
+  GameplayTelemetry,
+  type GameplayFrameTelemetrySample,
+  type RenderedDestructionTelemetrySample,
+} from './game-telemetry';
 
 const emptyFrame: GameplayFrameTelemetrySample = {
   frameIntervalMs: 16,
@@ -15,6 +19,21 @@ const emptyFrame: GameplayFrameTelemetrySample = {
   dirtyChunks: 0,
   debrisSpawnMs: 0,
   physicsMs: 0,
+};
+
+const renderedDestruction: RenderedDestructionTelemetrySample = {
+  firstTick: 40,
+  lastTick: 42,
+  commitCount: 3,
+  removedVoxels: 90,
+  dirtyChunks: 5,
+  simulationAndEditMs: 2,
+  meshGenerationMs: 3,
+  collisionGeometryMs: 4,
+  meshUpdateMs: 5,
+  colliderRebuildMs: 6,
+  debrisSpawnMs: 7,
+  cpuToRenderCompletionMs: 30,
 };
 
 describe('GameplayTelemetry', () => {
@@ -34,6 +53,14 @@ describe('GameplayTelemetry', () => {
       peakDestructionFrameMs: 0,
     });
     expect(snapshot.resources.observations).toBe(0);
+    expect(snapshot.destructions.totalObserved).toBe(0);
+    expect(snapshot.destructions.retainedSamples).toEqual([]);
+    expect(snapshot.destructions.timingsMs.cpuToRenderCompletion).toEqual({
+      p50: 0,
+      p95: 0,
+      p99: 0,
+      samples: 0,
+    });
   });
 
   it('retains only the newest bounded frame window while keeping deployment totals', () => {
@@ -111,14 +138,54 @@ describe('GameplayTelemetry', () => {
     });
   });
 
+  it('retains rendered destruction batches independently of the rolling frame window', () => {
+    const telemetry = new GameplayTelemetry(2, 2);
+    telemetry.recordRenderedDestruction({ ...renderedDestruction, firstTick: 10, lastTick: 10 });
+    telemetry.recordRenderedDestruction({
+      ...renderedDestruction,
+      firstTick: 20,
+      lastTick: 21,
+      cpuToRenderCompletionMs: 40,
+    });
+    telemetry.recordRenderedDestruction({
+      ...renderedDestruction,
+      firstTick: 30,
+      lastTick: 32,
+      cpuToRenderCompletionMs: 50,
+    });
+    for (let index = 0; index < 10; index += 1) telemetry.recordFrame(emptyFrame);
+
+    const snapshot = telemetry.snapshot();
+    expect(snapshot.totalObservedFrames).toBe(10);
+    expect(snapshot.retainedFrames).toBe(2);
+    expect(snapshot.destructions).toMatchObject({
+      sampleCapacity: 2,
+      totalObserved: 3,
+      retainedSamples: [
+        { firstTick: 20, lastTick: 21, commitCount: 3, dirtyChunks: 5 },
+        { firstTick: 30, lastTick: 32, commitCount: 3, dirtyChunks: 5 },
+      ],
+    });
+    expect(snapshot.destructions.timingsMs.cpuToRenderCompletion).toEqual({
+      p50: 40,
+      p95: 50,
+      p99: 50,
+      samples: 2,
+    });
+    expect(snapshot.destructions.timingsMs.simulationAndEdit.samples).toBe(2);
+  });
+
   it('returns deeply frozen snapshots that cannot mutate later collector state', () => {
     const telemetry = new GameplayTelemetry();
     telemetry.recordFrame(emptyFrame);
+    telemetry.recordRenderedDestruction(renderedDestruction);
     const first = telemetry.snapshot();
 
     expect(Object.isFrozen(first)).toBe(true);
     expect(Object.isFrozen(first.timingsMs)).toBe(true);
     expect(Object.isFrozen(first.timingsMs.gameCpu)).toBe(true);
+    expect(Object.isFrozen(first.destructions.retainedSamples)).toBe(true);
+    expect(Object.isFrozen(first.destructions.retainedSamples[0])).toBe(true);
     expect(() => Object.assign(first.work, { totalDirtyChunks: 99 })).toThrow(TypeError);
 
     telemetry.recordFrame({ ...emptyFrame, frameIntervalMs: 24 });
@@ -129,6 +196,7 @@ describe('GameplayTelemetry', () => {
   it('clears rolling samples, deployment totals and resource peaks on reset', () => {
     const telemetry = new GameplayTelemetry();
     telemetry.recordFrame({ ...emptyFrame, simulationSteps: 2, droppedTimeMs: 5, dirtyChunks: 1 });
+    telemetry.recordRenderedDestruction(renderedDestruction);
     telemetry.observeResources({
       allocatedBodies: 300,
       movingBodies: 200,
@@ -143,10 +211,13 @@ describe('GameplayTelemetry', () => {
     expect(snapshot.retainedFrames).toBe(0);
     expect(snapshot.work.totalSimulationSteps).toBe(0);
     expect(snapshot.resources.peakAllocatedBodies).toBe(0);
+    expect(snapshot.destructions.totalObserved).toBe(0);
+    expect(snapshot.destructions.retainedSamples).toEqual([]);
   });
 
   it('rejects invalid units and impossible resource observations', () => {
     expect(() => new GameplayTelemetry(0)).toThrow('capacity must be greater than zero');
+    expect(() => new GameplayTelemetry(1, 0)).toThrow('destructionCapacity must be greater than zero');
     expect(() => new GameplayTelemetry().recordFrame({ ...emptyFrame, gameCpuMs: Number.NaN })).toThrow(
       'gameCpuMs must be a finite, non-negative number of milliseconds',
     );
@@ -169,5 +240,24 @@ describe('GameplayTelemetry', () => {
         collisionGeometryBytes: 1_025,
       }),
     ).toThrow('collisionGeometryBytes cannot exceed trackedBytes');
+    expect(() =>
+      new GameplayTelemetry().recordRenderedDestruction({
+        ...renderedDestruction,
+        firstTick: 43,
+        lastTick: 42,
+      }),
+    ).toThrow('lastTick cannot precede firstTick');
+    expect(() =>
+      new GameplayTelemetry().recordRenderedDestruction({
+        ...renderedDestruction,
+        commitCount: 0,
+      }),
+    ).toThrow('commitCount must be greater than zero');
+    expect(() =>
+      new GameplayTelemetry().recordRenderedDestruction({
+        ...renderedDestruction,
+        cpuToRenderCompletionMs: 1,
+      }),
+    ).toThrow('cpuToRenderCompletionMs cannot be shorter than simulationAndEditMs');
   });
 });

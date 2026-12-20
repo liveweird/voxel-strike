@@ -122,7 +122,7 @@ These are build-output totals for all three entry points and dynamically loaded 
 
 Babylon creates its physics observables when `scene.enablePhysics` runs. The diagnostics and technical range now activate `SceneInstrumentation.capturePhysicsTime` after that initialization and verify that capture is enabled. Earlier technical-range physics percentiles may have been zero because the capture setter was called before the observables existed. Use exports from v0.8.0 and later for measured physics comparisons.
 
-Append `?perf=1` to an ordinary sortie URL to opt in to a local diagnostics panel. The URL keeps the flag when its seed, generator and rules are written. A 600-frame rolling window reports p50/p95/p99 in milliseconds. Cumulative work counters and observed resource peaks cover the current deployment or restored session. Restart and deployment clear these measurements. The default game does not construct the collector or Babylon physics instrumentation.
+Append `?perf=1` to an ordinary sortie URL to opt in to a local diagnostics panel. The URL keeps the flag when its seed, generator and rules are written. A 600-frame rolling window reports p50/p95/p99 in milliseconds. Cumulative work counters and observed resource peaks cover the current deployment or restored session. Restart and deployment clear these measurements. The independent 128-batch destruction ring retains individual rendered blast observations even after the rolling frame window has aged out. The default game does not construct the collector or Babylon physics instrumentation.
 
 The measurement fields have distinct scopes.
 
@@ -133,6 +133,7 @@ The measurement fields have distinct scopes.
 | Simulation                                                                            | Fixed-tick loop, including input assembly, authoritative commands and presentation event dispatch                              |
 | Physics                                                                               | Babylon scene physics counter after rendering the frame, when physics was enabled                                              |
 | Visible mesh generation, collision geometry generation, mesh update, collider rebuild | Separate measurements for the union of dirty chunks; cumulative collision-generation peak captures rare destruction frames     |
+| Blast CPU p95 / p99 | Bounded destruction-batch percentiles from the first fixed-tick step producing a nonempty authoritative edit through the corresponding synchronous scene render return; each sample includes tick range, commit count, removed voxels, unique dirty chunks, simulation/edit time and rebuild/debris phases |
 | Debris spawn                                                                          | Synchronous presentation setup for committed destruction events                                                                |
 | Dropped simulation time                                                               | Wall time exceeding the frame clamp plus whole fixed ticks discarded after the catch-up limit                                  |
 | Tracked bytes                                                                         | Allocated voxel and cached column arrays, visible and collision geometry buffers, and gameplay debris instance matrices/colors |
@@ -140,7 +141,7 @@ The measurement fields have distinct scopes.
 
 Paused, hidden and restoring render frames do not enter the timing window. The final active frame is included. Resource observations are initialized after world reconstruction even for restored terminal sorties, then updated every 500 ms or after terrain edits. Tracked bytes cover the named project buffers. Total browser and driver memory require separate measurement. Game/render CPU reports synchronous host work, including driver stalls. GPU execution and scan-out duration require target-hardware instrumentation.
 
-**Export performance JSON** is available during flight, in the pause menu and in the debrief while diagnostics are enabled. Reports include the game/browser/renderer identity, exact sortie descriptor, captured tick range, bounded timing summaries and cumulative totals. The export is a local profiling artifact with schema version 1.
+**Export performance JSON** is available during flight, in the pause menu and in the debrief while diagnostics are enabled. Reports include the game/browser/renderer identity, exact sortie descriptor, captured tick range, bounded timing summaries, individual destruction batches and cumulative totals. Multiple nonempty commits between two renders contribute one batch. The CPU render-completion metric includes synchronous driver stalls and terminates on return from `scene.render()`. The technical range retains its own visible-response measurement. The export remains a local profiling artifact with schema version 1 and additive measurement fields.
 
 ## Container browser profiling
 

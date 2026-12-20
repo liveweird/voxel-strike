@@ -1,6 +1,7 @@
 import { summarizeTimings, type TimingSummary } from '../benchmark';
 
 export const DEFAULT_GAMEPLAY_TELEMETRY_CAPACITY = 600;
+export const DEFAULT_DESTRUCTION_TELEMETRY_CAPACITY = 128;
 
 /** Timings captured for one active gameplay frame. All durations use milliseconds. */
 export interface GameplayFrameTelemetrySample {
@@ -25,6 +26,33 @@ export interface GameplayResourceObservation {
   readonly movingBodies: number;
   readonly trackedBytes: number;
   readonly collisionGeometryBytes: number;
+}
+
+/**
+ * One rendered batch of authoritative voxel edits.
+ *
+ * A batch starts immediately before the first simulation step in a browser frame that
+ * produces a non-empty destruction commit. `cpuToRenderCompletionMs` ends when the
+ * matching synchronous `scene.render()` call returns. It therefore includes subsequent
+ * catch-up steps, mesh/collider updates, debris setup and CPU-side render submission, but
+ * is not a GPU-present or display latency measurement.
+ */
+export interface RenderedDestructionTelemetrySample {
+  readonly firstTick: number;
+  readonly lastTick: number;
+  /** Non-empty authoritative destruction commits coalesced before the same render. */
+  readonly commitCount: number;
+  readonly removedVoxels: number;
+  /** Unique chunk meshes/colliders rebuilt for all commits in this rendered batch. */
+  readonly dirtyChunks: number;
+  /** Time from the batch start through completion of all authoritative simulation/edit steps. */
+  readonly simulationAndEditMs: number;
+  readonly meshGenerationMs: number;
+  readonly collisionGeometryMs: number;
+  readonly meshUpdateMs: number;
+  readonly colliderRebuildMs: number;
+  readonly debrisSpawnMs: number;
+  readonly cpuToRenderCompletionMs: number;
 }
 
 export interface GameplayTelemetrySnapshot {
@@ -65,12 +93,28 @@ export interface GameplayTelemetrySnapshot {
     currentCollisionGeometryBytes: number;
     peakCollisionGeometryBytes: number;
   }>;
+  readonly destructions: Readonly<{
+    sampleCapacity: number;
+    totalObserved: number;
+    retainedSamples: readonly Readonly<RenderedDestructionTelemetrySample>[];
+    timingsMs: Readonly<{
+      simulationAndEdit: Readonly<TimingSummary>;
+      meshGeneration: Readonly<TimingSummary>;
+      collisionGeometry: Readonly<TimingSummary>;
+      meshUpdate: Readonly<TimingSummary>;
+      colliderRebuild: Readonly<TimingSummary>;
+      debrisSpawn: Readonly<TimingSummary>;
+      cpuToRenderCompletion: Readonly<TimingSummary>;
+    }>;
+  }>;
 }
 
 /** Bounded, engine-independent telemetry for one deployed sortie. */
 export class GameplayTelemetry {
   readonly #capacity: number;
   readonly #frames: Array<GameplayFrameTelemetrySample | undefined>;
+  readonly #destructionCapacity: number;
+  readonly #destructions: Array<RenderedDestructionTelemetrySample | undefined>;
   #nextFrame = 0;
   #retainedFrames = 0;
   #totalObservedFrames = 0;
@@ -92,12 +136,30 @@ export class GameplayTelemetry {
   #peakTrackedBytes = 0;
   #currentCollisionGeometryBytes = 0;
   #peakCollisionGeometryBytes = 0;
+  #nextDestruction = 0;
+  #retainedDestructions = 0;
+  #totalObservedDestructions = 0;
 
-  constructor(capacity = DEFAULT_GAMEPLAY_TELEMETRY_CAPACITY) {
+  constructor(
+    capacity = DEFAULT_GAMEPLAY_TELEMETRY_CAPACITY,
+    destructionCapacity = DEFAULT_DESTRUCTION_TELEMETRY_CAPACITY,
+  ) {
     assertInteger('capacity', capacity);
     if (capacity === 0) throw new RangeError('capacity must be greater than zero.');
+    assertInteger('destructionCapacity', destructionCapacity);
+    if (destructionCapacity === 0) throw new RangeError('destructionCapacity must be greater than zero.');
     this.#capacity = capacity;
     this.#frames = new Array<GameplayFrameTelemetrySample | undefined>(capacity);
+    this.#destructionCapacity = destructionCapacity;
+    this.#destructions = new Array<RenderedDestructionTelemetrySample | undefined>(destructionCapacity);
+  }
+
+  recordRenderedDestruction(sample: RenderedDestructionTelemetrySample): void {
+    assertRenderedDestructionSample(sample);
+    this.#destructions[this.#nextDestruction] = { ...sample };
+    this.#nextDestruction = (this.#nextDestruction + 1) % this.#destructionCapacity;
+    this.#retainedDestructions = Math.min(this.#retainedDestructions + 1, this.#destructionCapacity);
+    this.#totalObservedDestructions += 1;
   }
 
   recordFrame(sample: GameplayFrameTelemetrySample): void {
@@ -147,6 +209,9 @@ export class GameplayTelemetry {
   snapshot(): GameplayTelemetrySnapshot {
     const frames = this.#orderedFrames();
     const values = (select: (sample: GameplayFrameTelemetrySample) => number) => frames.map(select);
+    const destructions = this.#orderedDestructions();
+    const destructionValues = (select: (sample: RenderedDestructionTelemetrySample) => number) =>
+      destructions.map(select);
     return deepFreeze({
       schemaVersion: 1,
       sampleCapacity: this.#capacity,
@@ -185,6 +250,22 @@ export class GameplayTelemetry {
         currentCollisionGeometryBytes: this.#currentCollisionGeometryBytes,
         peakCollisionGeometryBytes: this.#peakCollisionGeometryBytes,
       },
+      destructions: {
+        sampleCapacity: this.#destructionCapacity,
+        totalObserved: this.#totalObservedDestructions,
+        retainedSamples: destructions,
+        timingsMs: {
+          simulationAndEdit: summarizeTimings(destructionValues((sample) => sample.simulationAndEditMs)),
+          meshGeneration: summarizeTimings(destructionValues((sample) => sample.meshGenerationMs)),
+          collisionGeometry: summarizeTimings(destructionValues((sample) => sample.collisionGeometryMs)),
+          meshUpdate: summarizeTimings(destructionValues((sample) => sample.meshUpdateMs)),
+          colliderRebuild: summarizeTimings(destructionValues((sample) => sample.colliderRebuildMs)),
+          debrisSpawn: summarizeTimings(destructionValues((sample) => sample.debrisSpawnMs)),
+          cpuToRenderCompletion: summarizeTimings(
+            destructionValues((sample) => sample.cpuToRenderCompletionMs),
+          ),
+        },
+      },
     });
   }
 
@@ -211,6 +292,10 @@ export class GameplayTelemetry {
     this.#peakTrackedBytes = 0;
     this.#currentCollisionGeometryBytes = 0;
     this.#peakCollisionGeometryBytes = 0;
+    this.#destructions.fill(undefined);
+    this.#nextDestruction = 0;
+    this.#retainedDestructions = 0;
+    this.#totalObservedDestructions = 0;
   }
 
   #orderedFrames(): GameplayFrameTelemetrySample[] {
@@ -219,6 +304,15 @@ export class GameplayTelemetry {
       const sample = this.#frames[(start + index) % this.#capacity];
       if (!sample) throw new Error('Gameplay telemetry ring buffer is inconsistent.');
       return sample;
+    });
+  }
+
+  #orderedDestructions(): RenderedDestructionTelemetrySample[] {
+    const start = this.#retainedDestructions === this.#destructionCapacity ? this.#nextDestruction : 0;
+    return Array.from({ length: this.#retainedDestructions }, (_, index) => {
+      const sample = this.#destructions[(start + index) % this.#destructionCapacity];
+      if (!sample) throw new Error('Destruction telemetry ring buffer is inconsistent.');
+      return { ...sample };
     });
   }
 }
@@ -238,6 +332,25 @@ function assertFrameSample(sample: GameplayFrameTelemetrySample): void {
   assertDuration('physicsMs', sample.physicsMs);
 }
 
+function assertRenderedDestructionSample(sample: RenderedDestructionTelemetrySample): void {
+  assertInteger('firstTick', sample.firstTick);
+  assertInteger('lastTick', sample.lastTick);
+  if (sample.lastTick < sample.firstTick) throw new RangeError('lastTick cannot precede firstTick.');
+  assertPositiveInteger('commitCount', sample.commitCount);
+  assertPositiveInteger('removedVoxels', sample.removedVoxels);
+  assertInteger('dirtyChunks', sample.dirtyChunks);
+  assertDuration('simulationAndEditMs', sample.simulationAndEditMs);
+  assertDuration('meshGenerationMs', sample.meshGenerationMs);
+  assertDuration('collisionGeometryMs', sample.collisionGeometryMs);
+  assertDuration('meshUpdateMs', sample.meshUpdateMs);
+  assertDuration('colliderRebuildMs', sample.colliderRebuildMs);
+  assertDuration('debrisSpawnMs', sample.debrisSpawnMs);
+  assertDuration('cpuToRenderCompletionMs', sample.cpuToRenderCompletionMs);
+  if (sample.cpuToRenderCompletionMs < sample.simulationAndEditMs) {
+    throw new RangeError('cpuToRenderCompletionMs cannot be shorter than simulationAndEditMs.');
+  }
+}
+
 function assertDuration(name: string, value: number): void {
   if (!Number.isFinite(value) || value < 0) {
     throw new RangeError(`${name} must be a finite, non-negative number of milliseconds.`);
@@ -248,6 +361,11 @@ function assertInteger(name: string, value: number): void {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(`${name} must be a non-negative safe integer.`);
   }
+}
+
+function assertPositiveInteger(name: string, value: number): void {
+  assertInteger(name, value);
+  if (value === 0) throw new RangeError(`${name} must be greater than zero.`);
 }
 
 function deepFreeze<T>(value: T): T {
