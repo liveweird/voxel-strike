@@ -69,7 +69,7 @@ const STANDARD_WEAPONS = {
     projectileDamage: 20,
     trajectory: 'ballistic',
     gravityPerTick: 0.012,
-    blastRadius: 4,
+    blastRadius: 6,
   }),
 } satisfies Record<HostileWeaponKind, HostileWeaponConfig>;
 

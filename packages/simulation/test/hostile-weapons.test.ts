@@ -435,6 +435,38 @@ describe('typed hostile weapons', () => {
     expect(covered.getSnapshot().resources.armor).toBe(200);
   });
 
+  it('makes a six-unit mortar blast dangerous to low hover while cruise altitude stays outside the blast', () => {
+    const outcomes = [true, false].map((hover) => {
+      const session = createCombatSession(
+        {
+          ...BASE_DEFINITION,
+          flightSpawn: { ...BASE_DEFINITION.flightSpawn, position: { x: 48, y: hover ? 2.5 : 8, z: 48 } },
+          threats: [threat('mortar', 'mortar', { x: 42, y: 1, z: 48 })],
+        },
+        new WeaponEnvironment(),
+        modernConfig({
+          mortar: {
+            projectileSpeedPerTick: 1,
+            gravityPerTick: 0.2,
+            blastRadius: 6,
+            windupTicks: 120,
+            cooldownTicks: 180,
+          },
+        }),
+      );
+      const impacts = [];
+      for (let tick = 1; tick <= 150; tick += 1) {
+        impacts.push(
+          ...session.step(command(tick, { hover })).events.filter((event) => event.type === 'impact'),
+        );
+      }
+      expect(impacts).toHaveLength(1);
+      return session.getSnapshot().resources.armor;
+    });
+    expect(outcomes[0]).toBeLessThan(195);
+    expect(outcomes[1]).toBe(200);
+  });
+
   it('leaves the legacy enemy-round snapshot and event format unchanged', () => {
     const session = createCombatSession(
       {

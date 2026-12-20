@@ -45,7 +45,7 @@ Generator 1.16 and 1.17 assign one distinct hostile weapon to every active threa
 | MANPAD | Igla, Strela | 18 | Bounded homing, small missile trail |
 | SAM | Osa, Buk, S-300PS | 22 | Longer warning, guided missile and prominent trail |
 | Air-to-air missile | Enemy helicopters | 16 | Bounded homing in flight engagements |
-| Mortar | Mortar team | 20 maximum | Ballistic arc toward the player's recorded ground position, three-dimensional splash falloff and cover |
+| Mortar | Mortar team | 20 maximum | Ballistic arc toward the player's recorded ground position, six-unit 3D splash radius and cover |
 
 Every typed hostile projectile has finite life, swept terrain/player checks where applicable, a frozen launch profile, and shares the existing 12-projectile hostile cap. Guided weapons turn by a bounded angle per fixed tick; a lateral flight maneuver can evade a finite-lifetime missile. Mortars resolve their first terrain impact and apply distance-based damage to the player. A projectile survives the destruction of its shooter until it impacts or expires. Impact events retain shooter and projectile identity, so visual and audible effects follow the actual weapon during simultaneous encounters. New combat and sortie snapshots use format 2.0.0, while historical snapshots, events, generator/rules identities and save command records retain their published formats.
 
