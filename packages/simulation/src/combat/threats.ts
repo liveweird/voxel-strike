@@ -9,6 +9,7 @@ type WithoutEventEnvelope<Event> = Event extends CombatEvent
   ? Omit<Event, 'formatVersion' | 'tick' | 'sequence' | 'eventId'>
   : never;
 type EventPayload = WithoutEventEnvelope<CombatEvent>;
+type EventEmitter = (event: EventPayload, formatVersion?: '1.0.0' | '2.0.0') => void;
 
 /** Updates threats after player weapons, so destroyed threats never move or fire. */
 export function updateThreats(
@@ -16,7 +17,7 @@ export function updateThreats(
   tick: number,
   environment: CombatEnvironment,
   config: Readonly<CombatConfig>,
-  emit: (event: EventPayload) => void,
+  emit: EventEmitter,
 ): void {
   for (const threat of [...state.threats].sort((a, b) => a.id.localeCompare(b.id))) {
     if (threat.armor <= 0) continue;
@@ -34,6 +35,17 @@ export function updateThreats(
 
     const attack = threat.attackConfig;
     if (!attack) {
+      threat.aimingAt = null;
+      threat.windupTicksRemaining = 0;
+      continue;
+    }
+
+    if (threat.burstShotsRemaining > 0) {
+      if (tick >= threat.nextBurstShotAtTick && canLaunchHostileProjectile(state, config)) {
+        launchTypedHostileProjectile(threat, state, environment, emit);
+        threat.burstShotsRemaining -= 1;
+        threat.nextBurstShotAtTick = tick + threat.hostileConfig!.burstIntervalTicks;
+      }
       threat.aimingAt = null;
       threat.windupTicksRemaining = 0;
       continue;
@@ -57,8 +69,16 @@ export function updateThreats(
     threat.windupTicksRemaining -= 1;
     if (threat.windupTicksRemaining > 0) continue;
 
-    const activeEnemyRounds = state.projectiles.filter(({ kind }) => kind === 'enemy-round').length;
-    if (activeEnemyRounds >= config.threat.activeProjectileLimit) continue;
+    if (!canLaunchHostileProjectile(state, config)) continue;
+
+    if (threat.hostileWeapon && threat.hostileConfig) {
+      launchTypedHostileProjectile(threat, state, environment, emit);
+      threat.burstShotsRemaining = threat.hostileConfig.burstCount - 1;
+      threat.nextBurstShotAtTick = tick + threat.hostileConfig.burstIntervalTicks;
+      threat.readyAtTick = tick + threat.hostileConfig.cooldownTicks;
+      threat.aimingAt = null;
+      continue;
+    }
 
     const direction = directionBetween(threat.position, playerPosition);
     if (!direction) continue;
@@ -84,13 +104,90 @@ export function updateThreats(
   }
 }
 
+function canLaunchHostileProjectile(state: CombatState, config: Readonly<CombatConfig>): boolean {
+  return (
+    state.projectiles.filter(({ kind }) => kind !== 'rocket').length < config.threat.activeProjectileLimit
+  );
+}
+
+function launchTypedHostileProjectile(
+  threat: MutableThreat,
+  state: CombatState,
+  environment: CombatEnvironment,
+  emit: EventEmitter,
+): void {
+  const weapon = threat.hostileWeapon;
+  const tuning = threat.hostileConfig;
+  if (!weapon || !tuning) throw new Error(`Typed hostile weapon tuning is unavailable for ${threat.id}.`);
+  const target =
+    tuning.trajectory === 'ballistic'
+      ? {
+          x: state.flight.position.x,
+          y:
+            environment.surfaceHeight(state.flight.position.x, state.flight.position.z) ??
+            state.flight.position.y,
+          z: state.flight.position.z,
+        }
+      : { ...state.flight.position };
+  const direction = directionBetween(threat.position, target);
+  if (!direction) return;
+  const projectileId = `${weapon}-${state.nextProjectileSequence++}`;
+  const velocity =
+    tuning.trajectory === 'ballistic'
+      ? ballisticVelocity(threat.position, target, tuning.projectileSpeedPerTick, tuning.gravityPerTick)
+      : addScaled({ x: 0, y: 0, z: 0 }, direction, tuning.projectileSpeedPerTick);
+  state.projectiles.push({
+    id: projectileId,
+    ownerId: threat.id,
+    kind: weapon,
+    position: { ...threat.position },
+    velocity,
+    ticksRemaining: tuning.projectileLifetimeTicks,
+    damage: tuning.projectileDamage,
+    trajectory: tuning.trajectory,
+    turnRateRadiansPerTick: tuning.turnRateRadiansPerTick,
+    gravityPerTick: tuning.gravityPerTick,
+    blastRadius: tuning.blastRadius,
+  });
+  threat.aimingAt = null;
+  // The session envelope upgrades only typed hostile launch and impact events.
+  emit(
+    {
+      type: 'weapon-fired',
+      shooterId: threat.id,
+      weapon,
+      origin: { ...threat.position },
+      direction: directionBetween({ x: 0, y: 0, z: 0 }, velocity) ?? direction,
+      projectileId,
+    },
+    '2.0.0',
+  );
+}
+
+function ballisticVelocity(
+  origin: Readonly<WorldVector3>,
+  target: Readonly<WorldVector3>,
+  horizontalSpeedPerTick: number,
+  gravityPerTick: number,
+): WorldVector3 {
+  const dx = target.x - origin.x;
+  const dz = target.z - origin.z;
+  const horizontalDistance = Math.hypot(dx, dz);
+  const flightTicks = Math.max(1, Math.ceil(horizontalDistance / horizontalSpeedPerTick));
+  return {
+    x: horizontalDistance === 0 ? 0 : (dx / horizontalDistance) * horizontalSpeedPerTick,
+    y: (target.y - origin.y + (gravityPerTick * flightTicks * (flightTicks - 1)) / 2) / flightTicks,
+    z: horizontalDistance === 0 ? 0 : (dz / horizontalDistance) * horizontalSpeedPerTick,
+  };
+}
+
 function advanceAerialThreat(
   threat: MutableThreat,
   playerPosition: Readonly<WorldVector3>,
   tick: number,
   environment: CombatEnvironment,
   config: Readonly<CombatConfig>,
-  emit: (event: EventPayload) => void,
+  emit: EventEmitter,
 ): void {
   const aerial = threat.aerial;
   const tuning = config.aerial;
@@ -98,9 +195,11 @@ function advanceAerialThreat(
 
   const home = aerial.waypoints[0]!;
   const playerDistance = distanceBetween(threat.position, playerPosition);
+  const detectionRange = threat.hostileWeapon
+    ? (threat.attackConfig?.detectionRange ?? config.threat.detectionRange)
+    : config.threat.detectionRange;
   const canSeePlayer =
-    playerDistance <= config.threat.detectionRange &&
-    hasExplosionLineOfSight(environment, threat.position, playerPosition);
+    playerDistance <= detectionRange && hasExplosionLineOfSight(environment, threat.position, playerPosition);
   const distanceFromHome = Math.hypot(threat.position.x - home.x, threat.position.z - home.z);
 
   if (aerial.phase === 'patrol' && canSeePlayer) {
@@ -316,11 +415,11 @@ function everyFootprintCell(
   return true;
 }
 
-function destroyUnsupportedThreat(threat: MutableThreat, emit: (event: EventPayload) => void): void {
+function destroyUnsupportedThreat(threat: MutableThreat, emit: EventEmitter): void {
   destroyThreat(threat, emit);
 }
 
-function destroyThreat(threat: MutableThreat, emit: (event: EventPayload) => void): void {
+function destroyThreat(threat: MutableThreat, emit: EventEmitter): void {
   threat.armor = 0;
   threat.aimingAt = null;
   threat.windupTicksRemaining = 0;

@@ -10,7 +10,7 @@ import '@babylonjs/core/Particles/webgl2ParticleSystem.js';
 import '@babylonjs/core/Particles/particleSystemComponent.js';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { SortieEvent, SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import type { HostileWeaponKind, SortieEvent, SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 
 import { setSegment } from './mesh-segment.js';
 
@@ -104,6 +104,7 @@ interface ParticleResources {
 interface RocketSample {
   readonly position: WorldVector3;
   readonly velocity: WorldVector3;
+  readonly kind: 'rocket' | HostileWeaponKind;
 }
 
 /** Scene-owned, bounded presentation for weapon traces, impacts, smoke, and wreck fire. */
@@ -117,6 +118,10 @@ export function createCombatEffects(
 
 class BabylonCombatEffects implements CombatEffects {
   readonly #materials: readonly StandardMaterial[];
+  readonly #tracerMaterials: Readonly<
+    Record<'default' | 'machine-gun' | 'autocannon' | 'tank-shell', StandardMaterial>
+  >;
+  readonly #impactMaterials: Readonly<Record<'default' | 'mortar' | 'missile', StandardMaterial>>;
   readonly #explosions: readonly ExplosionSlot[];
   readonly #impacts: readonly ImpactSlot[];
   readonly #tracers: readonly TimedMesh[];
@@ -140,7 +145,28 @@ class BabylonCombatEffects implements CombatEffects {
     const coreMaterial = material(scene, 'combat-effect-core', '#fff0ad', '#ff9b2f', 0.95);
     const impactMaterial = material(scene, 'combat-effect-impact', '#ffe49a', '#ff8b2e', 0.9);
     const tracerMaterial = material(scene, 'combat-effect-tracer', '#ffeab5', '#ffb33f', 0.92);
-    this.#materials = [coreMaterial, impactMaterial, tracerMaterial];
+    const machineGunMaterial = material(scene, 'combat-effect-machine-gun', '#ffe3a3', '#ffb34e', 0.9);
+    const autocannonMaterial = material(scene, 'combat-effect-autocannon', '#ffbd62', '#ff6b22', 0.95);
+    const tankShellMaterial = material(scene, 'combat-effect-tank-shell', '#fff2ca', '#ff9d38', 0.96);
+    const mortarMaterial = material(scene, 'combat-effect-mortar', '#ffca76', '#ff6b26', 0.92);
+    const missileMaterial = material(scene, 'combat-effect-missile', '#fff0bd', '#ff7b28', 0.96);
+    this.#materials = [
+      coreMaterial,
+      impactMaterial,
+      tracerMaterial,
+      machineGunMaterial,
+      autocannonMaterial,
+      tankShellMaterial,
+      mortarMaterial,
+      missileMaterial,
+    ];
+    this.#tracerMaterials = {
+      default: tracerMaterial,
+      'machine-gun': machineGunMaterial,
+      autocannon: autocannonMaterial,
+      'tank-shell': tankShellMaterial,
+    };
+    this.#impactMaterials = { default: impactMaterial, mortar: mortarMaterial, missile: missileMaterial };
     this.#explosions = Array.from({ length: MAX_EXPLOSIONS }, (_, index) => {
       const core = CreateSphere(`combat-explosion-core-${index}`, { diameter: 2.05, segments: 8 }, scene);
       core.material = coreMaterial;
@@ -193,10 +219,11 @@ class BabylonCombatEffects implements CombatEffects {
     if (this.#disposed) return;
     this.#rocketPositions.clear();
     for (const projectile of snapshot.combat.projectiles) {
-      if (projectile.kind === 'rocket') {
+      if (projectile.kind === 'rocket' || isMissileWeapon(projectile.kind)) {
         this.#rocketPositions.set(projectile.id, {
           position: { ...projectile.position },
           velocity: { ...projectile.velocity },
+          kind: projectile.kind,
         });
       }
     }
@@ -212,16 +239,34 @@ class BabylonCombatEffects implements CombatEffects {
       switch (event.type) {
         case 'weapon-fired': {
           this.#activateMuzzle(event.origin);
-          if (event.weapon === 'rocket') break;
-          const maximum = event.weapon === 'cannon' ? 11 : 3.5;
+          if (event.weapon === 'rocket' || isMissileWeapon(event.weapon) || event.weapon === 'mortar') break;
+          const maximum =
+            event.weapon === 'cannon'
+              ? 11
+              : event.weapon === 'machine-gun'
+                ? 2.4
+                : event.weapon === 'autocannon'
+                  ? 4.5
+                  : event.weapon === 'tank-shell'
+                    ? 7
+                    : 3.5;
           const impact = event.weapon === 'cannon' ? impactByWeapon.get('cannon') : undefined;
           const end = impact ? impact.position : addScaled(event.origin, event.direction, maximum);
-          this.#activateTracer(event.origin, limitSegment(event.origin, end, maximum));
+          this.#activateTracer(event.origin, limitSegment(event.origin, end, maximum), event.weapon);
           break;
         }
         case 'impact':
-          if (event.weapon === 'rocket') this.#activateExplosion(event.position, event.normal);
-          else this.#activateImpact(event.position, event.normal);
+          if (event.weapon === 'rocket') {
+            this.#activateExplosion(event.position, event.normal);
+          } else if (isMissileWeapon(event.weapon)) {
+            this.#activateExplosion(event.position, event.normal);
+            this.#activateImpact(event.position, event.normal, 'missile');
+          } else if (event.weapon === 'mortar') {
+            this.#activateExplosion(event.position, event.normal);
+            this.#activateImpact(event.position, event.normal, 'mortar');
+          } else {
+            this.#activateImpact(event.position, event.normal);
+          }
           break;
         case 'actor-destroyed': {
           if (event.targetId === snapshot.combat.flight.playerId) {
@@ -343,10 +388,29 @@ class BabylonCombatEffects implements CombatEffects {
     this.#rocketPositions.clear();
   }
 
-  #activateTracer(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): void {
+  #activateTracer(
+    start: Readonly<WorldVector3>,
+    end: Readonly<WorldVector3>,
+    weapon: Extract<SortieEvent, { type: 'weapon-fired' }>['weapon'],
+  ): void {
     const slot = this.#tracers[this.#tracerCursor++ % this.#tracers.length];
     if (!slot) return;
+    const style =
+      weapon === 'machine-gun' || weapon === 'autocannon' || weapon === 'tank-shell' ? weapon : 'default';
+    slot.mesh.material = this.#tracerMaterials[style];
     setSegment(slot.mesh, start, end);
+    const width =
+      weapon === 'machine-gun' ? 0.55 : weapon === 'autocannon' ? 1.25 : weapon === 'tank-shell' ? 1.6 : 1;
+    slot.mesh.scaling.x = width;
+    slot.mesh.scaling.y = width;
+    slot.duration =
+      weapon === 'machine-gun'
+        ? 0.045
+        : weapon === 'autocannon'
+          ? 0.07
+          : weapon === 'tank-shell'
+            ? 0.11
+            : TRACER_SECONDS;
     slot.remaining = slot.duration;
     slot.mesh.visibility = 1;
     slot.mesh.setEnabled(true);
@@ -362,10 +426,16 @@ class BabylonCombatEffects implements CombatEffects {
     slot.remaining = slot.duration;
   }
 
-  #activateImpact(position: Readonly<WorldVector3>, normal: Readonly<WorldVector3>): void {
+  #activateImpact(
+    position: Readonly<WorldVector3>,
+    normal: Readonly<WorldVector3>,
+    style: 'default' | 'mortar' | 'missile' = 'default',
+  ): void {
     const slot = this.#impacts[this.#impactCursor++ % this.#impacts.length];
     if (!slot) return;
     slot.mesh.position.copyFromFloats(position.x, position.y, position.z);
+    slot.mesh.material = this.#impactMaterials[style];
+    for (const ray of slot.rays) ray.material = this.#impactMaterials[style];
     slot.mesh.scaling.setAll(0.35);
     slot.mesh.visibility = 1;
     slot.mesh.setEnabled(true);
@@ -477,6 +547,7 @@ class BabylonCombatEffects implements CombatEffects {
           this.#particles.smoke,
           `combat-rocket-trail-${id}`,
           slot.emitter,
+          authoritative.kind,
         );
         slot.remaining = 0;
         slot.system.start();
@@ -491,7 +562,13 @@ class BabylonCombatEffects implements CombatEffects {
         position.z - velocity.z * 0.35,
       );
       system.updateSpeed = paused ? 0 : PARTICLE_SPEED;
-      system.emitRate = paused ? 0 : 160;
+      system.emitRate = paused
+        ? 0
+        : authoritative.kind === 'manpad'
+          ? 95
+          : authoritative.kind === 'sam'
+            ? 210
+            : 150;
     }
     for (const slot of this.#particles.trails) {
       // A detached exhaust trail must resume fading after a paused frame as well.
@@ -583,7 +660,13 @@ function sparkBurst(scene: Scene, texture: DynamicTexture, name: string): GPUPar
   return system;
 }
 
-function rocketTrail(scene: Scene, smoke: DynamicTexture, name: string, emitter: Vector3): GPUParticleSystem {
+function rocketTrail(
+  scene: Scene,
+  smoke: DynamicTexture,
+  name: string,
+  emitter: Vector3,
+  kind: RocketSample['kind'],
+): GPUParticleSystem {
   const system = particleSystem(scene, smoke, name, 384);
   system.emitter = emitter;
   system.emitRate = 160;
@@ -598,6 +681,26 @@ function rocketTrail(scene: Scene, smoke: DynamicTexture, name: string, emitter:
   system.color1 = new Color4(0.96, 0.88, 0.76, 0.65);
   system.color2 = new Color4(0.74, 0.68, 0.58, 0.4);
   system.colorDead = new Color4(0.75, 0.68, 0.6, 0);
+  if (kind === 'manpad') {
+    system.minLifeTime = 0.12;
+    system.maxLifeTime = 0.42;
+    system.minSize = 0.18;
+    system.maxSize = 0.52;
+  } else if (kind === 'sam') {
+    system.minLifeTime = 0.28;
+    system.maxLifeTime = 0.9;
+    system.minSize = 0.42;
+    system.maxSize = 1.15;
+  } else if (kind === 'air-to-air-missile') {
+    system.minLifeTime = 0.12;
+    system.maxLifeTime = 0.55;
+    system.minSize = 0.14;
+    system.maxSize = 0.48;
+    system.direction1 = new Vector3(-0.08, -0.02, -0.08);
+    system.direction2 = new Vector3(0.08, 0.12, 0.08);
+    system.color1 = new Color4(1, 0.82, 0.38, 0.85);
+    system.color2 = new Color4(0.92, 0.5, 0.18, 0.45);
+  }
   return system;
 }
 
@@ -803,6 +906,10 @@ function normalized(vector: Readonly<WorldVector3>): WorldVector3 {
   const magnitude = Math.hypot(vector.x, vector.y, vector.z);
   if (!Number.isFinite(magnitude) || magnitude <= 0.0001) return { x: 0, y: 1, z: 0 };
   return { x: vector.x / magnitude, y: vector.y / magnitude, z: vector.z / magnitude };
+}
+
+function isMissileWeapon(value: string): value is 'manpad' | 'sam' | 'air-to-air-missile' {
+  return value === 'manpad' || value === 'sam' || value === 'air-to-air-missile';
 }
 
 function limitSegment(

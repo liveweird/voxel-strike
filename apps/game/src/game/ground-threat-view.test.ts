@@ -176,4 +176,42 @@ describe('authored ground threat presentation', () => {
       engine.dispose();
     }
   });
+
+  it('aims a compact mortar team from the tube muzzle and restores its burned position', () => {
+    const { engine, scene, materials } = fixture();
+    const definition: ThreatDefinition = {
+      id: 'mortar-crew',
+      position: { x: 6, y: 3.8, z: 7 },
+      radius: 0.7,
+      armor: 36,
+      attackProfile: 'infantry',
+      groundFootprintRadius: 0.55,
+    };
+    const view = createGroundThreatView(scene, materials, definition, 'mortar-team', () => 3);
+    const state = snapshot(definition);
+    try {
+      state.aimingAt = { x: 6, y: 3, z: 18 };
+      state.windupTicksRemaining = 12;
+      view.update(state, 1 / 60, 1);
+      const root = scene.getTransformNodeByName('mortar-team-mortar-crew-root')!;
+      const anchor = scene.getTransformNodeByName('mortar-team-mortar-crew-weapon-anchor')!;
+      anchor.computeWorldMatrix(true);
+      const muzzle = view.muzzlePointAt(state.position);
+      expect(root.rotation.y).toBeCloseTo(0);
+      expect(muzzle.x).toBeCloseTo(anchor.getAbsolutePosition().x);
+      expect(muzzle.y).toBeCloseTo(anchor.getAbsolutePosition().y);
+      expect(muzzle.z).toBeCloseTo(anchor.getAbsolutePosition().z);
+      expect(view.shadowMeshes).toHaveLength(12);
+
+      state.armor = 0;
+      view.markDestroyed();
+      view.update(state, 0, 2);
+      expect(scene.getMeshByName('ground-windup-mortar-crew')?.isEnabled()).toBe(false);
+      expect(view.shadowMeshes.every((mesh) => mesh.material === materials.burned)).toBe(true);
+    } finally {
+      view.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
 });

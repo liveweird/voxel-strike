@@ -15,6 +15,8 @@ export type {
   DestructionCommit,
   Explosion,
   GroundPatrolDefinition,
+  HostileProjectileTrajectory,
+  HostileWeaponConfig,
   ResourceCapacities,
   RocketConfig,
   SupplyDefinition,

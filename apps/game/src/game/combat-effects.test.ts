@@ -1,6 +1,14 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { Scene } from '@babylonjs/core/scene.js';
-import { CONTRACT_FORMAT_VERSION, type SortieEvent, type SortieSnapshot } from '@voxel-strike/contracts';
+import {
+  CONTRACT_FORMAT_VERSION,
+  type HostileProjectileSnapshot,
+  type HostileWeaponKind,
+  type SortieEvent,
+  type SortieSnapshot,
+  type SortieSnapshotV1,
+  type WeaponKind,
+} from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { createCombatEffects } from './combat-effects.js';
@@ -11,7 +19,7 @@ const eventBase = {
   sequence: 0,
 };
 
-function snapshot(overrides: Partial<SortieSnapshot['combat']> = {}): SortieSnapshot {
+function snapshot(overrides: Partial<SortieSnapshotV1['combat']> = {}): SortieSnapshotV1 {
   return {
     formatVersion: CONTRACT_FORMAT_VERSION,
     missionId: 'combat-effects-test',
@@ -52,10 +60,7 @@ function snapshot(overrides: Partial<SortieSnapshot['combat']> = {}): SortieSnap
   };
 }
 
-function impact(
-  weapon: Extract<SortieEvent, { type: 'impact' }>['weapon'],
-  sequence = 0,
-): Extract<SortieEvent, { type: 'impact' }> {
+function impact(weapon: WeaponKind, sequence = 0): Extract<SortieEvent, { type: 'impact' }> {
   return {
     ...eventBase,
     sequence,
@@ -91,6 +96,46 @@ function enemyRoundFired(): Extract<SortieEvent, { type: 'weapon-fired' }> {
     origin: { x: 0, y: 1, z: 0 },
     direction: { x: 0, y: 0, z: 1 },
     projectileId: 'enemy-round-new',
+  };
+}
+
+function typedFired(weapon: HostileWeaponKind, sequence: number): SortieEvent {
+  return {
+    formatVersion: '2.0.0',
+    tick: 4,
+    sequence,
+    eventId: `typed-fired-${weapon}`,
+    type: 'weapon-fired',
+    shooterId: 'turret-one',
+    weapon,
+    origin: { x: sequence * 10, y: 1, z: 0 },
+    direction: { x: 0, y: 0, z: 1 },
+    projectileId: `typed-projectile-${sequence}`,
+  };
+}
+
+function typedImpact(weapon: HostileWeaponKind, sequence: number): SortieEvent {
+  return {
+    formatVersion: '2.0.0',
+    tick: 4,
+    sequence,
+    eventId: `typed-impact-${weapon}`,
+    type: 'impact',
+    shooterId: 'turret-one',
+    projectileId: `typed-projectile-${sequence}`,
+    weapon,
+    position: { x: sequence * 10, y: 0, z: 8 },
+    normal: { x: 0, y: 1, z: 0 },
+    targetId: null,
+  };
+}
+
+function typedSnapshot(projectiles: readonly HostileProjectileSnapshot[]): SortieSnapshot {
+  const legacy = snapshot();
+  return {
+    ...legacy,
+    formatVersion: '2.0.0',
+    combat: { ...legacy.combat, formatVersion: '2.0.0', projectiles: [...projectiles] },
   };
 }
 
@@ -143,6 +188,62 @@ describe('combat effects presentation', () => {
         activeImpacts: 20,
         activeTracers: 2,
       });
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('distinguishes typed hostile tracers and explosive ground impacts', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 0);
+    const projectiles: HostileProjectileSnapshot[] = [
+      {
+        id: 'manpad-one',
+        ownerId: 'turret-one',
+        kind: 'manpad',
+        position: { x: 2, y: 4, z: 6 },
+        velocity: { x: 0, y: 0.1, z: 0.5 },
+        ticksRemaining: 80,
+      },
+      {
+        id: 'sam-one',
+        ownerId: 'turret-one',
+        kind: 'sam',
+        position: { x: 4, y: 5, z: 8 },
+        velocity: { x: 0, y: 0.2, z: 0.7 },
+        ticksRemaining: 80,
+      },
+    ];
+    try {
+      effects.consumeFrame(typedSnapshot(projectiles), [
+        typedFired('machine-gun', 1),
+        typedFired('autocannon', 2),
+        typedFired('tank-shell', 3),
+        typedFired('manpad', 4),
+        typedFired('mortar', 5),
+        typedImpact('sam', 6),
+        typedImpact('mortar', 7),
+      ]);
+
+      const machineGun = scene.getMeshByName('combat-effect-tracer-0')!;
+      const autocannon = scene.getMeshByName('combat-effect-tracer-1')!;
+      const shell = scene.getMeshByName('combat-effect-tracer-2')!;
+      expect(machineGun.material?.name).toBe('combat-effect-machine-gun');
+      expect(machineGun.scaling.x).toBeLessThan(autocannon.scaling.x);
+      expect(autocannon.material?.name).toBe('combat-effect-autocannon');
+      expect(shell.material?.name).toBe('combat-effect-tank-shell');
+      expect(effects.diagnostics()).toMatchObject({
+        activeExplosions: 2,
+        activeImpacts: 2,
+        activeTracers: 3,
+      });
+      effects.update(1 / 60, 'active');
+      expect(effects.diagnostics().activeRocketTrails).toBe(0);
+      expect(scene.getMeshByName('combat-hit-flash-0')?.material?.name).toBe('combat-effect-missile');
+      expect(scene.getMeshByName('combat-hit-flash-1')?.material?.name).toBe('combat-effect-mortar');
     } finally {
       effects.dispose();
       scene.dispose();

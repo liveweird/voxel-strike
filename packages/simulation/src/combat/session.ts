@@ -1,9 +1,11 @@
 import {
   CONTRACT_FORMAT_VERSION,
+  HOSTILE_COMBAT_FORMAT_VERSION,
   assertContract,
   validateContract,
   type CombatEvent,
   type CombatSnapshot,
+  type HostileWeaponKind,
   type PlayerResources,
   type SortieCommand,
   type WorldVector3,
@@ -11,7 +13,7 @@ import {
 
 import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
-import { addScaled, distanceBetween } from './intersections.js';
+import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { updateThreats } from './threats.js';
 import type {
   CombatConfig,
@@ -71,7 +73,10 @@ export function createCombatSession(
         windupTicksRemaining: 0,
         readyAtTick: 1,
         supportHeight: threat.position.y - threat.radius,
-        attackConfig: resolveThreatAttackConfig(threat.attackProfile, sessionConfig),
+        attackConfig: resolveThreatAttackConfig(threat.attackProfile, threat.hostileWeapon, sessionConfig),
+        hostileConfig: resolveHostileWeaponConfig(threat.hostileWeapon, sessionConfig),
+        burstShotsRemaining: 0,
+        nextBurstShotAtTick: 1,
         patrol: threat.patrol
           ? {
               kind: threat.patrol.kind,
@@ -132,7 +137,7 @@ export function createCombatSession(
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
-    getSnapshot: () => snapshotOf(state),
+    getSnapshot: () => snapshotOf(state, sessionConfig.hostileWeapons !== undefined),
     getClearance: () => getFlightClearance(state.flight, environment, sessionConfig.flight),
     step(command): CombatFrame {
       validateCommand(command, state);
@@ -140,14 +145,18 @@ export function createCombatSession(
       const dirtyChunks = new Set<string>();
       const destructionCommits: DestructionCommit[] = [];
       let eventSequence = 0;
-      const emit = (event: EventPayload): void => {
+      const emit = (
+        event: EventPayload,
+        formatVersion:
+          typeof CONTRACT_FORMAT_VERSION | typeof HOSTILE_COMBAT_FORMAT_VERSION = CONTRACT_FORMAT_VERSION,
+      ): void => {
         if (!Number.isSafeInteger(eventSequence)) {
           throw new RangeError('Combat event sequence exhausted the safe integer range.');
         }
         const sequence = eventSequence++;
         events.push({
           ...event,
-          formatVersion: CONTRACT_FORMAT_VERSION,
+          formatVersion,
           tick: command.tick,
           sequence,
           eventId: `${event.type}-${command.tick}-${sequence}`,
@@ -178,7 +187,7 @@ export function createCombatSession(
       applyFailure(state, emit);
 
       return {
-        snapshot: snapshotOf(state),
+        snapshot: snapshotOf(state, sessionConfig.hostileWeapons !== undefined),
         events: events.map((event) => structuredClone(event)),
         dirtyChunks: [...dirtyChunks].sort(),
         destructionCommits: destructionCommits.map(cloneCommit),
@@ -304,30 +313,57 @@ function advanceProjectiles(
 ): void {
   const survivors: MutableProjectile[] = [];
   for (const projectile of [...state.projectiles].sort((a, b) => a.id.localeCompare(b.id))) {
-    const end = addScaled(projectile.position, projectile.velocity, 1);
-    const impact =
-      projectile.kind === 'enemy-round'
-        ? findPlayerOrTerrainImpact(
-            environment,
+    const typedHostile = isHostileWeaponKind(projectile.kind);
+    const velocity =
+      projectile.trajectory === 'guided'
+        ? guidedVelocity(
+            projectile.velocity,
             projectile.position,
-            end,
             state.flight.position,
-            config.threat.playerCollisionRadius,
+            projectile.turnRateRadiansPerTick ?? 0,
           )
-        : findWeaponImpact(environment, projectile.position, end, state.threats);
+        : projectile.velocity;
+    const end = addScaled(projectile.position, velocity, 1);
+    const impact =
+      projectile.trajectory === 'ballistic'
+        ? terrainImpact(environment, projectile.position, end)
+        : projectile.kind === 'enemy-round' || typedHostile
+          ? findPlayerOrTerrainImpact(
+              environment,
+              projectile.position,
+              end,
+              state.flight.position,
+              config.threat.playerCollisionRadius,
+            )
+          : findWeaponImpact(environment, projectile.position, end, state.threats);
     if (impact) {
-      emit({
-        type: 'impact',
-        weapon: projectile.kind,
-        position: impact.point,
-        normal: impact.normal,
-        targetId:
-          impact.kind === 'threat'
-            ? impact.threatId
-            : impact.kind === 'player'
-              ? state.flight.playerId
-              : null,
-      });
+      if (typedHostile) {
+        emit(
+          {
+            type: 'impact',
+            weapon: projectile.kind,
+            position: impact.point,
+            normal: impact.normal,
+            targetId: impact.kind === 'player' ? state.flight.playerId : null,
+            shooterId: projectile.ownerId,
+            projectileId: projectile.id,
+          },
+          HOSTILE_COMBAT_FORMAT_VERSION,
+        );
+      } else {
+        emit({
+          type: 'impact',
+          weapon: projectile.kind as 'rocket' | 'enemy-round',
+          position: impact.point,
+          normal: impact.normal,
+          targetId:
+            impact.kind === 'threat'
+              ? impact.threatId
+              : impact.kind === 'player'
+                ? state.flight.playerId
+                : null,
+        });
+      }
       if (projectile.kind === 'rocket') {
         applyExplosion(
           state,
@@ -338,6 +374,17 @@ function advanceProjectiles(
           emit,
           commitDestruction,
         );
+      } else if (typedHostile && projectile.trajectory === 'ballistic') {
+        applyHostileBlast(
+          state,
+          environment,
+          impact.point,
+          projectile.damage ?? 0,
+          projectile.blastRadius ?? 0,
+          emit,
+        );
+      } else if (typedHostile && impact.kind === 'player') {
+        damagePlayer(state, projectile.damage ?? 0, emit);
       } else if (impact.kind === 'player') {
         const shooter = state.threats.find(({ id }) => id === projectile.ownerId);
         damagePlayer(state, shooter?.attackConfig?.projectileDamage ?? config.threat.projectileDamage, emit);
@@ -346,10 +393,77 @@ function advanceProjectiles(
     }
     const ticksRemaining = projectile.ticksRemaining - 1;
     if (ticksRemaining > 0 && isInsideHorizontalBounds(end, environment)) {
-      survivors.push({ ...projectile, position: end, ticksRemaining });
+      survivors.push({
+        ...projectile,
+        position: end,
+        velocity:
+          projectile.trajectory === 'ballistic'
+            ? { ...velocity, y: velocity.y - (projectile.gravityPerTick ?? 0) }
+            : velocity,
+        ticksRemaining,
+      });
     }
   }
   state.projectiles = survivors;
+}
+
+function terrainImpact(
+  environment: CombatEnvironment,
+  start: Readonly<WorldVector3>,
+  end: Readonly<WorldVector3>,
+): ReturnType<typeof findPlayerOrTerrainImpact> {
+  const hit = environment.traceTerrain(start, end);
+  return hit
+    ? {
+        kind: 'terrain',
+        distance: hit.distance,
+        point: { ...hit.point },
+        normal: { ...hit.normal },
+      }
+    : undefined;
+}
+
+function guidedVelocity(
+  current: Readonly<WorldVector3>,
+  position: Readonly<WorldVector3>,
+  target: Readonly<WorldVector3>,
+  maxTurnRadians: number,
+): WorldVector3 {
+  const speed = Math.hypot(current.x, current.y, current.z);
+  const desired = directionBetween(position, target);
+  if (!desired || speed === 0 || maxTurnRadians <= 0) return { ...current };
+  const currentDirection = { x: current.x / speed, y: current.y / speed, z: current.z / speed };
+  const dot = Math.max(
+    -1,
+    Math.min(
+      1,
+      currentDirection.x * desired.x + currentDirection.y * desired.y + currentDirection.z * desired.z,
+    ),
+  );
+  const angle = Math.acos(dot);
+  if (angle <= maxTurnRadians) return addScaled({ x: 0, y: 0, z: 0 }, desired, speed);
+  const blend = maxTurnRadians / angle;
+  const mixed = {
+    x: currentDirection.x * (1 - blend) + desired.x * blend,
+    y: currentDirection.y * (1 - blend) + desired.y * blend,
+    z: currentDirection.z * (1 - blend) + desired.z * blend,
+  };
+  const direction = directionBetween({ x: 0, y: 0, z: 0 }, mixed) ?? currentDirection;
+  return addScaled({ x: 0, y: 0, z: 0 }, direction, speed);
+}
+
+function applyHostileBlast(
+  state: CombatState,
+  environment: CombatEnvironment,
+  center: Readonly<WorldVector3>,
+  maximumDamage: number,
+  radius: number,
+  emit: EventEmitter,
+): void {
+  if (radius <= 0 || maximumDamage <= 0) return;
+  const distance = distanceBetween(center, state.flight.position);
+  if (distance > radius || !hasExplosionLineOfSight(environment, center, state.flight.position)) return;
+  damagePlayer(state, Math.max(0, Math.round(maximumDamage * (1 - distance / radius))), emit);
 }
 
 function applyExplosion(
@@ -489,9 +603,9 @@ function applyFailure(state: CombatState, emit: EventEmitter): void {
   emit({ type: 'sortie-failed', reason });
 }
 
-function snapshotOf(state: CombatState): CombatSnapshot {
+function snapshotOf(state: CombatState, typedHostileWeapons: boolean): CombatSnapshot {
   return structuredClone({
-    formatVersion: CONTRACT_FORMAT_VERSION,
+    formatVersion: typedHostileWeapons ? HOSTILE_COMBAT_FORMAT_VERSION : CONTRACT_FORMAT_VERSION,
     tick: state.flight.tick,
     flight: state.flight,
     resources: state.resources,
@@ -503,7 +617,14 @@ function snapshotOf(state: CombatState): CombatSnapshot {
       aimingAt: threat.aimingAt,
       windupTicksRemaining: threat.windupTicksRemaining,
     })),
-    projectiles: state.projectiles,
+    projectiles: state.projectiles.map(({ id, ownerId, kind, position, velocity, ticksRemaining }) => ({
+      id,
+      ownerId,
+      kind,
+      position,
+      velocity,
+      ticksRemaining,
+    })),
     supplies: state.supplies.map((supply) => ({
       id: supply.id,
       position: supply.position,
@@ -513,7 +634,7 @@ function snapshotOf(state: CombatState): CombatSnapshot {
     })),
     status: state.status,
     failureReason: state.failureReason,
-  });
+  } as CombatSnapshot);
 }
 
 function isInsideHorizontalBounds(position: Readonly<WorldVector3>, environment: CombatEnvironment): boolean {
@@ -694,7 +815,76 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   }
   if (config.aerial) validateAerialConfig(config.aerial);
   validateThreatProfileConfig(config.threatProfiles);
+  validateHostileWeaponConfig(config.hostileWeapons);
   validatePlayerDamageByProtection(config.playerDamageByProtection);
+}
+
+const HOSTILE_WEAPON_KINDS: readonly HostileWeaponKind[] = [
+  'machine-gun',
+  'autocannon',
+  'tank-shell',
+  'manpad',
+  'sam',
+  'air-to-air-missile',
+  'mortar',
+];
+
+function validateHostileWeaponConfig(config: CombatConfig['hostileWeapons']): void {
+  if (!config) return;
+  const keys = Object.keys(config);
+  if (keys.length !== HOSTILE_WEAPON_KINDS.length || keys.some((key) => !isHostileWeaponKind(key))) {
+    throw new RangeError('Hostile weapon tuning must be complete and supported.');
+  }
+  for (const kind of HOSTILE_WEAPON_KINDS) {
+    const tuning = config[kind];
+    const tickCounts = [
+      tuning.windupTicks,
+      tuning.cooldownTicks,
+      tuning.projectileLifetimeTicks,
+      tuning.burstIntervalTicks,
+    ];
+    if (
+      !['straight', 'guided', 'ballistic'].includes(tuning.trajectory) ||
+      !Number.isFinite(tuning.detectionRange) ||
+      tuning.detectionRange <= 0 ||
+      tuning.detectionRange > MAX_COMBAT_DISTANCE ||
+      !tickCounts.every((value) => Number.isSafeInteger(value) && value >= 0 && value <= MAX_COMBAT_TICKS) ||
+      tuning.windupTicks === 0 ||
+      tuning.cooldownTicks === 0 ||
+      tuning.projectileLifetimeTicks === 0 ||
+      !Number.isSafeInteger(tuning.projectileDamage) ||
+      tuning.projectileDamage <= 0 ||
+      tuning.projectileDamage > MAX_DAMAGE ||
+      !Number.isSafeInteger(tuning.burstCount) ||
+      tuning.burstCount <= 0 ||
+      tuning.burstCount > configMaxBurst(kind) ||
+      !Number.isFinite(tuning.projectileSpeedPerTick) ||
+      tuning.projectileSpeedPerTick <= 0 ||
+      tuning.projectileSpeedPerTick > MAX_SPEED_PER_TICK ||
+      !Number.isFinite(tuning.turnRateRadiansPerTick) ||
+      tuning.turnRateRadiansPerTick < 0 ||
+      tuning.turnRateRadiansPerTick > Math.PI ||
+      !Number.isFinite(tuning.gravityPerTick) ||
+      tuning.gravityPerTick < 0 ||
+      tuning.gravityPerTick > MAX_SPEED_PER_TICK ||
+      !Number.isFinite(tuning.blastRadius) ||
+      tuning.blastRadius < 0 ||
+      tuning.blastRadius > MAX_COMBAT_DISTANCE ||
+      tuning.detectionRange > tuning.projectileSpeedPerTick * tuning.projectileLifetimeTicks ||
+      tuning.gravityPerTick * tuning.projectileLifetimeTicks > MAX_SPEED_PER_TICK ||
+      (tuning.burstCount > 1 && tuning.burstIntervalTicks === 0) ||
+      (tuning.trajectory === 'guided' && tuning.turnRateRadiansPerTick === 0) ||
+      (tuning.trajectory !== 'guided' && tuning.turnRateRadiansPerTick !== 0) ||
+      (tuning.trajectory === 'ballistic' && (tuning.gravityPerTick === 0 || tuning.blastRadius === 0)) ||
+      (tuning.trajectory !== 'ballistic' && (tuning.gravityPerTick !== 0 || tuning.blastRadius !== 0))
+    ) {
+      throw new RangeError(`Hostile weapon ${kind} tuning is invalid.`);
+    }
+  }
+}
+
+function configMaxBurst(kind: HostileWeaponKind): number {
+  return kind === 'machine-gun' || kind === 'autocannon' ? 8 : 1;
 }
 
 function validatePlayerDamageByProtection(config: CombatConfig['playerDamageByProtection']): void {
@@ -780,6 +970,21 @@ function validateThreatProfileRequirements(
     if (profile === undefined || profile === 'passive') continue;
     if (!isThreatAttackProfileId(profile) || config.threatProfiles?.[profile] === undefined) {
       throw new RangeError(`Threat ${threat.id} attack profile is missing from combat tuning.`);
+    }
+  }
+  for (const threat of definition.threats ?? []) {
+    if (config.hostileWeapons) {
+      if (threat.attackProfile === 'passive') {
+        if (threat.hostileWeapon !== undefined)
+          throw new RangeError(`Passive threat ${threat.id} cannot carry a hostile weapon.`);
+      } else if (threat.hostileWeapon === undefined) {
+        throw new RangeError(`Active threat ${threat.id} requires a typed hostile weapon.`);
+      }
+    } else if (threat.hostileWeapon !== undefined) {
+      throw new RangeError(`Threat ${threat.id} hostile weapon is missing from combat tuning.`);
+    }
+    if (threat.hostileWeapon !== undefined && config.hostileWeapons?.[threat.hostileWeapon] === undefined) {
+      throw new RangeError(`Threat ${threat.id} hostile weapon is unsupported.`);
     }
   }
 }
@@ -911,12 +1116,21 @@ function isThreatProtectionClass(value: string): value is ThreatProtectionClass 
   return value === 'unarmored' || value === 'light' || value === 'heavy' || value === 'aircraft';
 }
 
+function isHostileWeaponKind(value: string): value is HostileWeaponKind {
+  return HOSTILE_WEAPON_KINDS.includes(value as HostileWeaponKind);
+}
+
 function resolveThreatAttackConfig(
   profile: ThreatDefinition['attackProfile'],
+  hostileWeapon: ThreatDefinition['hostileWeapon'],
   config: Readonly<CombatConfig>,
 ): ThreatAttackConfig | null {
   if (profile === 'passive') return null;
-  const tuning = profile === undefined ? config.threat : config.threatProfiles?.[profile];
+  const tuning = hostileWeapon
+    ? config.hostileWeapons?.[hostileWeapon]
+    : profile === undefined
+      ? config.threat
+      : config.threatProfiles?.[profile];
   if (!tuning) throw new RangeError(`Threat attack profile ${profile} is unavailable.`);
   return {
     detectionRange: tuning.detectionRange,
@@ -926,6 +1140,16 @@ function resolveThreatAttackConfig(
     projectileLifetimeTicks: tuning.projectileLifetimeTicks,
     projectileDamage: tuning.projectileDamage,
   };
+}
+
+function resolveHostileWeaponConfig(
+  hostileWeapon: ThreatDefinition['hostileWeapon'],
+  config: Readonly<CombatConfig>,
+) {
+  if (!hostileWeapon) return null;
+  const tuning = config.hostileWeapons?.[hostileWeapon];
+  if (!tuning) throw new RangeError(`Hostile weapon ${hostileWeapon} is unavailable.`);
+  return { ...tuning };
 }
 
 function validateAerialConfig(config: NonNullable<CombatConfig['aerial']>): void {
@@ -1040,6 +1264,13 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
           ) as CombatConfig['playerDamageByProtection'],
         }
       : {}),
+    ...(config.hostileWeapons
+      ? {
+          hostileWeapons: Object.fromEntries(
+            Object.entries(config.hostileWeapons).map(([kind, tuning]) => [kind, { ...tuning }]),
+          ) as CombatConfig['hostileWeapons'],
+        }
+      : {}),
   };
 }
 
@@ -1051,5 +1282,8 @@ type WithoutEventEnvelope<Event> = Event extends CombatEvent
   ? Omit<Event, 'formatVersion' | 'tick' | 'sequence' | 'eventId'>
   : never;
 type EventPayload = WithoutEventEnvelope<CombatEvent>;
-type EventEmitter = (event: EventPayload) => void;
+type EventEmitter = (
+  event: EventPayload,
+  formatVersion?: typeof CONTRACT_FORMAT_VERSION | typeof HOSTILE_COMBAT_FORMAT_VERSION,
+) => void;
 type CommitDestruction = (commit: DestructionCommit) => void;

@@ -20,6 +20,7 @@ export type GroundEquipmentId =
   | 'btr-80'
   | 'igla'
   | 'strela'
+  | 'mortar-team'
   | 'bmp-2'
   | 't-72'
   | 't-80'

@@ -33,6 +33,22 @@ Generator 1.14 (Fine) and 1.15 (Extra fine) assign armor protection to the exist
 
 A direct rocket deals its configured damage once to the struck target. Nearby actors use the pre-blast cover and radial falloff calculation, including player self-damage. Terrain removal and loss of ground support can still disable actors independently of hit points. Unarmored and light targets can be engaged with the cannon to reserve rockets for heavy armor. Cannon fire can eventually defeat tanks, including when rockets are exhausted. Rules 1.7 and earlier retain their published target-independent behavior and direct-rocket radial damage. The [714-case reference-pilot sweep](balance-results/armor-1.8/README.md) verifies both fine terrain densities and all three difficulty presets with zero failures.
 
+## Hostile weapon roles
+
+Generator 1.16 and 1.17 assign one distinct hostile weapon to every active threat in the prepared roster. Rules 1.9 apply the following fictional Standard-difficulty tuning. Relaxed and Veteran scale damage and warning/cooldown durations. The passive Scud-B and Grad objective vehicles remain passive. A deterministic subset of infantry positions deploy an original mortar team instead of Igla or Strela infantry.
+
+| Weapon | Equipment | Standard damage per hit | Characteristics |
+| --- | --- | ---: | --- |
+| Machine gun | UAZ-469, BTR-80 | 3 | Three-round tracer burst |
+| Autocannon | BMP-2, Shilka, Tunguska-M | 6 | Two-round heavier tracer burst |
+| Tank shell | T-72, T-80 | 14 | Single visible shell |
+| MANPAD | Igla, Strela | 18 | Bounded homing, small missile trail |
+| SAM | Osa, Buk, S-300PS | 22 | Longer warning, guided missile and prominent trail |
+| Air-to-air missile | Enemy helicopters | 16 | Bounded homing in flight engagements |
+| Mortar | Mortar team | 20 maximum | Ballistic arc toward the player's recorded ground position, three-dimensional splash falloff and cover |
+
+Every typed hostile projectile has finite life, swept terrain/player checks where applicable, a frozen launch profile, and shares the existing 12-projectile hostile cap. Guided weapons turn by a bounded angle per fixed tick; a lateral flight maneuver can evade a finite-lifetime missile. Mortars resolve their first terrain impact and apply distance-based damage to the player. A projectile survives the destruction of its shooter until it impacts or expires. Impact events retain shooter and projectile identity, so visual and audible effects follow the actual weapon during simultaneous encounters. New combat and sortie snapshots use format 2.0.0, while historical snapshots, events, generator/rules identities and save command records retain their published formats.
+
 ## Ground threats
 
 Ground and airborne target markers display a health bar after authoritative damage. Its fill reflects remaining armor relative to the generated threat's starting capacity. A new hit refreshes the 2.5-second hold, followed by a 1.5-second fade during active flight. Pausing freezes the fade. Cover and offscreen positions conceal the marker, destroyed actors lose it, and restart or save restoration clears the transient health display. The targeting ring and air-lock cue remain independent of the bar.

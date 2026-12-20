@@ -3,7 +3,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scene } from '@babylonjs/core/scene.js';
-import { CONTRACT_FORMAT_VERSION, type SortieEvent } from '@voxel-strike/contracts';
+import { CONTRACT_FORMAT_VERSION, type SortieEvent, type SortieSnapshot } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 import { createCombatEffects } from './combat-effects';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay';
@@ -11,6 +11,66 @@ import { latestSortieDescriptor } from './sortie-rules';
 import { createSortieVisuals } from './sortie-visuals';
 
 describe('authored ground equipment in sortie visuals', () => {
+  it('presents every typed hostile projectile distinctly and removes stale views on reset', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
+    const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(0, 'relaxed', '1.12.0'));
+    const base = structuredClone(runtime.snapshot);
+    const kinds = [
+      'machine-gun',
+      'autocannon',
+      'tank-shell',
+      'manpad',
+      'sam',
+      'air-to-air-missile',
+      'mortar',
+    ] as const;
+    const state: SortieSnapshot = {
+      ...base,
+      formatVersion: '2.0.0',
+      combat: {
+        ...base.combat,
+        formatVersion: '2.0.0',
+        projectiles: kinds.map((kind, index) => ({
+          id: `typed-${kind}`,
+          ownerId: 'turret-south',
+          kind,
+          position: { x: 8 + index * 2, y: 5 + index, z: 12 },
+          velocity: { x: 0.1, y: kind === 'mortar' ? -0.3 : 0, z: 0.6 },
+          ticksRemaining: 80,
+        })),
+      },
+    };
+    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    try {
+      visuals.update(state, 0, 1);
+      expect(scene.getMeshByName('enemy-round-typed-machine-gun')?.material?.name).toBe('sortie-machine-gun');
+      expect(scene.getMeshByName('enemy-round-typed-autocannon')?.material?.name).toBe('sortie-autocannon');
+      expect(scene.getMeshByName('enemy-round-typed-tank-shell')?.material?.name).toBe('sortie-tank-shell');
+      expect(scene.getMeshByName('enemy-missile-body-typed-manpad')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-missile-body-typed-sam')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-missile-body-typed-air-to-air-missile')).not.toBeNull();
+      expect(scene.getMeshByName('enemy-mortar-typed-mortar')?.material?.name).toBe('sortie-mortar-round');
+      expect([...visuals.rocketPositions.keys()]).toEqual(
+        expect.arrayContaining(['typed-manpad', 'typed-sam', 'typed-air-to-air-missile']),
+      );
+      expect(visuals.rocketPositions.size).toBe(3);
+
+      const empty: SortieSnapshot = {
+        ...state,
+        combat: { ...state.combat, projectiles: [] },
+      };
+      visuals.update(empty, 0, 2);
+      expect(scene.getTransformNodeByName('projectile-typed-mortar')).toBeNull();
+      expect(visuals.rocketPositions.size).toBe(0);
+    } finally {
+      visuals.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it.each([
     [67, '9k33-osa', 'launcher-tip'],
     [16, '9k37-buk', 'launcher-tip'],
@@ -36,14 +96,14 @@ describe('authored ground equipment in sortie visuals', () => {
       const muzzle = scene.getTransformNodeByName(`strategic-${id}-${equipment}-${anchorName}`)!;
       muzzle.computeWorldMatrix(true);
       const origin = { ...threat.position };
-      const fired: Extract<SortieEvent, { type: 'weapon-fired' }> = {
-        formatVersion: CONTRACT_FORMAT_VERSION,
+      const fired: SortieEvent = {
+        formatVersion: '2.0.0',
         eventId: 'strategic-fired',
         sequence: 0,
         tick: 1,
         type: 'weapon-fired',
         shooterId: id,
-        weapon: 'enemy-round',
+        weapon: 'sam',
         origin,
         direction: { x: 1, y: 0, z: 0 },
         projectileId: 'strategic-round',
@@ -55,18 +115,26 @@ describe('authored ground equipment in sortie visuals', () => {
       expect(presentation.origin.y).toBeCloseTo(point.y);
       expect(presentation.origin.z).toBeCloseTo(point.z);
       expect(fired.origin).toEqual(threat.position);
-      state.combat.projectiles = [
-        {
-          id: 'strategic-round',
-          ownerId: id,
-          kind: 'enemy-round',
-          position: { ...origin },
-          velocity: { x: 0.52, y: 0, z: 0 },
-          ticksRemaining: 100,
+      const typedState: SortieSnapshot = {
+        ...state,
+        formatVersion: '2.0.0',
+        combat: {
+          ...state.combat,
+          formatVersion: '2.0.0',
+          projectiles: [
+            {
+              id: 'strategic-round',
+              ownerId: id,
+              kind: 'sam',
+              position: { ...origin },
+              velocity: { x: 0.52, y: 0, z: 0 },
+              ticksRemaining: 100,
+            },
+          ],
         },
-      ];
-      effects.consumeFrame(state, [presentation]);
-      visuals.update(state, 0, 1.1);
+      };
+      effects.consumeFrame(typedState, [presentation]);
+      visuals.update(typedState, 0, 1.1);
       const round = scene.getTransformNodeByName('projectile-strategic-round')!;
       expect(round.position.x).toBeCloseTo(point.x);
       expect(round.position.y).toBeCloseTo(point.y);

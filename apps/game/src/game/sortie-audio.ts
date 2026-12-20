@@ -5,6 +5,11 @@ export type SoundCue =
   | 'rocket'
   | 'explosion'
   | 'hostile-fire'
+  | 'machine-gun'
+  | 'autocannon'
+  | 'tank-shell'
+  | 'missile-launch'
+  | 'mortar-launch'
   | 'enemy-warning'
   | 'objective'
   | 'resupply'
@@ -92,9 +97,25 @@ function soundPresentationsForEvents(
         if (event.shooterId !== playerId && event.weapon === 'enemy-round') {
           add('hostile-fire', event.origin);
         }
+        if (event.shooterId !== playerId && event.weapon === 'machine-gun') add('machine-gun', event.origin);
+        if (event.shooterId !== playerId && event.weapon === 'autocannon') add('autocannon', event.origin);
+        if (event.shooterId !== playerId && event.weapon === 'tank-shell') add('tank-shell', event.origin);
+        if (
+          event.shooterId !== playerId &&
+          (event.weapon === 'manpad' || event.weapon === 'sam' || event.weapon === 'air-to-air-missile')
+        )
+          add('missile-launch', event.origin);
+        if (event.shooterId !== playerId && event.weapon === 'mortar') add('mortar-launch', event.origin);
         break;
       case 'impact':
-        if (event.weapon === 'rocket') add('explosion', event.position);
+        if (
+          event.weapon === 'rocket' ||
+          event.weapon === 'manpad' ||
+          event.weapon === 'sam' ||
+          event.weapon === 'air-to-air-missile' ||
+          event.weapon === 'mortar'
+        )
+          add('explosion', event.position);
         break;
       case 'actor-destroyed':
         if (event.targetId !== playerId) add('explosion', actorPositions.get(event.targetId));
@@ -423,6 +444,27 @@ class WebSortieAudio implements SortieAudio {
         break;
       case 'hostile-fire':
         this.#tone(155, 92, 0.16, 0.13, 'sawtooth', 0, spatial);
+        break;
+      case 'machine-gun':
+        this.#tone(210, 135, 0.055, 0.09, 'square', 0, spatial);
+        this.#tone(205, 130, 0.05, 0.075, 'square', 0.065, spatial);
+        this.#tone(200, 125, 0.05, 0.065, 'square', 0.125, spatial);
+        break;
+      case 'autocannon':
+        this.#noiseBurst(0.1, 0.11, 1_600, spatial);
+        this.#tone(135, 70, 0.12, 0.14, 'square', 0, spatial);
+        break;
+      case 'tank-shell':
+        this.#noiseBurst(0.18, 0.18, 720, spatial);
+        this.#tone(78, 42, 0.2, 0.17, 'sine', 0, spatial);
+        break;
+      case 'missile-launch':
+        this.#noiseBurst(0.28, 0.1, 2_400, spatial);
+        this.#tone(310, 95, 0.28, 0.09, 'sawtooth', 0, spatial);
+        break;
+      case 'mortar-launch':
+        this.#noiseBurst(0.16, 0.12, 650, spatial);
+        this.#tone(115, 58, 0.18, 0.1, 'sine', 0, spatial);
         break;
       case 'enemy-warning':
         this.#tone(760, 760, 0.07, 0.12, 'square');

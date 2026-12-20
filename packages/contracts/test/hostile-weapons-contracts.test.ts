@@ -60,6 +60,22 @@ describe('versioned hostile weapon payloads', () => {
     expect(validateContract('CombatEvent', { ...hit, shooterId: undefined })).toBe(false);
   });
 
+  it.each([{ projectiles: [] }, { projectiles: combatSnapshot.projectiles }])(
+    'accepts a modern snapshot before hostile launch (%#)',
+    ({ projectiles }) => {
+      const modernCombat = { ...combatSnapshot, formatVersion: HOSTILE_COMBAT_FORMAT_VERSION, projectiles };
+      expect(validateContract('CombatSnapshot', modernCombat)).toBe(true);
+      expect(
+        validateContract('SortieSnapshot', {
+          ...sortieSnapshot,
+          formatVersion: HOSTILE_COMBAT_FORMAT_VERSION,
+          combat: modernCombat,
+        }),
+      ).toBe(true);
+      expect(validateContract('SortieSnapshot', { ...sortieSnapshot, combat: modernCombat })).toBe(false);
+    },
+  );
+
   it('retains the published legacy payloads and rejects cross-format or unknown identities', () => {
     expect(validateContract('CombatSnapshot', combatSnapshot)).toBe(true);
     expect(validateContract('SortieSnapshot', sortieSnapshot)).toBe(true);

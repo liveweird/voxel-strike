@@ -2,6 +2,7 @@ import type {
   CombatEvent,
   CombatSnapshot,
   FlightSnapshot,
+  HostileWeaponKind,
   PlayerResources,
   SortieCommand,
   StableId,
@@ -58,6 +59,8 @@ export interface ThreatDefinition {
   readonly aerial?: AerialPatrolDefinition;
   /** Optional fictional ground-actor attack profile; absent uses the published global tuning. */
   readonly attackProfile?: ThreatAttackProfileId | 'passive';
+  /** Versioned hostile loadout. Omitted definitions retain the published generic enemy round. */
+  readonly hostileWeapon?: HostileWeaponKind;
   /** Authoritative ground support footprint, independent of the spherical weapon-hit radius. */
   readonly groundFootprintRadius?: number;
 }
@@ -87,6 +90,18 @@ export type ThreatAttackConfig = Pick<
   | 'projectileLifetimeTicks'
   | 'projectileDamage'
 >;
+
+export type HostileProjectileTrajectory = 'straight' | 'guided' | 'ballistic';
+
+/** Complete launch-time tuning for one typed hostile weapon. */
+export interface HostileWeaponConfig extends ThreatAttackConfig {
+  readonly trajectory: HostileProjectileTrajectory;
+  readonly burstCount: number;
+  readonly burstIntervalTicks: number;
+  readonly turnRateRadiansPerTick: number;
+  readonly gravityPerTick: number;
+  readonly blastRadius: number;
+}
 
 export interface SupplyDefinition {
   readonly id: StableId;
@@ -165,6 +180,7 @@ export interface CombatConfig {
       }>
     >
   >;
+  readonly hostileWeapons?: Readonly<Record<HostileWeaponKind, Readonly<HostileWeaponConfig>>>;
 }
 
 export interface CombatFrame {
@@ -192,6 +208,10 @@ export interface MutableThreat {
   supportHeight: number;
   attackProfile?: ThreatAttackProfileId | 'passive';
   attackConfig: ThreatAttackConfig | null;
+  hostileWeapon?: HostileWeaponKind;
+  hostileConfig: HostileWeaponConfig | null;
+  burstShotsRemaining: number;
+  nextBurstShotAtTick: number;
   groundFootprintRadius?: number;
   patrol?: {
     kind: 'scout-loop';
@@ -224,10 +244,16 @@ export interface MutableSupply {
 export interface MutableProjectile {
   id: StableId;
   ownerId: StableId;
-  kind: 'rocket' | 'enemy-round';
+  kind: 'rocket' | 'enemy-round' | HostileWeaponKind;
   position: WorldVector3;
   velocity: WorldVector3;
   ticksRemaining: number;
+  /** Internal launch-time values are projected out of public snapshots. */
+  damage?: number;
+  trajectory?: HostileProjectileTrajectory;
+  turnRateRadiansPerTick?: number;
+  gravityPerTick?: number;
+  blastRadius?: number;
 }
 
 export interface CombatState {

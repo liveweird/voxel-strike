@@ -9,6 +9,7 @@ import {
   GROUND_SORTIE_RULES_VERSION,
   STRATEGIC_SORTIE_RULES_VERSION,
   ARMOR_SORTIE_RULES_VERSION,
+  HOSTILE_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -54,7 +55,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new armor encounters to 1.14/1.8', () => {
+  it('keeps published generators on their rules family and defaults new hostile encounters to 1.16/1.9', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -74,8 +75,8 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.14.0',
-      rulesVersion: '1.8.0',
+      generatorVersion: '1.16.0',
+      rulesVersion: '1.9.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
     expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
@@ -83,6 +84,7 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.11.0').rulesVersion).toBe('1.6.0');
     expect(latestSortieDescriptor(1, 'standard', '1.13.0').rulesVersion).toBe('1.7.0');
     expect(latestSortieDescriptor(1, 'standard', '1.15.0').rulesVersion).toBe('1.8.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.17.0').rulesVersion).toBe('1.9.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -174,6 +176,26 @@ describe('versioned sortie rules', () => {
     expectRecursivelyFrozen(modern);
   });
 
+  it.each(DIFFICULTIES)(
+    'adds frozen hostile weapon profiles without changing player damage on %s',
+    (difficulty) => {
+      const historical = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.14.0'));
+      const modern = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.16.0'));
+      const profiles = modern.combat.hostileWeapons!;
+      expect(modern.descriptor.rulesVersion).toBe(HOSTILE_SORTIE_RULES_VERSION);
+      expect(modern.combat).toEqual({ ...historical.combat, hostileWeapons: profiles });
+      expect(profiles['machine-gun'].burstCount).toBe(3);
+      expect(profiles.manpad.trajectory).toBe('guided');
+      expect(profiles['air-to-air-missile'].trajectory).toBe('guided');
+      expect(profiles.mortar.trajectory).toBe('ballistic');
+      expect(profiles['tank-shell'].projectileDamage).toBeGreaterThan(
+        profiles['machine-gun'].projectileDamage,
+      );
+      expect(profiles.sam.windupTicks).toBeGreaterThan(profiles.manpad.windupTicks);
+      expectRecursivelyFrozen(modern);
+    },
+  );
+
   it('accepts only the published modern generator and rules compatibility matrix', () => {
     const compatible = new Set([
       '1.0.0/1.1.0',
@@ -196,6 +218,8 @@ describe('versioned sortie rules', () => {
       '1.13.0/1.7.0',
       '1.14.0/1.8.0',
       '1.15.0/1.8.0',
+      '1.16.0/1.9.0',
+      '1.17.0/1.9.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -206,6 +230,7 @@ describe('versioned sortie rules', () => {
       GROUND_SORTIE_RULES_VERSION,
       STRATEGIC_SORTIE_RULES_VERSION,
       ARMOR_SORTIE_RULES_VERSION,
+      HOSTILE_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

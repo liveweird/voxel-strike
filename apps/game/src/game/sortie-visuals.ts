@@ -111,6 +111,10 @@ interface VisualMaterials {
   rocket: StandardMaterial;
   rocketFlame: StandardMaterial;
   projectile: StandardMaterial;
+  machineGun: StandardMaterial;
+  autocannon: StandardMaterial;
+  shell: StandardMaterial;
+  mortar: StandardMaterial;
   impact: StandardMaterial;
 }
 
@@ -360,7 +364,12 @@ export function createSortieVisuals(
           case 'sortie-failed':
             break;
         }
-        if (event.type !== 'weapon-fired' || event.weapon !== 'enemy-round' || !event.projectileId) {
+        if (
+          event.type !== 'weapon-fired' ||
+          event.weapon === 'cannon' ||
+          event.weapon === 'rocket' ||
+          !event.projectileId
+        ) {
           return event;
         }
         const view = aerialThreats.get(event.shooterId) ?? authoredGroundThreats.get(event.shooterId);
@@ -719,10 +728,13 @@ function createProjectile(
     flame.rotation.x = Math.PI / 2;
     flame.material = materials.rocketFlame;
   } else {
-    if (enemyStyle === 'missile') {
+    const missile =
+      isMissileProjectile(projectile.kind) || (projectile.kind === 'enemy-round' && enemyStyle === 'missile');
+    if (missile) {
+      const dimensions = missileDimensions(projectile.kind);
       const body = CreateCylinder(
         `enemy-missile-body-${projectile.id}`,
-        { height: 0.64, diameter: 0.16, tessellation: 8 },
+        { height: dimensions.length, diameter: dimensions.diameter, tessellation: 8 },
         scene,
       );
       body.parent = root;
@@ -730,35 +742,73 @@ function createProjectile(
       body.material = materials.rocket;
       const nose = CreateCylinder(
         `enemy-missile-nose-${projectile.id}`,
-        { height: 0.22, diameterTop: 0, diameterBottom: 0.16, tessellation: 8 },
+        {
+          height: dimensions.nose,
+          diameterTop: 0,
+          diameterBottom: dimensions.diameter,
+          tessellation: 8,
+        },
         scene,
       );
       nose.parent = root;
-      nose.position.z = 0.43;
+      nose.position.z = dimensions.length / 2 + dimensions.nose / 2;
       nose.rotation.x = Math.PI / 2;
       nose.material = materials.sand;
       const flame = CreateCylinder(
         `enemy-missile-flame-${projectile.id}`,
-        { height: 0.25, diameterTop: 0.13, diameterBottom: 0, tessellation: 7 },
+        {
+          height: dimensions.flame,
+          diameterTop: dimensions.diameter * 0.8,
+          diameterBottom: 0,
+          tessellation: 7,
+        },
         scene,
       );
       flame.parent = root;
-      flame.position.z = -0.44;
+      flame.position.z = -(dimensions.length / 2 + dimensions.flame / 2);
       flame.rotation.x = Math.PI / 2;
       flame.material = materials.rocketFlame;
-    } else {
-      const round = CreateSphere(`enemy-round-${projectile.id}`, { diameter: 0.24, segments: 6 }, scene);
+    } else if (projectile.kind === 'mortar') {
+      const round = CreateSphere(`enemy-mortar-${projectile.id}`, { diameter: 0.3, segments: 7 }, scene);
       round.parent = root;
-      round.material = materials.projectile;
+      round.scaling.z = 1.45;
+      round.material = materials.mortar;
+    } else {
+      const diameter =
+        projectile.kind === 'machine-gun' ? 0.1 : projectile.kind === 'autocannon' ? 0.17 : 0.24;
+      const round = CreateSphere(`enemy-round-${projectile.id}`, { diameter, segments: 6 }, scene);
+      round.parent = root;
+      round.material =
+        projectile.kind === 'machine-gun'
+          ? materials.machineGun
+          : projectile.kind === 'autocannon'
+            ? materials.autocannon
+            : projectile.kind === 'tank-shell'
+              ? materials.shell
+              : materials.projectile;
     }
-    const tail = CreateBox(
-      `enemy-round-tail-${projectile.id}`,
-      { width: 0.06, height: 0.06, depth: 0.85 },
-      scene,
-    );
-    tail.parent = root;
-    tail.position.z = -0.48;
-    tail.material = materials.hostileBeam;
+    if (!missile && projectile.kind !== 'mortar') {
+      const width =
+        projectile.kind === 'machine-gun'
+          ? 0.025
+          : projectile.kind === 'autocannon'
+            ? 0.05
+            : projectile.kind === 'enemy-round'
+              ? 0.06
+              : 0.07;
+      const depth =
+        projectile.kind === 'machine-gun'
+          ? 0.65
+          : projectile.kind === 'autocannon'
+            ? 1
+            : projectile.kind === 'enemy-round'
+              ? 0.85
+              : 0.75;
+      const tail = CreateBox(`enemy-round-tail-${projectile.id}`, { width, height: width, depth }, scene);
+      tail.parent = root;
+      tail.position.z = projectile.kind === 'enemy-round' ? -0.48 : -depth * 0.55;
+      tail.material = projectile.kind === 'machine-gun' ? materials.machineGun : materials.hostileBeam;
+    }
   }
   root.position.set(initialPosition.x, initialPosition.y, initialPosition.z);
   orientAlongVelocity(root, projectile.velocity);
@@ -784,13 +834,15 @@ function syncProjectiles(
     let created = false;
     if (!view) {
       const initialPosition =
-        projectile.kind === 'enemy-round' ? pendingProjectileOrigins.get(projectile.id) : undefined;
+        projectile.kind === 'rocket' ? undefined : pendingProjectileOrigins.get(projectile.id);
       const equipment = equipmentByActor?.[projectile.ownerId];
       const style = equipment ? GROUND_EQUIPMENT_PRESENTATION[equipment].projectileStyle : 'round';
       view = createProjectile(scene, materials, projectile, initialPosition, style);
       views.set(projectile.id, view);
       created = true;
-      if (projectile.kind === 'rocket') rocketPositions.set(projectile.id, view.root.position);
+      if (projectile.kind === 'rocket' || isMissileProjectile(projectile.kind)) {
+        rocketPositions.set(projectile.id, view.root.position);
+      }
       for (const mesh of view.shadowMeshes) {
         shadows.addShadowCaster(mesh, false);
         registeredShadows.add(mesh);
@@ -848,6 +900,22 @@ function orientAlongVelocity(root: TransformNode, velocity: WorldVector3): void 
   root.rotation.set(-Math.atan2(velocity.y, horizontal), Math.atan2(velocity.x, velocity.z), 0);
 }
 
+function isMissileProjectile(kind: ProjectileSnapshot['kind']): boolean {
+  return kind === 'manpad' || kind === 'sam' || kind === 'air-to-air-missile';
+}
+
+function missileDimensions(kind: ProjectileSnapshot['kind']): {
+  readonly length: number;
+  readonly diameter: number;
+  readonly nose: number;
+  readonly flame: number;
+} {
+  if (kind === 'enemy-round') return { length: 0.64, diameter: 0.16, nose: 0.22, flame: 0.25 };
+  if (kind === 'sam') return { length: 1.05, diameter: 0.2, nose: 0.28, flame: 0.36 };
+  if (kind === 'air-to-air-missile') return { length: 0.82, diameter: 0.15, nose: 0.23, flame: 0.3 };
+  return { length: 0.62, diameter: 0.13, nose: 0.2, flame: 0.24 };
+}
+
 function queryGround(generated: SortiePresentation, x: number, z: number, fallback: number): number {
   return surfaceHeight(generated.world, x, z) ?? fallback;
 }
@@ -878,6 +946,10 @@ function createMaterials(scene: Scene): VisualMaterials {
     rocket: create('sortie-rocket', '#65704d'),
     rocketFlame: create('sortie-rocket-flame', '#f0a238', '#ff7b28'),
     projectile: create('sortie-enemy-round', '#e55538', '#ff5d38'),
+    machineGun: create('sortie-machine-gun', '#ffd690', '#ffb24c'),
+    autocannon: create('sortie-autocannon', '#ffad45', '#ff6b22'),
+    shell: create('sortie-tank-shell', '#d9d4bd', '#ffcf68'),
+    mortar: create('sortie-mortar-round', '#64665d', '#ff9340'),
     impact: create('sortie-impact', '#ffd17a', '#ff9d38', 0.82),
   };
 }

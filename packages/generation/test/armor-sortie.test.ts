@@ -16,6 +16,7 @@ const EXPECTED_PROTECTION = {
   'btr-80': 'light',
   igla: 'unarmored',
   strela: 'unarmored',
+  'mortar-team': 'unarmored',
   'bmp-2': 'light',
   't-72': 'heavy',
   't-80': 'heavy',

@@ -2,6 +2,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   SIMULATION_TICKS_PER_SECOND,
   type MaterialDefinition,
+  type HostileWeaponKind,
   type MissionDefinition,
   type MissionObjective,
   type VoxelCoordinate,
@@ -38,8 +39,10 @@ export const STRATEGIC_FINE_GENERATOR_VERSION = '1.12.0';
 export const STRATEGIC_EXTRA_FINE_GENERATOR_VERSION = '1.13.0';
 export const ARMOR_FINE_GENERATOR_VERSION = '1.14.0';
 export const ARMOR_EXTRA_FINE_GENERATOR_VERSION = '1.15.0';
-export const LATEST_GENERATOR_VERSION = ARMOR_FINE_GENERATOR_VERSION;
-export const LATEST_EXTRA_FINE_GENERATOR_VERSION = ARMOR_EXTRA_FINE_GENERATOR_VERSION;
+export const HOSTILE_FINE_GENERATOR_VERSION = '1.16.0';
+export const HOSTILE_EXTRA_FINE_GENERATOR_VERSION = '1.17.0';
+export const LATEST_GENERATOR_VERSION = HOSTILE_FINE_GENERATOR_VERSION;
+export const LATEST_EXTRA_FINE_GENERATOR_VERSION = HOSTILE_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -57,6 +60,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   STRATEGIC_EXTRA_FINE_GENERATOR_VERSION,
   ARMOR_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
+  HOSTILE_FINE_GENERATOR_VERSION,
+  HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -306,6 +311,10 @@ export function generateSortie(
       return generateArmorSortie(seed, version, STRATEGIC_FINE_GENERATOR_VERSION);
     case ARMOR_EXTRA_FINE_GENERATOR_VERSION:
       return generateArmorSortie(seed, version, STRATEGIC_EXTRA_FINE_GENERATOR_VERSION);
+    case HOSTILE_FINE_GENERATOR_VERSION:
+      return generateHostileSortie(seed, version, ARMOR_FINE_GENERATOR_VERSION);
+    case HOSTILE_EXTRA_FINE_GENERATOR_VERSION:
+      return generateHostileSortie(seed, version, ARMOR_EXTRA_FINE_GENERATOR_VERSION);
   }
 }
 
@@ -753,6 +762,7 @@ const EQUIPMENT_PROTECTION: Readonly<Record<GroundEquipmentId, ThreatProtectionC
   'btr-80': 'light',
   igla: 'unarmored',
   strela: 'unarmored',
+  'mortar-team': 'unarmored',
   'bmp-2': 'light',
   't-72': 'heavy',
   't-80': 'heavy',
@@ -791,6 +801,67 @@ function generateArmorSortie(
       source: { ...sortie.mission.source, generatorVersion: version },
     },
     combat: { ...sortie.combat, threats },
+  };
+}
+
+const EQUIPMENT_HOSTILE_WEAPON: Readonly<Record<GroundEquipmentId, HostileWeaponKind | null>> = Object.freeze(
+  {
+    'uaz-469': 'machine-gun',
+    'btr-80': 'machine-gun',
+    igla: 'manpad',
+    strela: 'manpad',
+    'mortar-team': 'mortar',
+    'bmp-2': 'autocannon',
+    't-72': 'tank-shell',
+    't-80': 'tank-shell',
+    'zsu-23-4': 'autocannon',
+    '2k22-tunguska-m': 'autocannon',
+    '9k33-osa': 'sam',
+    '9k37-buk': 'sam',
+    's-300ps': 'sam',
+    'scud-b': null,
+    'bm-21-grad': null,
+  },
+);
+const MORTAR_ROSTER_SALT = 0xc652_b657;
+type HostileGeneratorVersion =
+  typeof HOSTILE_FINE_GENERATOR_VERSION | typeof HOSTILE_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Assign distinct hostile loadouts, occasionally replacing the prepared infantry slot with a mortar team. */
+function generateHostileSortie(
+  seed: number,
+  version: HostileGeneratorVersion,
+  baseVersion: ArmorGeneratorVersion,
+): GeneratedSortie {
+  const sortie = generateSortie(seed, baseVersion);
+  if (sortie.mission.source.type !== 'seeded')
+    throw new Error('Hostile sortie requires a seeded base mission.');
+  const suffix = version === HOSTILE_FINE_GENERATOR_VERSION ? 'v116' : 'v117';
+  const equipment = { ...sortie.equipment };
+  const mortarRandom = new SeededRandom((seed ^ MORTAR_ROSTER_SALT) >>> 0);
+  if (mortarRandom.integer(0, 3) === 0) {
+    const infantrySlot = Object.keys(equipment).find(
+      (id) => equipment[id] === 'igla' || equipment[id] === 'strela',
+    );
+    if (!infantrySlot) throw new Error('Hostile sortie lacks a prepared infantry slot.');
+    equipment[infantrySlot] = 'mortar-team';
+  }
+  const threats = (sortie.combat.threats ?? []).map((threat): ThreatDefinition => {
+    if (threat.aerial) return { ...threat, hostileWeapon: 'air-to-air-missile' };
+    const item = equipment[threat.id];
+    if (!item) throw new Error(`Missing equipment for hostile threat ${threat.id}.`);
+    const hostileWeapon = EQUIPMENT_HOSTILE_WEAPON[item];
+    return hostileWeapon === null ? threat : { ...threat, hostileWeapon };
+  });
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+    combat: { ...sortie.combat, threats },
+    equipment: Object.freeze(equipment),
   };
 }
 

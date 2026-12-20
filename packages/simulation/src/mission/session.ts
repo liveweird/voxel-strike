@@ -1,5 +1,6 @@
 import {
   CONTRACT_FORMAT_VERSION,
+  HOSTILE_COMBAT_FORMAT_VERSION,
   SIMULATION_TICKS_PER_SECOND,
   assertContract,
   type CombatSnapshot,
@@ -325,14 +326,17 @@ function snapshotOf(
   config: Readonly<MissionConfig>,
 ): SortieSnapshot {
   return structuredClone({
-    formatVersion: CONTRACT_FORMAT_VERSION,
+    formatVersion:
+      state.combat.formatVersion === HOSTILE_COMBAT_FORMAT_VERSION
+        ? HOSTILE_COMBAT_FORMAT_VERSION
+        : CONTRACT_FORMAT_VERSION,
     missionId: mission.id,
     combat: state.combat,
     objectives: state.objectives,
     status: state.status,
     extractionTicks: state.extractionTicks,
     requiredExtractionTicks: config.extractionInteractionTicks,
-  } satisfies SortieSnapshot);
+  } as SortieSnapshot);
 }
 
 function frameOf(

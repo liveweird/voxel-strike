@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import golden from './fixtures/detailed-resolution-generator-goldens.json';
 import { generatorSignature } from './generator-signature.test-helper.js';
 import {
-  ARMOR_FINE_GENERATOR_VERSION,
+  HOSTILE_FINE_GENERATOR_VERSION,
   DETAIL_HALF_GENERATOR_VERSION,
   DETAIL_QUARTER_GENERATOR_VERSION,
   HALF_RESOLUTION_GENERATOR_VERSION,
@@ -20,7 +20,7 @@ describe('detailed fine-resolution desert generation', () => {
     const base = generateSortie(43, HALF_RESOLUTION_GENERATOR_VERSION);
     const detailed = generateSortie(43, DETAIL_HALF_GENERATOR_VERSION);
 
-    expect(LATEST_GENERATOR_VERSION).toBe(ARMOR_FINE_GENERATOR_VERSION);
+    expect(LATEST_GENERATOR_VERSION).toBe(HOSTILE_FINE_GENERATOR_VERSION);
     expect(detailed.mission.id).toBe('desert-sortie-v16-0000002b');
     expect(detailed.mission.source).toMatchObject({ generatorVersion: '1.6.0' });
     expect(detailed.world.voxelSize).toBe(0.5);

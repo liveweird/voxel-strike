@@ -14,16 +14,17 @@ describe('mission waypoint presentation', () => {
       rulesVersion: '1.7.0',
       difficulty: 'standard',
     });
-    const { generated } = runtime;
+    const { generated, snapshot: initial } = runtime;
+    if (initial.formatVersion !== '1.0.0') throw new Error('Expected a published legacy combat snapshot');
     const launcher = generated.combat.threats?.find((threat) => threat.attackProfile === 'passive');
     expect(launcher).toBeDefined();
     const destroy = generated.mission.objectives.find(({ type }) => type === 'destroy');
     if (!launcher || destroy?.type !== 'destroy') throw new Error('Expected strategic launcher objective');
     const snapshot = {
-      ...runtime.snapshot,
+      ...initial,
       combat: {
-        ...runtime.snapshot.combat,
-        threats: runtime.snapshot.combat.threats.map((threat) => ({
+        ...initial.combat,
+        threats: initial.combat.threats.map((threat) => ({
           ...threat,
           armor: destroy.targetIds.includes(threat.id) && threat.id !== launcher.id ? 0 : threat.armor,
         })),
@@ -46,23 +47,24 @@ describe('mission waypoint presentation', () => {
       rulesVersion: '1.2.0',
       difficulty: 'standard',
     });
-    const generated = runtime.generated;
+    const { generated, snapshot: initial } = runtime;
+    if (initial.formatVersion !== '1.0.0') throw new Error('Expected a published legacy combat snapshot');
     const destroy = generated.mission.objectives.find(({ type }) => type === 'destroy');
     const field = generated.mission.objectives.find(({ type }) => type !== 'destroy');
     if (destroy?.type !== 'destroy' || field?.type === 'destroy' || field === undefined) {
       throw new Error('Expected destroy and field objectives');
     }
 
-    const first = selectWaypoint(generated, runtime.snapshot);
+    const first = selectWaypoint(generated, initial);
     expect(first).toMatchObject({ kind: 'air-defense' });
     expect(destroy.targetIds).toContain(first.id);
     expect(first.id).not.toBe('patrol-scout');
 
     const afterFirst = {
-      ...runtime.snapshot,
+      ...initial,
       combat: {
-        ...runtime.snapshot.combat,
-        threats: runtime.snapshot.combat.threats.map((threat) => ({
+        ...initial.combat,
+        threats: initial.combat.threats.map((threat) => ({
           ...threat,
           armor: threat.id === first.id ? 0 : threat.armor,
         })),
@@ -74,15 +76,15 @@ describe('mission waypoint presentation', () => {
     expect(second.id).not.toBe(first.id);
 
     const afterDefense = {
-      ...runtime.snapshot,
+      ...initial,
       combat: {
-        ...runtime.snapshot.combat,
-        threats: runtime.snapshot.combat.threats.map((threat) => ({
+        ...initial.combat,
+        threats: initial.combat.threats.map((threat) => ({
           ...threat,
           armor: destroy.targetIds.includes(threat.id) ? 0 : threat.armor,
         })),
       },
-      objectives: runtime.snapshot.objectives.map((objective) => ({
+      objectives: initial.objectives.map((objective) => ({
         ...objective,
         status: objective.id === destroy.id ? ('complete' as const) : objective.status,
       })),

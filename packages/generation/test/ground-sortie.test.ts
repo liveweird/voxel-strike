@@ -17,7 +17,7 @@ import {
 const GROUND_IDS = ['turret-north', 'turret-south', 'turret-watch', 'patrol-scout'] as const;
 type GroundRosterEquipmentId = Exclude<
   GroundEquipmentId,
-  '9k33-osa' | '9k37-buk' | 's-300ps' | 'scud-b' | 'bm-21-grad'
+  '9k33-osa' | '9k37-buk' | 's-300ps' | 'scud-b' | 'bm-21-grad' | 'mortar-team'
 >;
 const EQUIPMENT_EXPECTATIONS = {
   igla: { role: 'infantry', armor: 36, radius: 0.55, footprint: 0.6, profile: 'infantry' },

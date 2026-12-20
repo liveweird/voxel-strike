@@ -19,6 +19,8 @@ import {
   AERIAL_FINE_GENERATOR_VERSION,
   ARMOR_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
+  HOSTILE_FINE_GENERATOR_VERSION,
+  HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_FINE_GENERATOR_VERSION,
   STRATEGIC_FINE_GENERATOR_VERSION,
@@ -36,6 +38,7 @@ import {
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
+import { hostileWeaponProfiles } from './hostile-weapon-tuning.js';
 
 export { LEGACY_SAVE_FORMAT_VERSION, CURRENT_SAVE_FORMAT_VERSION };
 export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
@@ -47,7 +50,8 @@ export const AERIAL_SORTIE_RULES_VERSION = '1.5.0';
 export const GROUND_SORTIE_RULES_VERSION = '1.6.0';
 export const STRATEGIC_SORTIE_RULES_VERSION = '1.7.0';
 export const ARMOR_SORTIE_RULES_VERSION = '1.8.0';
-export const LATEST_SORTIE_RULES_VERSION = ARMOR_SORTIE_RULES_VERSION;
+export const HOSTILE_SORTIE_RULES_VERSION = '1.9.0';
+export const LATEST_SORTIE_RULES_VERSION = HOSTILE_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -61,7 +65,8 @@ export type SortieRulesVersion =
   | typeof AERIAL_SORTIE_RULES_VERSION
   | typeof GROUND_SORTIE_RULES_VERSION
   | typeof STRATEGIC_SORTIE_RULES_VERSION
-  | typeof ARMOR_SORTIE_RULES_VERSION;
+  | typeof ARMOR_SORTIE_RULES_VERSION
+  | typeof HOSTILE_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -207,6 +212,18 @@ const ARMOR_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const HOSTILE_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      deepFreeze({
+        ...ARMOR_COMBAT_BY_DIFFICULTY[difficulty],
+        hostileWeapons: hostileWeaponProfiles(difficulty),
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 /** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
 function groundThreatProfiles(
   base: Readonly<CombatConfig['threat']>,
@@ -305,7 +322,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === STRATEGIC_SORTIE_RULES_VERSION &&
         isStrategicGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === ARMOR_SORTIE_RULES_VERSION &&
-        isArmorGenerator(descriptor.generatorVersion));
+        isArmorGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === HOSTILE_SORTIE_RULES_VERSION &&
+        isHostileGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -330,6 +349,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = STRATEGIC_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === ARMOR_SORTIE_RULES_VERSION)
     combat = ARMOR_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === HOSTILE_SORTIE_RULES_VERSION)
+    combat = HOSTILE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -347,17 +368,23 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === AERIAL_SORTIE_RULES_VERSION ||
     value === GROUND_SORTIE_RULES_VERSION ||
     value === STRATEGIC_SORTIE_RULES_VERSION ||
-    value === ARMOR_SORTIE_RULES_VERSION
+    value === ARMOR_SORTIE_RULES_VERSION ||
+    value === HOSTILE_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isHostileGenerator(version)) return HOSTILE_SORTIE_RULES_VERSION;
   if (isArmorGenerator(version)) return ARMOR_SORTIE_RULES_VERSION;
   if (isStrategicGenerator(version)) return STRATEGIC_SORTIE_RULES_VERSION;
   if (isGroundGenerator(version)) return GROUND_SORTIE_RULES_VERSION;
   if (isAerialGenerator(version)) return AERIAL_SORTIE_RULES_VERSION;
   if (isDetailedGenerator(version)) return COLLISION_SORTIE_RULES_VERSION;
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
+}
+
+function isHostileGenerator(version: SortieGeneratorVersion): boolean {
+  return version === HOSTILE_FINE_GENERATOR_VERSION || version === HOSTILE_EXTRA_FINE_GENERATOR_VERSION;
 }
 
 function isArmorGenerator(version: SortieGeneratorVersion): boolean {

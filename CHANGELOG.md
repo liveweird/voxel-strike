@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- New generator 1.16/1.17 and rules 1.9 give hostile ground and airborne equipment distinct machine-gun, autocannon, tank-shell, MANPAD, SAM, air-to-air missile and mortar attacks. Missile guidance, ballistic mortar splash, weapon-specific visuals, sounds, and original mortar team miniatures are bounded and deterministic.
+- Typed hostile projectile snapshots and attributed launch/impact events use format 2.0.0, while all historical replay identities retain their published payloads.
+
 ## [0.26.0] - 2026-12-20
 
 ### Changed

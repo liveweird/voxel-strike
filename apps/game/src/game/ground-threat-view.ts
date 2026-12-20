@@ -14,6 +14,7 @@ import {
 } from './models/ground-equipment';
 import { createScoutVehicle } from './models/scout-vehicles';
 import { createShoulderFiredSoldier } from './models/shoulder-fired-soldier';
+import { createMortarTeam } from './models/mortar-team';
 import { createStrategicEquipment } from './models/strategic-equipment';
 
 interface GroundThreatMaterials extends GroundEquipmentMaterials {
@@ -67,6 +68,19 @@ function createAuthoredEquipment(
       dispose: () => {
         if (!model.root.isDisposed()) model.root.dispose(false);
       },
+    };
+  }
+  if (variant === 'mortar-team') {
+    const model = createMortarTeam(scene, materials, id);
+    return {
+      variant,
+      root: model.root,
+      swivel: model.root,
+      weaponAnchors: [model.weaponAnchor],
+      primaryWeaponAnchor: model.weaponAnchor,
+      recolorableParts: model.recolorableParts,
+      opaqueShadowMeshes: model.opaqueShadowMeshes,
+      dispose: model.dispose,
     };
   }
   if (

@@ -1,4 +1,4 @@
-import type { SortieEvent, SortieSnapshot, ThreatSnapshot } from '@voxel-strike/contracts';
+import type { SortieEvent, SortieSnapshotV1, ThreatSnapshot } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -21,7 +21,7 @@ function threat(overrides: Partial<ThreatSnapshot> = {}): ThreatSnapshot {
   };
 }
 
-function snapshot(overrides: Partial<SortieSnapshot> = {}): SortieSnapshot {
+function snapshot(overrides: Partial<SortieSnapshotV1> = {}): SortieSnapshotV1 {
   return {
     formatVersion: '1.0.0',
     missionId: 'mission-one',
@@ -191,6 +191,54 @@ describe('audio presentation policy', () => {
     const hostile = hostileFireEvent({ x: 20, y: 4, z: 12 });
     expect(soundCuesForEvents([hostile, { ...hostile, eventId: 'hostile-fire-two' }], 'pilot-one')).toEqual([
       'hostile-fire',
+    ]);
+  });
+
+  it('gives each typed hostile weapon family a distinct bounded cue', () => {
+    const weapons = [
+      'machine-gun',
+      'autocannon',
+      'tank-shell',
+      'manpad',
+      'sam',
+      'air-to-air-missile',
+      'mortar',
+    ] as const;
+    const events: SortieEvent[] = weapons.flatMap((weapon, index) => [
+      {
+        formatVersion: '2.0.0',
+        tick: 8,
+        sequence: index * 2,
+        eventId: `typed-fire-${weapon}`,
+        type: 'weapon-fired',
+        shooterId: `hostile-${index}`,
+        weapon,
+        origin: { x: index, y: 2, z: 4 },
+        direction: { x: 0, y: 0, z: 1 },
+        projectileId: `typed-projectile-${index}`,
+      },
+      {
+        formatVersion: '2.0.0',
+        tick: 8,
+        sequence: index * 2 + 1,
+        eventId: `typed-impact-${weapon}`,
+        type: 'impact',
+        weapon,
+        position: { x: index, y: 0, z: 8 },
+        normal: { x: 0, y: 1, z: 0 },
+        targetId: null,
+        shooterId: `hostile-${index}`,
+        projectileId: `typed-projectile-${index}`,
+      },
+    ]);
+
+    expect(soundCuesForEvents(events, 'pilot-one')).toEqual([
+      'machine-gun',
+      'autocannon',
+      'tank-shell',
+      'missile-launch',
+      'explosion',
+      'mortar-launch',
     ]);
   });
 });
