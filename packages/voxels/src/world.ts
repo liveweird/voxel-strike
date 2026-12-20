@@ -54,6 +54,7 @@ export class VoxelWorld implements VoxelReadView {
   readonly #surfaceByHorizontalChunk = new Map<number, Uint16Array>();
   readonly #horizontalChunkCount: number;
   #occupiedVoxels = 0;
+  #occupiedHeightUpperBoundInVoxels = 0;
   #revision = 0;
 
   constructor(options: VoxelWorldOptions) {
@@ -89,6 +90,14 @@ export class VoxelWorld implements VoxelReadView {
       return copy;
     });
     this.#materials = Object.freeze(materials);
+  }
+
+  /**
+   * Conservative, nondecreasing upper bound for occupied world height in physical world units.
+   * Cleared voxels remain represented so callers can safely avoid full-world height scans.
+   */
+  get occupiedHeightUpperBound(): number {
+    return this.#occupiedHeightUpperBoundInVoxels * this.voxelSize;
   }
 
   getVoxel(x: number, y: number, z: number): MaterialId {
@@ -396,6 +405,10 @@ export class VoxelWorld implements VoxelReadView {
     if (previousMaterialId === 0 && edit.materialId !== 0) {
       chunk.occupiedVoxels += 1;
       this.#occupiedVoxels += 1;
+      this.#occupiedHeightUpperBoundInVoxels = Math.max(
+        this.#occupiedHeightUpperBoundInVoxels,
+        edit.coordinate.y + 1,
+      );
     } else if (previousMaterialId !== 0 && edit.materialId === 0) {
       chunk.occupiedVoxels -= 1;
       this.#occupiedVoxels -= 1;

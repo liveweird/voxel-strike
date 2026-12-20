@@ -16,9 +16,14 @@ import HavokPhysics from '@babylonjs/havok';
 import {
   DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
+  EXPANDED_DESERT_FINE_GENERATOR_VERSION,
+  EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPANDED_FOREST_FINE_GENERATOR_VERSION,
+  EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_FINE_GENERATOR_VERSION,
   generateSortie,
+  isExpandedGenerator,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import type { ChunkMesh, GreedyChunkMeshPair, MergedSurfaceMesh } from '@voxel-strike/voxels';
@@ -78,6 +83,30 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 2,
   },
+  {
+    id: 'expanded-desert-fine-256',
+    version: EXPANDED_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'expanded-desert-extra-fine-256',
+    version: EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'expanded-forest-fine-256',
+    version: EXPANDED_FOREST_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'expanded-forest-extra-fine-256',
+    version: EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -92,6 +121,11 @@ for (const benchmarkCase of selected) {
   const generated = generateSortie(8, benchmarkCase.version);
   const terrain = new SortieTerrain(generated.world, generated.structures);
   const generationMs = performance.now() - generatedAt;
+  const worldStats = generated.world.getStats();
+  const basePhysicalSize = generated.mission.worldSize.x;
+  if (basePhysicalSize * benchmarkCase.tilesPerAxis !== benchmarkCase.physicalSize) {
+    throw new Error(`Fixture ${benchmarkCase.id} does not match the generated dimensions.`);
+  }
   const source = tileSource(terrain, benchmarkCase.tilesPerAxis, options.eagerGeometryMode === 'paired');
 
   const engine = createBenchmarkEngine();
@@ -139,9 +173,16 @@ for (const benchmarkCase of selected) {
     voxelSize: generated.world.voxelSize,
     physicalSize: benchmarkCase.physicalSize,
     fixture: {
-      kind: 'exact-seed-8-terrain-tiled-for-presentation',
+      kind:
+        benchmarkCase.tilesPerAxis === 1
+          ? 'authoritative-generated-terrain'
+          : 'exact-seed-8-terrain-tiled-for-presentation',
       tilesPerAxis: benchmarkCase.tilesPerAxis,
-      basePhysicalSize: 128,
+      basePhysicalSize,
+      allocatedVoxelBytes: worldStats.allocatedVoxelBytes,
+      occupiedVoxels: worldStats.occupiedVoxels,
+      allocatedChunks: worldStats.chunkCount,
+      structures: generated.structures.length,
       baseOccupiedChunks: terrain.getChunks().length,
       residentChunks: renderer.residentMeshCount,
     },
@@ -187,7 +228,7 @@ const output = {
   },
   caveats: [
     'NullEngine measures CPU geometry, Babylon buffer bookkeeping and real Havok-WASM collider construction; it does not measure native GPU rasterization or VRAM residency.',
-    'World sizes above 128 tile identical seed-8 geometry, so resident presentation/collider work scales reproducibly while generation and authoritative world storage remain the 128-unit base.',
+    'Tiled fixtures replicate seed-8 geometry for reproducible presentation/collider comparisons; expanded fixtures generate actual 256-unit authoritative worlds.',
     'The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles.',
     'Residency always uses the production paired render/collision path; eagerGeometryMode controls only the eager comparison.',
   ],
@@ -196,6 +237,7 @@ const output = {
 await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
 
 function tileSource(terrain: SortieTerrain, tilesPerAxis: number, pairedGeometry = true): ResidencySource {
+  if (tilesPerAxis === 1 && pairedGeometry) return terrain;
   const baseKeys = terrain.getChunks();
   const chunksPerAxis = terrain.world.dimensions.x / terrain.world.chunkSize;
   const keys: string[] = [];
@@ -266,7 +308,10 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
   camera.orthoBottom = -22;
   camera.orthoLeft = (-44 * 1600) / 900 / 2;
   camera.orthoRight = (44 * 1600) / 900 / 2;
-  const projectedStart = getTerrainCameraBounds(camera, generated.mission.worldSize.y, light.direction);
+  const terrainHeight = isExpandedGenerator(benchmarkCase.version)
+    ? generated.world.occupiedHeightUpperBound
+    : generated.mission.worldSize.y;
+  const projectedStart = getTerrainCameraBounds(camera, terrainHeight, light.direction);
   const boundsAt = (x: number, z: number): HorizontalBounds => ({
     minX: projectedStart.minX + x - 64,
     maxX: projectedStart.maxX + x - 64,
@@ -313,6 +358,9 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
   const smoothTraversal = [0.4, 0.8, 2].map((step) =>
     measureSmoothTraversal(residency, benchmarkCase.physicalSize, step, boundsAt),
   );
+  const smoothDiagonalTraversal = [0.4, 0.8, 2].map((step) =>
+    measureSmoothTraversal(residency, benchmarkCase.physicalSize, step, boundsAt, true),
+  );
   const diagnostics = residency.getDiagnostics();
 
   renderer.dispose();
@@ -323,8 +371,9 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
       width: projectedStart.maxX - projectedStart.minX,
       depth: projectedStart.maxZ - projectedStart.minZ,
       boundsAt64: projectedStart,
+      terrainHeightBound: terrainHeight,
       basis:
-        'getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus elevated terrain and production sun-caster reach',
+        'getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus bounded terrain and production sun-caster reach',
     },
     initialWallMs,
     initial,
@@ -336,6 +385,7 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
     },
     traversal: { stages, measuredSyncs: stages.length * 17 + 1 },
     smoothTraversal,
+    smoothDiagonalTraversal,
     returned,
     diagnostics,
   };
@@ -346,6 +396,7 @@ function measureSmoothTraversal(
   size: 128 | 256 | 512,
   step: number,
   boundsAt: (x: number, z: number) => HorizontalBounds,
+  diagonal = false,
 ) {
   const samples: number[] = [];
   const far = size - 64;
@@ -355,7 +406,7 @@ function measureSmoothTraversal(
   for (let index = positions.length - 2; index >= 0; index -= 1) positions.push(positions[index]);
   for (const x of positions) {
     const syncAt = performance.now();
-    residency.sync(boundsAt(x, 64), []);
+    residency.sync(boundsAt(x, diagonal ? x : 64), []);
     samples.push(performance.now() - syncAt);
   }
   return summarizeSamples(samples, step);

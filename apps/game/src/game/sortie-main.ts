@@ -616,7 +616,10 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
 }
 
 function syncTerrainResidency(initial = false): void {
-  const bounds = getTerrainCameraBounds(camera, generated.mission.worldSize.y, flightLighting.sun.direction);
+  const terrainHeight = isExpandedGenerator(runtime.descriptor.generatorVersion)
+    ? generated.world.occupiedHeightUpperBound
+    : generated.mission.worldSize.y;
+  const bounds = getTerrainCameraBounds(camera, terrainHeight, flightLighting.sun.direction);
   const horizon = scene.physicsEnabled ? PHYSICS_RESIDENCY_HORIZON_SECONDS : 0;
   residency.sync(bounds, debris.getPhysicsResidencyBounds(horizon), initial);
 }

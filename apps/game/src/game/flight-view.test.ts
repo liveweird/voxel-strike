@@ -70,32 +70,35 @@ describe('flight biome appearance', () => {
 
 describe('terrain camera residency', () => {
   it.each([
-    [1_600, 900, 44],
-    [900, 1_600, 35.2],
-    [2_400, 900, 55],
-  ])('covers Babylon-projected corners at %ix%i with view height %f', (width, height, viewHeight) => {
-    const { engine, scene, camera } = createCameraFixture(width, height, viewHeight);
-    try {
-      const worldHeight = 32;
-      const bounds = getTerrainCameraBounds(camera, worldHeight, { x: 0, y: -1, z: 0 });
-      const view = camera.getViewMatrix(true);
-      const projection = camera.getProjectionMatrix(true);
-      for (const screenX of [0, width / 2, width]) {
-        for (const screenY of [0, height / 2, height]) {
-          for (const planeY of [0, worldHeight]) {
-            const point = projectedPlanePoint(screenX, screenY, planeY, width, height, view, projection);
-            expect(point.x).toBeGreaterThanOrEqual(bounds.minX - 0.0001);
-            expect(point.x).toBeLessThanOrEqual(bounds.maxX + 0.0001);
-            expect(point.z).toBeGreaterThanOrEqual(bounds.minZ - 0.0001);
-            expect(point.z).toBeLessThanOrEqual(bounds.maxZ + 0.0001);
+    [1_600, 900, 44, 32],
+    [900, 1_600, 35.2, 32],
+    [2_400, 900, 55, 32],
+    [1_600, 900, 44, 16],
+  ])(
+    'covers Babylon-projected corners at %ix%i with view height %f and terrain height %f',
+    (width, height, viewHeight, worldHeight) => {
+      const { engine, scene, camera } = createCameraFixture(width, height, viewHeight);
+      try {
+        const bounds = getTerrainCameraBounds(camera, worldHeight, { x: 0, y: -1, z: 0 });
+        const view = camera.getViewMatrix(true);
+        const projection = camera.getProjectionMatrix(true);
+        for (const screenX of [0, width / 2, width]) {
+          for (const screenY of [0, height / 2, height]) {
+            for (const planeY of [0, worldHeight]) {
+              const point = projectedPlanePoint(screenX, screenY, planeY, width, height, view, projection);
+              expect(point.x).toBeGreaterThanOrEqual(bounds.minX - 0.0001);
+              expect(point.x).toBeLessThanOrEqual(bounds.maxX + 0.0001);
+              expect(point.z).toBeGreaterThanOrEqual(bounds.minZ - 0.0001);
+              expect(point.z).toBeLessThanOrEqual(bounds.maxZ + 0.0001);
+            }
           }
         }
+      } finally {
+        scene.dispose();
+        engine.dispose();
       }
-    } finally {
-      scene.dispose();
-      engine.dispose();
-    }
-  });
+    },
+  );
 
   it('moves with camera lag and extends upstream for elevated sun casters', () => {
     const { engine, scene, camera } = createCameraFixture(1_600, 900, 44);

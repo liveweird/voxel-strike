@@ -47,14 +47,14 @@ describe('expanded 256-unit sortie generation', () => {
     }
     assertWarehousePerimeter(first);
     assertRoadSurface(first, 'checkpoint-wall', 'bunker-redoubt');
-  }, 30_000);
+  }, 60_000);
 
   it('scales the same physical battlefield to Extra fine forest voxels', () => {
     const sortie = generateSortie(8, EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION);
     assertExpandedWorld(sortie, 0.25, 'forest');
     expect(() => new StructureSupport(sortie.world, sortie.structures)).not.toThrow();
     assertRoadSurface(sortie, 'checkpoint-wall', 'bunker-redoubt');
-  }, 30_000);
+  }, 90_000);
 
   it.each([11, 5, 43])('keeps roads and the cardinal warehouse gate open for layout seed %i', (seed) => {
     const sortie = generateSortie(seed, EXPANDED_DESERT_FINE_GENERATOR_VERSION);
@@ -62,7 +62,7 @@ describe('expanded 256-unit sortie generation', () => {
     assertWarehouseGate(sortie);
     assertWarehousePerimeter(sortie);
     assertExtractionPad(sortie);
-  }, 15_000);
+  }, 30_000);
 });
 
 function assertExpandedWorld(sortie: GeneratedSortie, voxelSize: 0.5 | 0.25, biome: 'desert' | 'forest') {

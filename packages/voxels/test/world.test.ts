@@ -74,6 +74,66 @@ describe('VoxelWorld construction', () => {
 });
 
 describe('VoxelWorld edits', () => {
+  it.each([1, 0.5, 0.25] as const)(
+    'tracks a monotonic occupied height upper bound for voxel size %s',
+    (voxelSize) => {
+      const world = new VoxelWorld({
+        dimensions: { x: 4, y: 16, z: 4 },
+        voxelSize,
+        materials: [stone, smoke],
+      });
+
+      expect(world.occupiedHeightUpperBound).toBe(0);
+
+      world.applyEdits([{ coordinate: { x: 1, y: 3, z: 1 }, materialId: smoke.id }]);
+      expect(world.occupiedHeightUpperBound).toBe(4 * voxelSize);
+
+      world.applyEdits([{ coordinate: { x: 1, y: 3, z: 1 }, materialId: 0 }]);
+      world.applyEdits([{ coordinate: { x: 2, y: 1, z: 2 }, materialId: stone.id }]);
+      expect(world.occupiedHeightUpperBound).toBe(4 * voxelSize);
+
+      world.applyEdits([{ coordinate: { x: 2, y: 9, z: 2 }, materialId: stone.id }]);
+      expect(world.occupiedHeightUpperBound).toBe(10 * voxelSize);
+    },
+  );
+
+  it('does not change the occupied height upper bound for rejected atomic batches', () => {
+    const world = createWorld();
+    world.applyEdits([{ coordinate: { x: 1, y: 2, z: 1 }, materialId: stone.id }]);
+
+    expect(() =>
+      world.applyEdits([
+        { coordinate: { x: 1, y: 12, z: 1 }, materialId: smoke.id },
+        { coordinate: { x: 33, y: 1, z: 1 }, materialId: stone.id },
+      ]),
+    ).toThrow(/outside world bounds/);
+    expect(world.occupiedHeightUpperBound).toBe(3);
+  });
+
+  it('derives the occupied height upper bound from committed final-write-wins edits only', () => {
+    const world = createWorld();
+
+    const overwrittenNoOp = world.applyEdits([
+      { coordinate: { x: 1, y: 15, z: 1 }, materialId: smoke.id },
+      { coordinate: { x: 1, y: 15, z: 1 }, materialId: 0 },
+    ]);
+    expect(overwrittenNoOp.changedVoxelCount).toBe(0);
+    expect(world.occupiedHeightUpperBound).toBe(0);
+
+    world.applyEdits([
+      { coordinate: { x: 1, y: 8, z: 1 }, materialId: stone.id },
+      { coordinate: { x: 1, y: 8, z: 1 }, materialId: smoke.id },
+    ]);
+    expect(world.occupiedHeightUpperBound).toBe(9);
+
+    const existingNoOp = world.applyEdits([
+      { coordinate: { x: 1, y: 8, z: 1 }, materialId: stone.id },
+      { coordinate: { x: 1, y: 8, z: 1 }, materialId: smoke.id },
+    ]);
+    expect(existingNoOp.changedVoxelCount).toBe(0);
+    expect(world.occupiedHeightUpperBound).toBe(9);
+  });
+
   it('applies an atomic batch with final-write-wins duplicate handling', () => {
     const world = createWorld();
     const result = world.applyEdits([

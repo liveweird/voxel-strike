@@ -10,6 +10,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Expanded landscapes retain denser seeded biome detail with bounded vegetation budgets. Existing compact generator identities and rules remain available.
 - Independent battlefield size selection, restored from saved and shared sortie identities, with a higher-resolution tactical map on expanded worlds. Compact remains the initial selection.
 
+### Changed
+
+- Prioritize optional chunk admissions by predicted camera intersection during flight. Expanded terrain camera coverage uses the highest occupied voxel bound to reduce invisible geometry and collider work without changing authoritative dimensions.
+
 ## [0.35.0] - 2026-12-20
 
 ### Changed

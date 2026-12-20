@@ -123,15 +123,23 @@ export class ChunkResidency {
     };
     // Prioritize optional work in the direction the camera is traveling. Avoid
     // rescanning completed columns and bound both the count and elapsed time.
-    const pending = [...preload].filter(
-      (column) => !required.has(column) && this.#residentColumns.get(column)?.nextLayer !== this.#layers,
-    );
-    pending.sort(
-      (a, b) => this.#distanceSquared(a, predicted) - this.#distanceSquared(b, predicted) || a - b,
-    );
+    const motion = { x: center.x - previous.x, z: center.z - previous.z };
+    const pending = [...preload]
+      .filter(
+        (column) => !required.has(column) && this.#residentColumns.get(column)?.nextLayer !== this.#layers,
+      )
+      .map((column) => ({
+        column,
+        entry: this.#cameraEntryTime(column, camera, motion),
+        distance: this.#distanceSquared(column, predicted),
+      }));
+    pending.sort((a, b) => {
+      if (a.entry !== b.entry) return a.entry < b.entry ? -1 : 1;
+      return a.distance - b.distance || a.column - b.column;
+    });
     let remainingPreload = initial ? Number.POSITIVE_INFINITY : PRELOAD_PER_FRAME;
     const deadline = initial ? Number.POSITIVE_INFINITY : startedAt + PRELOAD_FRAME_BUDGET_MS;
-    for (const column of pending) {
+    for (const { column } of pending) {
       if (remainingPreload <= 0 || this.now() >= deadline) break;
       remainingPreload -= this.#admitColumn(column, remainingPreload, deadline);
     }
@@ -225,6 +233,17 @@ export class ChunkResidency {
     return admitted;
   }
 
+  #cameraEntryTime(column: number, camera: HorizontalBounds, motion: { x: number; z: number }): number {
+    const width = this.grid.chunkWidth;
+    const x = (column % this.#columnsX) * width;
+    const z = Math.floor(column / this.#columnsX) * width;
+    const horizontal = axisEntryInterval(camera.minX, camera.maxX, x, x + width, motion.x);
+    const depth = axisEntryInterval(camera.minZ, camera.maxZ, z, z + width, motion.z);
+    const entry = Math.max(0, horizontal.entry, depth.entry);
+    const exit = Math.min(horizontal.exit, depth.exit);
+    return entry <= exit ? entry : Number.POSITIVE_INFINITY;
+  }
+
   #distanceSquared(column: number, point: { x: number; z: number }): number {
     const x = ((column % this.#columnsX) + 0.5) * this.grid.chunkWidth;
     const z = (Math.floor(column / this.#columnsX) + 0.5) * this.grid.chunkWidth;
@@ -271,4 +290,19 @@ function expand(bounds: HorizontalBounds, margin: number): HorizontalBounds {
     minZ: bounds.minZ - margin,
     maxZ: bounds.maxZ + margin,
   };
+}
+
+/** Intersection times for a moving camera interval and a fixed terrain column. */
+function axisEntryInterval(
+  cameraMin: number,
+  cameraMax: number,
+  columnMin: number,
+  columnMax: number,
+  delta: number,
+) {
+  if (delta > 0) return { entry: (columnMin - cameraMax) / delta, exit: (columnMax - cameraMin) / delta };
+  if (delta < 0) return { entry: (columnMax - cameraMin) / delta, exit: (columnMin - cameraMax) / delta };
+  return cameraMin <= columnMax && cameraMax >= columnMin
+    ? { entry: Number.NEGATIVE_INFINITY, exit: Number.POSITIVE_INFINITY }
+    : { entry: Number.POSITIVE_INFINITY, exit: Number.NEGATIVE_INFINITY };
 }

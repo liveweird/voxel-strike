@@ -111,6 +111,29 @@ describe('ChunkResidency', () => {
     expect(f.residency.getDiagnostics().lastSyncMs).toBe(6);
   });
 
+  it.each([
+    { motion: 1, leadingRow: 6 },
+    { motion: -1, leadingRow: 1 },
+  ])(
+    'preloads the first intersecting leading edge during diagonal motion $motion',
+    ({ motion, leadingRow }) => {
+      const f = fixture(256, 16, 1, 1);
+      f.residency.sync({ minX: 36, maxX: 92, minZ: 36, maxZ: 92 }, []);
+      const initialBuilds = f.builds.length;
+      // The Z edge reaches its next row before the X edge reaches its next column.
+      // A wide camera must warm the full leading row, including its far corners.
+      f.residency.sync(
+        { minX: 36 + motion, maxX: 92 + motion, minZ: 36 + 2 * motion, maxZ: 92 + 2 * motion },
+        [],
+      );
+      const preloaded = f.builds.slice(initialBuilds);
+      expect(preloaded).toHaveLength(4);
+      expect(preloaded.every((key) => key.endsWith(`,${leadingRow}`))).toBe(true);
+      expect(f.meshes.has(`2,0,${leadingRow}`)).toBe(true);
+      expect(f.meshes.has(`5,0,${leadingRow}`)).toBe(true);
+    },
+  );
+
   it('admits disjoint debris regions and avoids loading the space between them', () => {
     const f = fixture(512);
     f.residency.sync(point(32.5, 32.5), [point(8.5, 470.5), point(470.5, 8.5), point(-30, 30)], true);
