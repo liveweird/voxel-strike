@@ -260,13 +260,13 @@ export class FlightControls {
       this.#activeGameplayGamepad = undefined;
       this.#controllerLossPending = true;
       this.#gamepadActions.poll(undefined);
+      this.#callbacks.onControllerLost();
       this.#publishDiagnostics({
         connected: false,
         moveMagnitude: 0,
         aimMagnitude: 0,
         lossPending: true,
       });
-      this.#callbacks.onControllerLost();
       return;
     }
     const gamepad = selectPreferredGamepad(gamepads, this.#activeGameplayGamepad);

@@ -162,6 +162,8 @@ test('controller deadzones default independently and persist valid adjustments',
   await expect(moveDeadzone).toHaveValue('40');
   await expect(aimDeadzone).toHaveValue('27');
 
+  await page.mouse.move(605, 500);
+  await expect(page.locator('#aim-reticle')).toBeVisible();
   const start = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
   await setGamepad(page, { axes: [0.3, 0, 0.2, 0] });
   await expect(page.locator('#controller-move-reading')).toContainText('stick 30%');
@@ -169,5 +171,9 @@ test('controller deadzones default independently and persist valid adjustments',
   await page.waitForTimeout(400);
   const after = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
   expect(Math.hypot(after[0]! - start[0]!, after[2]! - start[2]!)).toBeLessThan(0.1);
+  await expect(page.locator('#aim-reticle')).toBeVisible();
+
+  await setGamepad(page, { axes: [0, 0, 0.5, 0] });
   await expect(page.locator('#aim-reticle')).toBeHidden();
+  await setGamepad(page, { axes: [0, 0, 0, 0] });
 });
