@@ -14,6 +14,8 @@ import {
   DETAIL_HALF_GENERATOR_VERSION,
   DETAIL_QUARTER_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
+  STRATEGIC_EXTRA_FINE_GENERATOR_VERSION,
+  STRATEGIC_FINE_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -86,7 +88,9 @@ type SweepGeneratorVersion =
   | typeof AERIAL_FINE_GENERATOR_VERSION
   | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION
   | typeof GROUND_FINE_GENERATOR_VERSION
-  | typeof GROUND_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof GROUND_EXTRA_FINE_GENERATOR_VERSION
+  | typeof STRATEGIC_FINE_GENERATOR_VERSION
+  | typeof STRATEGIC_EXTRA_FINE_GENERATOR_VERSION;
 
 const options = parseOptions(process.argv.slice(2));
 const results: SweepCaseResult[] = [];
@@ -245,10 +249,12 @@ function parseGeneratorVersion(value: string): SweepGeneratorVersion {
     value !== AERIAL_FINE_GENERATOR_VERSION &&
     value !== AERIAL_EXTRA_FINE_GENERATOR_VERSION &&
     value !== GROUND_FINE_GENERATOR_VERSION &&
-    value !== GROUND_EXTRA_FINE_GENERATOR_VERSION
+    value !== GROUND_EXTRA_FINE_GENERATOR_VERSION &&
+    value !== STRATEGIC_FINE_GENERATOR_VERSION &&
+    value !== STRATEGIC_EXTRA_FINE_GENERATOR_VERSION
   ) {
     throw new Error(
-      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0 or 1.11.0.',
+      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0 or 1.13.0.',
     );
   }
   return value;

@@ -16,7 +16,20 @@ export interface GeneratedLandmark {
 
 /** Authored ground miniature identity. Combat behavior is configured by the threat definition. */
 export type GroundEquipmentId =
-  'uaz-469' | 'btr-80' | 'igla' | 'strela' | 'bmp-2' | 't-72' | 't-80' | 'zsu-23-4' | '2k22-tunguska-m';
+  | 'uaz-469'
+  | 'btr-80'
+  | 'igla'
+  | 'strela'
+  | 'bmp-2'
+  | 't-72'
+  | 't-80'
+  | 'zsu-23-4'
+  | '2k22-tunguska-m'
+  | '9k33-osa'
+  | '9k37-buk'
+  | 's-300ps'
+  | 'scud-b'
+  | 'bm-21-grad';
 
 export interface GeneratedSortie {
   readonly mission: MissionDefinition;

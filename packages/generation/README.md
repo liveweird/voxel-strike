@@ -22,7 +22,7 @@ resources and operational paths remain those of 1.4/1.5. Version `1.8.0` wraps t
 published half-unit 1.6 world and adds one optional helicopter patrol on a bounded route. Version `1.9.0`
 applies the same additive encounter to the quarter-unit 1.7 comparison. Both aerial versions preserve their
 base terrain, structures, ground actors, mission objectives and random streams exactly. Published generators
-remain unchanged. Version `1.10.0`, the latest deployment, wraps 1.8 and replaces its four prepared ground
+remain unchanged. Version `1.10.0` wraps 1.8 and replaces its four prepared ground
 slots with one infantry, armored, air-defense and reconnaissance miniature. One non-infantry role follows the
 existing road loop while the other roles occupy the three fixed pads. Version `1.11.0` applies the same roster
 to 1.9. Equipment variants, the mobile role and fixed-slot distribution come from a dedicated salted stream,
@@ -30,6 +30,14 @@ so both versions preserve the wrapped terrain, structures, supplies, aircraft, o
 streams. Infantry, armored and air-defense actors select their matching attack profiles; reconnaissance keeps
 the published global threat tuning. The optional road and aerial threats are not added to the required
 fixed-target pair.
+
+Version `1.12.0`, the latest deployment, wraps 1.10 with a separate balanced encounter-family stream.
+Ground-family seeds preserve the complete 1.10 roster and objectives under the new identity. Strategic-family
+seeds keep the same five-actor budget while assigning the three fixed pads to infantry, fictional strategic
+defense and a passive launcher; an armored or reconnaissance miniature uses the already-inset road. The
+strategic defense and launcher are the required target pair. Version `1.13.0` applies the same deterministic
+family selection to the quarter-unit 1.11 comparison. Both versions preserve their wrapped world, structures,
+supplies and aircraft exactly, and use only original arcade combat roles rather than operational specifications.
 
 `generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
@@ -55,8 +63,10 @@ placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies pu
 identifies 1.5. `DETAIL_HALF_GENERATOR_VERSION` identifies 1.6 and
 `DETAIL_QUARTER_GENERATOR_VERSION` identifies 1.7. `AERIAL_FINE_GENERATOR_VERSION` identifies 1.8 and
 `AERIAL_EXTRA_FINE_GENERATOR_VERSION` identifies 1.9. `GROUND_FINE_GENERATOR_VERSION` identifies 1.10 and
-`GROUND_EXTRA_FINE_GENERATOR_VERSION` identifies 1.11. `LATEST_GENERATOR_VERSION` selects the ground-roster
-half-unit 1.10 world while 1.11 remains an explicit performance and visual comparison.
+`GROUND_EXTRA_FINE_GENERATOR_VERSION` identifies 1.11.
+`STRATEGIC_FINE_GENERATOR_VERSION` identifies 1.12 and `STRATEGIC_EXTRA_FINE_GENERATOR_VERSION` identifies
+1.13. `LATEST_GENERATOR_VERSION` selects the strategic-family-capable half-unit 1.12 world while 1.13 remains
+the explicit extra-fine comparison.
 Immutable compatibility fixtures protect previous behavior.
 
 Run checks through the repository container workflow after integration:

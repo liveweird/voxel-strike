@@ -1,0 +1,410 @@
+{
+  "provenance": {
+    "baselineRelease": "v0.23.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersions": ["1.12.0", "1.13.0"],
+    "wrappedGeneratorVersions": ["1.10.0", "1.11.0"],
+    "traversal": "voxel-material-z-y-x",
+    "numericNormalizationDigits": 9,
+    "hash": "fnv1a-uint32"
+  },
+  "signatures": {
+    "half": [
+      {
+        "seed": 8,
+        "layout": "crosswind",
+        "destroyTargets": ["turret-north", "turret-south"],
+        "patrolWaypoints": ["55,116", "68,116", "68,105", "55,105"],
+        "occupiedVoxels": 784260,
+        "worldHash": 90592369,
+        "missionHash": 792863012,
+        "combatHash": 2237161695,
+        "structuresHash": 1918910522,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "ground",
+        "equipmentHash": 2731508753,
+        "groundLandmarksHash": 1783291420
+      },
+      {
+        "seed": 4,
+        "layout": "crescent",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["74,26", "74,17", "59,17", "59,26"],
+        "occupiedVoxels": 779322,
+        "worldHash": 3136316597,
+        "missionHash": 163814052,
+        "combatHash": 2507984951,
+        "structuresHash": 12006668,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "ground",
+        "equipmentHash": 4039826179,
+        "groundLandmarksHash": 777289994
+      },
+      {
+        "seed": 5,
+        "layout": "diagonal",
+        "destroyTargets": ["turret-north", "turret-south"],
+        "patrolWaypoints": ["66,86", "66,95", "55,95", "55,86"],
+        "occupiedVoxels": 780445,
+        "worldHash": 4001879711,
+        "missionHash": 3627049775,
+        "combatHash": 559467723,
+        "structuresHash": 1325091114,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "ground",
+        "equipmentHash": 2003267930,
+        "groundLandmarksHash": 230221707
+      },
+      {
+        "seed": 2,
+        "layout": "ridge-outpost",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["63,117", "63,107", "51,107", "51,117"],
+        "occupiedVoxels": 788059,
+        "worldHash": 2816282947,
+        "missionHash": 1518594591,
+        "combatHash": 886062278,
+        "structuresHash": 2063182372,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "ground",
+        "equipmentHash": 1356529832,
+        "groundLandmarksHash": 148529266
+      },
+      {
+        "seed": 67,
+        "layout": "crosswind",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["68,105", "68,116", "55,116", "55,105"],
+        "occupiedVoxels": 781542,
+        "worldHash": 2201647689,
+        "missionHash": 3772057477,
+        "combatHash": 916790740,
+        "structuresHash": 3748766422,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "strategic",
+        "equipmentHash": 2554135660,
+        "groundLandmarksHash": 1263187845
+      },
+      {
+        "seed": 10,
+        "layout": "crescent",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["59,26", "59,17", "74,17", "74,26"],
+        "occupiedVoxels": 776131,
+        "worldHash": 465751739,
+        "missionHash": 3907107632,
+        "combatHash": 713950171,
+        "structuresHash": 3288352870,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "strategic",
+        "equipmentHash": 2433487098,
+        "groundLandmarksHash": 1478191296
+      },
+      {
+        "seed": 16,
+        "layout": "diagonal",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["55,86", "66,86", "66,95", "55,95"],
+        "occupiedVoxels": 778439,
+        "worldHash": 3236980643,
+        "missionHash": 2841008624,
+        "combatHash": 2884672417,
+        "structuresHash": 2180263402,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "strategic",
+        "equipmentHash": 491049808,
+        "groundLandmarksHash": 3598191426
+      },
+      {
+        "seed": 23,
+        "layout": "ridge-outpost",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["63,117", "51,117", "51,107", "63,107"],
+        "occupiedVoxels": 786820,
+        "worldHash": 427623953,
+        "missionHash": 3629974256,
+        "combatHash": 1253444543,
+        "structuresHash": 1991817782,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "family": "strategic",
+        "equipmentHash": 99767669,
+        "groundLandmarksHash": 3638959587
+      }
+    ],
+    "quarter": [
+      {
+        "seed": 8,
+        "layout": "crosswind",
+        "destroyTargets": ["turret-north", "turret-south"],
+        "patrolWaypoints": ["55,116", "68,116", "68,105", "55,105"],
+        "occupiedVoxels": 6273793,
+        "worldHash": 261444611,
+        "missionHash": 1828602010,
+        "combatHash": 4178883058,
+        "structuresHash": 3458320872,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "ground",
+        "equipmentHash": 2731508753,
+        "groundLandmarksHash": 1783291420
+      },
+      {
+        "seed": 4,
+        "layout": "crescent",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["74,26", "74,17", "59,17", "59,26"],
+        "occupiedVoxels": 6233716,
+        "worldHash": 2964433133,
+        "missionHash": 2734039298,
+        "combatHash": 2184584328,
+        "structuresHash": 2210113480,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "ground",
+        "equipmentHash": 4039826179,
+        "groundLandmarksHash": 777289994
+      },
+      {
+        "seed": 5,
+        "layout": "diagonal",
+        "destroyTargets": ["turret-north", "turret-south"],
+        "patrolWaypoints": ["66,86", "66,95", "55,95", "55,86"],
+        "occupiedVoxels": 6244047,
+        "worldHash": 730876563,
+        "missionHash": 3522838453,
+        "combatHash": 1203364817,
+        "structuresHash": 2948143192,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "ground",
+        "equipmentHash": 2003267930,
+        "groundLandmarksHash": 230221707
+      },
+      {
+        "seed": 2,
+        "layout": "ridge-outpost",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["63,117", "63,107", "51,107", "51,117"],
+        "occupiedVoxels": 6302112,
+        "worldHash": 2688789865,
+        "missionHash": 1155208429,
+        "combatHash": 886062278,
+        "structuresHash": 2499192520,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "ground",
+        "equipmentHash": 1356529832,
+        "groundLandmarksHash": 148529266
+      },
+      {
+        "seed": 67,
+        "layout": "crosswind",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["68,105", "68,116", "55,116", "55,105"],
+        "occupiedVoxels": 6253469,
+        "worldHash": 953817383,
+        "missionHash": 1449476173,
+        "combatHash": 1537346687,
+        "structuresHash": 3541688496,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "strategic",
+        "equipmentHash": 2554135660,
+        "groundLandmarksHash": 1263187845
+      },
+      {
+        "seed": 10,
+        "layout": "crescent",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["59,26", "59,17", "74,17", "74,26"],
+        "occupiedVoxels": 6211472,
+        "worldHash": 55537429,
+        "missionHash": 3632003960,
+        "combatHash": 1128564961,
+        "structuresHash": 3322034560,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "strategic",
+        "equipmentHash": 2433487098,
+        "groundLandmarksHash": 1478191296
+      },
+      {
+        "seed": 16,
+        "layout": "diagonal",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["55,86", "66,86", "66,95", "55,95"],
+        "occupiedVoxels": 6228741,
+        "worldHash": 766530847,
+        "missionHash": 47491192,
+        "combatHash": 2884672417,
+        "structuresHash": 3785421152,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "strategic",
+        "equipmentHash": 491049808,
+        "groundLandmarksHash": 3598191426
+      },
+      {
+        "seed": 23,
+        "layout": "ridge-outpost",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["63,117", "51,117", "51,107", "63,107"],
+        "occupiedVoxels": 6294972,
+        "worldHash": 387945389,
+        "missionHash": 3366407096,
+        "combatHash": 1253444543,
+        "structuresHash": 3643697912,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "family": "strategic",
+        "equipmentHash": 99767669,
+        "groundLandmarksHash": 3638959587
+      }
+    ]
+  },
+  "strategicIdentities": [
+    {
+      "seed": 67,
+      "equipment": {
+        "turret-north": "9k33-osa",
+        "turret-south": "strela",
+        "turret-watch": "scud-b",
+        "patrol-scout": "btr-80"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 99.5, "y": 6.45, "z": 40.5 },
+          "radius": 1.45
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 79.5, "y": 6.55, "z": 89.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 49.5, "y": 6.65, "z": 83.5 },
+          "radius": 1.65
+        },
+        {
+          "id": "patrol-scout",
+          "kind": "threat",
+          "position": { "x": 68, "y": 7.15, "z": 105 },
+          "radius": 1.15
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "equipment": {
+        "turret-north": "igla",
+        "turret-south": "bm-21-grad",
+        "turret-watch": "s-300ps",
+        "patrol-scout": "btr-80"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 107.5, "y": 8.55, "z": 97.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 80.5, "y": 5.45, "z": 30.5 },
+          "radius": 1.45
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 46.5, "y": 6.65, "z": 30.5 },
+          "radius": 1.65
+        },
+        {
+          "id": "patrol-scout",
+          "kind": "threat",
+          "position": { "x": 59, "y": 4.15, "z": 26 },
+          "radius": 1.15
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "equipment": {
+        "turret-north": "igla",
+        "turret-south": "9k37-buk",
+        "turret-watch": "bm-21-grad",
+        "patrol-scout": "uaz-469"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 47.5, "y": 6.55, "z": 95.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 81.5, "y": 8.55, "z": 93.5 },
+          "radius": 1.55
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 45.5, "y": 7.45, "z": 23.5 },
+          "radius": 1.45
+        },
+        { "id": "patrol-scout", "kind": "threat", "position": { "x": 55, "y": 6, "z": 86 }, "radius": 1 }
+      ]
+    },
+    {
+      "seed": 23,
+      "equipment": {
+        "turret-north": "igla",
+        "turret-south": "bm-21-grad",
+        "turret-watch": "9k37-buk",
+        "patrol-scout": "btr-80"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 45.5, "y": 4.55, "z": 41.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 21.5, "y": 8.45, "z": 89.5 },
+          "radius": 1.45
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 100.5, "y": 7.55, "z": 28.5 },
+          "radius": 1.55
+        },
+        {
+          "id": "patrol-scout",
+          "kind": "threat",
+          "position": { "x": 63, "y": 6.15, "z": 117 },
+          "radius": 1.15
+        }
+      ]
+    }
+  ]
+}

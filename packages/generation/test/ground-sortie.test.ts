@@ -15,6 +15,10 @@ import {
 } from '../src/index.js';
 
 const GROUND_IDS = ['turret-north', 'turret-south', 'turret-watch', 'patrol-scout'] as const;
+type GroundRosterEquipmentId = Exclude<
+  GroundEquipmentId,
+  '9k33-osa' | '9k37-buk' | 's-300ps' | 'scud-b' | 'bm-21-grad'
+>;
 const EQUIPMENT_EXPECTATIONS = {
   igla: { role: 'infantry', armor: 36, radius: 0.55, footprint: 0.6, profile: 'infantry' },
   strela: { role: 'infantry', armor: 36, radius: 0.55, footprint: 0.6, profile: 'infantry' },
@@ -39,7 +43,7 @@ const EQUIPMENT_EXPECTATIONS = {
   'btr-80': { role: 'recon', armor: 45, radius: 1.15, footprint: 1.25, profile: undefined },
 } as const satisfies Readonly<
   Record<
-    GroundEquipmentId,
+    GroundRosterEquipmentId,
     {
       readonly role: GroundRole;
       readonly armor: number;
@@ -203,7 +207,8 @@ function expectGroundRoster(sortie: GeneratedSortie): void {
     const threat = groundThreats[index];
     if (equipment === undefined || threat === undefined)
       throw new Error(`Missing generated ground slot ${id}.`);
-    const expected = EQUIPMENT_EXPECTATIONS[equipment];
+    if (!(equipment in EQUIPMENT_EXPECTATIONS)) throw new Error(`Unexpected ground equipment ${equipment}.`);
+    const expected = EQUIPMENT_EXPECTATIONS[equipment as GroundRosterEquipmentId];
     roles.add(expected.role);
     expect(threat).toMatchObject({
       armor: expected.armor,
@@ -283,7 +288,8 @@ function expectFootprintSupport(
 }
 
 function roleFor(equipment: GroundEquipmentId | undefined): GroundRole | undefined {
-  return equipment === undefined ? undefined : EQUIPMENT_EXPECTATIONS[equipment].role;
+  if (equipment === undefined || !(equipment in EQUIPMENT_EXPECTATIONS)) return undefined;
+  return EQUIPMENT_EXPECTATIONS[equipment as GroundRosterEquipmentId].role;
 }
 
 function missionWithoutIdentity(mission: MissionDefinition): unknown {

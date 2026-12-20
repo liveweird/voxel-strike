@@ -33,7 +33,9 @@ export const AERIAL_FINE_GENERATOR_VERSION = '1.8.0';
 export const AERIAL_EXTRA_FINE_GENERATOR_VERSION = '1.9.0';
 export const GROUND_FINE_GENERATOR_VERSION = '1.10.0';
 export const GROUND_EXTRA_FINE_GENERATOR_VERSION = '1.11.0';
-export const LATEST_GENERATOR_VERSION = GROUND_FINE_GENERATOR_VERSION;
+export const STRATEGIC_FINE_GENERATOR_VERSION = '1.12.0';
+export const STRATEGIC_EXTRA_FINE_GENERATOR_VERSION = '1.13.0';
+export const LATEST_GENERATOR_VERSION = STRATEGIC_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -47,6 +49,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
+  STRATEGIC_FINE_GENERATOR_VERSION,
+  STRATEGIC_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -288,6 +292,10 @@ export function generateSortie(
       return generateGroundSortie(seed, version, AERIAL_FINE_GENERATOR_VERSION);
     case GROUND_EXTRA_FINE_GENERATOR_VERSION:
       return generateGroundSortie(seed, version, AERIAL_EXTRA_FINE_GENERATOR_VERSION);
+    case STRATEGIC_FINE_GENERATOR_VERSION:
+      return generateStrategicSortie(seed, version, GROUND_FINE_GENERATOR_VERSION);
+    case STRATEGIC_EXTRA_FINE_GENERATOR_VERSION:
+      return generateStrategicSortie(seed, version, GROUND_EXTRA_FINE_GENERATOR_VERSION);
   }
 }
 
@@ -574,6 +582,186 @@ function createGroundRoster(seed: number): readonly GroundRosterAssignment[] {
       return { slotId, role, variant: variants[role], mobile: false } as const;
     }),
     { slotId: 'patrol-scout', role: mobileRole, variant: variants[mobileRole], mobile: true },
+  ];
+}
+
+type StrategicGeneratorVersion =
+  typeof STRATEGIC_FINE_GENERATOR_VERSION | typeof STRATEGIC_EXTRA_FINE_GENERATOR_VERSION;
+type StrategicRole = 'infantry' | 'strategic-defense' | 'launcher' | 'road';
+
+interface StrategicVariant {
+  readonly equipment: GroundEquipmentId;
+  readonly armor: number;
+  readonly radius: number;
+  readonly footprintRadius: number;
+  readonly attackProfile?: ThreatDefinition['attackProfile'];
+  readonly patrolSpeedPerTick: number;
+}
+
+interface StrategicAssignment {
+  readonly slotId: GroundSlotId;
+  readonly role: StrategicRole;
+  readonly variant: StrategicVariant;
+  readonly mobile: boolean;
+}
+
+const STRATEGIC_FAMILY_SALT = 0x51a7_e91c;
+const STRATEGIC_ROSTER_SALT = 0x2d44_c30b;
+const STRATEGIC_DEFENSE_VARIANTS: readonly StrategicVariant[] = Object.freeze([
+  Object.freeze({
+    equipment: '9k33-osa',
+    armor: 64,
+    radius: 1.45,
+    footprintRadius: 1.6,
+    attackProfile: 'strategic-defense',
+    patrolSpeedPerTick: 0,
+  }),
+  Object.freeze({
+    equipment: '9k37-buk',
+    armor: 70,
+    radius: 1.55,
+    footprintRadius: 1.7,
+    attackProfile: 'strategic-defense',
+    patrolSpeedPerTick: 0,
+  }),
+  Object.freeze({
+    equipment: 's-300ps',
+    armor: 75,
+    radius: 1.65,
+    footprintRadius: 1.75,
+    attackProfile: 'strategic-defense',
+    patrolSpeedPerTick: 0,
+  }),
+]);
+const STRATEGIC_LAUNCHER_VARIANTS: readonly StrategicVariant[] = Object.freeze([
+  Object.freeze({
+    equipment: 'scud-b',
+    armor: 80,
+    radius: 1.65,
+    footprintRadius: 1.75,
+    attackProfile: 'passive',
+    patrolSpeedPerTick: 0,
+  }),
+  Object.freeze({
+    equipment: 'bm-21-grad',
+    armor: 65,
+    radius: 1.45,
+    footprintRadius: 1.65,
+    attackProfile: 'passive',
+    patrolSpeedPerTick: 0,
+  }),
+]);
+
+/** Adds a balanced optional strategic family without changing either published ground generator. */
+function generateStrategicSortie(
+  seed: number,
+  version: StrategicGeneratorVersion,
+  baseVersion: GroundGeneratorVersion,
+): GeneratedSortie {
+  const sortie = generateSortie(seed, baseVersion);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Generated strategic sortie requires a seeded base mission.');
+  }
+  const suffix = version === STRATEGIC_FINE_GENERATOR_VERSION ? 'v112' : 'v113';
+  const missionIdentity = {
+    ...sortie.mission,
+    id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+    source: { ...sortie.mission.source, generatorVersion: version },
+  };
+  const familyRandom = new SeededRandom((seed ^ STRATEGIC_FAMILY_SALT) >>> 0);
+  if (!familyRandom.boolean()) return { ...sortie, mission: missionIdentity };
+
+  const assignments = createStrategicRoster(seed);
+  const assignmentBySlot = new Map(assignments.map((assignment) => [assignment.slotId, assignment]));
+  const threats = (sortie.combat.threats ?? []).map((threat): ThreatDefinition => {
+    const assignment = assignmentBySlot.get(threat.id as GroundSlotId);
+    if (assignment === undefined) return threat;
+    if (assignment.mobile && threat.patrol === undefined) {
+      throw new Error(`Generated strategic road slot ${threat.id} lacks a patrol route.`);
+    }
+    const supportHeight = surfaceHeight(sortie.world, threat.position.x, threat.position.z);
+    if (supportHeight === undefined) throw new Error(`Generated strategic slot ${threat.id} lacks support.`);
+    return {
+      id: threat.id,
+      position: {
+        x: threat.position.x,
+        y: supportHeight + assignment.variant.radius,
+        z: threat.position.z,
+      },
+      radius: assignment.variant.radius,
+      armor: assignment.variant.armor,
+      ...(assignment.variant.attackProfile === undefined
+        ? {}
+        : { attackProfile: assignment.variant.attackProfile }),
+      groundFootprintRadius: assignment.variant.footprintRadius,
+      ...(assignment.mobile
+        ? {
+            patrol: {
+              kind: 'scout-loop' as const,
+              waypoints: threat.patrol!.waypoints.map(({ x, z }) => ({ x, z })),
+              speedPerTick: assignment.variant.patrolSpeedPerTick,
+            },
+          }
+        : {}),
+    };
+  });
+  const requiredTargetIds = assignments
+    .filter(({ role }) => role === 'strategic-defense' || role === 'launcher')
+    .map(({ slotId }) => slotId);
+  if (requiredTargetIds.length !== 2)
+    throw new Error('Generated strategic sortie requires two fixed targets.');
+  const equipment = Object.freeze(
+    Object.fromEntries(assignments.map(({ slotId, variant }) => [slotId, variant.equipment])) as Record<
+      GroundSlotId,
+      GroundEquipmentId
+    >,
+  );
+  const threatById = new Map(threats.map((threat) => [threat.id, threat]));
+  return {
+    ...sortie,
+    mission: {
+      ...missionIdentity,
+      objectives: missionIdentity.objectives.map((objective) =>
+        objective.type === 'destroy'
+          ? { ...objective, targetIds: requiredTargetIds, requiredCount: 2 }
+          : objective,
+      ) as MissionDefinition['objectives'],
+    },
+    combat: { ...sortie.combat, threats },
+    landmarks: sortie.landmarks.map((landmark) => {
+      const threat = threatById.get(landmark.id);
+      return threat && assignmentBySlot.has(landmark.id as GroundSlotId)
+        ? { ...landmark, position: { ...threat.position }, radius: threat.radius }
+        : landmark;
+    }),
+    equipment,
+  };
+}
+
+function createStrategicRoster(seed: number): readonly StrategicAssignment[] {
+  const random = new SeededRandom((seed ^ STRATEGIC_ROSTER_SALT) >>> 0);
+  const infantry = GROUND_VARIANTS.infantry[random.integer(0, GROUND_VARIANTS.infantry.length - 1)]!;
+  const defense = STRATEGIC_DEFENSE_VARIANTS[random.integer(0, STRATEGIC_DEFENSE_VARIANTS.length - 1)]!;
+  const launcher = STRATEGIC_LAUNCHER_VARIANTS[random.integer(0, STRATEGIC_LAUNCHER_VARIANTS.length - 1)]!;
+  const roadRole = random.boolean() ? 'recon' : 'armored';
+  const roadChoices = GROUND_VARIANTS[roadRole];
+  const road = roadChoices[random.integer(0, roadChoices.length - 1)]!;
+  const fixed = [
+    { role: 'infantry' as const, variant: infantry },
+    { role: 'strategic-defense' as const, variant: defense },
+    { role: 'launcher' as const, variant: launcher },
+  ];
+  for (let index = fixed.length - 1; index > 0; index -= 1) {
+    const other = random.integer(0, index);
+    [fixed[index], fixed[other]] = [fixed[other]!, fixed[index]!];
+  }
+  return [
+    ...FIXED_GROUND_SLOT_IDS.map((slotId, index) => ({
+      slotId,
+      ...fixed[index]!,
+      mobile: false,
+    })),
+    { slotId: 'patrol-scout', role: 'road', variant: road, mobile: true },
   ];
 }
 
