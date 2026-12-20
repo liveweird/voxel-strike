@@ -99,6 +99,8 @@ Treat these versions independently.
 
 Forest generators 1.22/1.23 select the mission biome and both densities through the generator version. Rooted conifers and understory share the terrain and structure support contracts. The application installs biome lighting, terrain appearance and dust from the generated mission, reusing scene resources between deployments. [ADR 0016](adr/0016-versioned-forest-biome.md).
 
+Expanded generators 1.24–1.27 select the 256×32×256 physical world, biome and density using the existing generator identity. They use continuous seeded terrain, separated installations of the established physical scale, connected voxel roads and independently supported perimeter panels. The flat patrol loop remains compatible with its fixed support-height rules. Expanded descriptors require rules 1.11. The battlefield-size selector resolves to one of the explicit generator versions; save format 2.0 and normalized world-coordinate projections already support the larger world. Residency continues to manage derived geometry while the authoritative world remains fully allocated. [ADR 0018](adr/0018-versioned-expanded-battlefields.md).
+
 A presentation-only fix can ship without a rules bump. Any change that alters generated occupancy, placement or random consumption needs a new generator version. Any change that changes an existing command stream's authoritative result needs a new rules version, with the old implementation and fixtures retained. A breaking serialized-shape change needs a new format and an explicit compatibility path. Evaluate additive fields against the existing strict schema and consumers before extending the format.
 
 ## Future co-op boundary
@@ -143,6 +145,7 @@ Use the test pyramid and release procedure in [Engineering quality](quality.md) 
 - [Simulation authority and contracts](adr/0002-simulation-authority-and-contracts.md)
 - [Voxel storage and revisions](adr/0003-voxel-storage-and-revisions.md)
 - [Bounded terrain presentation residency](adr/0017-bounded-terrain-residency.md)
+- [Versioned expanded battlefields](adr/0018-versioned-expanded-battlefields.md)
 - [Versioned replay saves](adr/0004-versioned-sortie-replay-saves.md)
 - [Versioned difficulty and layouts](adr/0005-versioned-difficulty-and-layouts.md)
 - [Versioned ground patrols](adr/0006-versioned-ground-patrols.md)

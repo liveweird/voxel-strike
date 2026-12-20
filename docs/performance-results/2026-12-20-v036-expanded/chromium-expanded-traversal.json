@@ -1,0 +1,1973 @@
+{
+  "startupMs": 3792,
+  "initial": {
+    "schemaVersion": 2,
+    "capturedAt": "2026-12-20T22:07:04.464Z",
+    "runtime": {
+      "gameVersion": "0.36.0",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.8195.19 Safari/537.36",
+      "logicalProcessors": 18,
+      "devicePixelRatio": 1,
+      "webGL": {
+        "majorVersion": 2,
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "resolution": {
+        "width": 1280,
+        "height": 720
+      }
+    },
+    "ambientOcclusion": {
+      "requested": true,
+      "mode": "on",
+      "ssaoRatio": 0.5,
+      "blurRatio": 0.5,
+      "samples": 12,
+      "bilateralSamples": 8,
+      "radius": 1.25,
+      "totalStrength": 0.9,
+      "maxZ": 150,
+      "textureSamples": 1
+    },
+    "descriptor": {
+      "saveFormatVersion": "2.0.0",
+      "seed": 42,
+      "generatorId": "desert-sortie-generator",
+      "generatorVersion": "1.24.0",
+      "rulesVersion": "1.11.0",
+      "difficulty": "relaxed"
+    },
+    "startTick": 0,
+    "endTick": 58,
+    "combat": {
+      "activeProjectiles": []
+    },
+    "terrain": {
+      "voxelSize": 0.5,
+      "chunkSize": 32,
+      "dimensions": {
+        "x": 512,
+        "y": 64,
+        "z": 512
+      },
+      "chunkCount": 256,
+      "allocatedVoxelBytes": 8388608,
+      "occupiedVoxels": 2883468,
+      "renderVertices": 71584,
+      "renderTriangles": 35792,
+      "colliderVertices": 67628,
+      "colliderTriangles": 33814,
+      "collisionGeometryBytes": 1217304,
+      "geometryScope": "resident",
+      "geometryMode": "paired-greedy",
+      "structures": [
+        {
+          "id": "service-shelter",
+          "initialVoxels": 320,
+          "remainingVoxels": 320
+        },
+        {
+          "id": "bunker-redoubt",
+          "initialVoxels": 551,
+          "remainingVoxels": 551
+        },
+        {
+          "id": "warehouse-hammer",
+          "initialVoxels": 860,
+          "remainingVoxels": 860
+        },
+        {
+          "id": "watchtower-kite",
+          "initialVoxels": 304,
+          "remainingVoxels": 304
+        },
+        {
+          "id": "checkpoint-wall",
+          "initialVoxels": 71,
+          "remainingVoxels": 71
+        },
+        {
+          "id": "perimeter-fence-00",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-01",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-02",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-03",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-04",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-05",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-06",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-07",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-08",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-09",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-10",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-11",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-12",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-13",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-14",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "perimeter-fence-15",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-16",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-17",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "perimeter-fence-18",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-19",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-20",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "perimeter-fence-21",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-22",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-23",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "bunker-field-stores",
+          "initialVoxels": 16,
+          "remainingVoxels": 16
+        },
+        {
+          "id": "warehouse-loading-platform",
+          "initialVoxels": 18,
+          "remainingVoxels": 18
+        },
+        {
+          "id": "warehouse-cargo-stack",
+          "initialVoxels": 20,
+          "remainingVoxels": 20
+        },
+        {
+          "id": "desert-shrub-01",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-02",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-03",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-04",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-05",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-06",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-07",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-08",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-09",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-10",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-11",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-12",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-13",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-14",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-15",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-16",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-17",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-18",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-19",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-20",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-21",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-22",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-23",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-24",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-25",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-26",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-27",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-28",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-29",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-30",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-31",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-32",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-33",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-34",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-35",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-36",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-37",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-38",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-39",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-40",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-41",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-42",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-43",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-44",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-45",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-46",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-47",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-48",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-49",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-50",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-51",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-52",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-53",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-54",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-55",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-56",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-57",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-58",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-59",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-60",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-61",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-62",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-63",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-64",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-65",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-66",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-67",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-68",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-69",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-70",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-71",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-72",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-73",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-74",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-75",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-76",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-77",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-78",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-79",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-80",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-81",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-82",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-83",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-84",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-85",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-86",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-87",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-88",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-grass-01",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-02",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-03",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-04",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-05",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-06",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-07",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-08",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-09",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-10",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-11",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-12",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-13",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-14",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-15",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-16",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-17",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-18",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-19",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-20",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-21",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-22",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-rock-01",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-02",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-03",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-04",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-rock-05",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-06",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-07",
+          "initialVoxels": 18,
+          "remainingVoxels": 18
+        },
+        {
+          "id": "desert-rock-08",
+          "initialVoxels": 18,
+          "remainingVoxels": 18
+        }
+      ]
+    },
+    "measurements": {
+      "schemaVersion": 2,
+      "sampleCapacity": 600,
+      "totalObservedFrames": 8,
+      "retainedFrames": 8,
+      "timingsMs": {
+        "frameInterval": {
+          "p50": 326,
+          "p95": 4398,
+          "p99": 4398,
+          "samples": 8
+        },
+        "gameCpu": {
+          "p50": 32,
+          "p95": 152,
+          "p99": 152,
+          "samples": 8
+        },
+        "simulation": {
+          "p50": 8,
+          "p95": 19,
+          "p99": 19,
+          "samples": 8
+        },
+        "meshGeneration": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 8
+        },
+        "collisionGeometry": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 8
+        },
+        "meshUpdate": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 8
+        },
+        "colliderRebuild": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 8
+        },
+        "debrisSpawn": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 8
+        },
+        "physics": {
+          "p50": 0,
+          "p95": 15,
+          "p99": 15,
+          "samples": 8
+        }
+      },
+      "work": {
+        "totalSimulationSteps": 58,
+        "totalSimulationMs": 78,
+        "totalDroppedTimeMs": 8419.666666666668,
+        "droppedFrameCount": 7,
+        "totalDirtyChunks": 0,
+        "peakDirtyChunks": 0,
+        "peakCollisionGeometryMs": 0,
+        "peakRebuildMs": 0,
+        "peakDestructionFrameMs": 0
+      },
+      "resources": {
+        "observations": 6,
+        "currentAllocatedBodies": 0,
+        "peakAllocatedBodies": 0,
+        "currentMovingBodies": 0,
+        "peakMovingBodies": 0,
+        "currentTrackedBytes": 13995736,
+        "peakTrackedBytes": 13995736,
+        "currentCollisionGeometryBytes": 1217304,
+        "peakCollisionGeometryBytes": 1217304
+      },
+      "destructions": {
+        "sampleCapacity": 128,
+        "totalObserved": 0,
+        "retainedSamples": [],
+        "timingsMs": {
+          "simulationAndEdit": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "meshGeneration": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "collisionGeometry": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "meshUpdate": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "colliderRebuild": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "debrisSpawn": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "cpuToRenderCompletion": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          }
+        }
+      }
+    },
+    "residency": {
+      "admittedChunks": 81,
+      "residentMeshes": 81,
+      "peakAdmittedChunks": 81,
+      "totalAdmissions": 81,
+      "totalEvictions": 0,
+      "totalDirtyRebuilds": 0,
+      "totalSkippedDirtyChunks": 0,
+      "initialAdmissionMs": 442,
+      "lastSyncMs": 0,
+      "peakSyncMs": 442,
+      "totalSyncMs": 442,
+      "renderGeometryBytes": 3865536,
+      "collisionGeometryBytes": 1217304
+    },
+    "presentation": {
+      "biome": "desert",
+      "shadowMapSize": {
+        "width": 2048,
+        "height": 2048
+      },
+      "meshes": 500,
+      "textures": 13,
+      "particleSystems": 1,
+      "combatEffects": {
+        "supported": true,
+        "activeExplosions": 0,
+        "activeImpacts": 0,
+        "activeTracers": 0,
+        "activeRocketTrails": 0,
+        "activeWrecks": 0,
+        "particleSystems": 0,
+        "activeParticles": 0,
+        "explosionParticles": 0
+      }
+    }
+  },
+  "away": {
+    "schemaVersion": 2,
+    "capturedAt": "2026-12-20T22:07:14.544Z",
+    "runtime": {
+      "gameVersion": "0.36.0",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.8195.19 Safari/537.36",
+      "logicalProcessors": 18,
+      "devicePixelRatio": 1,
+      "webGL": {
+        "majorVersion": 2,
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "resolution": {
+        "width": 1280,
+        "height": 720
+      }
+    },
+    "ambientOcclusion": {
+      "requested": true,
+      "mode": "on",
+      "ssaoRatio": 0.5,
+      "blurRatio": 0.5,
+      "samples": 12,
+      "bilateralSamples": 8,
+      "radius": 1.25,
+      "totalStrength": 0.9,
+      "maxZ": 150,
+      "textureSamples": 1
+    },
+    "descriptor": {
+      "saveFormatVersion": "2.0.0",
+      "seed": 42,
+      "generatorId": "desert-sortie-generator",
+      "generatorVersion": "1.24.0",
+      "rulesVersion": "1.11.0",
+      "difficulty": "relaxed"
+    },
+    "startTick": 0,
+    "endTick": 634,
+    "combat": {
+      "activeProjectiles": []
+    },
+    "terrain": {
+      "voxelSize": 0.5,
+      "chunkSize": 32,
+      "dimensions": {
+        "x": 512,
+        "y": 64,
+        "z": 512
+      },
+      "chunkCount": 256,
+      "allocatedVoxelBytes": 8388608,
+      "occupiedVoxels": 2883468,
+      "renderVertices": 61928,
+      "renderTriangles": 30964,
+      "colliderVertices": 59728,
+      "colliderTriangles": 29864,
+      "collisionGeometryBytes": 1075104,
+      "geometryScope": "resident",
+      "geometryMode": "paired-greedy",
+      "structures": [
+        {
+          "id": "service-shelter",
+          "initialVoxels": 320,
+          "remainingVoxels": 320
+        },
+        {
+          "id": "bunker-redoubt",
+          "initialVoxels": 551,
+          "remainingVoxels": 551
+        },
+        {
+          "id": "warehouse-hammer",
+          "initialVoxels": 860,
+          "remainingVoxels": 860
+        },
+        {
+          "id": "watchtower-kite",
+          "initialVoxels": 304,
+          "remainingVoxels": 304
+        },
+        {
+          "id": "checkpoint-wall",
+          "initialVoxels": 71,
+          "remainingVoxels": 71
+        },
+        {
+          "id": "perimeter-fence-00",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-01",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-02",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-03",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-04",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-05",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-06",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-07",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-08",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-09",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-10",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-11",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-12",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-13",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-14",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "perimeter-fence-15",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-16",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-17",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "perimeter-fence-18",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-19",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-20",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "perimeter-fence-21",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-22",
+          "initialVoxels": 80,
+          "remainingVoxels": 80
+        },
+        {
+          "id": "perimeter-fence-23",
+          "initialVoxels": 64,
+          "remainingVoxels": 64
+        },
+        {
+          "id": "bunker-field-stores",
+          "initialVoxels": 16,
+          "remainingVoxels": 16
+        },
+        {
+          "id": "warehouse-loading-platform",
+          "initialVoxels": 18,
+          "remainingVoxels": 18
+        },
+        {
+          "id": "warehouse-cargo-stack",
+          "initialVoxels": 20,
+          "remainingVoxels": 20
+        },
+        {
+          "id": "desert-shrub-01",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-02",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-03",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-04",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-05",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-06",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-07",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-08",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-09",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-10",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-11",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-12",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-13",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-14",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-15",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-16",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-17",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-18",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-19",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-20",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-21",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-22",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-23",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-24",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-25",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-26",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-27",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-28",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-29",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-30",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-31",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-32",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-33",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-34",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-35",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-36",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-37",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-38",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-39",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-40",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-41",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-42",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-43",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-44",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-45",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-46",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-47",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-48",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-49",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-50",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-51",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-52",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-53",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-54",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-55",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-56",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-57",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-58",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-59",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-60",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-61",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-62",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-63",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-64",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-65",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-66",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-67",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-68",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-69",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-70",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-71",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-72",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-73",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-74",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-75",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-76",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-77",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-78",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-79",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-80",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-81",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-82",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-83",
+          "initialVoxels": 11,
+          "remainingVoxels": 11
+        },
+        {
+          "id": "desert-shrub-84",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-shrub-85",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-86",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-shrub-87",
+          "initialVoxels": 6,
+          "remainingVoxels": 6
+        },
+        {
+          "id": "desert-shrub-88",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-grass-01",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-02",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-03",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-04",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-05",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-06",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-07",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-08",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-09",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-10",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-11",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-12",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-13",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-14",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-15",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-16",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-17",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-18",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-19",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-20",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-21",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-grass-22",
+          "initialVoxels": 3,
+          "remainingVoxels": 3
+        },
+        {
+          "id": "desert-rock-01",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-02",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-03",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-04",
+          "initialVoxels": 10,
+          "remainingVoxels": 10
+        },
+        {
+          "id": "desert-rock-05",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-06",
+          "initialVoxels": 8,
+          "remainingVoxels": 8
+        },
+        {
+          "id": "desert-rock-07",
+          "initialVoxels": 18,
+          "remainingVoxels": 18
+        },
+        {
+          "id": "desert-rock-08",
+          "initialVoxels": 18,
+          "remainingVoxels": 18
+        }
+      ]
+    },
+    "measurements": {
+      "schemaVersion": 2,
+      "sampleCapacity": 600,
+      "totalObservedFrames": 80,
+      "retainedFrames": 80,
+      "timingsMs": {
+        "frameInterval": {
+          "p50": 140,
+          "p95": 326,
+          "p99": 4398,
+          "samples": 80
+        },
+        "gameCpu": {
+          "p50": 0,
+          "p95": 32,
+          "p99": 152,
+          "samples": 80
+        },
+        "simulation": {
+          "p50": 0,
+          "p95": 8,
+          "p99": 19,
+          "samples": 80
+        },
+        "meshGeneration": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 80
+        },
+        "collisionGeometry": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 80
+        },
+        "meshUpdate": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 80
+        },
+        "colliderRebuild": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 80
+        },
+        "debrisSpawn": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "samples": 80
+        },
+        "physics": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 15,
+          "samples": 80
+        }
+      },
+      "work": {
+        "totalSimulationSteps": 634,
+        "totalSimulationMs": 78,
+        "totalDroppedTimeMs": 8886.333333333318,
+        "droppedFrameCount": 35,
+        "totalDirtyChunks": 0,
+        "peakDirtyChunks": 0,
+        "peakCollisionGeometryMs": 0,
+        "peakRebuildMs": 0,
+        "peakDestructionFrameMs": 0
+      },
+      "resources": {
+        "observations": 24,
+        "currentAllocatedBodies": 0,
+        "peakAllocatedBodies": 0,
+        "currentMovingBodies": 0,
+        "peakMovingBodies": 0,
+        "currentTrackedBytes": 13332112,
+        "peakTrackedBytes": 16088272,
+        "currentCollisionGeometryBytes": 1075104,
+        "peakCollisionGeometryBytes": 1721160
+      },
+      "destructions": {
+        "sampleCapacity": 128,
+        "totalObserved": 0,
+        "retainedSamples": [],
+        "timingsMs": {
+          "simulationAndEdit": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "meshGeneration": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "collisionGeometry": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "meshUpdate": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "colliderRebuild": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "debrisSpawn": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          },
+          "cpuToRenderCompletion": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "samples": 0
+          }
+        }
+      }
+    },
+    "residency": {
+      "admittedChunks": 72,
+      "residentMeshes": 72,
+      "peakAdmittedChunks": 117,
+      "totalAdmissions": 144,
+      "totalEvictions": 72,
+      "totalDirtyRebuilds": 0,
+      "totalSkippedDirtyChunks": 0,
+      "initialAdmissionMs": 442,
+      "lastSyncMs": 0,
+      "peakSyncMs": 442,
+      "totalSyncMs": 442,
+      "renderGeometryBytes": 3344112,
+      "collisionGeometryBytes": 1075104
+    },
+    "presentation": {
+      "biome": "desert",
+      "shadowMapSize": {
+        "width": 2048,
+        "height": 2048
+      },
+      "meshes": 482,
+      "textures": 13,
+      "particleSystems": 1,
+      "combatEffects": {
+        "supported": true,
+        "activeExplosions": 0,
+        "activeImpacts": 0,
+        "activeTracers": 0,
+        "activeRocketTrails": 0,
+        "activeWrecks": 0,
+        "particleSystems": 0,
+        "activeParticles": 0,
+        "explosionParticles": 0
+      }
+    }
+  }
+}

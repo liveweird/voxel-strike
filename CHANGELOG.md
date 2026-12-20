@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-20
+
 ### Added
 
 - Four optional expanded 256×32×256 battlefield generators with continuous desert or forest terrain, dispersed military sites, connected graded voxel roads, a level patrol loop and destructible warehouse perimeter panels with open approaches. Fine and Extra fine retain their existing physical voxel sizes.
@@ -13,6 +15,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Changed
 
 - Prioritize optional chunk admissions by predicted camera intersection during flight. Expanded terrain camera coverage uses the highest occupied voxel bound to reduce invisible geometry and collider work without changing authoritative dimensions.
+
+### Validation
+
+- All 1,081 automated package and tooling tests, contract and static checks, production build and dependency audit passed. All 384 compact and expanded reference sorties completed across both biomes, densities and three difficulties, with exact compact deterministic digests.
+- Production-style Chromium verifies selection and restoration, ordinary expanded traversal, compact woodland eviction and reentry, and desktop HUD layout. Native Firefox verifies the expanded worlds, local destruction and the optimized Fine traversal at 1488×840.
+- Actual generated Extra-fine woodland CPU diagonal residency p95 drops from 23.4 to 10.0 ms at 0.4 units per axis; initial and peak resident geometry remain bounded. Native Fine reaches 18/21 ms frame p95/p99 in one observation. Extra fine still exhibits fast-traversal stalls and longer blast response, so Expanded remains opt-in. [Measured results](docs/performance-results/2026-12-20-v036-expanded/README.md).
 
 ## [0.35.0] - 2026-12-20
 
