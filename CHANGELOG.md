@@ -4,6 +4,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Bounded combat effects add cannon flashes and tracers, impact sparks, rocket exhaust, fiery blasts with rising smoke and temporary wreck fires. Effects follow committed combat events, pause with flight and release their resources after expiry or redeployment.
+- Gameplay performance exports include shadow-map dimensions and presentation resource and particle counters.
+
 ### Changed
 
 - Helicopter shadows use the directional sun and the live airframe and rotor geometry across destructible terrain and structures. The former elliptical footprint is removed; medium PCF, stronger shadow contrast and slightly broader miniature rotor blades improve silhouette readability.

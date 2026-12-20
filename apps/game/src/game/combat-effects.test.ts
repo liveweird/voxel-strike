@@ -1,0 +1,225 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import { CONTRACT_FORMAT_VERSION, type SortieEvent, type SortieSnapshot } from '@voxel-strike/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { createCombatEffects } from './combat-effects.js';
+
+const eventBase = {
+  formatVersion: CONTRACT_FORMAT_VERSION,
+  tick: 4,
+  sequence: 0,
+};
+
+function snapshot(overrides: Partial<SortieSnapshot['combat']> = {}): SortieSnapshot {
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    missionId: 'combat-effects-test',
+    combat: {
+      formatVersion: CONTRACT_FORMAT_VERSION,
+      tick: 4,
+      flight: {
+        formatVersion: CONTRACT_FORMAT_VERSION,
+        tick: 4,
+        playerId: 'pilot-one',
+        position: { x: 2, y: 7, z: 3 },
+        velocity: { x: 0, y: 0, z: 0 },
+        yawRadians: 0,
+        aimRadians: 0,
+        hoverActive: false,
+      },
+      resources: { armor: 100, fuelTicks: 1_000, cannonAmmo: 80, rockets: 6 },
+      threats: [
+        {
+          id: 'turret-one',
+          position: { x: 12, y: 2, z: 14 },
+          radius: 1,
+          armor: 0,
+          aimingAt: null,
+          windupTicksRemaining: 0,
+        },
+      ],
+      projectiles: [],
+      supplies: [],
+      status: 'active',
+      failureReason: null,
+      ...overrides,
+    },
+    objectives: [],
+    status: 'active',
+    extractionTicks: 0,
+    requiredExtractionTicks: 90,
+  };
+}
+
+function impact(
+  weapon: Extract<SortieEvent, { type: 'impact' }>['weapon'],
+  sequence = 0,
+): Extract<SortieEvent, { type: 'impact' }> {
+  return {
+    ...eventBase,
+    sequence,
+    eventId: `impact-${weapon}-${sequence}`,
+    type: 'impact',
+    weapon,
+    position: { x: 5, y: 1, z: 0 },
+    normal: { x: 1, y: 0, z: 0 },
+    targetId: null,
+  };
+}
+
+function cannonFired(): Extract<SortieEvent, { type: 'weapon-fired' }> {
+  return {
+    ...eventBase,
+    eventId: 'cannon-fired',
+    type: 'weapon-fired',
+    shooterId: 'pilot-one',
+    weapon: 'cannon',
+    origin: { x: 0, y: 1, z: 0 },
+    direction: { x: 1, y: 0, z: 0 },
+    projectileId: null,
+  };
+}
+
+function enemyRoundFired(): Extract<SortieEvent, { type: 'weapon-fired' }> {
+  return {
+    ...eventBase,
+    eventId: 'enemy-round-fired',
+    type: 'weapon-fired',
+    shooterId: 'turret-one',
+    weapon: 'enemy-round',
+    origin: { x: 0, y: 1, z: 0 },
+    direction: { x: 0, y: 0, z: 1 },
+    projectileId: 'enemy-round-new',
+  };
+}
+
+describe('combat effects presentation', () => {
+  it('routes rocket blasts and normal-directed hit sparks through bounded mesh fallback', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 0);
+
+    try {
+      effects.consumeFrame(snapshot(), [impact('rocket'), impact('enemy-round', 1)]);
+
+      expect(effects.diagnostics()).toMatchObject({
+        supported: false,
+        activeExplosions: 1,
+        activeImpacts: 1,
+      });
+      expect(scene.getMeshByName('combat-explosion-core-0')?.isEnabled()).toBe(true);
+      const sparks = scene.meshes.filter(({ name }) => name.startsWith('combat-hit-spark-0-'));
+      expect(sparks).toHaveLength(4);
+      expect(sparks.every(({ position }) => position.x > 5)).toBe(true);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('clips a same-tick cannon tracer to its impact and caps saturated pools', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 0);
+
+    try {
+      effects.consumeFrame(snapshot(), [cannonFired(), impact('cannon')]);
+      expect(scene.getMeshByName('combat-effect-tracer-0')?.scaling.z).toBeCloseTo(5);
+      expect(scene.getMeshByName('combat-muzzle-flash-0')?.isEnabled()).toBe(true);
+
+      effects.consumeFrame(snapshot(), [enemyRoundFired(), impact('enemy-round', 1)]);
+      const enemyTracer = scene.getMeshByName('combat-effect-tracer-1');
+      expect(enemyTracer?.scaling.z).toBeCloseTo(3.5);
+      expect(enemyTracer?.position).toMatchObject({ x: 0, y: 1, z: 1.75 });
+
+      effects.consumeFrame(
+        snapshot(),
+        Array.from({ length: 40 }, (_, index) => impact(index < 12 ? 'rocket' : 'enemy-round', index)),
+      );
+      expect(effects.diagnostics()).toMatchObject({
+        activeExplosions: 8,
+        activeImpacts: 20,
+        activeTracers: 2,
+      });
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('freezes presentation while paused, then expires it in active presentation time', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 0);
+
+    try {
+      effects.consumeFrame(snapshot(), [impact('rocket')]);
+      effects.update(10, 'paused');
+      expect(effects.diagnostics().activeExplosions).toBe(1);
+
+      for (let frame = 0; frame < 5; frame += 1) effects.update(0.1, 'active');
+      expect(effects.diagnostics().activeExplosions).toBe(0);
+      expect(scene.getMeshByName('combat-explosion-core-0')?.isEnabled()).toBe(false);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('bursts at the airborne player death position and releases the terminal flash', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 0);
+    const state = snapshot();
+    try {
+      effects.consumeFrame(state, [
+        {
+          ...eventBase,
+          eventId: 'player-destroyed',
+          type: 'actor-destroyed',
+          targetId: state.combat.flight.playerId,
+        },
+      ]);
+      const flash = scene.getMeshByName('combat-explosion-core-0');
+      expect(flash?.position).toMatchObject({ x: 2, y: 7.45, z: 3 });
+      expect(effects.diagnostics()).toMatchObject({ activeExplosions: 1, activeWrecks: 0 });
+      for (let frame = 0; frame < 5; frame += 1) effects.update(0.1, 'terminal');
+      expect(flash?.isEnabled()).toBe(false);
+      expect(effects.diagnostics().activeExplosions).toBe(0);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('disposes all owned scene resources and remains safe to dispose twice', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const baselineMeshes = scene.meshes.length;
+    const baselineMaterials = scene.materials.length;
+    const effects = createCombatEffects(scene, () => 0);
+
+    effects.consumeFrame(snapshot(), [impact('rocket'), impact('cannon')]);
+    expect(scene.meshes.length).toBeGreaterThan(baselineMeshes);
+    effects.dispose();
+    effects.dispose();
+
+    expect(scene.meshes).toHaveLength(baselineMeshes);
+    expect(scene.materials).toHaveLength(baselineMaterials);
+    expect(effects.diagnostics()).toMatchObject({
+      activeExplosions: 0,
+      activeImpacts: 0,
+      activeTracers: 0,
+      activeRocketTrails: 0,
+      activeWrecks: 0,
+      activeParticles: 0,
+    });
+    scene.dispose();
+    engine.dispose();
+  });
+});

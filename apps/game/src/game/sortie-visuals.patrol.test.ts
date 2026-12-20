@@ -137,6 +137,47 @@ describe('mobile scout presentation', () => {
       engine.dispose();
     }
   });
+  it('exposes the rendered rocket position for trail alignment and removes it on impact', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+    const shadows = new ShadowGenerator(32, light);
+    const generated = generateSortie(42, '1.2.0');
+    const visuals = createSortieVisuals(scene, shadows, generated);
+    const snapshot = createSnapshot(generated, { x: 30, y: 8, z: 30 }, 45);
+    const rocket = {
+      id: 'rocket-one',
+      ownerId: snapshot.combat.flight.playerId,
+      kind: 'rocket' as const,
+      position: { x: 15, y: 14, z: 24 },
+      velocity: { x: 1.2, y: 0, z: 0 },
+      ticksRemaining: 30,
+    };
+    try {
+      snapshot.combat.projectiles = [rocket, { ...rocket, id: 'enemy-round-one', kind: 'enemy-round' }];
+      visuals.update(snapshot, 1 / 60, 1);
+      const rendered = visuals.rocketPositions.get(rocket.id);
+      const root = scene.getTransformNodeByName(`projectile-${rocket.id}`)!;
+      expect(visuals.rocketPositions.size).toBe(1);
+      expect(rendered).toBe(root.position);
+      expect(rendered?.x).toBe(15);
+
+      rocket.position.x = 16.2;
+      visuals.update(snapshot, 1 / 60, 1.1);
+      expect(visuals.rocketPositions.get(rocket.id)).toBe(rendered);
+      expect(rendered?.x).toBeGreaterThan(15);
+      expect(rendered?.x).toBeLessThan(rocket.position.x);
+
+      snapshot.combat.projectiles = [];
+      visuals.update(snapshot, 1 / 60, 1.2);
+      expect(visuals.rocketPositions.size).toBe(0);
+      expect(root.isDisposed()).toBe(true);
+    } finally {
+      visuals.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
 });
 
 function createSnapshot(

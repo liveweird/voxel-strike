@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
 
 import { movementKeys, parsePosition, pauseFlightClock, updateKeys } from './flight-driver';
 
@@ -12,7 +13,7 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
   await page.clock.install();
-  await page.goto('/?seed=42&difficulty=relaxed&generator=1.2.0&rules=1.2.0');
+  await page.goto('/?seed=42&difficulty=relaxed&generator=1.2.0&rules=1.2.0&perf=1');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.2.0');
   await expect(page.locator('#scout-key')).toBeVisible();
@@ -20,6 +21,8 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   await expect(scout).toHaveAttribute('data-threat-kind', 'scout');
   await expect(scout).toHaveAttribute('data-armor', '45');
   await pauseFlightClock(page);
+  await page.locator('#performance-panel summary').click();
+  await page.locator('#game').focus();
   const firstPosition = parsePosition(await scout.getAttribute('data-world-position'));
   for (let frame = 0; frame < 8; frame += 1) await page.clock.fastForward(140);
   const moved = parsePosition(await scout.getAttribute('data-world-position'));
@@ -84,7 +87,11 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-aim-target', 'hostile');
   await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-cannon-feedback');
   const destroyedPosition = await scout.getAttribute('data-world-position');
+  await page.screenshot({ path: testInfo.outputPath('patrol-wreck-smoke.png') });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const wreckEffects = await readPausedEffects(page);
+  expect(wreckEffects.activeWrecks).toBe(1);
+  expect(wreckEffects.particleSystems).toBeGreaterThan(0);
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
@@ -93,5 +100,19 @@ test('follows a moving scout, destroys it with ordinary controls and restores th
   await expect(scout).toBeHidden();
   await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-cannon-feedback');
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.2.0');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  expect((await readPausedEffects(page)).activeWrecks).toBe(0);
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+async function readPausedEffects(page: Page): Promise<{ activeWrecks: number; particleSystems: number }> {
+  const pending = page.waitForEvent('download');
+  await page
+    .getByRole('dialog', { name: 'Paused' })
+    .getByRole('button', { name: 'Export performance JSON' })
+    .click();
+  const exported = JSON.parse(await readFile(await (await pending).path(), 'utf8')) as {
+    presentation: { combatEffects: { activeWrecks: number; particleSystems: number } };
+  };
+  return exported.presentation.combatEffects;
+}

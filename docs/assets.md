@@ -9,6 +9,7 @@ Voxel Strike uses original procedural artwork and synthesized sounds. Its helico
 | Tileable ground and structure material grain | `apps/game/src/game/terrain-material.ts`, `apps/game/src/chunk-geometry.ts` |
 | Ground actors, supplies, projectiles and mission indicators | `apps/game/src/game/sortie-visuals.ts` |
 | Physical fragments and GPU blast textures | `apps/game/src/debris-effects.ts` |
+| Cannon flashes, tracers, impact sparks, rocket exhaust, blast smoke and wreck fire | `apps/game/src/game/combat-effects.ts`, `apps/game/src/game/mesh-segment.ts` |
 | Low-hover rotor dust | `apps/game/src/game/rotor-wash.ts` |
 | Synthesized rotor, weapons and mission cues | `apps/game/src/game/sortie-audio.ts` |
 | HUD, tactical map and typography | `apps/game/index.html`, `sortie.css`, `tactical-map.ts` |

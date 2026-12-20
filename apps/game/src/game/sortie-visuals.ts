@@ -17,12 +17,11 @@ import type {
   WorldVector3,
 } from '@voxel-strike/contracts';
 import type { SortiePresentation } from './sortie-replay';
+import { setSegment } from './mesh-segment';
 import { surfaceHeight } from '@voxel-strike/voxels';
 
-const MAX_TRACERS = 28;
-const MAX_IMPACT_FLASHES = 20;
-
 export interface SortieVisuals {
+  readonly rocketPositions: ReadonlyMap<string, Readonly<WorldVector3>>;
   update(snapshot: SortieSnapshot, frameSeconds: number, timeSeconds: number): void;
   consumeEvents(events: readonly SortieEvent[]): void;
   dispose(): void;
@@ -82,12 +81,6 @@ interface ProjectileView {
   shadowMeshes: readonly AbstractMesh[];
 }
 
-interface TransientView {
-  mesh: Mesh;
-  remainingSeconds: number;
-  durationSeconds: number;
-}
-
 interface VisualMaterials {
   olive: StandardMaterial;
   sand: StandardMaterial;
@@ -119,13 +112,10 @@ export function createSortieVisuals(
   const supplies = new Map<string, SupplyView>();
   const objectives = new Map<string, ObjectiveView>();
   const projectiles = new Map<string, ProjectileView>();
+  const rocketPositions = new Map<string, Readonly<WorldVector3>>();
   const completedObjectives = new Set<string>();
   const destroyedActors = new Set<string>();
   const collectedSupplies = new Set<string>();
-  const tracers = createTracerPool(scene, materials.rocketFlame);
-  const impacts = createImpactPool(scene, materials.impact);
-  let tracerCursor = 0;
-  let impactCursor = 0;
   let disposed = false;
   let sortieComplete = false;
 
@@ -198,35 +188,8 @@ export function createSortieVisuals(
     extractionPosition.z,
   );
 
-  function activateTracer(origin: WorldVector3, direction: WorldVector3, length: number): void {
-    const slot = tracers[tracerCursor % tracers.length];
-    tracerCursor = (tracerCursor + 1) % tracers.length;
-    if (!slot) return;
-    const magnitude = Math.hypot(direction.x, direction.y, direction.z);
-    if (magnitude <= 0.0001) return;
-    const scale = length / magnitude;
-    setSegment(slot.mesh, origin, {
-      x: origin.x + direction.x * scale,
-      y: origin.y + direction.y * scale,
-      z: origin.z + direction.z * scale,
-    });
-    slot.durationSeconds = 0.09;
-    slot.remainingSeconds = slot.durationSeconds;
-    slot.mesh.setEnabled(true);
-  }
-
-  function activateImpact(position: WorldVector3): void {
-    const slot = impacts[impactCursor % impacts.length];
-    impactCursor = (impactCursor + 1) % impacts.length;
-    if (!slot) return;
-    slot.mesh.position.set(position.x, position.y, position.z);
-    slot.mesh.scaling.setAll(0.35);
-    slot.durationSeconds = 0.2;
-    slot.remainingSeconds = slot.durationSeconds;
-    slot.mesh.setEnabled(true);
-  }
-
   return {
+    rocketPositions,
     update(snapshot: SortieSnapshot, frameSeconds: number, timeSeconds: number): void {
       if (disposed) return;
       const delta = Number.isFinite(frameSeconds) ? Math.min(Math.max(frameSeconds, 0), 0.1) : 0;
@@ -291,23 +254,17 @@ export function createSortieVisuals(
         shadowMeshes,
         materials,
         projectiles,
+        rocketPositions,
         snapshot.combat.projectiles,
         delta,
       );
-      updateTransientPool(tracers, delta, false);
-      updateTransientPool(impacts, delta, true);
     },
 
     consumeEvents(events: readonly SortieEvent[]): void {
       if (disposed) return;
       for (const event of events) {
         switch (event.type) {
-          case 'weapon-fired':
-            if (event.weapon === 'cannon') activateTracer(event.origin, event.direction, 11);
-            else if (event.weapon === 'enemy-round') activateTracer(event.origin, event.direction, 3.5);
-            break;
           case 'impact':
-            activateImpact(event.position);
             if (event.targetId) {
               const threat = threats.get(event.targetId);
               if (threat) threat.damageFlashSeconds = 0.18;
@@ -351,13 +308,12 @@ export function createSortieVisuals(
       for (const view of objectives.values()) view.root.dispose(false);
       extraction.root.dispose(false);
       for (const view of projectiles.values()) view.root.dispose(false);
-      for (const slot of tracers) slot.mesh.dispose();
-      for (const slot of impacts) slot.mesh.dispose();
       for (const material of Object.values(materials)) material.dispose();
       threats.clear();
       supplies.clear();
       objectives.clear();
       projectiles.clear();
+      rocketPositions.clear();
       shadowMeshes.clear();
     },
   };
@@ -757,6 +713,7 @@ function syncProjectiles(
   registeredShadows: Set<AbstractMesh>,
   materials: VisualMaterials,
   views: Map<string, ProjectileView>,
+  rocketPositions: Map<string, Readonly<WorldVector3>>,
   snapshots: readonly ProjectileSnapshot[],
   delta: number,
 ): void {
@@ -767,6 +724,7 @@ function syncProjectiles(
     if (!view) {
       view = createProjectile(scene, materials, projectile);
       views.set(projectile.id, view);
+      if (projectile.kind === 'rocket') rocketPositions.set(projectile.id, view.root.position);
       for (const mesh of view.shadowMeshes) {
         shadows.addShadowCaster(mesh, false);
         registeredShadows.add(mesh);
@@ -787,41 +745,7 @@ function syncProjectiles(
     }
     view.root.dispose(false);
     views.delete(id);
-  }
-}
-
-function createTracerPool(scene: Scene, material: StandardMaterial): TransientView[] {
-  return Array.from({ length: MAX_TRACERS }, (_, index) => {
-    const mesh = CreateBox(`combat-tracer-${index}`, { width: 0.045, height: 0.045, depth: 1 }, scene);
-    mesh.material = material;
-    mesh.isPickable = false;
-    mesh.setEnabled(false);
-    return { mesh, remainingSeconds: 0, durationSeconds: 0.09 };
-  });
-}
-
-function createImpactPool(scene: Scene, material: StandardMaterial): TransientView[] {
-  return Array.from({ length: MAX_IMPACT_FLASHES }, (_, index) => {
-    const mesh = CreateSphere(`combat-impact-${index}`, { diameter: 1, segments: 6 }, scene);
-    mesh.material = material;
-    mesh.isPickable = false;
-    mesh.setEnabled(false);
-    return { mesh, remainingSeconds: 0, durationSeconds: 0.2 };
-  });
-}
-
-function updateTransientPool(pool: readonly TransientView[], delta: number, expand: boolean): void {
-  for (const slot of pool) {
-    if (slot.remainingSeconds <= 0) continue;
-    slot.remainingSeconds = Math.max(0, slot.remainingSeconds - delta);
-    if (slot.remainingSeconds === 0) {
-      slot.mesh.setEnabled(false);
-      continue;
-    }
-    if (expand) {
-      const progress = 1 - slot.remainingSeconds / slot.durationSeconds;
-      slot.mesh.scaling.setAll(0.35 + progress * 1.5);
-    }
+    rocketPositions.delete(id);
   }
 }
 
@@ -836,17 +760,6 @@ function createRing(
   ring.material = material;
   ring.isPickable = false;
   return ring;
-}
-
-function setSegment(mesh: Mesh, start: WorldVector3, end: WorldVector3): void {
-  const deltaX = end.x - start.x;
-  const deltaY = end.y - start.y;
-  const deltaZ = end.z - start.z;
-  const horizontal = Math.hypot(deltaX, deltaZ);
-  const length = Math.hypot(horizontal, deltaY);
-  mesh.position.set((start.x + end.x) / 2, (start.y + end.y) / 2, (start.z + end.z) / 2);
-  mesh.rotation.set(-Math.atan2(deltaY, horizontal), Math.atan2(deltaX, deltaZ), 0);
-  mesh.scaling.z = Math.max(0.001, length);
 }
 
 function orientAlongVelocity(root: TransformNode, velocity: WorldVector3): void {

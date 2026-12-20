@@ -33,7 +33,7 @@ The existing desktop Firefox 162 on Apple Silicon reports WebGL 2 ANGLE Metal, 1
 | Extra fine idle | 16 / 22 | 9 | 0 | 0 | [JSON](native-baseline-extra-idle.json) |
 | Extra fine rocket | 14 / 17 | 9 | 3656 | 46 | [JSON](native-baseline-extra-rocket.json) |
 
-The candidate comparison will use matching full-size scenes and current presentation resource diagnostics. Tracked voxel/body bytes exclude GPU allocation and render targets.
+The shadow-only candidate comparison below uses the matching full-size scenes. Presentation resource diagnostics are included in the combined candidate exports. Tracked voxel/body bytes exclude GPU allocation and render targets.
 
 ## Native shadow-only comparison
 
@@ -43,3 +43,26 @@ Repeated the idle portion in the same separately maximized Firefox viewport (148
 | --- | ---: | ---: | --- |
 | Fine | 9 / 10 | 3 | [JSON](native-shadow-fine-idle.json) |
 | Extra fine | 13 / 16 | 8 | [JSON](native-shadow-extra-idle.json) |
+
+## Combat effects comparison
+
+An ordinary right-button rocket into the staging pad (Relaxed seed 42, rules 1.4, camera at its initial position, pointer 605 × 500 in a 1280 × 720 viewport) compares the published v0.19.1 production build with the complete v0.20 candidate. Pinned Chromium and its WebGL2 software renderer use a controlled browser clock to capture the same action and visible phases of the blast. The frame and CPU timings in these fixed-clock exports are unsuitable for performance comparison.
+
+| Phase | Published baseline | Candidate |
+| --- | --- | --- |
+| Fine, impact | ![Baseline impact](baseline-fine-impact.png) | ![Candidate impact](candidate-fine-impact.png) |
+| Fine, rising smoke | ![Baseline smoke](baseline-fine-smoke-0.4s.png) | ![Candidate smoke](candidate-fine-smoke-0.4s.png) |
+| Extra fine, impact | | ![Extra fine impact](candidate-extra-impact.png) |
+| Extra fine, rising smoke | | ![Extra fine smoke](candidate-extra-smoke-0.4s.png) |
+| Rocket exhaust | | ![Rocket exhaust](candidate-rocket-exhaust.png) |
+
+Both comparisons produce the same removed-voxel count, final occupied voxels, render/collision geometry and peak allocated/moving bodies. The visual adapter adds a bright expanding core, separately directed sparks, warm-gray rising smoke and pale exhaust behind the rendered rocket. The existing physical fragment budget and voxel destruction remain authoritative.
+
+| Terrain | Removed voxels | Render triangles | Collider triangles | Peak moving bodies | Raw exports |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Fine | 536 | 27,840 | 26,696 | 300 | [Baseline](fixed-clock-baseline-fine.json), [Candidate](fixed-clock-candidate-fine.json) |
+| Extra fine | 4,222 | 106,966 | 105,098 | 300 | [Baseline](fixed-clock-baseline-extra.json), [Candidate](fixed-clock-candidate-extra.json) |
+
+The candidate exports retain two draining explosion particle systems and 212 engine-reported active particle slots after the short blast core disappears. These counters describe allocated active slots, including draining particles. A production WebGL2 browser regression verifies trail emission while the rocket is airborne, increased effect resources at impact, stable paused counters, the draining smoke phase, expiry and exact scene resource reset on restart. The [ordinary-control scout regression](candidate-scout-wreck.png) verifies temporary wreck smoke after disabling a moving scout and an already-settled wreck without newly emitted smoke after save restoration. A separate unit test covers player destruction at the actual aircraft position. The effects own their scene resources and use bounded emitter slots and lifetimes. The ordinary technical benchmark retains its existing workload and effects.
+
+The desktop Firefox window became unavailable before the combined native effects comparison. The native shadow-only measurements above and the controlled visual comparisons support the preview release; measure the combined representative gameplay workload at full viewport size under VS-007 before final hardware budgeting.

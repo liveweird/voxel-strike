@@ -29,6 +29,7 @@ import { getRuntimeMetadata } from '../runtime-metadata';
 import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
 import { DebrisEffects, DEFAULT_FRAGMENT_SIZE, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
+import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
@@ -165,6 +166,7 @@ let generated: SortiePresentation;
 let terrain: SortieTerrainView;
 let combatConfig: Readonly<CombatConfig>;
 let visuals: SortieVisuals | undefined;
+let combatEffects: CombatEffects | undefined;
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
 let paused = false;
@@ -237,6 +239,7 @@ function installRuntime(next: SortieRuntime): void {
   resetAimFeedback();
   controls.clear();
   visuals?.dispose();
+  combatEffects?.dispose();
   if (debrisVoxelSize === next.generated.world.voxelSize) {
     debris.reset();
   } else {
@@ -260,6 +263,8 @@ function installRuntime(next: SortieRuntime): void {
   audio.reset(current);
   chunkRenderer.rebuildAll(terrain);
   visuals = createSortieVisuals(scene, shadows, generated);
+  combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z));
+  combatEffects.consumeFrame(current, []);
   if (pauseDialog.open) pauseDialog.close();
   if (debriefDialog.open) debriefDialog.close();
   paused = false;
@@ -397,6 +402,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     for (const key of frame.dirtyChunks) dirtyChunks.add(key);
     commits.push(...frame.destructionCommits);
     visuals?.consumeEvents(frame.events);
+    combatEffects?.consumeFrame(current, frame.events);
     damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);
     audio.consumeFrame(current, frame.events, { cameraRight: { ...basis.right, y: 0 } });
     accumulator -= FIXED_STEP_SECONDS;
@@ -637,6 +643,13 @@ function exportPerformance(): void {
         ...chunkRenderer.getGeometryStats(),
       },
       measurements: telemetry.snapshot(),
+      presentation: {
+        shadowMapSize: shadows.getShadowMap()?.getSize(),
+        meshes: scene.meshes.length,
+        textures: scene.textures.length,
+        particleSystems: scene.particleSystems.length,
+        combatEffects: combatEffects?.diagnostics(),
+      },
     },
     `voxel-strike-performance-${generated.mission.seed}-tick${current.combat.tick}.json`,
   );
@@ -1049,6 +1062,11 @@ if (!disposed) {
       active,
     });
     visuals?.update(current, visualDelta, presentationTimeSeconds);
+    combatEffects?.update(
+      frameSeconds,
+      current.status !== 'active' ? 'terminal' : paused ? 'paused' : 'active',
+      visuals?.rocketPositions,
+    );
     debris.updateInstances();
     updateReticle();
     if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
@@ -1089,6 +1107,7 @@ function dispose(): void {
   controls.dispose();
   engine.stopRenderLoop();
   visuals?.dispose();
+  combatEffects?.dispose();
   rotorWash.dispose();
   damageFeedback.reset();
   debris.dispose();
