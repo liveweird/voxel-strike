@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
@@ -310,7 +310,7 @@ function describeError(error: unknown): string {
 
 async function writeJsonAtomically(output: string, value: unknown): Promise<void> {
   await mkdir(dirname(output), { recursive: true });
-  const temporary = `${output}.tmp-${process.pid}`;
+  const temporary = `${output}.tmp-${randomUUID()}`;
   await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx' });
   await rename(temporary, output);
 }
