@@ -186,8 +186,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [x] **6.11 Hostile weapon differentiation (VS-028, v0.27)**
   - Add distinct hostile weapon damage/behavior and readable visuals for machine guns, MANPADS, mortars and air-to-air missiles, with appropriately distinct air-defense and cannon fire. Verify damage, targeting, collision, projectile expiry and presentation resource bounds.
   - Evidence: 921 local tests, typed contracts and audit passed. [Browser evidence](../docs/gameplay/hostile-weapon-results/README.md) records guided SAM and ballistic mortar launches and reset. The [96-case reference-pilot sweep](../docs/gameplay/balance-results/hostile-1.9/README.md) passed both fine grids and three difficulty presets.
-- [ ] **6.12 Military installation detail (VS-025, v0.28)**
+- [x] **6.12 Military installation detail (VS-025, v0.28)**
   - Build recognizable desert camps and military structures with deliberate architecture and supporting details, preserving destructibility, deterministic generation, support and collision. Compare matching scenes and verify both Fine and Extra fine grids and historical generation.
+  - Evidence: 941 local tests, static checks and dependency audit passed. [Matched browser evidence](../docs/gameplay/camp-architecture-results/README.md) records both densities and Fine warehouse damage restored from a save. Direct roof and cargo destruction tests and [96 reference sorties](../docs/gameplay/balance-results/camp-1.18/README.md) passed both fine grids.
 - [ ] **6.13 Biome-specific environment detail (VS-029, v0.29)**
   - Add sparse desert vegetation and biome-appropriate environmental features with deterministic placement and bounded geometry/rendering cost. Retain the forest vegetation proposal for a future biome.
   - Acceptance: placement avoids mission-critical paths, objectives and structures, matching seeds reproduce detail, and both fine density presets pass visual, destruction, lifecycle and resource checks.

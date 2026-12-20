@@ -4,9 +4,15 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-20
+
 ### Changed
 
 - Generator 1.18/1.19 rebuilds the five desert camp structures as purpose-built miniature military architecture with gabled roofs, usable loading entrances, reinforced recessed bunker details, observation cabins, checkpoint gates, and independently destructible cargo and field stores. Existing mission locations, hostile combat rules, and historical generators are preserved.
+
+### Validation
+
+- All 941 local automated tests, contract and static checks, the production build and dependency audit passed. Both matched military-installation Chromium scenarios and all 96 paired-grid reference sorties succeeded.
 
 ## [0.27.0] - 2026-12-20
 
@@ -354,7 +360,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.27.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.28.0...master
+[0.28.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.28.0
 [0.27.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.27.0
 [0.26.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.26.0
 [0.25.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.25.0
