@@ -65,6 +65,7 @@ export class TargetIndicators {
       const element = document.createElement('span');
       element.className = 'target-indicator';
       element.dataset.threatId = threat.id;
+      if (threat.hostileWeapon) element.dataset.hostileWeapon = threat.hostileWeapon;
       const mobile = threat.patrol?.kind === 'scout-loop';
       const aerial = threat.aerial !== undefined;
       const equipment = generated.equipment?.[threat.id];

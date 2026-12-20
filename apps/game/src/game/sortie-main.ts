@@ -655,6 +655,13 @@ function exportPerformance(): void {
       descriptor: runtime.descriptor,
       startTick: telemetryStartTick,
       endTick: current.combat.tick,
+      combat: {
+        activeProjectiles: current.combat.projectiles.map((projectile) => ({
+          ...projectile,
+          position: { ...projectile.position },
+          velocity: { ...projectile.velocity },
+        })),
+      },
       terrain: {
         voxelSize: generated.world.voxelSize,
         chunkSize: generated.world.chunkSize,
