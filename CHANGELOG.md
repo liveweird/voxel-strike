@@ -4,10 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-20
+
 ### Added
 
 - New generator 1.16/1.17 and rules 1.9 give hostile ground and airborne equipment distinct machine-gun, autocannon, tank-shell, MANPAD, SAM, air-to-air missile and mortar attacks. Missile guidance, ballistic mortar splash, weapon-specific visuals, sounds, and original mortar team miniatures are bounded and deterministic.
 - Typed hostile projectile snapshots and attributed launch/impact events use format 2.0.0, while all historical replay identities retain their published payloads.
+
+### Validation
+
+- All 921 local automated tests, contract and static checks, the production build and dependency audit passed. Both typed-weapon Chromium scenarios and all 96 paired-grid reference sorties succeeded.
 
 ## [0.26.0] - 2026-12-20
 
@@ -344,7 +350,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.26.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.27.0...master
+[0.27.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.27.0
 [0.26.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.26.0
 [0.25.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.25.0
 [0.24.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.24.1

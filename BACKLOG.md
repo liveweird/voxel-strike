@@ -31,7 +31,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-025 | Planned | Military camp architecture and structures | Playtest found the buildings too blocky. Add purposeful original military installations, realistic silhouettes and readable small-scale details using deterministic destructible voxels. Revisit at v0.28 with new generator identities, clearance and support checks in both fine densities. |
 | VS-026 | Completed | Player weapon effectiveness by target armor | Calibrate the cannon for infantry and light vehicles and rockets for armored targets. v0.26 assigns role-specific cannon effectiveness and direct rocket damage under rules 1.8, preserves historical replays, and passes 714 reference sorties across both fine grids. |
 | VS-027 | Completed | Responsive enemy health bars | v0.25 displays accessible health bars after actual damage, holds for 2.5 seconds and fades over 1.5 seconds of active play. Target locks, occlusion, destruction, pause and reset behavior have focused policy and browser coverage. |
-| VS-028 | Planned | Distinct hostile weapons | Assign recognizable machine gun/cannon, MANPAD, mortar, strategic air defense and air-to-air weapon roles with distinct tracers/projectiles, damage and attack behavior. Preserve old rules and seed compatibility. |
+| VS-028 | Completed | Distinct hostile weapons | v0.27 introduces seven deterministic weapon roles, guided and ballistic projectiles, mortar teams, typed replay contracts and differentiated visual/audio feedback. Browser and 96 paired-grid reference runs passed. |
 | VS-029 | Planned | Biome-specific environmental details | Begin with desert vegetation, rocks and organic scene details, deterministic placement and bounded rendering cost. Include bushes and trees when forest generation is scheduled under VS-002. |
 
 ## Next active work
@@ -45,7 +45,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.24  | Completed: strategic air-defense, rocket/artillery and missile-system models; broader mission objectives (VS-022, VS-024). |
 | v0.25  | Completed: enemy health-bar feedback (VS-027).                                                                             |
 | v0.26  | Completed: player cannon and rocket effectiveness by armor (VS-026).                                                                  |
-| v0.27  | Weapon-specific hostile attacks and combat effects (VS-028).                                                               |
+| v0.27  | Completed: weapon-specific hostile attacks and combat effects (VS-028).                                                               |
 | v0.28  | Distinctive miniature military installations (VS-025).                                                                    |
 | v0.29  | Biome-specific environmental details, starting with desert vegetation (VS-029).                                           |
 | v0.30  | Continued human desktop flight, collision, difficulty, audio and gamepad calibration (VS-008).                             |

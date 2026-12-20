@@ -183,8 +183,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [x] **6.10 Weapon effectiveness by armor (VS-026, v0.26)**
   - Calibrate cannon and rocket damage by target equipment role, with the cannon useful against infantry and light armor and rockets preferred for heavy armor. Preserve exact historical rules/replays and test reference mission completion, ammunition economy and damage feedback.
   - Evidence: rules 1.8 and generator 1.14/1.15 preserve earlier identities. All 870 local tests and audit, four ordinary-control Chromium scenarios and [714 paired-grid reference sorties](../docs/gameplay/balance-results/armor-1.8/README.md) passed.
-- [ ] **6.11 Hostile weapon differentiation (VS-028, v0.27)**
+- [x] **6.11 Hostile weapon differentiation (VS-028, v0.27)**
   - Add distinct hostile weapon damage/behavior and readable visuals for machine guns, MANPADS, mortars and air-to-air missiles, with appropriately distinct air-defense and cannon fire. Verify damage, targeting, collision, projectile expiry and presentation resource bounds.
+  - Evidence: 921 local tests, typed contracts and audit passed. [Browser evidence](../docs/gameplay/hostile-weapon-results/README.md) records guided SAM and ballistic mortar launches and reset. The [96-case reference-pilot sweep](../docs/gameplay/balance-results/hostile-1.9/README.md) passed both fine grids and three difficulty presets.
 - [ ] **6.12 Military installation detail (VS-025, v0.28)**
   - Build recognizable desert camps and military structures with deliberate architecture and supporting details, preserving destructibility, deterministic generation, support and collision. Compare matching scenes and verify both Fine and Extra fine grids and historical generation.
 - [ ] **6.13 Biome-specific environment detail (VS-029, v0.29)**
