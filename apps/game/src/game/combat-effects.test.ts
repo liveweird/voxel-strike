@@ -197,6 +197,44 @@ describe('combat effects presentation', () => {
     }
   });
 
+  it('bursts at an airborne hostile death position while ground wrecks retain their original presentation', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const id = 'helicopter-patrol';
+    const effects = createCombatEffects(scene, () => 0, new Set([id]));
+    const state = snapshot({
+      threats: [
+        {
+          id,
+          position: { x: 8, y: 13, z: 12 },
+          radius: 2,
+          armor: 0,
+          aimingAt: null,
+          windupTicksRemaining: 0,
+        },
+      ],
+    });
+    try {
+      effects.consumeFrame(state, [
+        { ...eventBase, eventId: 'aircraft-destroyed', type: 'actor-destroyed', targetId: id },
+      ]);
+      expect(scene.getMeshByName('combat-explosion-core-0')?.position).toMatchObject({
+        x: 8,
+        y: 13.45,
+        z: 12,
+      });
+      expect(effects.diagnostics().activeExplosions).toBe(1);
+      effects.consumeFrame(snapshot(), [
+        { ...eventBase, eventId: 'turret-destroyed', type: 'actor-destroyed', targetId: 'turret-one' },
+      ]);
+      expect(effects.diagnostics().activeExplosions).toBe(1);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('disposes all owned scene resources and remains safe to dispose twice', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

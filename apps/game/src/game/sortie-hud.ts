@@ -58,10 +58,14 @@ export class SortieHud {
     this.#objectives.replaceChildren();
     const hasScout =
       generated.combat.threats?.some((threat) => threat.patrol?.kind === 'scout-loop') ?? false;
+    const hasAircraft = generated.combat.threats?.some((threat) => threat.aerial !== undefined) ?? false;
     getElement('scout-key').hidden = !hasScout;
-    getElement('mission-brief').textContent = hasScout
-      ? 'Disable air defenses, secure the field objective and extract. Watch for the mobile scout.'
-      : 'Disable air defenses, secure the field objective and extract.';
+    getElement('air-key').hidden = !hasAircraft;
+    getElement('mission-brief').textContent = hasAircraft
+      ? 'Disable defenses, secure the field objective and extract. Watch for ground and air patrols.'
+      : hasScout
+        ? 'Disable air defenses, secure the field objective and extract. Watch for the mobile scout.'
+        : 'Disable air defenses, secure the field objective and extract.';
     for (const objective of generated.mission.objectives) {
       const label =
         objective.type === 'destroy'

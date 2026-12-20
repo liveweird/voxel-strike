@@ -95,16 +95,26 @@ export class TacticalMap {
       context.fillText('S', x, y + 0.3);
       context.restore();
     };
-    const mobileThreatIds = new Set(
-      (generated.combat.threats ?? [])
-        .filter((threat) => threat.patrol?.kind === 'scout-loop')
-        .map((threat) => threat.id),
-    );
+    const airThreat = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
+      const [x, y] = project(point);
+      context.beginPath();
+      context.moveTo(x - 5, y);
+      context.lineTo(x + 5, y);
+      context.moveTo(x, y - 5);
+      context.lineTo(x, y + 5);
+      context.lineWidth = 1.5;
+      context.strokeStyle = color;
+      context.stroke();
+      circle(point, 2.8, color, active);
+    };
+    const threatDefinitions = new Map((generated.combat.threats ?? []).map((threat) => [threat.id, threat]));
     const waypoint = selectWaypoint(generated, snapshot);
     for (const threat of snapshot.combat.threats) {
       const active = threat.armor > 0;
       const color = active ? '#e98669' : '#817f73';
-      if (mobileThreatIds.has(threat.id)) scout(threat.position, color, active);
+      const definition = threatDefinitions.get(threat.id);
+      if (definition?.aerial) airThreat(threat.position, active ? '#ffc095' : color, active);
+      else if (definition?.patrol?.kind === 'scout-loop') scout(threat.position, color, active);
       else circle(threat.position, 3.2, color, active);
     }
     for (const supply of snapshot.combat.supplies) {

@@ -20,13 +20,22 @@ import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { createScoutVehicle } from './models/scout-vehicles';
+import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
 
 export interface SortieVisuals {
   readonly rocketPositions: ReadonlyMap<string, Readonly<WorldVector3>>;
-  update(snapshot: SortieSnapshot, frameSeconds: number, timeSeconds: number): void;
-  consumeEvents(events: readonly SortieEvent[]): void;
+  readonly aerialWreckPositions: ReadonlyMap<string, Readonly<WorldVector3>>;
+  update(
+    snapshot: SortieSnapshot,
+    frameSeconds: number,
+    timeSeconds: number,
+    crashFrameSeconds?: number,
+  ): void;
+  consumeEvents(events: readonly SortieEvent[]): readonly SortieEvent[];
   dispose(): void;
 }
+
+const MAX_PENDING_PROJECTILE_ORIGINS = 32;
 
 interface ThreatView {
   kind: 'turret' | 'scout';
@@ -111,10 +120,13 @@ export function createSortieVisuals(
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
   const threats = new Map<string, ThreatView>();
+  const aerialThreats = new Map<string, AerialThreatView>();
+  const aerialWreckPositions = new Map<string, Readonly<WorldVector3>>();
   const supplies = new Map<string, SupplyView>();
   const objectives = new Map<string, ObjectiveView>();
   const projectiles = new Map<string, ProjectileView>();
   const rocketPositions = new Map<string, Readonly<WorldVector3>>();
+  const pendingProjectileOrigins = new Map<string, Readonly<WorldVector3>>();
   const completedObjectives = new Set<string>();
   const destroyedActors = new Set<string>();
   const collectedSupplies = new Set<string>();
@@ -128,6 +140,14 @@ export function createSortieVisuals(
   };
 
   for (const threat of generated.combat.threats ?? []) {
+    if (threat.aerial) {
+      const view = createAerialThreatView(scene, materials, threat, generated.mission.seed, (x, z) =>
+        surfaceHeight(generated.world, x, z),
+      );
+      for (const mesh of view.shadowMeshes) registerShadow(mesh);
+      aerialThreats.set(threat.id, view);
+      continue;
+    }
     const groundY = queryGround(
       generated,
       threat.position.x,
@@ -193,9 +213,18 @@ export function createSortieVisuals(
 
   return {
     rocketPositions,
-    update(snapshot: SortieSnapshot, frameSeconds: number, timeSeconds: number): void {
+    aerialWreckPositions,
+    update(
+      snapshot: SortieSnapshot,
+      frameSeconds: number,
+      timeSeconds: number,
+      crashFrameSeconds = frameSeconds,
+    ): void {
       if (disposed) return;
       const delta = Number.isFinite(frameSeconds) ? Math.min(Math.max(frameSeconds, 0), 0.1) : 0;
+      const crashDelta = Number.isFinite(crashFrameSeconds)
+        ? Math.min(Math.max(crashFrameSeconds, 0), 0.1)
+        : 0;
       if (snapshot.status === 'succeeded') sortieComplete = true;
       const threatSnapshots = new Map(snapshot.combat.threats.map((threat) => [threat.id, threat]));
       for (const view of threats.values()) {
@@ -204,6 +233,14 @@ export function createSortieVisuals(
           setThreatDestroyed(view, materials);
         }
         updateThreat(view, threat, materials, generated, delta, timeSeconds);
+      }
+
+      for (const view of aerialThreats.values()) {
+        const threat = threatSnapshots.get(view.id);
+        if (!threat) continue;
+        view.update(threat, delta, crashDelta, timeSeconds);
+        const wreckPosition = view.wreckPosition;
+        if (wreckPosition) aerialWreckPositions.set(view.id, wreckPosition);
       }
 
       const supplySnapshots = new Map(snapshot.combat.supplies.map((supply) => [supply.id, supply]));
@@ -258,30 +295,35 @@ export function createSortieVisuals(
         materials,
         projectiles,
         rocketPositions,
+        pendingProjectileOrigins,
         snapshot.combat.projectiles,
         delta,
       );
+      pendingProjectileOrigins.clear();
     },
 
-    consumeEvents(events: readonly SortieEvent[]): void {
-      if (disposed) return;
-      for (const event of events) {
+    consumeEvents(events: readonly SortieEvent[]): readonly SortieEvent[] {
+      if (disposed || events.length === 0) return events;
+      return events.map((event) => {
         switch (event.type) {
           case 'impact':
             if (event.targetId) {
               const threat = threats.get(event.targetId);
               if (threat) threat.damageFlashSeconds = 0.18;
+              aerialThreats.get(event.targetId)?.flashDamage();
             }
             break;
           case 'damage-applied': {
             const threat = threats.get(event.targetId);
             if (threat) threat.damageFlashSeconds = 0.18;
+            aerialThreats.get(event.targetId)?.flashDamage();
             break;
           }
           case 'actor-destroyed': {
             destroyedActors.add(event.targetId);
             const threat = threats.get(event.targetId);
             if (threat) setThreatDestroyed(threat, materials);
+            aerialThreats.get(event.targetId)?.markDestroyed();
             break;
           }
           case 'supply-collected':
@@ -296,7 +338,15 @@ export function createSortieVisuals(
           case 'sortie-failed':
             break;
         }
-      }
+        if (event.type !== 'weapon-fired' || event.weapon !== 'enemy-round' || !event.projectileId) {
+          return event;
+        }
+        const aerial = aerialThreats.get(event.shooterId);
+        if (!aerial) return event;
+        const origin = aerial.muzzlePointAt(event.origin);
+        setBoundedOrigin(pendingProjectileOrigins, event.projectileId, origin);
+        return { ...event, origin };
+      });
     },
 
     dispose(): void {
@@ -307,16 +357,20 @@ export function createSortieVisuals(
         view.beam.dispose();
         view.root.dispose(false);
       }
+      for (const view of aerialThreats.values()) view.dispose();
       for (const view of supplies.values()) view.root.dispose(false);
       for (const view of objectives.values()) view.root.dispose(false);
       extraction.root.dispose(false);
       for (const view of projectiles.values()) view.root.dispose(false);
       for (const material of Object.values(materials)) material.dispose();
       threats.clear();
+      aerialThreats.clear();
+      aerialWreckPositions.clear();
       supplies.clear();
       objectives.clear();
       projectiles.clear();
       rocketPositions.clear();
+      pendingProjectileOrigins.clear();
       shadowMeshes.clear();
     },
   };
@@ -606,6 +660,7 @@ function createProjectile(
   scene: Scene,
   materials: VisualMaterials,
   projectile: ProjectileSnapshot,
+  initialPosition: Readonly<WorldVector3> = projectile.position,
 ): ProjectileView {
   const root = new TransformNode(`projectile-${projectile.id}`, scene);
   const shadowMeshes: AbstractMesh[] = [];
@@ -651,7 +706,7 @@ function createProjectile(
     tail.position.z = -0.48;
     tail.material = materials.hostileBeam;
   }
-  root.position.set(projectile.position.x, projectile.position.y, projectile.position.z);
+  root.position.set(initialPosition.x, initialPosition.y, initialPosition.z);
   orientAlongVelocity(root, projectile.velocity);
   return { id: projectile.id, kind: projectile.kind, root, shadowMeshes };
 }
@@ -663,6 +718,7 @@ function syncProjectiles(
   materials: VisualMaterials,
   views: Map<string, ProjectileView>,
   rocketPositions: Map<string, Readonly<WorldVector3>>,
+  pendingProjectileOrigins: ReadonlyMap<string, Readonly<WorldVector3>>,
   snapshots: readonly ProjectileSnapshot[],
   delta: number,
 ): void {
@@ -670,19 +726,25 @@ function syncProjectiles(
   for (const projectile of snapshots) {
     activeIds.add(projectile.id);
     let view = views.get(projectile.id);
+    let created = false;
     if (!view) {
-      view = createProjectile(scene, materials, projectile);
+      const initialPosition =
+        projectile.kind === 'enemy-round' ? pendingProjectileOrigins.get(projectile.id) : undefined;
+      view = createProjectile(scene, materials, projectile, initialPosition);
       views.set(projectile.id, view);
+      created = true;
       if (projectile.kind === 'rocket') rocketPositions.set(projectile.id, view.root.position);
       for (const mesh of view.shadowMeshes) {
         shadows.addShadowCaster(mesh, false);
         registeredShadows.add(mesh);
       }
     }
-    const easing = 1 - Math.exp(-delta * 28);
-    view.root.position.x += (projectile.position.x - view.root.position.x) * easing;
-    view.root.position.y += (projectile.position.y - view.root.position.y) * easing;
-    view.root.position.z += (projectile.position.z - view.root.position.z) * easing;
+    if (!created) {
+      const easing = 1 - Math.exp(-delta * 28);
+      view.root.position.x += (projectile.position.x - view.root.position.x) * easing;
+      view.root.position.y += (projectile.position.y - view.root.position.y) * easing;
+      view.root.position.z += (projectile.position.z - view.root.position.z) * easing;
+    }
     orientAlongVelocity(view.root, projectile.velocity);
   }
 
@@ -696,6 +758,18 @@ function syncProjectiles(
     views.delete(id);
     rocketPositions.delete(id);
   }
+}
+
+function setBoundedOrigin(
+  origins: Map<string, Readonly<WorldVector3>>,
+  projectileId: string,
+  origin: Readonly<WorldVector3>,
+): void {
+  if (!origins.has(projectileId) && origins.size >= MAX_PENDING_PROJECTILE_ORIGINS) {
+    const oldest = origins.keys().next().value;
+    if (oldest !== undefined) origins.delete(oldest);
+  }
+  origins.set(projectileId, origin);
 }
 
 function createRing(

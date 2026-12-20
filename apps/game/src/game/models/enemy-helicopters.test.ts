@@ -50,6 +50,10 @@ describe('enemy helicopter miniatures', () => {
       expect(scene.getMeshByName('enemy-hind-mi24-cockpit-front')).not.toBeNull();
       expect(scene.getMeshByName('enemy-hind-mi24-cockpit-rear')).not.toBeNull();
       expect(scene.getMeshByName('enemy-hind-mi24-tail-boom')).not.toBeNull();
+      expect(
+        model.root.getChildMeshes().filter(({ name }) => name.includes('mi24-cabin-window')),
+      ).toHaveLength(4);
+      expect(scene.getMeshByName('enemy-hind-mi24-stub-wing-1')?.rotation.z).toBeCloseTo(-0.22);
       expect(mainBlades(model)).toHaveLength(5);
       expect(tailBlades(model)).toHaveLength(5);
     } finally {
@@ -68,8 +72,35 @@ describe('enemy helicopter miniatures', () => {
       expect(scene.getMeshByName('enemy-havoc-mi28-cockpit-rear')).not.toBeNull();
       expect(scene.getMeshByName('enemy-havoc-mi28-nose-radome')).not.toBeNull();
       expect(scene.getMeshByName('enemy-havoc-mi28-tail-plane')).not.toBeNull();
+      expect(
+        model.root.getChildMeshes().filter(({ name }) => name.includes('mi28-landing-wheel')),
+      ).toHaveLength(2);
+      expect(scene.getMeshByName('enemy-havoc-mi28-fuselage')?.scaling.x).toBeCloseTo(0.56);
       expect(mainBlades(model)).toHaveLength(5);
       expect(tailBlades(model)).toHaveLength(4);
+    } finally {
+      model.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it.each([
+    ['mi-24', 'hind', 'enemy-hind-mi24-gun-barrel'],
+    ['mi-28', 'havoc', 'enemy-havoc-mi28-gun-barrel'],
+  ] as const)('places the %s weapon anchor at its chin barrel tip', (variant, id, barrelName) => {
+    const { engine, scene } = createFixture();
+    const model = createEnemyHelicopterModel(scene, id, variant);
+
+    try {
+      const barrel = scene.getMeshByName(barrelName)!;
+      barrel.computeWorldMatrix(true);
+      model.weaponAnchor.computeWorldMatrix(true);
+      const muzzle = model.weaponAnchor.getAbsolutePosition();
+      const bounds = barrel.getBoundingInfo().boundingBox;
+      expect(muzzle.x).toBeCloseTo(barrel.getAbsolutePosition().x);
+      expect(muzzle.y).toBeCloseTo(barrel.getAbsolutePosition().y);
+      expect(muzzle.z).toBeCloseTo(bounds.maximumWorld.z);
     } finally {
       model.dispose();
       scene.dispose();

@@ -491,6 +491,25 @@ button:disabled {
 .key.scout::before {
   transform: rotate(45deg);
 }
+.key.air {
+  color: #ffc095;
+}
+.key.air::before {
+  clip-path: polygon(
+    36% 0,
+    64% 0,
+    64% 36%,
+    100% 36%,
+    100% 64%,
+    64% 64%,
+    64% 100%,
+    36% 100%,
+    36% 64%,
+    0 64%,
+    0 36%,
+    36% 36%
+  );
+}
 .key.pickup {
   color: #eeb65d;
 }
@@ -841,6 +860,39 @@ kbd {
   border: 1px solid #ed9c78b0;
   transform: rotate(45deg);
   border-radius: 2px;
+}
+.target-indicator[data-threat-kind='helicopter'] {
+  width: 35px;
+  height: 23px;
+  border-color: #ffc095;
+  border-radius: 30%;
+}
+.target-indicator[data-threat-kind='helicopter']::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 50%;
+  height: 1px;
+  background: #ffc095;
+}
+.target-indicator[data-air-lock] {
+  border: 2px solid #b6efaf;
+  box-shadow: 0 0 4px #151811;
+}
+.target-indicator[data-air-lock]::after {
+  content: 'AIR LOCK';
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  min-width: max-content;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  background: rgb(23 26 20 / 88%);
+  border: 1px solid #b6efaf;
+  color: #b6efaf;
+  font-size: 9px;
+  font-weight: 700;
 }
 .target-indicator i {
   position: absolute;

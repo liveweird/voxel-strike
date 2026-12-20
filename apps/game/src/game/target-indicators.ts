@@ -4,6 +4,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
+import { enemyHelicopterName } from './aerial-threat-view';
 
 interface TargetView {
   element: HTMLElement;
@@ -28,8 +29,13 @@ export class TargetIndicators {
       element.className = 'target-indicator';
       element.dataset.threatId = threat.id;
       const mobile = threat.patrol?.kind === 'scout-loop';
-      element.dataset.threatKind = mobile ? 'scout' : 'turret';
-      element.title = mobile ? 'Mobile scout' : 'Defense turret';
+      const aerial = threat.aerial !== undefined;
+      element.dataset.threatKind = aerial ? 'helicopter' : mobile ? 'scout' : 'turret';
+      element.title = aerial
+        ? enemyHelicopterName(generated.mission.seed)
+        : mobile
+          ? 'Mobile scout'
+          : 'Defense turret';
       element.setAttribute('aria-label', element.title);
       element.hidden = true;
       const bar = document.createElement('i');
@@ -45,6 +51,7 @@ export class TargetIndicators {
     scene: Scene,
     camera: ArcRotateCamera,
     engine: Engine,
+    lockedAirThreatId?: string,
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -53,6 +60,7 @@ export class TargetIndicators {
       const view = this.#views.get(threat.id);
       if (!view) continue;
       view.element.dataset.armor = String(threat.armor);
+      view.element.toggleAttribute('data-air-lock', lockedAirThreatId === threat.id && threat.armor > 0);
       view.element.dataset.worldPosition = [threat.position.x, threat.position.y, threat.position.z]
         .map((coordinate) => coordinate.toFixed(3))
         .join(',');

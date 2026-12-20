@@ -24,6 +24,7 @@ export interface EnemyHelicopterModel {
   readonly weaponAnchor: TransformNode;
   /** Opaque casters only. Glass and rotor blur are deliberately excluded. */
   readonly opaqueShadowMeshes: readonly Mesh[];
+  readonly rotorBlurMeshes: readonly Mesh[];
   /** Advances presentation-only rotor phases without allocating geometry. */
   animateRotors(deltaSeconds: number): void;
   /** Idempotently disposes hierarchy and factory-owned materials. */
@@ -66,7 +67,8 @@ export function createEnemyHelicopterModel(
   const body = new TransformNode(`${prefix}-body`, scene);
   body.parent = root;
   const parts = createModelPartRegistry(body);
-  const materials = createMaterials(scene, prefix);
+  const materials = createMaterials(scene, prefix, variant);
+  const rotorBlurMeshes: Mesh[] = [];
   const context: BuildContext = {
     scene,
     prefix,
@@ -86,6 +88,7 @@ export function createEnemyHelicopterModel(
       parts.register(mesh, { parent, castsShadow: false });
       mesh.material = material;
       mesh.isPickable = false;
+      rotorBlurMeshes.push(mesh);
       return mesh;
     },
   };
@@ -106,6 +109,7 @@ export function createEnemyHelicopterModel(
     tailRotor: built.tailRotor,
     weaponAnchor,
     opaqueShadowMeshes: parts.opaqueShadowMeshes,
+    rotorBlurMeshes,
     animateRotors(deltaSeconds: number): void {
       if (disposed) return;
       const delta = Number.isFinite(deltaSeconds) ? Math.min(Math.max(deltaSeconds, 0), 0.1) : 0;
@@ -129,66 +133,107 @@ export function createEnemyHelicopterModel(
 
 function buildMi24(context: BuildContext): BuiltVariant {
   const { scene, prefix, body, materials, solid, transparent } = context;
-  addFuselage(context, 'mi24', 0.78, 0.58, 1.24);
+  addFuselage(context, 'mi24', 0.82, 0.58, 1.24);
   const cabin = solid(
-    CreateBox(`${prefix}-mi24-cabin`, { width: 1.2, height: 0.7, depth: 1.18 }, scene),
+    CreateBox(`${prefix}-mi24-cabin`, { width: 1.42, height: 0.76, depth: 1.38 }, scene),
     materials.olive,
   );
-  cabin.position.set(0, -0.06, -0.32);
-  addCockpit(
-    transparent,
-    scene,
-    materials.glass,
-    `${prefix}-mi24-cockpit-front`,
-    0.72,
-    0.56,
-    0.72,
-    0.06,
-    1.04,
-  );
-  addCockpit(transparent, scene, materials.glass, `${prefix}-mi24-cockpit-rear`, 0.66, 0.7, 0.84, 0.34, 0.5);
-  addTwinEngines(context, 'mi24', 0.61, 0.44, -0.32);
-  addStubWings(context, 'mi24', 1.36, -0.1, -0.15);
+  cabin.position.set(0, -0.06, -0.34);
+  for (const [station, y, z, width, length] of [
+    ['front', 0.22, 1.03, 0.42, 0.46],
+    ['rear', 0.51, 0.43, 0.4, 0.43],
+  ] as const) {
+    const canopy = transparent(
+      CreateSphere(`${prefix}-mi24-cockpit-${station}`, { diameter: 2, segments: 8 }, scene),
+      materials.glass,
+    );
+    canopy.scaling.set(width, 0.31, length);
+    canopy.position.set(0, y, z);
+    canopy.convertToFlatShadedMesh();
+  }
+  for (const side of [-1, 1] as const) {
+    for (const [index, z] of [-0.32, -0.68].entries()) {
+      const window = solid(
+        CreateBox(
+          `${prefix}-mi24-cabin-window-${side}-${index}`,
+          { width: 0.035, height: 0.16, depth: 0.21 },
+          scene,
+        ),
+        materials.dark,
+      );
+      window.position.set(side * 0.715, 0.18, z);
+    }
+  }
+  addTwinEngines(context, 'mi24', 0.62, 0.45, -0.39);
+  addStubWings(context, 'mi24', 1.56, -0.1, -0.15, 0.22);
   addTail(context, 'mi24', true);
-  addChinGun(context, 'mi24', -0.52, 1.08);
+  const weaponPosition = addChinGun(context, 'mi24', -0.52, 1.08);
   const mainRotor = addMainRotor(context, 'mi24-main-rotor', body, 5, 2.05, 1.06, -0.16);
   const tailRotor = addTailRotor(context, 'mi24-tail-rotor', 0.12, 0.42, -1.82, 0.42, 5);
-  return { mainRotors: [mainRotor], tailRotor, weaponPosition: [0, -0.5, 1.43] };
+  return { mainRotors: [mainRotor], tailRotor, weaponPosition };
 }
 
 function buildMi28(context: BuildContext): BuiltVariant {
   const { scene, prefix, body, materials, solid, transparent } = context;
-  addFuselage(context, 'mi28', 0.7, 0.52, 1.16);
+  addFuselage(context, 'mi28', 0.56, 0.5, 1.2);
+  addCockpit(transparent, scene, materials.glass, `${prefix}-mi28-cockpit-front`, 0.8, 0.44, 0.6, 0.14, 1.04);
   addCockpit(
     transparent,
     scene,
     materials.glass,
-    `${prefix}-mi28-cockpit-front`,
+    `${prefix}-mi28-cockpit-rear`,
     0.72,
-    0.48,
-    0.68,
-    0.02,
-    1.02,
+    0.58,
+    0.67,
+    0.47,
+    0.42,
   );
-  addCockpit(transparent, scene, materials.glass, `${prefix}-mi28-cockpit-rear`, 0.66, 0.64, 0.8, 0.34, 0.46);
   const radome = solid(
     CreateSphere(`${prefix}-mi28-nose-radome`, { diameter: 0.46, segments: 8 }, scene),
     materials.dark,
   );
   radome.position.set(0, -0.2, 1.28);
   radome.scaling.set(0.82, 0.7, 1);
-  addTwinEngines(context, 'mi28', 0.65, 0.36, -0.36);
-  addStubWings(context, 'mi28', 1.3, -0.16, -0.1);
+  addTwinEngines(context, 'mi28', 0.53, 0.36, -0.36);
+  addStubWings(context, 'mi28', 1.02, -0.15, -0.1);
+  for (const side of [-1, 1] as const) {
+    const strut = solid(
+      CreateCylinder(
+        `${prefix}-mi28-landing-strut-${side}`,
+        { height: 0.32, diameter: 0.08, tessellation: 6 },
+        scene,
+      ),
+      materials.dark,
+    );
+    strut.position.set(side * 0.46, -0.47, -0.08);
+    strut.rotation.z = side * -0.3;
+    const wheel = solid(
+      CreateCylinder(
+        `${prefix}-mi28-landing-wheel-${side}`,
+        { height: 0.13, diameter: 0.26, tessellation: 10 },
+        scene,
+      ),
+      materials.dark,
+    );
+    wheel.position.set(side * 0.55, -0.64, -0.08);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  const tailWheel = solid(
+    CreateCylinder(`${prefix}-mi28-tail-wheel`, { height: 0.11, diameter: 0.22, tessellation: 10 }, scene),
+    materials.dark,
+  );
+  tailWheel.position.set(0, -0.43, -1.62);
+  tailWheel.rotation.z = Math.PI / 2;
   addTail(context, 'mi28', true);
   const tailPlane = solid(
     CreateBox(`${prefix}-mi28-tail-plane`, { width: 1.05, height: 0.08, depth: 0.38 }, scene),
     materials.sand,
   );
   tailPlane.position.set(0, 0.25, -1.82);
-  addChinGun(context, 'mi28', -0.5, 1.02);
+  const weaponPosition = addChinGun(context, 'mi28', -0.5, 1.02);
   const mainRotor = addMainRotor(context, 'mi28-main-rotor', body, 5, 2.05, 1.04, -0.16);
   const tailRotor = addTailRotor(context, 'mi28-tail-rotor', 0.13, 0.44, -1.82, 0.42, 4);
-  return { mainRotors: [mainRotor], tailRotor, weaponPosition: [0, -0.48, 1.4] };
+  return { mainRotors: [mainRotor], tailRotor, weaponPosition };
 }
 
 function buildKa50(context: BuildContext): BuiltVariant {
@@ -224,7 +269,7 @@ function buildKa50(context: BuildContext): BuiltVariant {
   cannon.rotation.x = Math.PI / 2;
   const lower = addMainRotor(context, 'ka50-main-rotor-lower', body, 3, 2, 1.0, -0.14);
   const upper = addMainRotor(context, 'ka50-main-rotor-upper', body, 3, 2, 1.28, -0.14);
-  return { mainRotors: [lower, upper], tailRotor: null, weaponPosition: [0.54, -0.25, 0.98] };
+  return { mainRotors: [lower, upper], tailRotor: null, weaponPosition: [0.54, -0.25, 0.95] };
 }
 
 function addFuselage(context: BuildContext, label: string, x: number, y: number, z: number): void {
@@ -284,7 +329,14 @@ function addTwinEngines(context: BuildContext, label: string, x: number, y: numb
   }
 }
 
-function addStubWings(context: BuildContext, label: string, span: number, y: number, z: number): void {
+function addStubWings(
+  context: BuildContext,
+  label: string,
+  span: number,
+  y: number,
+  z: number,
+  dihedral = 0.08,
+): void {
   for (const side of [-1, 1] as const) {
     const wing = context.solid(
       CreateBox(
@@ -294,8 +346,8 @@ function addStubWings(context: BuildContext, label: string, span: number, y: num
       ),
       context.materials.olive,
     );
-    wing.position.set(side * 0.88, y, z);
-    wing.rotation.z = side * -0.08;
+    wing.position.set(side * (0.3 + span / 2), y, z);
+    wing.rotation.z = side * -dihedral;
     const pod = context.solid(
       CreateCylinder(
         `${context.prefix}-${label}-weapon-pod-${side}`,
@@ -304,7 +356,7 @@ function addStubWings(context: BuildContext, label: string, span: number, y: num
       ),
       context.materials.dark,
     );
-    pod.position.set(side * 1.5, y - 0.18, z + 0.06);
+    pod.position.set(side * (0.3 + span - 0.16), y - 0.18 - (Math.sin(dihedral) * span) / 2, z + 0.06);
     pod.rotation.x = Math.PI / 2;
   }
 }
@@ -421,7 +473,12 @@ function addTailRotor(
   return rotor;
 }
 
-function addChinGun(context: BuildContext, label: string, y: number, z: number): void {
+function addChinGun(
+  context: BuildContext,
+  label: string,
+  y: number,
+  z: number,
+): readonly [number, number, number] {
   const pod = context.solid(
     CreateSphere(`${context.prefix}-${label}-chin-gun`, { diameter: 0.35, segments: 6 }, context.scene),
     context.materials.dark,
@@ -436,11 +493,14 @@ function addChinGun(context: BuildContext, label: string, y: number, z: number):
     ),
     context.materials.dark,
   );
-  barrel.position.set(0, y - 0.02, z + 0.46);
+  const barrelCenterY = y - 0.02;
+  const barrelCenterZ = z + 0.46;
+  barrel.position.set(0, barrelCenterY, barrelCenterZ);
   barrel.rotation.x = Math.PI / 2;
+  return [0, barrelCenterY, barrelCenterZ + 0.36];
 }
 
-function createMaterials(scene: Scene, prefix: string): ModelMaterials {
+function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterVariant): ModelMaterials {
   const create = (name: string, diffuse: string, specular: string): StandardMaterial => {
     const material = new StandardMaterial(`${prefix}-${name}`, scene);
     material.diffuseColor = Color3.FromHexString(diffuse);
@@ -454,8 +514,12 @@ function createMaterials(scene: Scene, prefix: string): ModelMaterials {
   rotorBlur.disableLighting = true;
   rotorBlur.backFaceCulling = false;
   return {
-    olive: create('olive', '#505a40', '#252b1f'),
-    sand: create('sand', '#9d8b63', '#3b3527'),
+    olive: create(
+      'olive',
+      { 'mi-24': '#67724a', 'mi-28': '#414a3e', 'ka-50': '#505a40' }[variant],
+      '#252b1f',
+    ),
+    sand: create('sand', variant === 'mi-24' ? '#b29b68' : '#9d8b63', '#3b3527'),
     dark: create('dark', '#282c29', '#4b514c'),
     glass,
     rotor: create('rotor', '#343831', '#11130f'),

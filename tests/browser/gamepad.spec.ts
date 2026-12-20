@@ -1,21 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-interface MockGamepadPatch {
-  axes?: number[];
-  buttons?: number[];
-  connected?: boolean;
-  id?: string;
-  focused?: boolean;
-}
-
-async function setGamepad(page: Page, patch: MockGamepadPatch): Promise<void> {
-  await page.evaluate((next) => {
-    const controls = window as typeof window & {
-      setMockGamepad: (value: MockGamepadPatch) => void;
-    };
-    controls.setMockGamepad(next);
-  }, patch);
-}
+import { installMockGamepad, setGamepad, type MockGamepadPatch } from './gamepad-fixture';
 
 function parsePosition(value: string | null): number[] {
   if (!value) throw new Error('Flight position is unavailable.');
@@ -24,39 +9,7 @@ function parsePosition(value: string | null): number[] {
 
 test('standard gamepad pauses safely and resumes flight without firing held weapons', async ({ page }) => {
   test.setTimeout(90_000);
-  await page.addInitScript(() => {
-    const state = {
-      axes: [0, 0, 0, 0],
-      buttons: [] as number[],
-      connected: true,
-      id: 'synthetic-standard-controller',
-      focused: true,
-    };
-    Object.defineProperty(window, 'setMockGamepad', {
-      configurable: true,
-      value: (patch: Partial<typeof state>) => Object.assign(state, patch),
-    });
-    Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => state.focused });
-    Object.defineProperty(navigator, 'getGamepads', {
-      configurable: true,
-      value: () => [
-        {
-          axes: [...state.axes],
-          buttons: Array.from({ length: 18 }, (_, index) => ({
-            pressed: state.buttons.includes(index),
-            touched: state.buttons.includes(index),
-            value: state.buttons.includes(index) ? 1 : 0,
-          })),
-          connected: state.connected,
-          id: state.id,
-          index: 0,
-          mapping: 'standard',
-          timestamp: performance.now(),
-          vibrationActuator: null,
-        },
-      ],
-    });
-  });
+  await installMockGamepad(page);
 
   await page.goto('/?seed=2468');
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {

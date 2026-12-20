@@ -22,7 +22,8 @@ for (const viewport of [
     const map = page.locator('.tactical-map');
     const legend = page.locator('.map-legend');
     await expect(map).toBeVisible();
-    await expect(legend.locator('.key')).toHaveCount(7);
+    await expect(legend.locator('.key:visible')).toHaveCount(8);
+    await expect(page.locator('#air-key')).toBeVisible();
     await expect(legend).toContainText('Waypoint');
     await expect(legend).toContainText('Threat');
     await expect(legend).toContainText('Objective');
@@ -70,6 +71,13 @@ for (const viewport of [
     await page.screenshot({
       path: testInfo.outputPath(`tactical-map-${viewport.width}x${viewport.height}.png`),
     });
+    if (viewport.width === 1280) {
+      await page.goto('/?seed=43&generator=1.6.0&rules=1.4.0');
+      await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+      await expect(legend.locator('.key:visible')).toHaveCount(7);
+      await expect(page.locator('#air-key')).toBeHidden();
+      await expect(page.locator('.target-indicator[data-threat-kind="helicopter"]')).toHaveCount(0);
+    }
     expect(errors, errors.join('\n')).toEqual([]);
   });
 }

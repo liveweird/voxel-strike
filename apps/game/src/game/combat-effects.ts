@@ -52,6 +52,7 @@ export interface CombatEffects {
     frameSeconds: number,
     mode: CombatEffectsMode,
     renderedRocketPositions?: ReadonlyMap<string, Readonly<WorldVector3>>,
+    renderedAerialWreckPositions?: ReadonlyMap<string, Readonly<WorldVector3>>,
   ): void;
   diagnostics(): CombatEffectsDiagnostics;
   dispose(): void;
@@ -106,8 +107,12 @@ interface RocketSample {
 }
 
 /** Scene-owned, bounded presentation for weapon traces, impacts, smoke, and wreck fire. */
-export function createCombatEffects(scene: Scene, surfaceHeight: SurfaceHeightQuery): CombatEffects {
-  return new BabylonCombatEffects(scene, surfaceHeight);
+export function createCombatEffects(
+  scene: Scene,
+  surfaceHeight: SurfaceHeightQuery,
+  aerialIds: ReadonlySet<string> = new Set(),
+): CombatEffects {
+  return new BabylonCombatEffects(scene, surfaceHeight, aerialIds);
 }
 
 class BabylonCombatEffects implements CombatEffects {
@@ -126,7 +131,11 @@ class BabylonCombatEffects implements CombatEffects {
   #wreckCursor = 0;
   #disposed = false;
 
-  constructor(scene: Scene, surfaceHeight: SurfaceHeightQuery) {
+  constructor(
+    scene: Scene,
+    surfaceHeight: SurfaceHeightQuery,
+    private readonly aerialIds: ReadonlySet<string>,
+  ) {
     this.#surfaceHeight = surfaceHeight;
     const coreMaterial = material(scene, 'combat-effect-core', '#fff0ad', '#ff9b2f', 0.95);
     const impactMaterial = material(scene, 'combat-effect-impact', '#ffe49a', '#ff8b2e', 0.9);
@@ -219,7 +228,11 @@ class BabylonCombatEffects implements CombatEffects {
             this.#activateExplosion(snapshot.combat.flight.position, { x: 0, y: 1, z: 0 });
           } else {
             const threat = snapshot.combat.threats.find(({ id }) => id === event.targetId);
-            if (threat) this.#activateWreck(event.targetId, threat.position);
+            if (threat) {
+              if (this.aerialIds.has(event.targetId))
+                this.#activateExplosion(threat.position, { x: 0, y: 1, z: 0 });
+              this.#activateWreck(event.targetId, threat.position);
+            }
           }
           break;
         }
@@ -233,6 +246,7 @@ class BabylonCombatEffects implements CombatEffects {
     frameSeconds: number,
     mode: CombatEffectsMode,
     renderedRocketPositions?: ReadonlyMap<string, Readonly<WorldVector3>>,
+    renderedAerialWreckPositions?: ReadonlyMap<string, Readonly<WorldVector3>>,
   ): void {
     if (this.#disposed) return;
     const paused = mode === 'paused';
@@ -252,8 +266,13 @@ class BabylonCombatEffects implements CombatEffects {
     for (const slot of this.#particles?.wrecks ?? []) {
       if (slot.remaining <= 0 || !slot.position) continue;
       slot.remaining = Math.max(0, slot.remaining - delta);
-      const ground = this.#surfaceHeight(slot.position.x, slot.position.z);
-      slot.emitter.set(slot.position.x, (ground ?? slot.position.y) + 0.3, slot.position.z);
+      if (slot.targetId !== undefined && this.aerialIds.has(slot.targetId)) {
+        const rendered = renderedAerialWreckPositions?.get(slot.targetId) ?? slot.position;
+        slot.emitter.set(rendered.x, rendered.y + 0.3, rendered.z);
+      } else {
+        const ground = this.#surfaceHeight(slot.position.x, slot.position.z);
+        slot.emitter.set(slot.position.x, (ground ?? slot.position.y) + 0.3, slot.position.z);
+      }
       if (slot.remaining === 0) {
         disposeSystem(slot.fire);
         disposeSystem(slot.smoke);

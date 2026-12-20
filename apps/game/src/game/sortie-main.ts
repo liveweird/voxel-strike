@@ -1,4 +1,4 @@
-import { DETAIL_HALF_GENERATOR_VERSION, DETAIL_QUARTER_GENERATOR_VERSION } from '@voxel-strike/generation';
+import { AERIAL_FINE_GENERATOR_VERSION, AERIAL_EXTRA_FINE_GENERATOR_VERSION } from '@voxel-strike/generation';
 import './sortie.css';
 import './pause-controls.css';
 
@@ -31,6 +31,7 @@ import { DebrisEffects, DEFAULT_FRAGMENT_SIZE, GAME_DEBRIS_BODY_LIMIT } from '..
 import { FlightControls, isFormControlTarget } from './controls';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
+import { selectAirAimTarget } from './air-targeting';
 import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
 import {
@@ -73,7 +74,6 @@ import {
   isDifficulty,
   latestSortieDescriptor,
   LEGACY_SORTIE_RULES_VERSION,
-  LATEST_SORTIE_RULES_VERSION,
   INERTIAL_SORTIE_RULES_VERSION,
   resolveSortieRules,
   type SortieRuntimeDescriptor,
@@ -165,6 +165,8 @@ let runtime: SortieRuntime;
 let generated: SortiePresentation;
 let terrain: SortieTerrainView;
 let combatConfig: Readonly<CombatConfig>;
+let aerialIds: ReadonlySet<string> = new Set();
+let lockedAirThreatId: string | undefined;
 let visuals: SortieVisuals | undefined;
 let combatEffects: CombatEffects | undefined;
 let current: SortieSnapshot;
@@ -211,9 +213,9 @@ function startSortie(seed: number): void {
 }
 
 function selectedTerrainDetail() {
-  return terrainDetailSelect.value === DETAIL_QUARTER_GENERATOR_VERSION
-    ? DETAIL_QUARTER_GENERATOR_VERSION
-    : DETAIL_HALF_GENERATOR_VERSION;
+  return terrainDetailSelect.value === AERIAL_EXTRA_FINE_GENERATOR_VERSION
+    ? AERIAL_EXTRA_FINE_GENERATOR_VERSION
+    : AERIAL_FINE_GENERATOR_VERSION;
 }
 
 function selectedDifficulty() {
@@ -254,6 +256,10 @@ function installRuntime(next: SortieRuntime): void {
   generated = next.generated;
   terrain = next.terrain;
   combatConfig = resolveSortieRules(next.descriptor).combat;
+  aerialIds = new Set(
+    (generated.combat.threats ?? []).filter(({ aerial }) => aerial !== undefined).map(({ id }) => id),
+  );
+  lockedAirThreatId = undefined;
   current = next.snapshot;
   previous = current;
   telemetry?.reset();
@@ -263,7 +269,7 @@ function installRuntime(next: SortieRuntime): void {
   audio.reset(current);
   chunkRenderer.rebuildAll(terrain);
   visuals = createSortieVisuals(scene, shadows, generated);
-  combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z));
+  combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
   if (pauseDialog.open) pauseDialog.close();
   if (debriefDialog.open) debriefDialog.close();
@@ -282,8 +288,8 @@ function installRuntime(next: SortieRuntime): void {
   difficultySelect.value = next.descriptor.difficulty;
   terrainDetailSelect.value =
     next.generated.world.voxelSize === 0.25
-      ? DETAIL_QUARTER_GENERATOR_VERSION
-      : DETAIL_HALF_GENERATOR_VERSION;
+      ? AERIAL_EXTRA_FINE_GENERATOR_VERSION
+      : AERIAL_FINE_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   const terrainName =
@@ -293,7 +299,7 @@ function installRuntime(next: SortieRuntime): void {
         ? 'Fine terrain'
         : 'Extra fine terrain';
   const steering =
-    rulesVersion === LATEST_SORTIE_RULES_VERSION
+    combatConfig.collisionDamage !== undefined
       ? 'Inertia + impacts'
       : rulesVersion === INERTIAL_SORTIE_RULES_VERSION
         ? 'Inertial steering'
@@ -389,20 +395,32 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
       basis,
       target ? { x: target.x - flight.position.x, z: target.z - flight.position.z } : undefined,
     );
+    const airTarget =
+      controls.aimSource === 'gamepad'
+        ? selectAirAimTarget(terrain, flight, current.combat.threats, aerialIds, input.aim, combatConfig)
+        : undefined;
+    lockedAirThreatId = airTarget?.id;
+    const aimPoint = airTarget?.position ?? (controls.aimSource === 'pointer' ? target : null);
+    if (airTarget) {
+      const dx = airTarget.position.x - flight.position.x;
+      const dz = airTarget.position.z - flight.position.z;
+      const distance = Math.hypot(dx, dz);
+      input.aim = { x: dx / distance, z: dz / distance };
+    }
     const command: SortieCommand = {
       formatVersion: CONTRACT_FORMAT_VERSION,
       type: 'sortie-input',
       tick: current.combat.tick + 1,
       playerId: flight.playerId,
-      input: { flight: input, aimPoint: controls.aimSource === 'pointer' ? target : null },
+      input: { flight: input, aimPoint },
     };
     const frame = runtime.step(command);
     previous = current;
     current = frame.snapshot;
     for (const key of frame.dirtyChunks) dirtyChunks.add(key);
     commits.push(...frame.destructionCommits);
-    visuals?.consumeEvents(frame.events);
-    combatEffects?.consumeFrame(current, frame.events);
+    const presentationEvents = visuals?.consumeEvents(frame.events) ?? frame.events;
+    combatEffects?.consumeFrame(current, presentationEvents);
     damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);
     audio.consumeFrame(current, frame.events, { cameraRight: { ...basis.right, y: 0 } });
     accumulator -= FIXED_STEP_SECONDS;
@@ -519,6 +537,7 @@ function updateReticle(): void {
 }
 
 function resetAimFeedback(): void {
+  lockedAirThreatId = undefined;
   pointerTargetSelection = { point: null, reticleTarget: 'empty' };
   reticle.dataset.aimTarget = 'empty';
   clearCannonFeedback();
@@ -1061,18 +1080,26 @@ if (!disposed) {
       surfaceY,
       active,
     });
-    visuals?.update(current, visualDelta, presentationTimeSeconds);
+    visuals?.update(current, visualDelta, presentationTimeSeconds, paused ? 0 : frameSeconds);
     combatEffects?.update(
       frameSeconds,
       current.status !== 'active' ? 'terminal' : paused ? 'paused' : 'active',
       visuals?.rocketPositions,
+      visuals?.aerialWreckPositions,
     );
     debris.updateInstances();
     updateReticle();
     if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
     const physicsActive = scene.physicsEnabled;
     scene.render();
-    targetIndicators.update(current.combat.threats, terrain, scene, camera, engine);
+    targetIndicators.update(
+      current.combat.threats,
+      terrain,
+      scene,
+      camera,
+      engine,
+      active && controls.aimSource === 'gamepad' ? lockedAirThreatId : undefined,
+    );
     if (telemetry && work) {
       telemetry.recordFrame({
         ...work,
