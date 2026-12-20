@@ -267,6 +267,7 @@ describe('audio activation controls', () => {
     const controller = new AbortController();
     let muted = false;
     let level = 0.7;
+    let mixLevels = { rotor: 1, combat: 1, alerts: 1 };
     let unlocked = false;
     let unlockCalls = 0;
     const audio = {
@@ -279,6 +280,9 @@ describe('audio activation controls', () => {
       get volume() {
         return level;
       },
+      get mixLevels() {
+        return mixLevels;
+      },
       async unlock() {
         unlockCalls += 1;
         if (unlockCalls === 1) throw new Error('autoplay rejected');
@@ -290,6 +294,10 @@ describe('audio activation controls', () => {
       setVolume(value: number) {
         level = value;
       },
+      setMixLevel(group: 'rotor' | 'combat' | 'alerts', value: number) {
+        mixLevels = { ...mixLevels, [group]: value };
+      },
+      subscribeState() {},
     } as unknown as ReturnType<typeof createSortieAudio>;
 
     connectAudioControls(
@@ -298,6 +306,8 @@ describe('audio activation controls', () => {
       toggle as unknown as HTMLButtonElement,
       volume as unknown as HTMLInputElement,
       mute as unknown as HTMLInputElement,
+      fakeMixControls(),
+      new FakeAudioControl() as unknown as HTMLButtonElement,
       controller.signal,
     );
 
@@ -307,6 +317,7 @@ describe('audio activation controls', () => {
     expect(toggle.getAttribute('aria-pressed')).toBeNull();
     expect(volume.value).toBe('40');
     expect(mute.checked).toBe(false);
+    expect(mixLevels).toEqual({ rotor: 1, combat: 1, alerts: 1 });
 
     toggle.dispatchEvent(new Event('click'));
     toggle.dispatchEvent(new Event('click'));
@@ -328,7 +339,11 @@ describe('audio activation controls', () => {
     toggle.dispatchEvent(new Event('click'));
     expect(toggle.textContent).toBe('Sound off');
     expect(mute.checked).toBe(true);
-    expect(JSON.parse(stored.get('voxel-strike-audio-v1') ?? '{}')).toEqual({ muted: true, volume: 0.4 });
+    expect(JSON.parse(stored.get('voxel-strike-audio-v1') ?? '{}')).toEqual({
+      muted: true,
+      volume: 0.4,
+      mixLevels: { rotor: 1, combat: 1, alerts: 1 },
+    });
 
     toggle.dispatchEvent(new Event('click'));
     expect(toggle.textContent).toBe('Sound on');
@@ -349,6 +364,7 @@ describe('audio activation controls', () => {
       },
       muted: false,
       volume: 0.65,
+      mixLevels: { rotor: 1, combat: 1, alerts: 1 },
       unlock() {
         unlockCalls += 1;
         if (unlockCalls === 1) return new Promise<void>(() => undefined);
@@ -357,6 +373,8 @@ describe('audio activation controls', () => {
       },
       setMuted() {},
       setVolume() {},
+      setMixLevel() {},
+      subscribeState() {},
     } as unknown as ReturnType<typeof createSortieAudio>;
 
     connectAudioControls(
@@ -365,6 +383,8 @@ describe('audio activation controls', () => {
       toggle as unknown as HTMLButtonElement,
       volume as unknown as HTMLInputElement,
       mute as unknown as HTMLInputElement,
+      fakeMixControls(),
+      new FakeAudioControl() as unknown as HTMLButtonElement,
       new AbortController().signal,
     );
     toggle.dispatchEvent(new Event('click'));
@@ -395,6 +415,7 @@ describe('audio activation controls', () => {
         return muted;
       },
       volume: 0.65,
+      mixLevels: { rotor: 1, combat: 1, alerts: 1 },
       async unlock() {
         unlockCalls += 1;
         unlocked = true;
@@ -403,6 +424,8 @@ describe('audio activation controls', () => {
         muted = value;
       },
       setVolume() {},
+      setMixLevel() {},
+      subscribeState() {},
     } as unknown as ReturnType<typeof createSortieAudio>;
 
     connectAudioControls(
@@ -411,6 +434,8 @@ describe('audio activation controls', () => {
       toggle as unknown as HTMLButtonElement,
       volume as unknown as HTMLInputElement,
       mute as unknown as HTMLInputElement,
+      fakeMixControls(),
+      new FakeAudioControl() as unknown as HTMLButtonElement,
       new AbortController().signal,
     );
     mute.checked = true;
@@ -431,6 +456,80 @@ describe('audio activation controls', () => {
     expect(unlockCalls).toBe(1);
     expect(toggle.dataset.audioStatus).toBe('running');
   });
+
+  it('migrates legacy preferences and validates mix groups independently', () => {
+    const stored = new Map<string, string>([
+      [
+        'voxel-strike-audio-v1',
+        JSON.stringify({
+          muted: false,
+          volume: 0.4,
+          mixLevels: { rotor: 0.3, combat: 2, alerts: 0.4 },
+        }),
+      ],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    const audio = createSortieAudio();
+    const mix = fakeMixControls();
+
+    connectAudioControls(
+      audio,
+      new FakeAudioControl() as unknown as HTMLCanvasElement,
+      new FakeAudioControl() as unknown as HTMLButtonElement,
+      new FakeAudioControl() as unknown as HTMLInputElement,
+      new FakeAudioControl() as unknown as HTMLInputElement,
+      mix,
+      new FakeAudioControl() as unknown as HTMLButtonElement,
+      new AbortController().signal,
+    );
+
+    expect(audio.volume).toBe(0.4);
+    expect(audio.mixLevels).toEqual({ rotor: 0.3, combat: 1, alerts: 0.4 });
+    expect(mix.rotor.value).toBe('30');
+    expect(mix.combat.value).toBe('100');
+    expect(mix.alerts.value).toBe('40');
+
+    Object.defineProperty(mix.rotor, 'valueAsNumber', { value: 25, configurable: true });
+    mix.rotor.dispatchEvent(new Event('input'));
+    expect(audio.mixLevels).toEqual({ rotor: 0.25, combat: 1, alerts: 0.4 });
+    expect(JSON.parse(stored.get('voxel-strike-audio-v1') ?? '{}')).toMatchObject({
+      muted: false,
+      volume: 0.4,
+      mixLevels: { rotor: 0.25, combat: 1, alerts: 0.4 },
+    });
+  });
+
+  it('updates stale sound state and retries a suspended context from Resume flight', async () => {
+    const context = new FakeAudioContext('running');
+    const audio = createSortieAudio({ contextFactory: () => context.asAudioContext() });
+    const toggle = new FakeAudioControl();
+    const resume = new FakeAudioControl();
+    connectAudioControls(
+      audio,
+      new FakeAudioControl() as unknown as HTMLCanvasElement,
+      toggle as unknown as HTMLButtonElement,
+      new FakeAudioControl() as unknown as HTMLInputElement,
+      new FakeAudioControl() as unknown as HTMLInputElement,
+      fakeMixControls(),
+      resume as unknown as HTMLButtonElement,
+      new AbortController().signal,
+    );
+
+    toggle.dispatchEvent(new Event('click'));
+    await Promise.resolve();
+    expect(toggle.dataset.audioStatus).toBe('running');
+
+    context.changeState('suspended');
+    expect(toggle.dataset.audioStatus).toBe('locked');
+    resume.dispatchEvent(new Event('click'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(context.resumeCalls).toBe(1);
+    expect(toggle.dataset.audioStatus).toBe('running');
+  });
 });
 
 describe('lazy audio lifecycle', () => {
@@ -448,6 +547,7 @@ describe('lazy audio lifecycle', () => {
     audio.consumeFrame(initial, []);
     audio.setMuted(true);
     audio.setVolume(0.35);
+    audio.setMixLevel('rotor', 0.25);
     audio.pause();
     audio.resume();
     audio.stop();
@@ -455,6 +555,7 @@ describe('lazy audio lifecycle', () => {
     expect(audio.isUnlocked).toBe(false);
     expect(audio.muted).toBe(true);
     expect(audio.volume).toBe(0.35);
+    expect(audio.mixLevels).toEqual({ rotor: 0.25, combat: 1, alerts: 1 });
 
     await expect(audio.unlock()).rejects.toThrow('test context');
     expect(factoryCalls).toBe(1);
@@ -532,7 +633,7 @@ describe('lazy audio lifecycle', () => {
     const initial = snapshot();
     audio.reset(initial);
     audio.consumeFrame(initial, [playerCannonEvent()]);
-    const oldSoundNodes = context.nodes.slice(2);
+    const oldSoundNodes = context.nodes.slice(5);
 
     audio.reset(initial);
 
@@ -544,7 +645,7 @@ describe('lazy audio lifecycle', () => {
     const context = new FakeAudioContext('running');
     const audio = createSortieAudio({ contextFactory: () => context.asAudioContext() });
     await audio.unlock();
-    const rotorNodes = context.nodes.slice(2);
+    const rotorNodes = context.nodes.slice(5);
     const [base, overtone] = context.oscillators.slice(-2);
 
     base!.endNaturally();
@@ -600,8 +701,49 @@ describe('lazy audio lifecycle', () => {
     expect(() => createSortieAudio({ initialVolume: 1.1 })).toThrow(/volume/);
     const audio = createSortieAudio();
     expect(() => audio.setVolume(Number.NaN)).toThrow(/volume/);
+    expect(() => audio.setMixLevel('combat', 1.1)).toThrow(/combat audio level/);
     await audio.dispose();
     await expect(audio.unlock()).rejects.toThrow(/disposed/);
+  });
+
+  it('applies independent mix levels and suppresses zero-level transient voices', async () => {
+    const context = new FakeAudioContext('running');
+    const audio = createSortieAudio({ contextFactory: () => context.asAudioContext() });
+    audio.setMixLevel('rotor', 0);
+    audio.setMixLevel('combat', 0.5);
+    audio.setMixLevel('alerts', 0);
+    await audio.unlock();
+
+    const gains = context.nodes.filter((node): node is FakeGain => node instanceof FakeGain);
+    expect(gains[1]?.gain.directAssignments).toEqual([0]);
+    expect(gains[2]?.gain.directAssignments).toEqual([0.5]);
+    expect(gains[3]?.gain.directAssignments).toEqual([0]);
+    expect(gains[4]?.connections).toContain(gains[1]);
+    const beforeCombat = context.nodes.length;
+    audio.consumeFrame(snapshot(), [playerCannonEvent()]);
+    const combatGains = context.nodes
+      .slice(beforeCombat)
+      .filter((node): node is FakeGain => node instanceof FakeGain);
+    expect(combatGains[0]?.connections).toContain(gains[2]);
+
+    audio.setMixLevel('alerts', 0.75);
+    expect(gains[3]?.gain.values).toContain(0.75);
+    const beforeAlert = context.nodes.length;
+    audio.consumeFrame(snapshot(), [objectiveCompletedEvent()]);
+    const alertGains = context.nodes
+      .slice(beforeAlert)
+      .filter((node): node is FakeGain => node instanceof FakeGain);
+    expect(alertGains.every((gain) => gain.connections.includes(gains[3]!))).toBe(true);
+    audio.setMixLevel('alerts', 0);
+    const afterAlert = context.nodes.length;
+    audio.consumeFrame(snapshot(), [objectiveCompletedEvent()]);
+    expect(context.nodes).toHaveLength(afterAlert);
+    audio.setMixLevel('combat', 0);
+    audio.consumeFrame(snapshot(), [playerCannonEvent()]);
+    expect(context.nodes).toHaveLength(afterAlert);
+
+    await audio.dispose();
+    expect(gains.slice(1, 4).every((bus) => bus.disconnectCalls === 1)).toBe(true);
   });
 });
 
@@ -689,19 +831,44 @@ function objectiveCompletedEvent(): SortieEvent {
   };
 }
 
+function fakeMixControls() {
+  return {
+    rotor: new FakeAudioControl() as unknown as HTMLInputElement,
+    combat: new FakeAudioControl() as unknown as HTMLInputElement,
+    alerts: new FakeAudioControl() as unknown as HTMLInputElement,
+    rotorReading: new FakeAudioControl() as unknown as HTMLOutputElement,
+    combatReading: new FakeAudioControl() as unknown as HTMLOutputElement,
+    alertsReading: new FakeAudioControl() as unknown as HTMLOutputElement,
+  };
+}
+
 class FakeAudioParam {
-  value = 0;
+  #value = 0;
+  readonly values: number[] = [];
+  readonly directAssignments: number[] = [];
+
+  get value(): number {
+    return this.#value;
+  }
+
+  set value(value: number) {
+    this.#value = value;
+    this.directAssignments.push(value);
+  }
 
   setTargetAtTime(value: number): void {
     this.value = value;
+    this.values.push(value);
   }
 
   setValueAtTime(value: number): void {
     this.value = value;
+    this.values.push(value);
   }
 
   exponentialRampToValueAtTime(value: number): void {
     this.value = value;
+    this.values.push(value);
   }
 
   cancelScheduledValues(): void {}
@@ -792,7 +959,7 @@ class FakeCompressor extends FakeAudioNode {
   readonly release = new FakeAudioParam();
 }
 
-class FakeAudioContext {
+class FakeAudioContext extends EventTarget {
   readonly destination = new FakeAudioNode();
   readonly nodes: FakeAudioNode[] = [];
   readonly oscillators: FakeOscillator[] = [];
@@ -805,7 +972,9 @@ class FakeAudioContext {
   resumeFailures = 0;
   resumeKeepsSuspended = false;
 
-  constructor(public state: AudioContextState) {}
+  constructor(public state: AudioContextState) {
+    super();
+  }
 
   asAudioContext(): AudioContext {
     return this as unknown as AudioContext;
@@ -852,16 +1021,21 @@ class FakeAudioContext {
       this.resumeFailures -= 1;
       throw new Error('resume rejected');
     }
-    if (!this.resumeKeepsSuspended) this.state = 'running';
+    if (!this.resumeKeepsSuspended) this.changeState('running');
   }
 
   async suspend(): Promise<void> {
     this.suspendCalls += 1;
-    this.state = 'suspended';
+    this.changeState('suspended');
   }
 
   async close(): Promise<void> {
-    this.state = 'closed';
+    this.changeState('closed');
+  }
+
+  changeState(state: AudioContextState): void {
+    this.state = state;
+    this.dispatchEvent(new Event('statechange'));
   }
 
   private track<T extends FakeAudioNode>(node: T): T {

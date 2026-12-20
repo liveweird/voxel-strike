@@ -227,6 +227,15 @@ connectAudioControls(
   getElement<HTMLButtonElement>('sound-toggle'),
   getElement<HTMLInputElement>('sound-volume'),
   getElement<HTMLInputElement>('sound-muted'),
+  {
+    rotor: getElement<HTMLInputElement>('sound-rotor'),
+    combat: getElement<HTMLInputElement>('sound-combat'),
+    alerts: getElement<HTMLInputElement>('sound-alerts'),
+    rotorReading: getElement<HTMLOutputElement>('sound-rotor-reading'),
+    combatReading: getElement<HTMLOutputElement>('sound-combat-reading'),
+    alertsReading: getElement<HTMLOutputElement>('sound-alerts-reading'),
+  },
+  getElement<HTMLButtonElement>('resume-button'),
   abort.signal,
 );
 

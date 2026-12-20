@@ -1,35 +1,56 @@
-import type { SortieAudio } from './sortie-audio';
+import type { AudioMixGroup, AudioMixLevels, SortieAudio } from './sortie-audio';
 
 const PREFERENCES_KEY = 'voxel-strike-audio-v1';
 
 interface AudioPreferences {
   muted: boolean;
   volume: number;
+  mixLevels: AudioMixLevels;
 }
 
-const DEFAULT_PREFERENCES: Readonly<AudioPreferences> = { muted: false, volume: 0.65 };
+export interface AudioMixControlElements {
+  readonly rotor: HTMLInputElement;
+  readonly combat: HTMLInputElement;
+  readonly alerts: HTMLInputElement;
+  readonly rotorReading: HTMLOutputElement;
+  readonly combatReading: HTMLOutputElement;
+  readonly alertsReading: HTMLOutputElement;
+}
+
+const DEFAULT_PREFERENCES: Readonly<AudioPreferences> = {
+  muted: false,
+  volume: 0.65,
+  mixLevels: { rotor: 1, combat: 1, alerts: 1 },
+};
 const ACTIVATION_TIMEOUT_MS = 1_500;
 
 function readPreferences(): AudioPreferences {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? 'null');
-    if (
-      typeof stored === 'object' &&
-      stored !== null &&
-      'muted' in stored &&
-      'volume' in stored &&
-      typeof stored.muted === 'boolean' &&
-      typeof stored.volume === 'number' &&
-      Number.isFinite(stored.volume) &&
-      stored.volume >= 0 &&
-      stored.volume <= 1
-    ) {
-      return { muted: stored.muted, volume: stored.volume };
+    if (typeof stored === 'object' && stored !== null) {
+      const record = stored as Record<string, unknown>;
+      const levels =
+        typeof record.mixLevels === 'object' && record.mixLevels !== null
+          ? (record.mixLevels as Record<string, unknown>)
+          : {};
+      return {
+        muted: typeof record.muted === 'boolean' ? record.muted : DEFAULT_PREFERENCES.muted,
+        volume: validLevel(record.volume) ?? DEFAULT_PREFERENCES.volume,
+        mixLevels: {
+          rotor: validLevel(levels.rotor) ?? DEFAULT_PREFERENCES.mixLevels.rotor,
+          combat: validLevel(levels.combat) ?? DEFAULT_PREFERENCES.mixLevels.combat,
+          alerts: validLevel(levels.alerts) ?? DEFAULT_PREFERENCES.mixLevels.alerts,
+        },
+      };
     }
   } catch {
     // Audio remains usable when browser preferences are unavailable.
   }
-  return { ...DEFAULT_PREFERENCES };
+  return { ...DEFAULT_PREFERENCES, mixLevels: { ...DEFAULT_PREFERENCES.mixLevels } };
+}
+
+function validLevel(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
 }
 
 /** Local audio preferences and trusted-gesture activation, independent of sortie persistence. */
@@ -39,11 +60,14 @@ export function connectAudioControls(
   toggle: HTMLButtonElement,
   volume: HTMLInputElement,
   mute: HTMLInputElement,
+  mix: AudioMixControlElements,
+  resumeButton: HTMLButtonElement,
   signal: AbortSignal,
 ): void {
   const preferences = readPreferences();
   audio.setVolume(preferences.volume);
   audio.setMuted(preferences.muted);
+  for (const group of AUDIO_MIX_GROUPS) audio.setMixLevel(group, preferences.mixLevels[group]);
   let activation: 'idle' | 'pending' | 'failed' = 'idle';
   let activationAttempt = 0;
   let activationTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -79,11 +103,19 @@ export function connectAudioControls(
     toggle.setAttribute('aria-label', toggle.textContent ?? 'Sound');
     volume.value = String(Math.round(audio.volume * 100));
     mute.checked = audio.muted;
+    for (const group of AUDIO_MIX_GROUPS) {
+      const percent = Math.round(audio.mixLevels[group] * 100);
+      mix[group].value = String(percent);
+      mix[`${group}Reading`].textContent = `${percent}%`;
+    }
   }
 
   function persist(): void {
     try {
-      localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ muted: audio.muted, volume: audio.volume }));
+      localStorage.setItem(
+        PREFERENCES_KEY,
+        JSON.stringify({ muted: audio.muted, volume: audio.volume, mixLevels: audio.mixLevels }),
+      );
     } catch {
       // Preferences are optional and cannot prevent flight or saving.
     }
@@ -119,6 +151,8 @@ export function connectAudioControls(
 
   canvas.addEventListener('pointerdown', unlock, { signal });
   canvas.addEventListener('keydown', unlock, { signal });
+  resumeButton.addEventListener('click', unlock, { signal });
+  audio.subscribeState(update, signal);
   signal.addEventListener(
     'abort',
     () => {
@@ -161,5 +195,18 @@ export function connectAudioControls(
     },
     { signal },
   );
+  for (const group of AUDIO_MIX_GROUPS) {
+    mix[group].addEventListener(
+      'input',
+      () => {
+        audio.setMixLevel(group, mix[group].valueAsNumber / 100);
+        persist();
+        update();
+      },
+      { signal },
+    );
+  }
   update();
 }
+
+const AUDIO_MIX_GROUPS = ['rotor', 'combat', 'alerts'] as const satisfies readonly AudioMixGroup[];

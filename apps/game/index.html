@@ -220,6 +220,24 @@
           <label class="ambient-setting" for="sound-muted">
             <input id="sound-muted" type="checkbox" /> Mute sound
           </label>
+          <details class="audio-mix">
+            <summary>Audio mix</summary>
+            <div class="audio-mix-controls">
+              <label for="sound-rotor"
+                >Rotor <output id="sound-rotor-reading" for="sound-rotor">100%</output></label
+              >
+              <input id="sound-rotor" type="range" min="0" max="100" step="5" value="100" />
+              <label for="sound-combat"
+                >Combat effects <output id="sound-combat-reading" for="sound-combat">100%</output></label
+              >
+              <input id="sound-combat" type="range" min="0" max="100" step="5" value="100" />
+              <label for="sound-alerts"
+                >Alerts &amp; mission
+                <output id="sound-alerts-reading" for="sound-alerts">100%</output></label
+              >
+              <input id="sound-alerts" type="range" min="0" max="100" step="5" value="100" />
+            </div>
+          </details>
           <label class="render-scale-setting" for="render-scale">
             Render resolution
             <select id="render-scale" name="render-scale">

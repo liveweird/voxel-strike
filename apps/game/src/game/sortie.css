@@ -714,6 +714,40 @@ kbd {
   width: 100%;
   accent-color: var(--amber);
 }
+.audio-mix {
+  width: min(230px, 100%);
+  margin: -8px auto 18px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+.audio-mix summary {
+  padding: 6px 0;
+  color: var(--amber);
+  cursor: pointer;
+}
+.audio-mix summary:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+.audio-mix-controls {
+  display: grid;
+  gap: 5px;
+  padding: 7px 0 3px;
+}
+.audio-mix-controls label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.audio-mix-controls output {
+  font-variant-numeric: tabular-nums;
+}
+.audio-mix-controls input {
+  width: 100%;
+  margin-bottom: 5px;
+  accent-color: var(--amber);
+}
 #debrief-summary {
   color: var(--muted);
   font-size: 12px;

@@ -4,9 +4,14 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Independent persistent rotor, combat effects, and alerts/mission audio levels in the pause menu, with compatible v0.32 preference migration.
+
 ### Fixed
 
 - Stop held pointer weapons when the pointer leaves the battlefield and require a fresh in-bounds press; return keyboard flight focus after pointer-activated nonmodal sortie actions.
+- Refresh the Sound control when the browser suspends audio and retry activation through the explicit Resume flight gesture.
 
 ## [0.32.0] - 2026-12-20
 

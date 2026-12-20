@@ -30,6 +30,14 @@ export interface SortieAudioOptions {
   readonly contextFactory?: () => AudioContext;
 }
 
+export type AudioMixGroup = 'rotor' | 'combat' | 'alerts';
+
+export interface AudioMixLevels {
+  readonly rotor: number;
+  readonly combat: number;
+  readonly alerts: number;
+}
+
 export interface SortieAudioSpatialBasis {
   /** Player-centered world-space direction that should pan fully right. */
   readonly cameraRight: WorldVector3;
@@ -44,6 +52,8 @@ export interface SortieAudio {
   readonly isUnlocked: boolean;
   readonly muted: boolean;
   readonly volume: number;
+  readonly mixLevels: AudioMixLevels;
+  subscribeState(listener: () => void, signal: AbortSignal): void;
   unlock(): Promise<void>;
   reset(snapshot: SortieSnapshot): void;
   consumeFrame(
@@ -53,6 +63,7 @@ export interface SortieAudio {
   ): void;
   setMuted(muted: boolean): void;
   setVolume(volume: number): void;
+  setMixLevel(group: AudioMixGroup, level: number): void;
   pause(): void;
   resume(): void;
   stop(): void;
@@ -61,6 +72,7 @@ export interface SortieAudio {
 
 const DEFAULT_MAX_VOICES = 20;
 const SPATIAL_ATTENUATION_DISTANCE = 80;
+const DEFAULT_MIX_LEVELS: AudioMixLevels = { rotor: 1, combat: 1, alerts: 1 };
 
 /** Derive a restrained rotor bed from authoritative flight motion. */
 export function rotorSoundState(snapshot: SortieSnapshot): RotorSoundState {
@@ -198,6 +210,8 @@ interface RotorGraph {
   readonly gain: GainNode;
 }
 
+type AudioMixBuses = Readonly<Record<AudioMixGroup, GainNode>>;
+
 interface SoundPresentation {
   readonly cue: SoundCue;
   readonly position?: WorldVector3;
@@ -207,15 +221,19 @@ class WebSortieAudio implements SortieAudio {
   readonly #maxVoices: number;
   readonly #contextFactory: () => AudioContext;
   readonly #voices: ActiveVoice[] = [];
+  readonly #stateListeners = new Set<() => void>();
   #context: AudioContext | undefined;
+  readonly #contextStateListener = (): void => this.#notifyState();
   #master: GainNode | undefined;
   #compressor: DynamicsCompressorNode | undefined;
+  #mixBuses: AudioMixBuses | undefined;
   #noise: AudioBuffer | undefined;
   #rotor: RotorGraph | undefined;
   #previousThreats: readonly ThreatSnapshot[] = [];
   #rotorState: RotorSoundState = { frequencyHz: 22, gain: 0 };
   #muted = false;
   #volume: number;
+  #mixLevels: AudioMixLevels = DEFAULT_MIX_LEVELS;
   #paused = false;
   #disposed = false;
 
@@ -241,6 +259,17 @@ class WebSortieAudio implements SortieAudio {
     return this.#volume;
   }
 
+  get mixLevels(): AudioMixLevels {
+    return this.#mixLevels;
+  }
+
+  subscribeState(listener: () => void, signal: AbortSignal): void {
+    this.#assertUsable();
+    if (signal.aborted) return;
+    this.#stateListeners.add(listener);
+    signal.addEventListener('abort', () => this.#stateListeners.delete(listener), { once: true });
+  }
+
   async unlock(): Promise<void> {
     this.#assertUsable();
     if (!this.#context) this.#initializeContext();
@@ -248,6 +277,7 @@ class WebSortieAudio implements SortieAudio {
     if (this.#context?.state !== 'running') throw new Error('Browser audio remained suspended.');
     this.#applyMaster();
     this.#applyRotor();
+    this.#notifyState();
   }
 
   reset(snapshot: SortieSnapshot): void {
@@ -312,6 +342,13 @@ class WebSortieAudio implements SortieAudio {
     this.#applyMaster();
   }
 
+  setMixLevel(group: AudioMixGroup, level: number): void {
+    this.#assertUsable();
+    assertUnitInterval(level, `${group} audio level`);
+    this.#mixLevels = { ...this.#mixLevels, [group]: level };
+    this.#applyMixLevel(group);
+  }
+
   pause(): void {
     this.#assertUsable();
     if (this.#paused) return;
@@ -344,11 +381,15 @@ class WebSortieAudio implements SortieAudio {
     const context = this.#context;
     const master = this.#master;
     const compressor = this.#compressor;
+    const mixBuses = this.#mixBuses;
     this.#context = undefined;
     this.#master = undefined;
     this.#compressor = undefined;
+    this.#mixBuses = undefined;
     this.#noise = undefined;
-    disconnectNodes([master, compressor]);
+    this.#stateListeners.clear();
+    context?.removeEventListener('statechange', this.#contextStateListener);
+    disconnectNodes([mixBuses?.rotor, mixBuses?.combat, mixBuses?.alerts, master, compressor]);
     if (context && context.state !== 'closed') await context.close();
   }
 
@@ -356,16 +397,29 @@ class WebSortieAudio implements SortieAudio {
     const context = this.#contextFactory();
     const master = context.createGain();
     const compressor = context.createDynamicsCompressor();
+    const mixBuses: AudioMixBuses = {
+      rotor: context.createGain(),
+      combat: context.createGain(),
+      alerts: context.createGain(),
+    };
     compressor.threshold.value = -12;
     compressor.knee.value = 12;
     compressor.ratio.value = 5;
     compressor.attack.value = 0.003;
     compressor.release.value = 0.18;
+    for (const group of Object.keys(mixBuses) as AudioMixGroup[]) {
+      mixBuses[group].gain.value = this.#mixLevels[group];
+    }
     master.connect(compressor).connect(context.destination);
+    mixBuses.rotor.connect(master);
+    mixBuses.combat.connect(master);
+    mixBuses.alerts.connect(master);
     this.#context = context;
     this.#master = master;
     this.#compressor = compressor;
+    this.#mixBuses = mixBuses;
     this.#noise = createNoiseBuffer(context);
+    context.addEventListener('statechange', this.#contextStateListener);
     this.#applyMaster();
   }
 
@@ -374,10 +428,15 @@ class WebSortieAudio implements SortieAudio {
     this.#master.gain.setTargetAtTime(this.#muted ? 0 : this.#volume, this.#context.currentTime, 0.015);
   }
 
+  #applyMixLevel(group: AudioMixGroup): void {
+    if (!this.#context || !this.#mixBuses) return;
+    this.#mixBuses[group].gain.setTargetAtTime(this.#mixLevels[group], this.#context.currentTime, 0.015);
+  }
+
   #startRotor(): void {
     if (
       !this.#context ||
-      !this.#master ||
+      !this.#mixBuses ||
       this.#rotor ||
       this.#context.state !== 'running' ||
       this.#paused ||
@@ -397,7 +456,7 @@ class WebSortieAudio implements SortieAudio {
     overtoneGain.gain.value = 0.28;
     base.connect(lowpass);
     overtone.connect(overtoneGain).connect(lowpass);
-    lowpass.connect(gain).connect(this.#master);
+    lowpass.connect(gain).connect(this.#mixBuses.rotor);
     base.start();
     overtone.start();
     this.#rotor = { base, overtone, overtoneGain, lowpass, gain };
@@ -431,76 +490,80 @@ class WebSortieAudio implements SortieAudio {
   #play(cue: SoundCue, spatial?: SpatialSoundMix): void {
     if (!this.#context || !this.#master || this.#context.state !== 'running' || this.#paused || this.#muted)
       return;
+    const group = mixGroupForCue(cue);
+    if (this.#mixLevels[group] === 0 || !this.#mixBuses) return;
+    const bus = this.#mixBuses[group];
     switch (cue) {
       case 'cannon':
-        this.#tone(118, 52, 0.085, 0.22, 'square');
+        this.#tone(bus, 118, 52, 0.085, 0.22, 'square');
         break;
       case 'rocket':
-        this.#tone(190, 72, 0.22, 0.18, 'sawtooth');
+        this.#tone(bus, 190, 72, 0.22, 0.18, 'sawtooth');
         break;
       case 'explosion':
-        this.#noiseBurst(0.48, 0.3, 520, spatial);
-        this.#tone(64, 34, 0.38, 0.2, 'sine', 0, spatial);
+        this.#noiseBurst(bus, 0.48, 0.3, 520, spatial);
+        this.#tone(bus, 64, 34, 0.38, 0.2, 'sine', 0, spatial);
         break;
       case 'hostile-fire':
-        this.#tone(155, 92, 0.16, 0.13, 'sawtooth', 0, spatial);
+        this.#tone(bus, 155, 92, 0.16, 0.13, 'sawtooth', 0, spatial);
         break;
       case 'machine-gun':
-        this.#tone(210, 135, 0.055, 0.09, 'square', 0, spatial);
-        this.#tone(205, 130, 0.05, 0.075, 'square', 0.065, spatial);
-        this.#tone(200, 125, 0.05, 0.065, 'square', 0.125, spatial);
+        this.#tone(bus, 210, 135, 0.055, 0.09, 'square', 0, spatial);
+        this.#tone(bus, 205, 130, 0.05, 0.075, 'square', 0.065, spatial);
+        this.#tone(bus, 200, 125, 0.05, 0.065, 'square', 0.125, spatial);
         break;
       case 'autocannon':
-        this.#noiseBurst(0.1, 0.11, 1_600, spatial);
-        this.#tone(135, 70, 0.12, 0.14, 'square', 0, spatial);
+        this.#noiseBurst(bus, 0.1, 0.11, 1_600, spatial);
+        this.#tone(bus, 135, 70, 0.12, 0.14, 'square', 0, spatial);
         break;
       case 'tank-shell':
-        this.#noiseBurst(0.18, 0.18, 720, spatial);
-        this.#tone(78, 42, 0.2, 0.17, 'sine', 0, spatial);
+        this.#noiseBurst(bus, 0.18, 0.18, 720, spatial);
+        this.#tone(bus, 78, 42, 0.2, 0.17, 'sine', 0, spatial);
         break;
       case 'manpad-launch':
-        this.#noiseBurst(0.2, 0.08, 3_200, spatial);
-        this.#tone(420, 160, 0.22, 0.07, 'sawtooth', 0, spatial);
+        this.#noiseBurst(bus, 0.2, 0.08, 3_200, spatial);
+        this.#tone(bus, 420, 160, 0.22, 0.07, 'sawtooth', 0, spatial);
         break;
       case 'sam-launch':
-        this.#noiseBurst(0.34, 0.13, 1_800, spatial);
-        this.#tone(150, 55, 0.38, 0.12, 'sawtooth', 0, spatial);
+        this.#noiseBurst(bus, 0.34, 0.13, 1_800, spatial);
+        this.#tone(bus, 150, 55, 0.38, 0.12, 'sawtooth', 0, spatial);
         break;
       case 'air-to-air-launch':
-        this.#noiseBurst(0.24, 0.1, 2_800, spatial);
-        this.#tone(520, 110, 0.32, 0.08, 'sawtooth', 0, spatial);
+        this.#noiseBurst(bus, 0.24, 0.1, 2_800, spatial);
+        this.#tone(bus, 520, 110, 0.32, 0.08, 'sawtooth', 0, spatial);
         break;
       case 'mortar-launch':
-        this.#noiseBurst(0.16, 0.12, 650, spatial);
-        this.#tone(115, 58, 0.18, 0.1, 'sine', 0, spatial);
+        this.#noiseBurst(bus, 0.16, 0.12, 650, spatial);
+        this.#tone(bus, 115, 58, 0.18, 0.1, 'sine', 0, spatial);
         break;
       case 'enemy-warning':
-        this.#tone(760, 760, 0.07, 0.12, 'square');
-        this.#tone(760, 760, 0.07, 0.12, 'square', 0.13);
+        this.#tone(bus, 760, 760, 0.07, 0.12, 'square');
+        this.#tone(bus, 760, 760, 0.07, 0.12, 'square', 0.13);
         break;
       case 'objective':
-        this.#tone(440, 660, 0.16, 0.11, 'triangle');
-        this.#tone(660, 880, 0.18, 0.1, 'triangle', 0.12);
+        this.#tone(bus, 440, 660, 0.16, 0.11, 'triangle');
+        this.#tone(bus, 660, 880, 0.18, 0.1, 'triangle', 0.12);
         break;
       case 'resupply':
-        this.#tone(330, 495, 0.12, 0.09, 'sine');
-        this.#tone(495, 740, 0.15, 0.09, 'sine', 0.1);
+        this.#tone(bus, 330, 495, 0.12, 0.09, 'sine');
+        this.#tone(bus, 495, 740, 0.15, 0.09, 'sine', 0.1);
         break;
       case 'player-damage':
-        this.#noiseBurst(0.22, 0.16, 1_100);
-        this.#tone(105, 78, 0.22, 0.15, 'square');
+        this.#noiseBurst(bus, 0.22, 0.16, 1_100);
+        this.#tone(bus, 105, 78, 0.22, 0.15, 'square');
         break;
       case 'success':
-        this.#tone(392, 523, 0.26, 0.12, 'triangle');
-        this.#tone(523, 784, 0.34, 0.12, 'triangle', 0.2);
+        this.#tone(bus, 392, 523, 0.26, 0.12, 'triangle');
+        this.#tone(bus, 523, 784, 0.34, 0.12, 'triangle', 0.2);
         break;
       case 'failure':
-        this.#tone(220, 110, 0.7, 0.14, 'sawtooth');
+        this.#tone(bus, 220, 110, 0.7, 0.14, 'sawtooth');
         break;
     }
   }
 
   #tone(
+    bus: GainNode,
     startHz: number,
     endHz: number,
     duration: number,
@@ -509,7 +572,7 @@ class WebSortieAudio implements SortieAudio {
     delay = 0,
     spatial?: SpatialSoundMix,
   ): void {
-    if (!this.#context || !this.#master) return;
+    if (!this.#context) return;
     const now = this.#context.currentTime + delay;
     const oscillator = this.#context.createOscillator();
     const gain = this.#context.createGain();
@@ -524,16 +587,22 @@ class WebSortieAudio implements SortieAudio {
     if (spatial) {
       const panner = this.#context.createStereoPanner();
       panner.pan.setValueAtTime(spatial.pan, now);
-      gain.connect(panner).connect(this.#master);
+      gain.connect(panner).connect(bus);
       nodes.push(panner);
     } else {
-      gain.connect(this.#master);
+      gain.connect(bus);
     }
     this.#startVoice(oscillator, nodes, now, now + duration + 0.01);
   }
 
-  #noiseBurst(duration: number, peak: number, cutoffHz: number, spatial?: SpatialSoundMix): void {
-    if (!this.#context || !this.#master || !this.#noise) return;
+  #noiseBurst(
+    bus: GainNode,
+    duration: number,
+    peak: number,
+    cutoffHz: number,
+    spatial?: SpatialSoundMix,
+  ): void {
+    if (!this.#context || !this.#noise) return;
     const now = this.#context.currentTime;
     const source = this.#context.createBufferSource();
     const filter = this.#context.createBiquadFilter();
@@ -548,10 +617,10 @@ class WebSortieAudio implements SortieAudio {
     if (spatial) {
       const panner = this.#context.createStereoPanner();
       panner.pan.setValueAtTime(spatial.pan, now);
-      gain.connect(panner).connect(this.#master);
+      gain.connect(panner).connect(bus);
       nodes.push(panner);
     } else {
-      gain.connect(this.#master);
+      gain.connect(bus);
     }
     this.#startVoice(source, nodes, now, now + duration);
   }
@@ -592,6 +661,24 @@ class WebSortieAudio implements SortieAudio {
 
   #assertUsable(): void {
     if (this.#disposed) throw new Error('Sortie audio has been disposed.');
+  }
+
+  #notifyState(): void {
+    for (const listener of this.#stateListeners) listener();
+  }
+}
+
+function mixGroupForCue(cue: SoundCue): Exclude<AudioMixGroup, 'rotor'> {
+  switch (cue) {
+    case 'enemy-warning':
+    case 'objective':
+    case 'resupply':
+    case 'player-damage':
+    case 'success':
+    case 'failure':
+      return 'alerts';
+    default:
+      return 'combat';
   }
 }
 
