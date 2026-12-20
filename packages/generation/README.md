@@ -85,6 +85,25 @@ source identity retains the compatibility generator ID and pins the new version.
 remain the desert-detail `1.20.0`/`1.21.0` pair until forest performance and playability evidence
 supports changing deployment defaults.
 
+Versions `1.24.0` (desert Fine), `1.25.0` (desert Extra fine), `1.26.0` (forest Fine) and
+`1.27.0` (forest Extra fine) add the first opt-in expanded battlefield. The authoritative physical
+world is 256×32×256 units, four times the horizontal area of compact sorties, while aircraft,
+weapons, installations and voxel edge lengths retain their established physical scale. The generator
+extends the deterministic terrain field continuously and spreads the existing mission sites across the
+larger area without duplicating the encounter roster.
+
+Expanded sites are joined by a destructible, graded road network at least five units wide. Access roads
+join the existing level patrol loop without changing its support height and approach the warehouse through
+a cardinal gate. The warehouse perimeter consists of short, separately owned and terrain-anchored fence
+panels, leaving four broad open gates with one connected warehouse approach. Roads, gate approaches, mission pads and patrol
+corridors are protected from later desert or forest vegetation placement. Generator version remains the
+sole persisted size identity, so existing compact save and link contracts require no migration. The
+`isExpandedGenerator` helper identifies all four expanded versions, while historical latest aliases and all
+published compact outputs remain unchanged.
+Expanded vegetation uses a bounded two-times compact budget: forest deployments place up to 176 trees and
+64 shrubs across 24 groves, while desert shrubs, grass and rock targets retain their seeded ranges at twice
+the compact count.
+
 Run checks through the repository container workflow after integration:
 
 ```sh

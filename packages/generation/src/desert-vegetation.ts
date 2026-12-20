@@ -7,6 +7,7 @@ import type { StructureDefinition, VoxelEdit, VoxelWorld } from '@voxel-strike/v
 import { surfaceHeight } from '@voxel-strike/voxels';
 
 import { SeededRandom } from './random.js';
+import { expandedRoadSegments } from './battlefield-infrastructure.js';
 import type { GeneratedLandmark, GeneratedSortie } from './types.js';
 
 const FOLIAGE = 5;
@@ -71,10 +72,11 @@ export function decorateDesert(sortie: GeneratedSortie): GeneratedSortie {
   const protectedSegments = collectProtectedSegments(sortie);
   const structureBounds = sortie.structures.map((structure) => horizontalBounds(sortie.world, structure));
   const accepted: DetailPlan[] = [];
+  const densityMultiplier = sortie.mission.worldSize.x > 128 ? 2 : 1;
   const targets = [
-    { kind: 'shrub' as const, count: 24 + random.integer(0, 24), spacing: 2.25 },
-    { kind: 'grass' as const, count: 8 + random.integer(0, 4), spacing: 1.25 },
-    { kind: 'rock' as const, count: 4 + random.integer(0, 3), spacing: 3 },
+    { kind: 'shrub' as const, count: (24 + random.integer(0, 24)) * densityMultiplier, spacing: 2.25 },
+    { kind: 'grass' as const, count: (8 + random.integer(0, 4)) * densityMultiplier, spacing: 1.25 },
+    { kind: 'rock' as const, count: (4 + random.integer(0, 3)) * densityMultiplier, spacing: 3 },
   ];
 
   for (const target of targets) {
@@ -301,6 +303,34 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
       segments.push({ start: service, end: supply.position, radius: 2.5 });
     }
   }
+  if (sortie.mission.worldSize.x > 128) {
+    const wall = find('checkpoint-wall');
+    const bunker = find('bunker-redoubt');
+    const warehouse = find('warehouse-hammer');
+    const tower = find('watchtower-kite');
+    const objective = sortie.landmarks.find(({ kind }) => kind === 'objective')?.position;
+    const supplies = sortie.landmarks.filter(({ kind }) => kind === 'supply').map(({ position }) => position);
+    const forward = supplies[0];
+    const deep = supplies[1];
+    const patrolAccess = sortie.combat.threats
+      ?.find(({ patrol: candidate }) => candidate !== undefined)
+      ?.patrol?.waypoints[0];
+    segments.push(
+      ...expandedRoadSegments({
+        spawn,
+        service,
+        forwardSupply: forward,
+        wall,
+        bunker,
+        deepSupply: deep,
+        warehouse,
+        objective,
+        tower,
+        extraction,
+        patrolAccess,
+      }).map(([start, end]) => ({ start, end, radius: 3.5 })),
+    );
+  }
   const patrol = sortie.combat.threats?.find(({ patrol }) => patrol?.kind === 'scout-loop')?.patrol;
   if (patrol?.kind === 'scout-loop') {
     for (let index = 0; index < patrol.waypoints.length; index += 1) {
@@ -313,6 +343,7 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
   }
   return segments;
 }
+
 
 function hasClearApproach(
   point: Point2,

@@ -11,6 +11,7 @@ import {
 } from '@voxel-strike/voxels';
 
 import { SeededRandom } from './random.js';
+import { expandedRoadSegments } from './battlefield-infrastructure.js';
 import type { GeneratedSortie } from './types.js';
 
 const FOREST_FLOOR = 1;
@@ -76,9 +77,13 @@ export function decorateForest(sortie: GeneratedSortie): GeneratedSortie {
     { x: spawn.x + inwardX * 18, z: spawn.z + inwardZ * 7, spread: 5 },
     { x: spawn.x + inwardX * 7, z: spawn.z + inwardZ * 18, spread: 5 },
   ];
+  const expanded = sortie.mission.worldSize.x > 128;
+  const groveCount = expanded ? 24 : GROVE_COUNT;
+  const treeCount = expanded ? TREE_COUNT * 2 : TREE_COUNT;
+  const shrubCount = expanded ? SHRUB_COUNT * 2 : SHRUB_COUNT;
   const groves: readonly Grove[] = [
     ...stagingGroves,
-    ...Array.from({ length: GROVE_COUNT - 2 }, () => ({
+    ...Array.from({ length: groveCount - 2 }, () => ({
       x: random.integer(EDGE_CLEARANCE + 4, sortie.mission.worldSize.x - EDGE_CLEARANCE - 5),
       z: random.integer(EDGE_CLEARANCE + 4, sortie.mission.worldSize.z - EDGE_CLEARANCE - 5),
       spread: 7,
@@ -88,8 +93,8 @@ export function decorateForest(sortie: GeneratedSortie): GeneratedSortie {
 
   paintGroveFloors(sortie, groves, protectedSegments, structureBounds);
 
-  placeKind('tree', TREE_COUNT, 0);
-  placeKind('shrub', SHRUB_COUNT, TREE_COUNT);
+  placeKind('tree', treeCount, 0);
+  placeKind('shrub', shrubCount, treeCount);
 
   sortie.world.applyEdits(accepted.flatMap(({ edits }) => edits));
   return {
@@ -297,11 +302,33 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
   const service = find('service-shelter');
   const objective = sortie.landmarks.find(({ kind }) => kind === 'objective')?.position;
   const supplies = sortie.landmarks.filter(({ kind }) => kind === 'supply').map(({ position }) => position);
+  const threats = sortie.combat.threats ?? [];
   if (spawn && extraction) segments.push({ start: spawn, end: extraction, radius: 4.5 });
   if (spawn && service) segments.push({ start: spawn, end: service, radius: 4.5 });
   if (objective && extraction) segments.push({ start: objective, end: extraction, radius: 4.5 });
   if (service) for (const supply of supplies) segments.push({ start: service, end: supply, radius: 4.5 });
-  const threats = sortie.combat.threats ?? [];
+  if (sortie.mission.worldSize.x > 128) {
+    const wall = find('checkpoint-wall');
+    const bunker = find('bunker-redoubt');
+    const warehouse = find('warehouse-hammer');
+    const tower = find('watchtower-kite');
+    const patrolAccess = threats.find(({ patrol: candidate }) => candidate !== undefined)?.patrol?.waypoints[0];
+    segments.push(
+      ...expandedRoadSegments({
+        spawn,
+        service,
+        forwardSupply: supplies[0],
+        wall,
+        bunker,
+        deepSupply: supplies[1],
+        warehouse,
+        objective,
+        tower,
+        extraction,
+        patrolAccess,
+      }).map(([start, end]) => ({ start, end, radius: 4.5 })),
+    );
+  }
   if (spawn) for (const threat of threats) segments.push({ start: spawn, end: threat.position, radius: 3.5 });
   const patrol = threats.find(({ patrol: candidate }) => candidate?.kind === 'scout-loop')?.patrol;
   if (patrol?.kind === 'scout-loop') {
@@ -315,6 +342,7 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
   }
   return segments;
 }
+
 
 function hasClearApproach(
   sortie: GeneratedSortie,
