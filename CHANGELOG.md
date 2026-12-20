@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-20
+
 ### Added
 
 - Independent movement and aim deadzone settings, live stick readings and persisted controller calibration in the pause-menu Controls panel. An active controller disconnect pauses flight and announces the loss; resuming requires an explicit action and a fresh release of held gameplay buttons.
@@ -14,6 +16,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - The Sound control starts enabled-but-locked audio with one explicit gesture and reports pending or failed activation with a retry. The pause menu offers an independently reachable preflight mute preference.
 - Pointer aim clears when the pointer leaves the flight canvas.
+
+### Validation
+
+- All 974 local automated tests, contract and static checks, the production build and dependency audit passed. Four targeted controller and compact pause-menu Chromium scenarios and the audio activation/mute browser scenario passed. Current physical-stick and audible listening calibration remain desktop playtest items.
 
 ## [0.29.0] - 2026-12-20
 
@@ -381,7 +387,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.29.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.30.0...master
+[0.30.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.0
 [0.29.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.29.0
 [0.28.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.28.0
 [0.27.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.27.0
