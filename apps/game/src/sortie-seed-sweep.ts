@@ -4,39 +4,17 @@ import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
 import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
-import {
-  AERIAL_EXTRA_FINE_GENERATOR_VERSION,
-  AERIAL_FINE_GENERATOR_VERSION,
-  GROUND_EXTRA_FINE_GENERATOR_VERSION,
-  GROUND_FINE_GENERATOR_VERSION,
-  GENERATOR_ID,
-  HALF_RESOLUTION_GENERATOR_VERSION,
-  DETAIL_HALF_GENERATOR_VERSION,
-  DETAIL_QUARTER_GENERATOR_VERSION,
-  QUARTER_RESOLUTION_GENERATOR_VERSION,
-  STRATEGIC_EXTRA_FINE_GENERATOR_VERSION,
-  STRATEGIC_FINE_GENERATOR_VERSION,
-  LATEST_GENERATOR_VERSION,
-  PATROL_GENERATOR_VERSION,
-  RIDGE_GENERATOR_VERSION,
-} from '@voxel-strike/generation';
+import { GENERATOR_ID } from '@voxel-strike/generation';
 
 import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
 import { createSortieRuntimeFromDescriptor, type SortieRuntime } from './game/sortie-replay.js';
+import { CURRENT_SAVE_FORMAT_VERSION, DIFFICULTIES, latestSortieDescriptor } from './game/sortie-rules.js';
 import {
-  AERIAL_SORTIE_RULES_VERSION,
-  COLLISION_SORTIE_RULES_VERSION,
-  CURRENT_SAVE_FORMAT_VERSION,
-  DIFFICULTIES,
-  GROUND_SORTIE_RULES_VERSION,
-  STRATEGIC_SORTIE_RULES_VERSION,
-  INERTIAL_SORTIE_RULES_VERSION,
-  PATROL_SORTIE_RULES_VERSION,
-  latestSortieDescriptor,
-  resolveSortieRules,
-  type SortieRulesVersion,
-} from './game/sortie-rules.js';
+  resolveSweepVersions,
+  type SweepGeneratorVersion,
+  type SweepRulesVersion,
+} from './sortie-seed-sweep-options.js';
 
 const WORKLOAD_ID = 'sortie-reference-pilot-seed-sweep-v2';
 const DEFAULT_SEQUENTIAL_SEEDS = 100;
@@ -76,22 +54,8 @@ interface Options {
   readonly seeds: readonly number[];
   readonly difficulties: readonly Difficulty[];
   readonly generatorVersion: SweepGeneratorVersion;
-  readonly rulesVersion: SortieRulesVersion;
+  readonly rulesVersion: SweepRulesVersion;
 }
-
-type SweepGeneratorVersion =
-  | typeof PATROL_GENERATOR_VERSION
-  | typeof RIDGE_GENERATOR_VERSION
-  | typeof HALF_RESOLUTION_GENERATOR_VERSION
-  | typeof QUARTER_RESOLUTION_GENERATOR_VERSION
-  | typeof DETAIL_HALF_GENERATOR_VERSION
-  | typeof DETAIL_QUARTER_GENERATOR_VERSION
-  | typeof AERIAL_FINE_GENERATOR_VERSION
-  | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION
-  | typeof GROUND_FINE_GENERATOR_VERSION
-  | typeof GROUND_EXTRA_FINE_GENERATOR_VERSION
-  | typeof STRATEGIC_FINE_GENERATOR_VERSION
-  | typeof STRATEGIC_EXTRA_FINE_GENERATOR_VERSION;
 
 const options = parseOptions(process.argv.slice(2));
 const results: SweepCaseResult[] = [];
@@ -213,22 +177,10 @@ function parseOptions(arguments_: readonly string[]): Options {
   }
   const output = values.get('--output') ?? DEFAULT_OUTPUT;
   if (!isAbsolute(output)) throw new Error('--output must be an absolute container path.');
-  const generatorVersion = values.has('--generator')
-    ? parseGeneratorVersion(values.get('--generator')!)
-    : LATEST_GENERATOR_VERSION;
-  const base = latestSortieDescriptor(0, 'standard', generatorVersion);
-  const rulesVersion = values.get('--rules') ?? base.rulesVersion;
-  if (
-    rulesVersion !== PATROL_SORTIE_RULES_VERSION &&
-    rulesVersion !== INERTIAL_SORTIE_RULES_VERSION &&
-    rulesVersion !== COLLISION_SORTIE_RULES_VERSION &&
-    rulesVersion !== AERIAL_SORTIE_RULES_VERSION &&
-    rulesVersion !== GROUND_SORTIE_RULES_VERSION &&
-    rulesVersion !== STRATEGIC_SORTIE_RULES_VERSION
-  ) {
-    throw new Error('--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0 or 1.7.0.');
-  }
-  resolveSortieRules({ ...base, rulesVersion });
+  const { generatorVersion, rulesVersion } = resolveSweepVersions(
+    values.get('--generator'),
+    values.get('--rules'),
+  );
   return {
     output,
     seeds: values.has('--seeds') ? parseSeeds(values.get('--seeds')!) : defaultSeeds(),
@@ -238,28 +190,6 @@ function parseOptions(arguments_: readonly string[]): Options {
     generatorVersion,
     rulesVersion,
   };
-}
-
-function parseGeneratorVersion(value: string): SweepGeneratorVersion {
-  if (
-    value !== PATROL_GENERATOR_VERSION &&
-    value !== RIDGE_GENERATOR_VERSION &&
-    value !== HALF_RESOLUTION_GENERATOR_VERSION &&
-    value !== QUARTER_RESOLUTION_GENERATOR_VERSION &&
-    value !== DETAIL_HALF_GENERATOR_VERSION &&
-    value !== DETAIL_QUARTER_GENERATOR_VERSION &&
-    value !== AERIAL_FINE_GENERATOR_VERSION &&
-    value !== AERIAL_EXTRA_FINE_GENERATOR_VERSION &&
-    value !== GROUND_FINE_GENERATOR_VERSION &&
-    value !== GROUND_EXTRA_FINE_GENERATOR_VERSION &&
-    value !== STRATEGIC_FINE_GENERATOR_VERSION &&
-    value !== STRATEGIC_EXTRA_FINE_GENERATOR_VERSION
-  ) {
-    throw new Error(
-      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0 or 1.13.0.',
-    );
-  }
-  return value;
 }
 
 function parseSeeds(value: string): readonly number[] {
