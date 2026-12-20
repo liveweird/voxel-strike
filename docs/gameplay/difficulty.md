@@ -119,4 +119,4 @@ For each flight, record the result from the debrief, the main control or combat 
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |
 
-The [v0.29 paired-grid report](balance-results/desert-1.20/README.md) provides the scripted baseline for all three difficulties. The physical controller, listening and native GPU observations require the intended desktop hardware.
+The [v0.29 paired-grid report](balance-results/desert-1.20/README.md) provides the scripted baseline for all three difficulties. The [v0.30 controlled exposure report](calibration-results/v030/difficulty.md) measures guided SAM and machine-gun pressure in the latest generated worlds for each preset. The physical controller, listening and native GPU observations require the intended desktop hardware.
