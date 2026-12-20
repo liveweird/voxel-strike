@@ -24,6 +24,20 @@ const FOLIAGE: MaterialDefinition = {
 };
 
 describe('meshMergedSurface', () => {
+  it('preserves the exact stable face and winding order for a single voxel', () => {
+    const snapshot = makeSnapshot(16, { x: 0, y: 0, z: 0 });
+    setVoxel(snapshot, 2, 3, 4, STONE.id);
+
+    expect(orientedUnitFaces(meshMergedSurface(snapshot))).toEqual([
+      '0:1:3:3:4',
+      '0:-1:2:3:4',
+      '1:1:4:2:4',
+      '1:-1:3:2:4',
+      '2:1:5:2:3',
+      '2:-1:4:2:3',
+    ]);
+  });
+
   it('preserves adjacent material boundaries while matching the detailed exposed surface', () => {
     const snapshot = makeSnapshot(16, { x: 0, y: 0, z: 0 });
     setVoxel(snapshot, 2, 3, 4, STONE.id);

@@ -30,3 +30,33 @@ Seed 42, Relaxed, generators 1.20/1.21 and rules 1.10 are exercised at 100% rend
 | [Extra rocket](baseline-extra-rocket.json) | 21 / 26 | 11 | 6,049 | 69 | 26,846,752 |
 
 Both rocket runs reach the cap of 300 moving debris bodies. The Extra fine rocket rebuilds four dirty chunks (57 ms peak total rebuild; 16 ms peak collision geometry), while the Fine rocket rebuilds one (15 ms peak rebuild; 4 ms peak collision geometry). The first bounded optimization candidate is sharing the immutable voxel snapshot between visual and collider geometry for each dirty chunk. Additional heavy work occurs in voxel edits, physics, effects and rendering, so a change to snapshot construction alone requires an isolated CPU comparison before making a frame-rate claim.
+
+## CPU geometry optimization
+
+An exploratory shared-snapshot candidate reduced copies per visual/collider pair. The initial paired comparison suggested around 9% lower time for 32³ chunks, while the repeat reversed that difference. The isolated copy cost was about 0.48 ms per eight 32³ pairs. The candidate was removed after the repeated comparison.
+
+A second profile isolates a controlled blast at physical `(64, surfaceHeight(64, 64), 64)` with radius 5 and strength 0.9 in seed 42. Fine removes 744 voxels across chunks `3,0,3`, `3,0,4`, `4,0,3`, `4,0,4`; Extra fine removes 5,928 across `7,0,7`, `7,0,8`, `8,0,7`, `8,0,8`. Three warmups and 12 samples found median snapshot-capture time of 0.327/0.288 ms (Fine/Extra), render meshing of 5.449/6.024 ms, and merged collision meshing of 5.148/5.558 ms. The greedy face-mask scan ran in both geometry paths. Replacing per-voxel dynamic coordinate tuple indexing and face-neighbor arithmetic with linear offsets and strides reduced matched mask-fill times from 2.990 to 1.393 ms in Fine, and from 3.574 to 1.694 ms in Extra fine. All face masks matched.
+
+The selected implementation changes only the indexing inside the shared greedy mesher. It preserves face traversal, occupancy and material rules, rectangle order, coordinates, winding, color and index data. Exact typed-array signatures for render positions, indices and colors, and merged collider positions and indices were captured with the published implementation and verified again on the optimized implementation at both densities.
+
+The bundled CPU benchmark now includes this four-chunk workload using pinned generators 1.20/1.21; snapshots and destruction setup occur outside each timed sample. The same benchmark code ran with the published mask-fill implementation and twice with the optimized implementation on the same host/container. It measures the four pre-captured visual and merged-collider geometry pairs, excluding Babylon installation, Havok collision shapes, debris and GPU rendering.
+
+| Density | Published mean (ms) | Candidate mean run 1 (ms) | Candidate mean run 2 (ms) | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Fine | 10.1000 | 6.2992 | 6.1215 | 37.6–39.4% |
+| Extra fine | 11.0178 | 6.4976 | 6.4853 | 41.0–41.1% |
+
+Fine sample counts were 100 / 159 / 164, with relative mean errors 2.54% / 2.80% / 1.53%. Extra fine sample counts were 91 / 154 / 155, with relative mean errors 2.29% / 1.57% / 1.81%. The timed suite reports results on stdout. Run the full suite with:
+
+```sh
+docker compose run --rm game pnpm --filter @voxel-strike/game run perf:cpu
+```
+
+For a targeted repeat on the same bundled workload:
+
+```sh
+docker compose run --rm game pnpm --filter @voxel-strike/game exec vite build --config vite.cpu-bench.config.ts
+docker compose run --rm game pnpm --filter @voxel-strike/game exec vitest bench --run --config vite.cpu-bench.config.ts -t 'dirty geometry throughput'
+```
+
+A reproducible material improvement in this measured CPU phase supports the selected change. Actual blast completion and frame timing include the rest of the presentation work and are measured separately.

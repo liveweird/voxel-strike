@@ -8,6 +8,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Opt-in gameplay diagnostics retain bounded destruction-batch samples, including authoritative tick range, voxel and chunk counts, separate rebuild phases and CPU-side time through render completion. The live performance panel shows blast CPU percentiles and sample count.
 
+### Changed
+
+- Optimize greedy visual and merged collision meshing with direct linear voxel strides. Matched four-dirty-chunk CPU geometry benchmarks reduce the measured phase by 38–41%, with exact render and collision geometry signatures at both current voxel densities.
+
 ## [0.30.1] - 2026-12-20
 
 ### Fixed

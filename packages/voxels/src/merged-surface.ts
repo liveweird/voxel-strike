@@ -105,22 +105,22 @@ function fillFaceMask(
   preserveMaterials: boolean,
 ): void {
   mask.fill(0);
-  const current: [number, number, number] = [0, 0, 0];
-  current[face.axis] = layer + 1;
+  const strides = [1, paddedSize, paddedSize * paddedSize] as const;
+  const axisStride = strides[face.axis];
+  const uStride = strides[face.uAxis];
+  const vStride = strides[face.vAxis];
+  const neighborOffset = face.positive ? axisStride : -axisStride;
+  const layerStart = (layer + 1) * axisStride + uStride + vStride;
 
   for (let v = 0; v < size; v += 1) {
-    current[face.vAxis] = v + 1;
+    let materialIndex = layerStart + v * vStride;
+    const maskRow = v * size;
     for (let u = 0; u < size; u += 1) {
-      current[face.uAxis] = u + 1;
-      const materialId = readPadded(materials, paddedSize, current[0], current[1], current[2]);
-      if (materialId === 0) continue;
-
-      const neighborX = current[0] + (face.axis === 0 ? (face.positive ? 1 : -1) : 0);
-      const neighborY = current[1] + (face.axis === 1 ? (face.positive ? 1 : -1) : 0);
-      const neighborZ = current[2] + (face.axis === 2 ? (face.positive ? 1 : -1) : 0);
-      if (readPadded(materials, paddedSize, neighborX, neighborY, neighborZ) === 0) {
-        mask[u + size * v] = preserveMaterials ? materialId : 1;
+      const materialId = materials[materialIndex] ?? 0;
+      if (materialId !== 0 && (materials[materialIndex + neighborOffset] ?? 0) === 0) {
+        mask[maskRow + u] = preserveMaterials ? materialId : 1;
       }
+      materialIndex += uStride;
     }
   }
 }
@@ -260,8 +260,4 @@ function faceCorners(
         [u1, v1, plane],
         [u1, v0, plane],
       ];
-}
-
-function readPadded(materials: Uint8Array, paddedSize: number, x: number, y: number, z: number): number {
-  return materials[x + paddedSize * (y + paddedSize * z)] ?? 0;
 }

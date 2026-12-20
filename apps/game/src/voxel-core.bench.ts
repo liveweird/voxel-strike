@@ -4,12 +4,18 @@ import {
   type SortieCommand,
   type SortieSave,
 } from '@voxel-strike/contracts';
-import { meshChunk, type ChunkMeshSnapshot, type ChunkSize } from '@voxel-strike/voxels';
+import {
+  DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+  DESERT_DETAIL_FINE_GENERATOR_VERSION,
+  generateSortie,
+} from '@voxel-strike/generation';
+import { meshChunk, meshMergedSurface, type ChunkMeshSnapshot, type ChunkSize } from '@voxel-strike/voxels';
 import { test } from 'vitest';
 
 import { createSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
 import { VoxelWorld } from './voxel-world.js';
 import legacyTerminalFixture from './game/fixtures/v050-terminal.json';
+import { SortieTerrain } from './game/sortie-terrain.js';
 
 const COLUMN_QUERIES_PER_BATCH = 4_096;
 const SNAPSHOTS_PER_BATCH = 24;
@@ -19,6 +25,10 @@ const RUNTIME_SEED = 42;
 const COMBAT_SAVE = legacyTerminalFixture.save as SortieSave;
 
 const CHUNK_SIZES = [16, 32] as const satisfies readonly ChunkSize[];
+const DESTRUCTION_GENERATORS = [
+  DESERT_DETAIL_FINE_GENERATOR_VERSION,
+  DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+] as const;
 const MESH_SAMPLE_POINTS = [
   [48, 48],
   [96, 96],
@@ -49,6 +59,7 @@ interface WorldFixture {
 }
 
 const fixtures = new Map(CHUNK_SIZES.map((chunkSize) => [chunkSize, createFixture(chunkSize)]));
+const destructionGeometryFixtures = DESTRUCTION_GENERATORS.map(createDestructionGeometryFixture);
 
 // Observable writes prevent a future optimizer from proving that benchmark results are unused.
 let blackhole = 0;
@@ -90,6 +101,28 @@ for (const chunkSize of CHUNK_SIZES) {
         for (const snapshot of fixture.meshSnapshots) {
           const mesh = buildChunkMesh(snapshot);
           checksum += mesh.positions.length + mesh.indices.length + mesh.colors.length;
+        }
+        blackhole ^= checksum;
+      },
+    ).run();
+  });
+}
+
+for (const fixture of destructionGeometryFixtures) {
+  test(`seed 42 generator ${fixture.version} dirty geometry throughput`, async ({ bench }) => {
+    await bench(
+      `${fixture.snapshots.length} render+collider pairs/batch after ${fixture.removedVoxels} removed voxels in ${fixture.keys.join(' ')}`,
+      () => {
+        let checksum = 0;
+        for (const snapshot of fixture.snapshots) {
+          const render = meshChunk(snapshot);
+          const collision = meshMergedSurface(snapshot);
+          checksum +=
+            render.positions.length +
+            render.indices.length +
+            render.colors.length +
+            collision.positions.length +
+            collision.indices.length;
         }
         blackhole ^= checksum;
       },
@@ -180,6 +213,31 @@ function createFixture(chunkSize: ChunkSize): WorldFixture {
     columnQueries: createColumnQueries(world.size),
     snapshotKeys,
     meshSnapshots,
+  };
+}
+
+function createDestructionGeometryFixture(
+  version:
+    | typeof DESERT_DETAIL_FINE_GENERATOR_VERSION
+    | typeof DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+) {
+  const generated = generateSortie(RUNTIME_SEED, version);
+  const terrain = new SortieTerrain(generated.world, generated.structures);
+  const x = 64;
+  const z = 64;
+  const y = terrain.surfaceHeight(x, z);
+  if (y === undefined) throw new Error(`Seed ${RUNTIME_SEED} has no terrain at the benchmark impact point.`);
+  const destruction = terrain.destroyTerrain({ center: { x, y, z }, radius: 5, strength: 0.9 });
+  const snapshots = destruction.dirtyChunks.map((key) => {
+    const snapshot = generated.world.captureMeshSnapshot(key);
+    if (!snapshot) throw new Error(`Destroyed benchmark chunk ${key} disappeared.`);
+    return snapshot;
+  });
+  return {
+    version,
+    removedVoxels: destruction.removedVoxels.length,
+    keys: destruction.dirtyChunks,
+    snapshots,
   };
 }
 
