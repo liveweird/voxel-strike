@@ -4,6 +4,18 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-20
+
+### Fixed
+
+- Condense the battlefield size text in the mission briefing header to retain separation from the tactical map at common desktop viewport sizes.
+- Preserve all three training viewport checks while allowing a 90-second total test timeout following hosted software-renderer trace evidence.
+
+### Validation
+
+- All 1,081 automated package and tooling tests, static checks, contract verification, production build and dependency audit passed.
+- Pinned Chromium reproduces the v0.36.0 failure at 1280×720. The patch passes map containment and separation for Compact and Expanded at both tested viewports, as well as the training viewport scenario. [Evidence](docs/gameplay/calibration-results/v0361/README.md).
+
 ## [0.36.0] - 2026-12-20
 
 ### Added
