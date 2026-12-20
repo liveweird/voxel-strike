@@ -24,8 +24,8 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
   await expect(status).toHaveAttribute('data-difficulty', 'relaxed');
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-difficulty', 'veteran');
-  await expect(status).toHaveAttribute('data-generator-version', '1.8.0');
-  await expect(status).toHaveAttribute('data-rules-version', '1.5.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.10.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.6.0');
   await expect(page).toHaveURL(/difficulty=veteran/);
   await expect(page.locator('#mission-mode')).toContainText('Veteran');
   await selector.selectOption('relaxed');
@@ -37,8 +37,8 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
     formatVersion: '2.0.0',
     difficulty: 'veteran',
     seed: 8,
-    generatorVersion: '1.8.0',
-    rulesVersion: '1.5.0',
+    generatorVersion: '1.10.0',
+    rulesVersion: '1.6.0',
   });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -140,7 +140,7 @@ test('keeps an incompatible new link protected until an explicit deployment', as
   await expect(page).toHaveURL(/generator=1.2.0&rules=1.1.0/);
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(page.locator('#seed-error')).toBeHidden();
-  await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.8.0');
-  await expect(page).toHaveURL(/rules=1\.5\.0/);
+  await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.10.0');
+  await expect(page).toHaveURL(/rules=1\.6\.0/);
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
 });

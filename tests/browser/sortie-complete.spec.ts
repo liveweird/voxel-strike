@@ -28,8 +28,8 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
       timeout: 45_000,
     });
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.8.0');
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.5.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.10.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.6.0');
     if (seed === 43) {
       const spawn = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
       expect(spawn.x).toBeGreaterThan(90);
@@ -127,8 +127,8 @@ for (const seed of [42, 43] as const) {
     await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
     await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
     await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.8.0');
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.5.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.10.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.6.0');
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
     await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
     await page.getByRole('button', { name: 'Restart sortie' }).click();

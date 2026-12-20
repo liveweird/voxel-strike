@@ -30,7 +30,7 @@ for (const viewport of [
     await expect(legend).toContainText('Extract');
     await expect(legend).toContainText('Supply');
     await expect(page.locator('#waypoint-name')).toHaveAttribute('data-waypoint-id', /turret-/);
-    await expect(page.locator('#waypoint-name')).toHaveText('Air defense');
+    await expect(page.locator('#waypoint-name')).toHaveText('UAZ-469');
 
     const containment = await map.evaluate((element) => {
       const mapBounds = element.getBoundingClientRect();
