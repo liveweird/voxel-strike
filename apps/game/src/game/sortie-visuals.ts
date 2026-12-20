@@ -19,6 +19,7 @@ import type {
 import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
 import { surfaceHeight } from '@voxel-strike/voxels';
+import { createScoutVehicle } from './models/scout-vehicles';
 
 export interface SortieVisuals {
   readonly rocketPositions: ReadonlyMap<string, Readonly<WorldVector3>>;
@@ -35,6 +36,7 @@ interface ThreatView {
   beam: Mesh;
   coil: Mesh;
   armoredParts: readonly Mesh[];
+  weaponHeight: number;
   x: number;
   z: number;
   groundY: number;
@@ -141,6 +143,7 @@ export function createSortieVisuals(
         scene,
         materials,
         threat.id,
+        generated.mission.seed,
         threat.position.x,
         groundY,
         threat.position.z,
@@ -388,6 +391,7 @@ function createTurret(
     beam,
     coil,
     armoredParts,
+    weaponHeight: 1.05,
     x,
     z,
     groundY,
@@ -400,76 +404,21 @@ function createScout(
   scene: Scene,
   materials: VisualMaterials,
   id: string,
+  missionSeed: number,
   x: number,
   groundY: number,
   z: number,
   heading: number,
 ): ThreatView {
-  const root = new TransformNode(`scout-${id}`, scene);
+  const variant = missionSeed % 2 === 0 ? 'btr-80' : 'uaz-469';
+  const model = createScoutVehicle(scene, materials, id, variant);
+  const { root, swivel, armoredParts } = model;
   root.position.set(x, groundY, z);
   root.rotation.y = heading;
-  const armoredParts: Mesh[] = [];
-
-  const hull = CreateBox(`scout-hull-${id}`, { width: 2.4, height: 0.52, depth: 1.45 }, scene);
-  hull.parent = root;
-  hull.position.y = 0.56;
-  hull.material = materials.olive;
-  armoredParts.push(hull);
-
-  const nose = CreateBox(`scout-nose-${id}`, { width: 1.9, height: 0.25, depth: 0.42 }, scene);
-  nose.parent = root;
-  nose.position.set(0, 0.72, 0.83);
-  nose.material = materials.sand;
-  armoredParts.push(nose);
-
-  const cabin = CreateBox(`scout-cabin-${id}`, { width: 1.45, height: 0.58, depth: 0.82 }, scene);
-  cabin.parent = root;
-  cabin.position.set(0, 1.02, -0.12);
-  cabin.material = materials.dark;
-  armoredParts.push(cabin);
-
-  for (const side of [-1, 1] as const) {
-    for (const longitudinal of [-1, 1] as const) {
-      const wheel = CreateCylinder(
-        `scout-wheel-${id}-${side}-${longitudinal}`,
-        { height: 0.3, diameter: 0.68, tessellation: 10 },
-        scene,
-      );
-      wheel.parent = root;
-      wheel.position.set(side * 1.14, 0.38, longitudinal * 0.48);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.material = materials.dark;
-      armoredParts.push(wheel);
-    }
-  }
-
-  const swivel = new TransformNode(`scout-swivel-${id}`, scene);
-  swivel.parent = root;
-  swivel.position.y = 1.34;
-  const housing = CreateCylinder(
-    `scout-turret-${id}`,
-    { height: 0.42, diameterTop: 0.78, diameterBottom: 1.02, tessellation: 8 },
-    scene,
-  );
-  housing.parent = swivel;
-  housing.position.y = 0.18;
-  housing.material = materials.olive;
-  armoredParts.push(housing);
-
-  const barrel = CreateCylinder(
-    `scout-barrel-${id}`,
-    { height: 1.35, diameter: 0.13, tessellation: 7 },
-    scene,
-  );
-  barrel.parent = swivel;
-  barrel.position.set(0, 0.27, 0.83);
-  barrel.rotation.x = Math.PI / 2;
-  barrel.material = materials.dark;
-  armoredParts.push(barrel);
 
   const coil = CreateCylinder(`scout-windup-${id}`, { height: 0.22, diameter: 0.28, tessellation: 8 }, scene);
   coil.parent = swivel;
-  coil.position.set(0, 0.28, 0.58);
+  coil.position.copyFrom(model.windupPosition);
   coil.rotation.x = Math.PI / 2;
   coil.material = materials.hostile;
   coil.setEnabled(false);
@@ -487,6 +436,7 @@ function createScout(
     beam,
     coil,
     armoredParts,
+    weaponHeight: model.weaponHeight,
     x,
     z,
     groundY,
@@ -527,8 +477,7 @@ function updateThreat(
     const deltaX = target.x - view.x;
     const deltaZ = target.z - view.z;
     view.swivel.rotation.y = Math.atan2(deltaX, deltaZ) - (view.kind === 'scout' ? view.root.rotation.y : 0);
-    const beamHeight = view.kind === 'scout' ? 1.6 : 1.05;
-    setSegment(view.beam, { x: view.x, y: view.groundY + beamHeight, z: view.z }, target);
+    setSegment(view.beam, { x: view.x, y: view.groundY + view.weaponHeight, z: view.z }, target);
   }
   const windingUp = Boolean(target && snapshot && snapshot.windupTicksRemaining > 0);
   view.beam.setEnabled(windingUp);

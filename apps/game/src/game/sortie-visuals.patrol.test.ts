@@ -15,46 +15,70 @@ import { describe, expect, it } from 'vitest';
 import { createSortieVisuals } from './sortie-visuals';
 
 describe('mobile scout presentation', () => {
-  it('tracks authoritative movement, shows wreck damage and disposes its resources', () => {
-    const engine = new NullEngine();
-    const scene = new Scene(engine);
-    const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
-    const shadows = new ShadowGenerator(32, light);
-    const generated = generateSortie(42, '1.2.0');
-    const scoutDefinition = generated.combat.threats?.find(({ patrol }) => patrol?.kind === 'scout-loop');
-    if (!scoutDefinition) throw new Error('Generator 1.2 did not create its mobile scout');
-    const visuals = createSortieVisuals(scene, shadows, generated);
+  it.each([
+    {
+      seed: 42,
+      expectedMesh: 'scout-cupola-patrol-scout',
+      absentMesh: 'scout-spare-patrol-scout',
+      wheels: 8,
+    },
+    {
+      seed: 99,
+      expectedMesh: 'scout-spare-patrol-scout',
+      absentMesh: 'scout-cupola-patrol-scout',
+      wheels: 4,
+    },
+  ])(
+    'uses the seed-selected miniature for $seed without changing scout lifecycle behavior',
+    ({ seed, expectedMesh, absentMesh, wheels }) => {
+      const engine = new NullEngine();
+      const scene = new Scene(engine);
+      const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+      const shadows = new ShadowGenerator(32, light);
+      const generated = generateSortie(seed, '1.2.0');
+      const scoutDefinition = generated.combat.threats?.find(({ patrol }) => patrol?.kind === 'scout-loop');
+      if (!scoutDefinition) throw new Error('Generator 1.2 did not create its mobile scout');
+      expect(scoutDefinition).toMatchObject({ id: 'patrol-scout', radius: 1.25, armor: 45 });
+      const visuals = createSortieVisuals(scene, shadows, generated);
 
-    try {
-      const movedPosition = {
-        ...scoutDefinition.position,
-        x: scoutDefinition.position.x + scoutDefinition.patrol!.speedPerTick,
-      };
-      const snapshot = createSnapshot(generated, movedPosition, scoutDefinition.armor);
-      visuals.update(snapshot, 1 / 60, 1);
+      try {
+        const movedPosition = {
+          ...scoutDefinition.position,
+          x: scoutDefinition.position.x + scoutDefinition.patrol!.speedPerTick,
+        };
+        const snapshot = createSnapshot(generated, movedPosition, scoutDefinition.armor);
+        visuals.update(snapshot, 1 / 60, 1);
 
-      const root = scene.getTransformNodeByName('scout-patrol-scout');
-      const hull = scene.getMeshByName('scout-hull-patrol-scout');
-      expect(root?.position.x).toBeCloseTo(movedPosition.x);
-      expect(root?.position.z).toBeCloseTo(movedPosition.z);
-      expect(root?.rotation.y).toBeCloseTo(Math.PI / 2);
-      expect(scene.getMeshByName('scout-wheel-patrol-scout-1-1')).not.toBeNull();
-      expect(hull?.material?.name).toBe('sortie-olive');
+        const root = scene.getTransformNodeByName('scout-patrol-scout');
+        const hull = scene.getMeshByName('scout-hull-patrol-scout');
+        expect(root?.position.x).toBeCloseTo(movedPosition.x);
+        expect(root?.position.z).toBeCloseTo(movedPosition.z);
+        expect(root?.rotation.y).toBeCloseTo(Math.PI / 2);
+        expect(root?.getChildMeshes().filter(({ name }) => name.startsWith('scout-wheel-'))).toHaveLength(
+          wheels,
+        );
+        const signatureMesh = scene.getMeshByName(expectedMesh);
+        expect(signatureMesh).not.toBeNull();
+        expect(scene.getMeshByName(absentMesh)).toBeNull();
+        expect(shadows.getShadowMap()?.renderList).toContain(signatureMesh);
+        expect(hull?.material?.name).toBe('sortie-olive');
 
-      visuals.update(createSnapshot(generated, movedPosition, 0), 1 / 60, 2);
-      expect(hull?.material?.name).toBe('sortie-burned');
-      expect(root?.rotation.z).toBeCloseTo(0.16);
+        visuals.update(createSnapshot(generated, movedPosition, 0), 1 / 60, 2);
+        expect(hull?.material?.name).toBe('sortie-burned');
+        expect(signatureMesh?.material?.name).toBe('sortie-burned');
+        expect(root?.rotation.z).toBeCloseTo(0.16);
 
-      visuals.dispose();
-      expect(root?.isDisposed()).toBe(true);
-      expect(hull?.isDisposed()).toBe(true);
-      expect(scene.getMeshByName('scout-aim-patrol-scout')).toBeNull();
-    } finally {
-      visuals.dispose();
-      scene.dispose();
-      engine.dispose();
-    }
-  });
+        visuals.dispose();
+        expect(root?.isDisposed()).toBe(true);
+        expect(hull?.isDisposed()).toBe(true);
+        expect(scene.getMeshByName('scout-aim-patrol-scout')).toBeNull();
+      } finally {
+        visuals.dispose();
+        scene.dispose();
+        engine.dispose();
+      }
+    },
+  );
 
   it('shares windup, damage feedback, destruction and disposal across turret and scout views', () => {
     const engine = new NullEngine();
@@ -83,6 +107,7 @@ describe('mobile scout presentation', () => {
       const scoutRoot = scene.getTransformNodeByName(`scout-${scout.id}`)!;
       const scoutSwivel = scene.getTransformNodeByName(`scout-swivel-${scout.id}`)!;
       const scoutBeam = scene.getMeshByName(`scout-aim-${scout.id}`)!;
+      const scoutCoil = scene.getMeshByName(`scout-windup-${scout.id}`)!;
       expect(turretSwivel.rotation.y).toBeCloseTo(
         Math.atan2(target.x - turret.position.x, target.z - turret.position.z),
       );
@@ -90,7 +115,9 @@ describe('mobile scout presentation', () => {
         Math.atan2(target.x - scout.position.x, target.z - scout.position.z) - scoutRoot.rotation.y,
       );
       expect(turretBeam.position.y).toBeCloseTo((turretRoot.position.y + 1.05 + target.y) / 2);
-      expect(scoutBeam.position.y).toBeCloseTo((scoutRoot.position.y + 1.6 + target.y) / 2);
+      expect(scoutBeam.position.y).toBeCloseTo((scoutRoot.position.y + 1.13 + target.y) / 2);
+      expect(scoutCoil.position.y).toBeCloseTo(0.22);
+      expect(scoutCoil.position.z).toBeCloseTo(0.39);
 
       const common = { formatVersion: CONTRACT_FORMAT_VERSION, tick: 1, sequence: 0 } as const;
       const damageEvents: SortieEvent[] = [turret.id, scout.id].map((targetId, index) => ({
