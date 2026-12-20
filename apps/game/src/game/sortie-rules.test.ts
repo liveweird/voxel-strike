@@ -55,7 +55,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new camp encounters to 1.18/1.9', () => {
+  it('keeps published generators on their rules family and defaults new desert detail to 1.20/1.9', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -75,7 +75,7 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.18.0',
+      generatorVersion: '1.20.0',
       rulesVersion: '1.9.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
@@ -87,6 +87,8 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.17.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.18.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.19.0').rulesVersion).toBe('1.9.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.20.0').rulesVersion).toBe('1.9.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.9.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -224,6 +226,8 @@ describe('versioned sortie rules', () => {
       '1.17.0/1.9.0',
       '1.18.0/1.9.0',
       '1.19.0/1.9.0',
+      '1.20.0/1.9.0',
+      '1.21.0/1.9.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,

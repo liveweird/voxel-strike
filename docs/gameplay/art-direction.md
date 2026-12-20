@@ -57,6 +57,12 @@ Generators 1.18 (Fine) and 1.19 (Extra fine) author five recognizable installati
 
 Every building and freestanding prop occupies authoritative solid voxels with unique structure ownership and its own ground support. Rockets can remove roof sections, expose interiors and damage cargo. Plots remain separated from mission-critical landmarks and the patrol road. The generator preserves earlier published content identities and the rules 1.9 weapon loadouts. Fine and Extra fine use the same authored proportions, with finer edges at the quarter-unit density. The [matched browser views and destruction evidence](camp-architecture-results/README.md) document both densities and the saved Fine warehouse damage. The [96-case reference-pilot sweep](balance-results/camp-1.18/README.md) completed successfully across both grids and all difficulties.
 
+## Desert environmental detail
+
+Generators 1.20 (Fine) and 1.21 (Extra fine) introduce dry shrubs, muted olive foliage, warm scrub wood, sun-dried grass and small rocky outcrops. A dedicated seed stream chooses sparse clusters of vegetation and rocks away from the authored installations and operational routes. Around 24–48 shrubs, 8–12 tufts and 4–7 rock clusters provide varied natural silhouettes without filling the terrain with props. The same physical shape and placement intent scales to the selected voxel density. All added cells are authoritative solid voxels belonging to independently supported structures and participate in ordinary blast removal. The version-specific palette is registered at world construction; earlier generators retain the published four materials.
+
+Vegetation remains low in the arid biome so it interacts predictably with automatic helicopter clearance, aiming and terrain destruction. The forest biome will have its own tree silhouettes, density and clearance calibration when that biome is introduced.
+
 ## Military miniature roster
 
 Model recognizable real-world military hardware as original, slightly simplified miniature diorama assets, with distinct silhouettes and a consistent scale. Use an AH-64D Longbow player aircraft and predominantly Russian/post-Soviet inspired enemy equipment. The model program favors identifiable shapes and characteristic equipment details at the ordinary isometric camera distance. Moving parts, weapon visual attachment points, shadow casters, collision envelopes and gameplay markers require corresponding validation. Balance fictional arcade weapon and damage profiles independently of visual reference details.

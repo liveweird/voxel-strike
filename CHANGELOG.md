@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Generator 1.20/1.21 adds seeded destructible desert shrubs, weathered scrub wood, dry grass tufts and rock clusters with biome-specific materials. Placement avoids the rebuilt military plots, mission landmarks, supply and extraction pads and patrol routes. Earlier generator palettes and exact terrain content remain immutable.
+
 ## [0.28.0] - 2026-12-20
 
 ### Changed

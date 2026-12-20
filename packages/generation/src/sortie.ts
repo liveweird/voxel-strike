@@ -17,6 +17,7 @@ import type {
 } from '@voxel-strike/simulation';
 import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
 
+import { DESERT_DETAIL_MATERIALS, decorateDesert } from './desert-vegetation.js';
 import { rebuildMilitaryInstallations } from './military-camps.js';
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 import type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId } from './types.js';
@@ -44,8 +45,10 @@ export const HOSTILE_FINE_GENERATOR_VERSION = '1.16.0';
 export const HOSTILE_EXTRA_FINE_GENERATOR_VERSION = '1.17.0';
 export const CAMP_FINE_GENERATOR_VERSION = '1.18.0';
 export const CAMP_EXTRA_FINE_GENERATOR_VERSION = '1.19.0';
-export const LATEST_GENERATOR_VERSION = CAMP_FINE_GENERATOR_VERSION;
-export const LATEST_EXTRA_FINE_GENERATOR_VERSION = CAMP_EXTRA_FINE_GENERATOR_VERSION;
+export const DESERT_DETAIL_FINE_GENERATOR_VERSION = '1.20.0';
+export const DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION = '1.21.0';
+export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
+export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -67,6 +70,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   CAMP_FINE_GENERATOR_VERSION,
   CAMP_EXTRA_FINE_GENERATOR_VERSION,
+  DESERT_DETAIL_FINE_GENERATOR_VERSION,
+  DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -112,6 +117,10 @@ const MATERIALS: readonly MaterialDefinition[] = Object.freeze([
     blastResistance: 0.74,
     color: Object.freeze({ r: 0.27, g: 0.34, b: 0.29, a: 1 }),
   }),
+]);
+const DESERT_DETAIL_PALETTE: readonly MaterialDefinition[] = Object.freeze([
+  ...MATERIALS,
+  ...DESERT_DETAIL_MATERIALS,
 ]);
 
 interface Point2 {
@@ -284,6 +293,15 @@ export function generateSortie(
   if (!isSortieGeneratorVersion(version)) {
     throw new RangeError(`Unsupported desert sortie generator version ${String(version)}.`);
   }
+  const materials = isDesertDetailGenerator(version) ? DESERT_DETAIL_PALETTE : MATERIALS;
+  return generateSortieInternal(seed, version, materials);
+}
+
+function generateSortieInternal(
+  seed: number,
+  version: SortieGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
   switch (version) {
     case LEGACY_GENERATOR_VERSION:
       return generateLegacySortie(seed);
@@ -293,37 +311,41 @@ export function generateSortie(
     case RIDGE_GENERATOR_VERSION:
       return generatePatrolSortie(seed, version);
     case HALF_RESOLUTION_GENERATOR_VERSION:
-      return generateFineSortie(seed, version, 0.5);
+      return generateFineSortie(seed, version, 0.5, materials);
     case QUARTER_RESOLUTION_GENERATOR_VERSION:
-      return generateFineSortie(seed, version, 0.25);
+      return generateFineSortie(seed, version, 0.25, materials);
     case DETAIL_HALF_GENERATOR_VERSION:
-      return generateDetailedFineSortie(seed, version, HALF_RESOLUTION_GENERATOR_VERSION, 0.5);
+      return generateDetailedFineSortie(seed, version, HALF_RESOLUTION_GENERATOR_VERSION, 0.5, materials);
     case DETAIL_QUARTER_GENERATOR_VERSION:
-      return generateDetailedFineSortie(seed, version, QUARTER_RESOLUTION_GENERATOR_VERSION, 0.25);
+      return generateDetailedFineSortie(seed, version, QUARTER_RESOLUTION_GENERATOR_VERSION, 0.25, materials);
     case AERIAL_FINE_GENERATOR_VERSION:
-      return generateAerialSortie(seed, version, DETAIL_HALF_GENERATOR_VERSION);
+      return generateAerialSortie(seed, version, DETAIL_HALF_GENERATOR_VERSION, materials);
     case AERIAL_EXTRA_FINE_GENERATOR_VERSION:
-      return generateAerialSortie(seed, version, DETAIL_QUARTER_GENERATOR_VERSION);
+      return generateAerialSortie(seed, version, DETAIL_QUARTER_GENERATOR_VERSION, materials);
     case GROUND_FINE_GENERATOR_VERSION:
-      return generateGroundSortie(seed, version, AERIAL_FINE_GENERATOR_VERSION);
+      return generateGroundSortie(seed, version, AERIAL_FINE_GENERATOR_VERSION, materials);
     case GROUND_EXTRA_FINE_GENERATOR_VERSION:
-      return generateGroundSortie(seed, version, AERIAL_EXTRA_FINE_GENERATOR_VERSION);
+      return generateGroundSortie(seed, version, AERIAL_EXTRA_FINE_GENERATOR_VERSION, materials);
     case STRATEGIC_FINE_GENERATOR_VERSION:
-      return generateStrategicSortie(seed, version, GROUND_FINE_GENERATOR_VERSION);
+      return generateStrategicSortie(seed, version, GROUND_FINE_GENERATOR_VERSION, materials);
     case STRATEGIC_EXTRA_FINE_GENERATOR_VERSION:
-      return generateStrategicSortie(seed, version, GROUND_EXTRA_FINE_GENERATOR_VERSION);
+      return generateStrategicSortie(seed, version, GROUND_EXTRA_FINE_GENERATOR_VERSION, materials);
     case ARMOR_FINE_GENERATOR_VERSION:
-      return generateArmorSortie(seed, version, STRATEGIC_FINE_GENERATOR_VERSION);
+      return generateArmorSortie(seed, version, STRATEGIC_FINE_GENERATOR_VERSION, materials);
     case ARMOR_EXTRA_FINE_GENERATOR_VERSION:
-      return generateArmorSortie(seed, version, STRATEGIC_EXTRA_FINE_GENERATOR_VERSION);
+      return generateArmorSortie(seed, version, STRATEGIC_EXTRA_FINE_GENERATOR_VERSION, materials);
     case HOSTILE_FINE_GENERATOR_VERSION:
-      return generateHostileSortie(seed, version, ARMOR_FINE_GENERATOR_VERSION);
+      return generateHostileSortie(seed, version, ARMOR_FINE_GENERATOR_VERSION, materials);
     case HOSTILE_EXTRA_FINE_GENERATOR_VERSION:
-      return generateHostileSortie(seed, version, ARMOR_EXTRA_FINE_GENERATOR_VERSION);
+      return generateHostileSortie(seed, version, ARMOR_EXTRA_FINE_GENERATOR_VERSION, materials);
     case CAMP_FINE_GENERATOR_VERSION:
-      return generateCampSortie(seed, version, HOSTILE_FINE_GENERATOR_VERSION);
+      return generateCampSortie(seed, version, HOSTILE_FINE_GENERATOR_VERSION, materials);
     case CAMP_EXTRA_FINE_GENERATOR_VERSION:
-      return generateCampSortie(seed, version, HOSTILE_EXTRA_FINE_GENERATOR_VERSION);
+      return generateCampSortie(seed, version, HOSTILE_EXTRA_FINE_GENERATOR_VERSION, materials);
+    case DESERT_DETAIL_FINE_GENERATOR_VERSION:
+      return generateDesertDetailSortie(seed, version, CAMP_FINE_GENERATOR_VERSION, materials);
+    case DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION:
+      return generateDesertDetailSortie(seed, version, CAMP_EXTRA_FINE_GENERATOR_VERSION, materials);
   }
 }
 
@@ -342,6 +364,7 @@ function generateAerialSortie(
   seed: number,
   version: AerialGeneratorVersion,
   baseVersion: DetailGeneratorVersion,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
   const sortie = generateDetailedFineSortie(
     seed,
@@ -350,6 +373,7 @@ function generateAerialSortie(
       ? HALF_RESOLUTION_GENERATOR_VERSION
       : QUARTER_RESOLUTION_GENERATOR_VERSION,
     baseVersion === DETAIL_HALF_GENERATOR_VERSION ? 0.5 : 0.25,
+    materials,
   );
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Generated aerial sortie requires a seeded base mission.');
@@ -502,8 +526,9 @@ function generateGroundSortie(
   seed: number,
   version: GroundGeneratorVersion,
   baseVersion: AerialGeneratorVersion,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const sortie = generateSortie(seed, baseVersion);
+  const sortie = generateSortieInternal(seed, baseVersion, materials);
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Generated ground sortie requires a seeded base mission.');
   }
@@ -685,8 +710,9 @@ function generateStrategicSortie(
   seed: number,
   version: StrategicGeneratorVersion,
   baseVersion: GroundGeneratorVersion,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const sortie = generateSortie(seed, baseVersion);
+  const sortie = generateSortieInternal(seed, baseVersion, materials);
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Generated strategic sortie requires a seeded base mission.');
   }
@@ -791,8 +817,9 @@ function generateArmorSortie(
   seed: number,
   version: ArmorGeneratorVersion,
   baseVersion: StrategicGeneratorVersion,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const sortie = generateSortie(seed, baseVersion);
+  const sortie = generateSortieInternal(seed, baseVersion, materials);
   if (sortie.mission.source.type !== 'seeded')
     throw new Error('Armor sortie requires a seeded base mission.');
   const suffix = version === ARMOR_FINE_GENERATOR_VERSION ? 'v114' : 'v115';
@@ -841,8 +868,9 @@ function generateHostileSortie(
   seed: number,
   version: HostileGeneratorVersion,
   baseVersion: ArmorGeneratorVersion,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const sortie = generateSortie(seed, baseVersion);
+  const sortie = generateSortieInternal(seed, baseVersion, materials);
   if (sortie.mission.source.type !== 'seeded')
     throw new Error('Hostile sortie requires a seeded base mission.');
   const suffix = version === HOSTILE_FINE_GENERATOR_VERSION ? 'v116' : 'v117';
@@ -881,8 +909,9 @@ function generateCampSortie(
   seed: number,
   version: CampGeneratorVersion,
   baseVersion: HostileGeneratorVersion,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const sortie = rebuildMilitaryInstallations(generateSortie(seed, baseVersion));
+  const sortie = rebuildMilitaryInstallations(generateSortieInternal(seed, baseVersion, materials));
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Military camp sortie requires a seeded base mission.');
   }
@@ -895,6 +924,37 @@ function generateCampSortie(
       source: { ...sortie.mission.source, generatorVersion: version },
     },
   };
+}
+
+type DesertDetailGeneratorVersion =
+  typeof DESERT_DETAIL_FINE_GENERATOR_VERSION | typeof DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Adds sparse natural detail only after the complete camp and encounter layout is finalized. */
+function generateDesertDetailSortie(
+  seed: number,
+  version: DesertDetailGeneratorVersion,
+  baseVersion: CampGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const sortie = decorateDesert(generateSortieInternal(seed, baseVersion, materials));
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Desert detail sortie requires a seeded base mission.');
+  }
+  const suffix = version === DESERT_DETAIL_FINE_GENERATOR_VERSION ? 'v120' : 'v121';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+function isDesertDetailGenerator(version: SortieGeneratorVersion): version is DesertDetailGeneratorVersion {
+  return (
+    version === DESERT_DETAIL_FINE_GENERATOR_VERSION || version === DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION
+  );
 }
 
 function createStrategicRoster(seed: number): readonly StrategicAssignment[] {
@@ -933,6 +993,7 @@ function generateFineSortie(
   seed: number,
   version: typeof HALF_RESOLUTION_GENERATOR_VERSION | typeof QUARTER_RESOLUTION_GENERATOR_VERSION,
   voxelSize: 0.5 | 0.25,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
   const coarse = generatePatrolSortie(seed, RIDGE_GENERATOR_VERSION);
   const scale = 1 / voxelSize;
@@ -944,7 +1005,7 @@ function generateFineSortie(
     },
     chunkSize: 32,
     voxelSize,
-    materials: MATERIALS,
+    materials,
   });
   const naturalColumns = identifyNaturalColumns(coarse);
 
@@ -990,7 +1051,7 @@ function generateFineSortie(
     id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
     source: { ...coarse.mission.source, generatorVersion: version },
   };
-  return { ...coarse, mission, world, structures };
+  return { ...coarse, mission, world, structures, materials };
 }
 
 type DetailGeneratorVersion = typeof DETAIL_HALF_GENERATOR_VERSION | typeof DETAIL_QUARTER_GENERATOR_VERSION;
@@ -1014,8 +1075,9 @@ function generateDetailedFineSortie(
   version: DetailGeneratorVersion,
   baseVersion: FineGeneratorVersion,
   voxelSize: 0.5 | 0.25,
+  materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const sortie = generateFineSortie(seed, baseVersion, voxelSize);
+  const sortie = generateFineSortie(seed, baseVersion, voxelSize, materials);
   const scale = 1 / voxelSize;
   const occupied = new Set(
     sortie.structures.flatMap(({ cells }) => cells.map((coordinate) => coordinateKey(coordinate))),
