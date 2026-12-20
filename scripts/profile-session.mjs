@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 const DEFAULT_CYCLES = 16;
 const DEFAULT_TIMEOUT_MS = 60_000;
-const SEED = 42;
+const DEFAULT_SEED = 42;
 const INITIAL_RESOURCES = Object.freeze({ armor: 100, cannon: 500, rockets: 16 });
 const ROCKET_POINT = Object.freeze({ x: 605, y: 500 });
 const EFFECT_COUNTERS = [
@@ -41,11 +41,13 @@ export function parseSessionOptions(arguments_, environment = process.env) {
     '--url',
     '--generator',
     '--rules',
+    '--seed',
   ]);
   for (const option of values.keys()) {
     if (!known.has(option)) throw new Error(`Unknown option ${option}.`);
   }
   const cycles = parseBoundedInteger(values.get('--cycles') ?? String(DEFAULT_CYCLES), 1, 40, '--cycles');
+  const seed = parseBoundedInteger(values.get('--seed') ?? String(DEFAULT_SEED), 0, 0xffff_ffff, '--seed');
   const mode = values.get('--mode') ?? 'destruction';
   if (mode !== 'destruction' && mode !== 'idle') {
     throw new Error('--mode must be destruction or idle.');
@@ -80,6 +82,7 @@ export function parseSessionOptions(arguments_, environment = process.env) {
   return {
     help: false,
     cycles,
+    seed,
     mode,
     output,
     timeoutMs,
@@ -92,7 +95,7 @@ export function parseSessionOptions(arguments_, environment = process.env) {
 export function buildSessionUrl(options) {
   const url = new URL(options.baseUrl);
   if (!url.pathname.endsWith('/')) url.pathname += '/';
-  url.searchParams.set('seed', String(SEED));
+  url.searchParams.set('seed', String(options.seed));
   url.searchParams.set('perf', '1');
   if (options.generatorVersion && options.rulesVersion) {
     url.searchParams.set('generator', options.generatorVersion);
@@ -390,9 +393,9 @@ function assertInitialBaseline(baseline, options) {
     baseline.ui.fuelTicks <= 0 ||
     baseline.ui.removedVoxels !== 0 ||
     baseline.telemetry.schemaVersion !== 1 ||
-    baseline.telemetry.descriptor.seed !== SEED
+    baseline.telemetry.descriptor.seed !== options.seed
   ) {
-    throw new Error('Initial paused seed-42 baseline is inconsistent.');
+    throw new Error(`Initial paused seed-${options.seed} baseline is inconsistent.`);
   }
   if (
     options.generatorVersion &&
@@ -465,9 +468,9 @@ export function sessionResult(options, baseline, cycles, browserErrors, complete
     complete,
     failure,
     workload: {
-      id: `seed-42-${options.mode}-restart-r4-presentation`,
+      id: `seed-${options.seed}-${options.mode}-restart-r4-presentation`,
       mode: options.mode,
-      seed: SEED,
+      seed: options.seed,
       generatorVersion: baseline.telemetry.descriptor.generatorVersion,
       rulesVersion: baseline.telemetry.descriptor.rulesVersion,
       requestedCycles: options.cycles,
@@ -517,6 +520,7 @@ function usage() {
 
 Options:
   --cycles 1..40                         Restart cycles (default: 16)
+  --seed 0..4294967295                   Sortie seed (default: 42)
   --mode destruction|idle                Rocket workload or idle control (default: destruction)
   --output /output/session-profile.json  Absolute path in a mounted output directory
   --timeout-ms 15000..180000              Per-navigation and UI timeout
@@ -524,9 +528,9 @@ Options:
   --generator 1.12.0 --rules 1.7.0        Pin the exact sortie identity (both required)
   --help                                  Show this help
 
-The diagnostic repeatedly fires a terrain rocket in seed 42, captures paused live
-telemetry, restarts through the ordinary UI, and captures a comparable post-GC reset
-point. It records renderer-tracked resources, Chromium heap/DOM counters and selected
+The diagnostic repeatedly fires a terrain rocket at a fixed initial screen point in
+the selected seed, captures paused live telemetry, restarts through the ordinary UI,
+and captures a comparable post-GC reset point. It records renderer-tracked resources, Chromium heap/DOM counters and selected
 Performance metrics. These counters exclude total process, driver, GPU and Havok WASM
 memory, so the raw observations are not a strict leak or timing threshold.
 `;

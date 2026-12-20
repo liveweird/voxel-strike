@@ -20,6 +20,7 @@ describe('session profile options', () => {
     assert.deepEqual(parseSessionOptions([], {}), {
       help: false,
       cycles: 16,
+      seed: 42,
       mode: 'destruction',
       output: '/output/voxel-strike-session-profile.json',
       timeoutMs: 60_000,
@@ -36,6 +37,7 @@ describe('session profile options', () => {
       {
         help: false,
         cycles: 20,
+        seed: 42,
         mode: 'idle',
         output: '/results/session.json',
         timeoutMs: 90_000,
@@ -55,6 +57,8 @@ describe('session profile options', () => {
       [
         '--url',
         'https://example.test/game?context=abc%2F#start',
+        '--seed',
+        '67',
         '--generator',
         '1.12.0',
         '--rules',
@@ -65,7 +69,7 @@ describe('session profile options', () => {
     const url = new URL(buildSessionUrl(options));
     assert.equal(url.pathname, '/game/');
     assert.equal(url.searchParams.get('context'), 'abc/');
-    assert.equal(url.searchParams.get('seed'), '42');
+    assert.equal(url.searchParams.get('seed'), '67');
     assert.equal(url.searchParams.get('perf'), '1');
     assert.equal(url.searchParams.get('generator'), '1.12.0');
     assert.equal(url.searchParams.get('rules'), '1.7.0');
@@ -74,6 +78,8 @@ describe('session profile options', () => {
 
   it('rejects ambiguous and unsafe inputs', () => {
     for (const arguments_ of [
+      ['--seed', '-1'],
+      ['--seed', '4294967296'],
       ['--cycles', '0'],
       ['--cycles', '41'],
       ['--cycles', '1.5'],
@@ -243,7 +249,7 @@ describe('durable partial session output', () => {
   it('atomically records incomplete checkpoints and a complete final envelope', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'voxel-strike-session-'));
     const output = join(directory, 'session.json');
-    const options = { cycles: 2, mode: 'destruction' };
+    const options = { cycles: 2, seed: 42, mode: 'destruction' };
     const baseline = {
       telemetry: {
         runtime: { gameVersion: '0.15.0' },
