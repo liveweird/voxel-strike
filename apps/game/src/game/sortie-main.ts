@@ -667,6 +667,15 @@ function exportPerformance(): void {
         chunkSize: generated.world.chunkSize,
         ...generated.world.getStats(),
         ...chunkRenderer.getGeometryStats(),
+        structures: generated.structures.map(({ id, cells }) => ({
+          id,
+          initialVoxels: cells.length,
+          remainingVoxels: cells.reduce(
+            (total, { x, y, z }) =>
+              total + Number(generated.world.isSolidMaterial(generated.world.getVoxel(x, y, z))),
+            0,
+          ),
+        })),
       },
       measurements: telemetry.snapshot(),
       presentation: {
