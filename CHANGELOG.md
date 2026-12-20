@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- Seed-sweep version validation derives supported identities from the authoritative generator and rules contracts. Collision-resistant temporary report names allow a new container run to survive stale files from interrupted sweeps.
+- The lifecycle profiler pins the seed and generator/rules pair, requires complete presentation telemetry on capable builds, preserves routed URLs and captures exact tick-zero reset states through the ordinary controls. Failed-cycle samples are retained for diagnosis.
+
+### Validation
+
+- Extended strategic Extra fine seed sweep completed 357/357 with zero failures, for 714 successful strategic-generation reference sorties across both fine grids.
+- All 128 exact-spawn ground/strategic lifecycle cycles passed, including paired extended Extra fine runs. Eight representative 192² software-renderer workloads reached their 300/1,000 moving-body targets. Reports record the renderer, exact resource reset and post-GC memory observations.
+
 ## [0.24.0] - 2026-12-20
 
 ### Added
