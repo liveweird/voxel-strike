@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-20
+
 ### Changed
 
 - Terrain rendering and debris physics colliders load around the tactical camera and retained physical fragments, with bounded directional preloading and eviction. Committed destruction remains authoritative throughout the world.
@@ -12,6 +14,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Validation
 
+- All 1,045 automated package and tooling tests, contract and static checks, the production build and dependency audit passed.
 - All 192 desert and woodland reference sorties completed with exact v0.34 deterministic digests. Focused Chromium verifies deployment, schema-2 diagnostics, ordinary flight, eviction/reentry, pause framing and save restoration.
 - Synthetic tiled 256-unit CPU fixture reduces initial resident geometry buffers by 59% Fine and 65% Extra fine versus paired eager geometry. Native desktop capture was unavailable and real-GPU validation remains in the backlog.
 
