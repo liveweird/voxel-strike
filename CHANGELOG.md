@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-20
+
 ### Added
 
 - Original Igla and Strela shoulder-fired missile infantry miniatures establish a reusable model foundation for future infantry encounters.
@@ -271,7 +273,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.20.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.21.0...master
+[0.21.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.21.0
 [0.20.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.20.0
 [0.19.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.1
 [0.19.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.0
