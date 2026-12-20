@@ -76,7 +76,7 @@ Pointer aiming requires the pointer to be over the canvas. Click the canvas to f
 
 Browser autoplay policy requires a trusted input. Select **Start sound**, click the flight canvas or press a flight key to unlock audio. For controller-first play, select **Start sound** once using a pointer or keyboard to activate audio. Check the pause-menu game volume, browser tab mute and system output. If activation is rejected or remains suspended, the control changes to **Retry sound**; select it or use another flight input after focusing the canvas.
 
-**Starting sound** is a bounded pending state. If the browser does not settle it, the control becomes **Retry sound** so a later trusted gesture is not blocked. **Sound off** is the stored mute preference; activation failures do not silently change it. Mute and volume are local browser preferences, separate from the sortie save. A hidden tab pauses game audio. Web Audio cues are synthesized at runtime, so there are no external sound files to fetch.
+**Starting sound** is a bounded pending state. If the browser does not settle it, the control becomes **Retry sound** so a later trusted gesture is not blocked. To stay silent before the first flight input, pause and select **Mute sound**; clearing it is also an explicit activation attempt. **Sound off** is the stored mute preference, and activation failures do not silently change it. Mute and volume are local browser preferences, separate from the sortie save. A hidden tab pauses game audio. Web Audio cues are synthesized at runtime, so there are no external sound files to fetch.
 
 ## Diagnose frame time or destruction stalls
 

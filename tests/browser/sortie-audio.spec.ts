@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('activates sound on flight input, pauses it and retains pilot audio preferences', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/?seed=42');
@@ -9,15 +9,12 @@ test('activates sound on flight input, pauses it and retains pilot audio prefere
   const sound = page.locator('#sound-toggle');
   await expect(sound).toHaveAttribute('data-audio-status', 'locked');
   await expect(sound).toHaveAccessibleName('Start sound');
-  await sound.click();
-  await expect(sound).toHaveAttribute('data-audio-status', 'running');
-  await expect(sound).toHaveAccessibleName('Sound on');
-  await sound.click();
-  await expect(sound).toHaveAttribute('aria-pressed', 'false');
-  await expect(sound).toHaveAccessibleName('Sound off');
-  await expect(sound).toHaveAttribute('data-audio-status', 'muted');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const mute = page.getByRole('checkbox', { name: 'Mute sound' });
   const volume = page.getByRole('slider', { name: 'Sound volume' });
+  await mute.check();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await expect(sound).toHaveAttribute('data-audio-status', 'muted');
   await expect(volume).toBeVisible();
   await volume.press('Home');
   for (let step = 0; step < 7; step += 1) await volume.press('ArrowRight');
@@ -26,12 +23,24 @@ test('activates sound on flight input, pauses it and retains pilot audio prefere
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('d');
+  await expect(sound).toHaveAttribute('data-audio-status', 'muted');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(volume).toHaveValue('35');
+  await expect(mute).toBeChecked();
+  await mute.uncheck();
+  await expect(sound).toHaveAttribute('data-audio-status', 'running');
   await page.getByRole('button', { name: 'Resume flight' }).click();
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(sound).toHaveAttribute('data-audio-status', 'locked');
   await sound.click();
-  await expect(sound).toHaveAttribute('aria-pressed', 'true');
   await expect(sound).toHaveAttribute('data-audio-status', 'running');
   await expect(sound).toHaveAccessibleName('Sound on');
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  await expect(sound).toHaveAttribute('data-audio-status', 'locked');
+  await page.keyboard.press('d');
+  await expect(sound).toHaveAttribute('data-audio-status', 'running');
   expect(errors).toEqual([]);
 });

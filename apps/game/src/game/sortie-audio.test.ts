@@ -263,6 +263,7 @@ describe('audio activation controls', () => {
     const canvas = new FakeAudioControl();
     const toggle = new FakeAudioControl();
     const volume = new FakeAudioControl();
+    const mute = new FakeAudioControl();
     const controller = new AbortController();
     let muted = false;
     let level = 0.7;
@@ -296,6 +297,7 @@ describe('audio activation controls', () => {
       canvas as unknown as HTMLCanvasElement,
       toggle as unknown as HTMLButtonElement,
       volume as unknown as HTMLInputElement,
+      mute as unknown as HTMLInputElement,
       controller.signal,
     );
 
@@ -304,6 +306,7 @@ describe('audio activation controls', () => {
     expect(toggle.dataset.audioStatus).toBe('locked');
     expect(toggle.getAttribute('aria-pressed')).toBeNull();
     expect(volume.value).toBe('40');
+    expect(mute.checked).toBe(false);
 
     toggle.dispatchEvent(new Event('click'));
     toggle.dispatchEvent(new Event('click'));
@@ -324,6 +327,7 @@ describe('audio activation controls', () => {
 
     toggle.dispatchEvent(new Event('click'));
     expect(toggle.textContent).toBe('Sound off');
+    expect(mute.checked).toBe(true);
     expect(JSON.parse(stored.get('voxel-strike-audio-v1') ?? '{}')).toEqual({ muted: true, volume: 0.4 });
 
     toggle.dispatchEvent(new Event('click'));
@@ -336,6 +340,7 @@ describe('audio activation controls', () => {
     const canvas = new FakeAudioControl();
     const toggle = new FakeAudioControl();
     const volume = new FakeAudioControl();
+    const mute = new FakeAudioControl();
     let unlocked = false;
     let unlockCalls = 0;
     const audio = {
@@ -359,6 +364,7 @@ describe('audio activation controls', () => {
       canvas as unknown as HTMLCanvasElement,
       toggle as unknown as HTMLButtonElement,
       volume as unknown as HTMLInputElement,
+      mute as unknown as HTMLInputElement,
       new AbortController().signal,
     );
     toggle.dispatchEvent(new Event('click'));
@@ -370,6 +376,59 @@ describe('audio activation controls', () => {
     await Promise.resolve();
 
     expect(unlockCalls).toBe(2);
+    expect(toggle.dataset.audioStatus).toBe('running');
+  });
+
+  it('mutes before activation without unlocking and unmuting uses the trusted checkbox change', async () => {
+    const canvas = new FakeAudioControl();
+    const toggle = new FakeAudioControl();
+    const volume = new FakeAudioControl();
+    const mute = new FakeAudioControl();
+    let muted = false;
+    let unlocked = false;
+    let unlockCalls = 0;
+    const audio = {
+      get isUnlocked() {
+        return unlocked;
+      },
+      get muted() {
+        return muted;
+      },
+      volume: 0.65,
+      async unlock() {
+        unlockCalls += 1;
+        unlocked = true;
+      },
+      setMuted(value: boolean) {
+        muted = value;
+      },
+      setVolume() {},
+    } as unknown as ReturnType<typeof createSortieAudio>;
+
+    connectAudioControls(
+      audio,
+      canvas as unknown as HTMLCanvasElement,
+      toggle as unknown as HTMLButtonElement,
+      volume as unknown as HTMLInputElement,
+      mute as unknown as HTMLInputElement,
+      new AbortController().signal,
+    );
+    mute.checked = true;
+    mute.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    expect(toggle.dataset.audioStatus).toBe('muted');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(unlockCalls).toBe(0);
+
+    canvas.dispatchEvent(new Event('keydown'));
+    await Promise.resolve();
+    expect(unlockCalls).toBe(0);
+
+    mute.checked = false;
+    mute.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(unlockCalls).toBe(1);
     expect(toggle.dataset.audioStatus).toBe('running');
   });
 });
@@ -655,6 +714,7 @@ class FakeAudioControl extends EventTarget {
   title = '';
   value = '';
   valueAsNumber = 0;
+  checked = false;
 
   setAttribute(name: string, value: string): void {
     this.#attributes.set(name, value);

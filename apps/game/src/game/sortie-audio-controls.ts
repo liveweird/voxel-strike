@@ -38,6 +38,7 @@ export function connectAudioControls(
   canvas: HTMLCanvasElement,
   toggle: HTMLButtonElement,
   volume: HTMLInputElement,
+  mute: HTMLInputElement,
   signal: AbortSignal,
 ): void {
   const preferences = readPreferences();
@@ -77,6 +78,7 @@ export function connectAudioControls(
     }
     toggle.setAttribute('aria-label', toggle.textContent ?? 'Sound');
     volume.value = String(Math.round(audio.volume * 100));
+    mute.checked = audio.muted;
   }
 
   function persist(): void {
@@ -146,6 +148,16 @@ export function connectAudioControls(
       audio.setVolume(volume.valueAsNumber / 100);
       persist();
       update();
+    },
+    { signal },
+  );
+  mute.addEventListener(
+    'change',
+    () => {
+      audio.setMuted(mute.checked);
+      persist();
+      update();
+      if (!audio.muted) unlock();
     },
     { signal },
   );

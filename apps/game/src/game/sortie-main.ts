@@ -222,6 +222,7 @@ connectAudioControls(
   canvas,
   getElement<HTMLButtonElement>('sound-toggle'),
   getElement<HTMLInputElement>('sound-volume'),
+  getElement<HTMLInputElement>('sound-muted'),
   abort.signal,
 );
 
