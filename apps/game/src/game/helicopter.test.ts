@@ -81,6 +81,14 @@ describe('helicopter view', () => {
       const rotorBounds = mainRotor?.getHierarchyBoundingVectors(true);
       expect(rotorBounds?.max.x).toBeCloseTo(2.48, 1);
       expect(rotorBounds?.min.x).toBeCloseTo(-2.48, 1);
+      const opaqueBlades = view.shadowMeshes.filter(({ name }) => name.startsWith('main-rotor-blade-'));
+      for (const blade of opaqueBlades) blade.computeWorldMatrix(true);
+      expect(
+        Math.max(...opaqueBlades.map((blade) => blade.getBoundingInfo().boundingBox.maximumWorld.x)),
+      ).toBeCloseTo(2.455, 2);
+      expect(
+        Math.min(...opaqueBlades.map((blade) => blade.getBoundingInfo().boundingBox.minimumWorld.x)),
+      ).toBeCloseTo(-2.455, 2);
       expect(view.root.scaling.asArray()).toEqual([1, 1, 1]);
 
       for (const requiredPart of [

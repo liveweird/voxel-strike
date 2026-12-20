@@ -4,9 +4,10 @@ Voxel Strike uses original procedural artwork and synthesized sounds. Its helico
 
 | Asset family | Source |
 | --- | --- |
-| Helicopter and rotor model | `apps/game/src/game/helicopter.ts` |
+| AH-64D Longbow miniature and rotor/flight presentation | `apps/game/src/game/models/apache.ts`, `apps/game/src/game/helicopter.ts` |
 | Structures, pads, tracks and desert terrain | `packages/generation/src/sortie.ts` |
 | Tileable ground and structure material grain | `apps/game/src/game/terrain-material.ts`, `apps/game/src/chunk-geometry.ts` |
+| UAZ-469, BTR-80, Igla and Strela miniatures | `apps/game/src/game/models/scout-vehicles.ts`, `apps/game/src/game/models/shoulder-fired-soldier.ts`, `apps/game/src/game/models/model-parts.ts` |
 | Ground actors, supplies, projectiles and mission indicators | `apps/game/src/game/sortie-visuals.ts` |
 | Physical fragments and GPU blast textures | `apps/game/src/debris-effects.ts` |
 | Cannon flashes, tracers, impact sparks, rocket exhaust, blast smoke and wreck fire | `apps/game/src/game/combat-effects.ts`, `apps/game/src/game/mesh-segment.ts` |
@@ -19,3 +20,5 @@ Models and textures are created programmatically in the browser, and sound effec
 The production build includes notices from its exact installed runtime components. Babylon.js Core uses Apache-2.0, Havok's distributed npm package uses MIT, and Ajv and its `fast-deep-equal` helper use MIT according to their package metadata. The build copies their distributed license and notice files to `dist/third-party/`, which is included in the production container and static release archive.
 
 Gameplay physical fragment colors derive from the original material definitions in `packages/generation/src/sortie.ts`, sampled through `apps/game/src/game/debris-fragments.ts` and rendered by the bounded `apps/game/src/debris-effects.ts` adapter.
+
+The [military miniature program](gameplay/military-miniatures.md) records visual recognition sources, original geometry conventions and browser review evidence.

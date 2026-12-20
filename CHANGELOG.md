@@ -4,6 +4,15 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Original Igla and Strela shoulder-fired missile infantry miniatures establish a reusable model foundation for future infantry encounters.
+
+### Changed
+
+- The player helicopter uses an original, articulated AH-64D Longbow miniature with tandem cockpit, separated engines, mast radar, stub-wing weapons and chin turret. The existing flight, aim, rotor and collision rules remain compatible with historical sorties.
+- Ground scouts use original BTR-80 and armed UAZ-469 miniatures selected by mission seed, with aligned weapon attachment points, opaque shadow casters and destroyed-vehicle presentation.
+
 ## [0.20.0] - 2026-12-20
 
 ### Added
