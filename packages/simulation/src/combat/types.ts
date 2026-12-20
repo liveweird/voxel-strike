@@ -41,12 +41,19 @@ export interface GroundPatrolDefinition {
   readonly speedPerTick: number;
 }
 
+/** Internal authored movement loop for an airborne threat. Not part of serialized snapshots. */
+export interface AerialPatrolDefinition {
+  readonly kind: 'helicopter-patrol';
+  readonly waypoints: readonly Readonly<{ x: number; z: number }>[];
+}
+
 export interface ThreatDefinition {
   readonly id: StableId;
   readonly position: Readonly<WorldVector3>;
   readonly radius: number;
   readonly armor: number;
   readonly patrol?: GroundPatrolDefinition;
+  readonly aerial?: AerialPatrolDefinition;
 }
 
 export interface ThreatConfig {
@@ -104,6 +111,19 @@ export interface CollisionDamageConfig {
   readonly graceTicks: number;
 }
 
+/** Deterministic arcade movement and engagement tuning for airborne threats. */
+export interface AerialThreatConfig {
+  readonly flight: Readonly<FlightConfig>;
+  readonly collisionDamage: Readonly<CollisionDamageConfig>;
+  readonly standoffDistance: number;
+  readonly standoffTolerance: number;
+  readonly leashDistance: number;
+  readonly engagementTicks: number;
+  readonly lineOfSightLossTicks: number;
+  readonly waypointArrivalDistance: number;
+  readonly returnArrivalDistance: number;
+}
+
 export interface CombatConfig {
   readonly flight: Readonly<FlightConfig>;
   readonly cannon: Readonly<CannonConfig>;
@@ -114,6 +134,7 @@ export interface CombatConfig {
   readonly supplyMaximumSpeed: number;
   readonly supplyMaximumClearance: number;
   readonly collisionDamage?: Readonly<CollisionDamageConfig>;
+  readonly aerial?: Readonly<AerialThreatConfig>;
 }
 
 export interface CombatFrame {
@@ -143,6 +164,16 @@ export interface MutableThreat {
     waypoints: Array<{ x: number; z: number }>;
     speedPerTick: number;
     nextWaypointIndex: number;
+  };
+  aerial?: {
+    flight: FlightSnapshot;
+    kind: 'helicopter-patrol';
+    waypoints: Array<{ x: number; z: number }>;
+    nextWaypointIndex: number;
+    phase: 'patrol' | 'engage' | 'return';
+    engagementTicks: number;
+    lineOfSightLossTicks: number;
+    collisionDamageReadyAtTick: number;
   };
 }
 

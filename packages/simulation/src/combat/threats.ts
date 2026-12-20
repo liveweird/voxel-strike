@@ -1,5 +1,6 @@
-import type { CombatEvent } from '@voxel-strike/contracts';
+import type { CombatEvent, FlightInput, WorldVector3 } from '@voxel-strike/contracts';
 
+import { stepFlightWithImpact } from '../flight.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MutableThreat } from './types.js';
 import { hasExplosionLineOfSight } from './weapons.js';
@@ -19,7 +20,10 @@ export function updateThreats(
 ): void {
   for (const threat of [...state.threats].sort((a, b) => a.id.localeCompare(b.id))) {
     if (threat.armor <= 0) continue;
-    if (!hasCurrentSupport(threat, environment, config)) {
+    if (threat.aerial) {
+      advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit);
+      if (threat.armor <= 0) continue;
+    } else if (!hasCurrentSupport(threat, environment, config)) {
       destroyUnsupportedThreat(threat, emit);
       continue;
     }
@@ -32,7 +36,11 @@ export function updateThreats(
     const canSeePlayer =
       distanceBetween(threat.position, playerPosition) <= config.threat.detectionRange &&
       hasExplosionLineOfSight(environment, threat.position, playerPosition);
-    if (!canSeePlayer || tick < threat.readyAtTick) {
+    if (
+      !canSeePlayer ||
+      (threat.aerial && threat.aerial.phase !== 'engage') ||
+      tick < threat.readyAtTick
+    ) {
       threat.aimingAt = null;
       threat.windupTicksRemaining = 0;
       continue;
@@ -71,6 +79,143 @@ export function updateThreats(
       projectileId,
     });
   }
+}
+
+function advanceAerialThreat(
+  threat: MutableThreat,
+  playerPosition: Readonly<WorldVector3>,
+  tick: number,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: (event: EventPayload) => void,
+): void {
+  const aerial = threat.aerial;
+  const tuning = config.aerial;
+  if (!aerial || !tuning) return;
+
+  const home = aerial.waypoints[0]!;
+  const playerDistance = distanceBetween(threat.position, playerPosition);
+  const canSeePlayer =
+    playerDistance <= config.threat.detectionRange &&
+    hasExplosionLineOfSight(environment, threat.position, playerPosition);
+  const distanceFromHome = Math.hypot(threat.position.x - home.x, threat.position.z - home.z);
+
+  if (aerial.phase === 'patrol' && canSeePlayer) {
+    aerial.phase = 'engage';
+    aerial.engagementTicks = 0;
+    aerial.lineOfSightLossTicks = 0;
+  } else if (aerial.phase === 'engage') {
+    aerial.engagementTicks += 1;
+    aerial.lineOfSightLossTicks = canSeePlayer ? 0 : aerial.lineOfSightLossTicks + 1;
+    if (
+      aerial.engagementTicks >= tuning.engagementTicks ||
+      aerial.lineOfSightLossTicks >= tuning.lineOfSightLossTicks ||
+      distanceFromHome >= tuning.leashDistance
+    ) {
+      aerial.phase = 'return';
+      aerial.engagementTicks = 0;
+      aerial.lineOfSightLossTicks = 0;
+      threat.aimingAt = null;
+      threat.windupTicksRemaining = 0;
+    }
+  } else if (distanceFromHome <= tuning.returnArrivalDistance) {
+    aerial.phase = 'patrol';
+    aerial.nextWaypointIndex = 1;
+  }
+
+  const movementTarget = getAerialMovementTarget(threat, playerPosition, tuning);
+  const movement = movementTarget
+    ? normalizedHorizontalDirection(threat.position, movementTarget)
+    : { x: 0, z: 0 };
+  const aimTarget = aerial.phase === 'engage' ? playerPosition : movementTarget;
+  const aim = aimTarget ? normalizedHorizontalDirection(threat.position, aimTarget) : movement;
+  const input: FlightInput = {
+    move: movement,
+    aim,
+    hover: false,
+    firePrimary: false,
+    fireSecondary: false,
+    interact: false,
+  };
+  const result = stepFlightWithImpact(aerial.flight, input, environment, tuning.flight);
+  aerial.flight = result.snapshot;
+  threat.position = { ...result.snapshot.position };
+
+  if (result.impact) {
+    // A patrol that repeatedly selects an obstructed leg must not become a permanent blocked loop.
+    if (aerial.phase === 'patrol') {
+      aerial.nextWaypointIndex = (aerial.nextWaypointIndex + 1) % aerial.waypoints.length;
+    } else if (aerial.phase === 'engage') {
+      aerial.phase = 'return';
+      threat.aimingAt = null;
+      threat.windupTicksRemaining = 0;
+    } else {
+      aerial.phase = 'patrol';
+      aerial.nextWaypointIndex = 1;
+    }
+  }
+
+  if (aerial.phase === 'patrol') {
+    const waypoint = aerial.waypoints[aerial.nextWaypointIndex]!;
+    if (
+      Math.hypot(threat.position.x - waypoint.x, threat.position.z - waypoint.z) <=
+      tuning.waypointArrivalDistance
+    ) {
+      aerial.nextWaypointIndex = (aerial.nextWaypointIndex + 1) % aerial.waypoints.length;
+    }
+  }
+
+  if (result.impact && tick >= aerial.collisionDamageReadyAtTick) {
+    const damage = Math.min(
+      tuning.collisionDamage.maxDamage,
+      Math.round(
+        (result.impact.speed - tuning.collisionDamage.minimumSpeed) *
+          tuning.collisionDamage.damagePerSpeed,
+      ),
+    );
+    if (damage > 0) {
+      const actual = Math.min(threat.armor, damage);
+      threat.armor -= actual;
+      emit({
+        type: 'damage-applied',
+        targetId: threat.id,
+        amount: actual,
+        armorRemaining: threat.armor,
+      });
+      aerial.collisionDamageReadyAtTick = tick + tuning.collisionDamage.graceTicks;
+      if (threat.armor === 0) destroyThreat(threat, emit);
+    }
+  }
+}
+
+function getAerialMovementTarget(
+  threat: MutableThreat,
+  playerPosition: Readonly<WorldVector3>,
+  tuning: NonNullable<CombatConfig['aerial']>,
+): Readonly<{ x: number; z: number }> | undefined {
+  const aerial = threat.aerial;
+  if (!aerial) return undefined;
+  if (aerial.phase === 'patrol') return aerial.waypoints[aerial.nextWaypointIndex];
+  if (aerial.phase === 'return') return aerial.waypoints[0];
+  const distance = Math.hypot(playerPosition.x - threat.position.x, playerPosition.z - threat.position.z);
+  if (distance > tuning.standoffDistance + tuning.standoffTolerance) return playerPosition;
+  if (distance < tuning.standoffDistance - tuning.standoffTolerance) {
+    return {
+      x: threat.position.x * 2 - playerPosition.x,
+      z: threat.position.z * 2 - playerPosition.z,
+    };
+  }
+  return undefined;
+}
+
+function normalizedHorizontalDirection(
+  from: Readonly<{ x: number; z: number }>,
+  to: Readonly<{ x: number; z: number }>,
+): { x: number; z: number } {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const length = Math.hypot(dx, dz);
+  return length > 0 ? { x: dx / length, z: dz / length } : { x: 0, z: 0 };
 }
 
 function advanceGroundPatrol(
@@ -161,6 +306,10 @@ function everyFootprintCell(
 }
 
 function destroyUnsupportedThreat(threat: MutableThreat, emit: (event: EventPayload) => void): void {
+  destroyThreat(threat, emit);
+}
+
+function destroyThreat(threat: MutableThreat, emit: (event: EventPayload) => void): void {
   threat.armor = 0;
   threat.aimingAt = null;
   threat.windupTicksRemaining = 0;

@@ -1,11 +1,52 @@
 import { DEFAULT_FLIGHT_CONFIG } from '../config.js';
-import type { CollisionDamageConfig, CombatConfig } from './types.js';
+import type { AerialThreatConfig, CollisionDamageConfig, CombatConfig } from './types.js';
 
 export const COLLISION_DAMAGE_CONFIG: Readonly<CollisionDamageConfig> = Object.freeze({
   minimumSpeed: 4,
   damagePerSpeed: 2,
   maxDamage: 40,
   graceTicks: 30,
+});
+
+const AERIAL_COLLISION_HALF_EXTENTS = Object.freeze({ x: 1.8, y: 0.9, z: 1.8 });
+
+/** Ready-to-use authoritative tuning for simple enemy helicopter patrols. */
+export const AERIAL_THREAT_CONFIG: Readonly<AerialThreatConfig> = Object.freeze({
+  flight: Object.freeze({
+    maxHorizontalSpeed: 9,
+    horizontalAcceleration: 7,
+    horizontalBraking: 8,
+    hoverMaxHorizontalSpeed: 3,
+    hoverHorizontalAcceleration: 12,
+    yawRateRadiansPerSecond: Math.PI * 0.8,
+    normalClearance: 7,
+    hoverClearance: 3,
+    footprintRadius: 2,
+    boundaryMargin: 0.75,
+    terrainLookaheadSeconds: 0.8,
+    terrainProbeSpacing: 0.5,
+    maxClimbSpeed: 7,
+    maxDescentSpeed: 4,
+    verticalAcceleration: 12,
+    collision: Object.freeze({
+      halfExtents: AERIAL_COLLISION_HALF_EXTENTS,
+      restitution: 0.3,
+      minimumBounceSpeed: 0.75,
+    }),
+  }),
+  collisionDamage: Object.freeze({
+    minimumSpeed: 3,
+    damagePerSpeed: 2,
+    maxDamage: 30,
+    graceTicks: 30,
+  }),
+  standoffDistance: 18,
+  standoffTolerance: 4,
+  leashDistance: 40,
+  engagementTicks: 240,
+  lineOfSightLossTicks: 60,
+  waypointArrivalDistance: 1.5,
+  returnArrivalDistance: 2.5,
 });
 
 export const DEFAULT_COMBAT_CONFIG: Readonly<CombatConfig> = Object.freeze({

@@ -47,14 +47,16 @@ export function createCombatSession(
 ): CombatSession {
   validateDefinition(definition);
   validateConfig(config);
-  validateActorBounds(definition, environment);
+  validateAerialRequirements(definition, environment, config);
+  validateActorBounds(definition, environment, config);
   if (definition.flightSpawn.playerId !== definition.playerId) {
     throw new RangeError('Combat player identity must match the flight spawn.');
   }
 
   const sessionConfig = cloneCombatConfig(config);
+  const playerFlight = createFlightSnapshot(definition.flightSpawn, environment, sessionConfig.flight);
   const state: CombatState = {
-    flight: createFlightSnapshot(definition.flightSpawn, environment, sessionConfig.flight),
+    flight: playerFlight,
     resources: cloneResources(definition.resources),
     threats: [...(definition.threats ?? [])]
       .map((threat) => ({
@@ -70,6 +72,26 @@ export function createCombatSession(
               waypoints: threat.patrol.waypoints.map((waypoint) => ({ ...waypoint })),
               speedPerTick: threat.patrol.speedPerTick,
               nextWaypointIndex: 1,
+            }
+          : undefined,
+        aerial: threat.aerial
+          ? {
+              kind: threat.aerial.kind,
+              waypoints: threat.aerial.waypoints.map((waypoint) => ({ ...waypoint })),
+              nextWaypointIndex: 1,
+              phase: 'patrol' as const,
+              engagementTicks: 0,
+              lineOfSightLossTicks: 0,
+              collisionDamageReadyAtTick: playerFlight.tick + 1,
+              flight: createFlightSnapshot(
+                {
+                  playerId: threat.id,
+                  position: { ...threat.position },
+                  tick: playerFlight.tick,
+                },
+                environment,
+                sessionConfig.aerial!.flight,
+              ),
             }
           : undefined,
       }))
@@ -98,6 +120,9 @@ export function createCombatSession(
     collisionDamageReadyAtTick: 1,
     nextProjectileSequence: 1,
   };
+  for (const threat of state.threats) {
+    if (threat.aerial) threat.position = { ...threat.aerial.flight.position };
+  }
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
@@ -516,6 +541,7 @@ function validateDefinition(definition: CombatDefinition): void {
     if (!Number.isSafeInteger(threat.armor) || threat.armor <= 0 || threat.armor > MAX_RESOURCE)
       throw new RangeError(`Threat ${threat.id} armor must be positive and bounded.`);
     validateGroundPatrol(threat);
+    validateAerialPatrol(threat);
   }
   for (const supply of definition.supplies ?? []) {
     if (
@@ -629,9 +655,14 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   ) {
     throw new RangeError('Combat strength must be normalized and offsets practical.');
   }
+  if (config.aerial) validateAerialConfig(config.aerial);
 }
 
-function validateActorBounds(definition: CombatDefinition, environment: CombatEnvironment): void {
+function validateActorBounds(
+  definition: CombatDefinition,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+): void {
   const { minX, maxX, minZ, maxZ } = environment.bounds;
   for (const actor of [...(definition.threats ?? []), ...(definition.supplies ?? [])]) {
     if (
@@ -644,17 +675,39 @@ function validateActorBounds(definition: CombatDefinition, environment: CombatEn
     }
   }
   for (const threat of definition.threats ?? []) {
-    if (!threat.patrol) continue;
-    for (const waypoint of threat.patrol.waypoints) {
+    const route = threat.patrol?.waypoints ?? threat.aerial?.waypoints;
+    if (!route) continue;
+    const aerialFlight = config.aerial?.flight;
+    const aerialExtent = aerialFlight
+      ? Math.max(
+          aerialFlight.boundaryMargin + aerialFlight.footprintRadius,
+          aerialFlight.collision?.halfExtents.x ?? 0,
+          aerialFlight.collision?.halfExtents.z ?? 0,
+        )
+      : 0;
+    const footprint = threat.aerial ? Math.max(threat.radius, aerialExtent) : threat.radius;
+    for (const waypoint of route) {
       if (
-        waypoint.x - threat.radius < minX ||
-        waypoint.x + threat.radius > maxX ||
-        waypoint.z - threat.radius < minZ ||
-        waypoint.z + threat.radius > maxZ
+        waypoint.x - footprint < minX ||
+        waypoint.x + footprint > maxX ||
+        waypoint.z - footprint < minZ ||
+        waypoint.z + footprint > maxZ
       ) {
         throw new RangeError(`Threat ${threat.id} patrol footprint lies outside the flight bounds.`);
       }
     }
+  }
+}
+
+function validateAerialRequirements(
+  definition: CombatDefinition,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+): void {
+  if (!(definition.threats ?? []).some((threat) => threat.aerial)) return;
+  if (!config.aerial) throw new RangeError('Aerial threat definitions require aerial combat tuning.');
+  if (!environment.sweepTerrain) {
+    throw new RangeError('Aerial threat definitions require authoritative terrain sweep queries.');
   }
 }
 
@@ -689,6 +742,75 @@ function validateGroundPatrol(threat: NonNullable<CombatDefinition['threats']>[n
   }
 }
 
+function validateAerialPatrol(threat: NonNullable<CombatDefinition['threats']>[number]): void {
+  const aerial = threat.aerial;
+  if (!aerial) return;
+  if (threat.patrol) throw new RangeError(`Threat ${threat.id} cannot combine ground and aerial patrols.`);
+  if (aerial.kind !== 'helicopter-patrol') {
+    throw new RangeError(`Threat ${threat.id} aerial patrol kind is unsupported.`);
+  }
+  if (aerial.waypoints.length < 2 || aerial.waypoints.length > 16) {
+    throw new RangeError(`Threat ${threat.id} aerial patrol must contain 2 to 16 waypoints.`);
+  }
+  if (aerial.waypoints.some(({ x, z }) => !Number.isFinite(x) || !Number.isFinite(z))) {
+    throw new RangeError(`Threat ${threat.id} aerial patrol waypoints must be finite.`);
+  }
+  const first = aerial.waypoints[0]!;
+  if (first.x !== threat.position.x || first.z !== threat.position.z) {
+    throw new RangeError(`Threat ${threat.id} aerial patrol must start at the actor position.`);
+  }
+  for (let index = 0; index < aerial.waypoints.length; index += 1) {
+    const waypoint = aerial.waypoints[index]!;
+    const next = aerial.waypoints[(index + 1) % aerial.waypoints.length]!;
+    if (waypoint.x === next.x && waypoint.z === next.z) {
+      throw new RangeError(`Threat ${threat.id} aerial patrol must not repeat consecutive or closure waypoints.`);
+    }
+  }
+}
+
+function validateAerialConfig(config: NonNullable<CombatConfig['aerial']>): void {
+  const collision = config.flight.collision;
+  const damage = config.collisionDamage;
+  const positive = [
+    config.standoffDistance,
+    config.standoffTolerance,
+    config.leashDistance,
+    config.waypointArrivalDistance,
+    config.returnArrivalDistance,
+    damage.damagePerSpeed,
+    damage.maxDamage,
+  ];
+  if (
+    !collision ||
+    !positive.every((value) => Number.isFinite(value) && value > 0) ||
+    config.standoffTolerance >= config.standoffDistance ||
+    config.leashDistance <= config.standoffDistance + config.standoffTolerance ||
+    !Number.isFinite(damage.minimumSpeed) ||
+    damage.minimumSpeed < 0 ||
+    damage.damagePerSpeed > MAX_DAMAGE ||
+    !Number.isSafeInteger(damage.maxDamage) ||
+    damage.maxDamage > MAX_DAMAGE ||
+    !Number.isSafeInteger(damage.graceTicks) ||
+    damage.graceTicks < 0 ||
+    damage.graceTicks > MAX_COMBAT_TICKS ||
+    !Number.isSafeInteger(config.engagementTicks) ||
+    config.engagementTicks <= 0 ||
+    config.engagementTicks > MAX_COMBAT_TICKS ||
+    !Number.isSafeInteger(config.lineOfSightLossTicks) ||
+    config.lineOfSightLossTicks <= 0 ||
+    config.lineOfSightLossTicks > config.engagementTicks ||
+    ![
+      config.standoffDistance,
+      config.standoffTolerance,
+      config.leashDistance,
+      config.waypointArrivalDistance,
+      config.returnArrivalDistance,
+    ].every((value) => value <= MAX_COMBAT_DISTANCE)
+  ) {
+    throw new RangeError('Aerial threat tuning is invalid.');
+  }
+}
+
 function cloneResources(resources: Readonly<PlayerResources>): PlayerResources {
   return {
     armor: resources.armor,
@@ -719,6 +841,25 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
     supplyMaximumSpeed: config.supplyMaximumSpeed,
     supplyMaximumClearance: config.supplyMaximumClearance,
     ...(config.collisionDamage ? { collisionDamage: { ...config.collisionDamage } } : {}),
+    ...(config.aerial
+      ? {
+          aerial: {
+            ...config.aerial,
+            collisionDamage: { ...config.aerial.collisionDamage },
+            flight: {
+              ...config.aerial.flight,
+              ...(config.aerial.flight.collision
+                ? {
+                    collision: {
+                      ...config.aerial.flight.collision,
+                      halfExtents: { ...config.aerial.flight.collision.halfExtents },
+                    },
+                  }
+                : {}),
+            },
+          },
+        }
+      : {}),
   };
 }
 
