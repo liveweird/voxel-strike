@@ -63,6 +63,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.34  | Completed: versioned forest biome, rooted destructible vegetation, biome selection and woodland presentation (VS-002). |
 | v0.35  | Completed: measured paired mesh extraction and bounded chunk residency foundation (VS-007, VS-031). Native compact measurements follow in v0.36. |
 | v0.36  | Completed: first optional 256×32×256 battlefields, road network, perimeter obstacles and measured residency refinements (VS-031, VS-033). Extra-fine traversal remains open. |
+| v0.36.1 | In progress: mission panel/tactical map layout regression and hosted training layout test timing. |
 | v0.37  | Proposed: rivers, lakes, bridges and crossings (VS-032). |
 | v0.38  | Proposed: modular military bases and airfields (VS-034). |
 | v0.39  | Proposed: explosive infrastructure and bounded secondary detonations (VS-035). |
