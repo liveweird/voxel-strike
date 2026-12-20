@@ -114,8 +114,13 @@ describe('session reset validation', () => {
   };
   const baseline = state(resources);
 
-  it('accepts an exact presentation reset with bounded fuel sampling drift', () => {
-    assert.doesNotThrow(() => assertResetState(baseline, state(resources, 21_480), 1));
+  it('accepts an exact tick-zero presentation reset and rejects a later gameplay tick', () => {
+    assert.doesNotThrow(() => assertResetState(baseline, state(resources), 1));
+    assert.throws(
+      () => assertResetState(baseline, state(resources, 21_540, { tick: 1, savedTick: 1 }), 1),
+      /exact initial tick/,
+    );
+    assert.throws(() => assertResetState(baseline, state(resources, 21_539), 1), /exact initial baseline/);
   });
 
   it('requires exact reset of scene mesh, texture, shadow and combat-effect resources when observed', () => {
@@ -266,6 +271,16 @@ describe('durable partial session output', () => {
     assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), complete);
     assert.equal(complete.complete, true);
     assert.equal(complete.workload.completedCycles, 2);
+
+    const failed = sessionResult(options, baseline, [{ cycle: 1 }], [], false, 'reset failed', {
+      cycle: 2,
+      live: { observed: true },
+      reset: { observed: true },
+    });
+    await writeSessionResult(output, failed);
+    const persistedFailure = JSON.parse(await readFile(output, 'utf8'));
+    assert.deepEqual(persistedFailure.failureSample, failed.failureSample);
+    assert.equal(persistedFailure.workload.completedCycles, 1);
   });
 });
 
@@ -273,8 +288,8 @@ function state(resourceOverrides, fuelTicks = 21_540, uiOverrides = {}) {
   return {
     ui: {
       status: 'paused',
-      tick: 60,
-      savedTick: 60,
+      tick: 0,
+      savedTick: 0,
       armor: 100,
       fuelTicks,
       cannon: 500,
@@ -285,6 +300,7 @@ function state(resourceOverrides, fuelTicks = 21_540, uiOverrides = {}) {
     telemetry: {
       runtime: { gameVersion: '0.19.1' },
       startTick: 0,
+      endTick: 0,
       measurements: {
         work: {
           totalDirtyChunks: 0,

@@ -134,7 +134,9 @@ function isNonNegativeInteger(value) {
 }
 
 export function assertResetState(baseline, reset, cycle) {
-  if (reset.ui.status !== 'paused') throw new Error(`Cycle ${cycle} reset is not paused.`);
+  if (reset.ui.status !== 'paused' || reset.ui.tick !== 0 || reset.telemetry.endTick !== 0) {
+    throw new Error(`Cycle ${cycle} reset is not paused at the exact initial tick.`);
+  }
   if (reset.ui.savedTick !== reset.ui.tick) {
     throw new Error(`Cycle ${cycle} reset save acknowledgement does not match the paused tick.`);
   }
@@ -143,8 +145,8 @@ export function assertResetState(baseline, reset, cycle) {
       throw new Error(`Cycle ${cycle} reset ${name} to ${reset.ui[name]}, expected ${baseline.ui[name]}.`);
     }
   }
-  if (Math.abs(reset.ui.fuelTicks - baseline.ui.fuelTicks) > 120) {
-    throw new Error(`Cycle ${cycle} reset fuel differs from the comparable baseline by over 120 ticks.`);
+  if (reset.ui.fuelTicks !== baseline.ui.fuelTicks) {
+    throw new Error(`Cycle ${cycle} reset fuel differs from the exact initial baseline.`);
   }
   if (reset.ui.removedVoxels !== 0) throw new Error(`Cycle ${cycle} retained terrain edits after restart.`);
   const resources = reset.telemetry.measurements.resources;
@@ -167,7 +169,9 @@ export function assertResetState(baseline, reset, cycle) {
   const presentation = validatePresentationCounters(baseline.telemetry);
   const resetPresentation = validatePresentationCounters(reset.telemetry);
   if (!isDeepStrictEqual(resetPresentation, presentation)) {
-    throw new Error(`Cycle ${cycle} restart retained or changed scene presentation resources.`);
+    throw new Error(
+      `Cycle ${cycle} restart retained or changed scene presentation resources. Expected ${JSON.stringify(presentation)}, received ${JSON.stringify(resetPresentation)}.`,
+    );
   }
   const work = reset.telemetry.measurements.work;
   if (
@@ -204,6 +208,7 @@ export async function runSessionProfile(options) {
   const browserErrors = [];
   const cycles = [];
   let baseline;
+  let pendingCycle;
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
@@ -221,8 +226,7 @@ export async function runSessionProfile(options) {
     });
     await expect(page.locator('#loading')).toBeHidden({ timeout: options.timeoutMs });
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
-    await waitForObservedFrame(page, options.timeoutMs);
-    await pause(page);
+    await restartAndPauseAtSpawn(page);
     baseline = await capturePausedState(page, cdp);
     assertInitialBaseline(baseline, options);
     await writeSessionResult(
@@ -231,25 +235,24 @@ export async function runSessionProfile(options) {
     );
 
     for (let cycle = 1; cycle <= options.cycles; cycle += 1) {
+      pendingCycle = { cycle, live: null, reset: null };
       throwBrowserErrors(browserErrors);
       await page.getByRole('button', { name: 'Resume flight' }).click();
       if (options.mode === 'destruction') await fireTerrainRocket(page, options.timeoutMs);
       else await advanceIdleCycle(page, options.timeoutMs);
       await pause(page);
       const live = await capturePausedState(page, cdp);
+      pendingCycle.live = live;
       assertLiveState(live, cycle, options.mode);
       assertTelemetryIdentity(baseline, live, cycle, 'live');
 
-      await page.getByRole('button', { name: 'Resume flight' }).click();
-      await page.getByRole('button', { name: 'Restart', exact: true }).click();
-      await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
-      await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
-      await waitForObservedFrame(page, options.timeoutMs);
-      await pause(page);
+      await restartAndPauseAtSpawn(page);
       const reset = await capturePausedState(page, cdp);
+      pendingCycle.reset = reset;
       assertResetState(baseline, reset, cycle);
       assertTelemetryIdentity(baseline, reset, cycle, 'reset');
       cycles.push({ cycle, live, reset });
+      pendingCycle = undefined;
       await writeSessionResult(
         options.output,
         sessionResult(options, baseline, cycles, browserErrors, false, null),
@@ -276,6 +279,7 @@ export async function runSessionProfile(options) {
           browserErrors,
           false,
           error instanceof Error ? error.message : String(error),
+          pendingCycle,
         ),
       ).catch(() => undefined);
     }
@@ -378,18 +382,26 @@ async function fireTerrainRocket(page, timeoutMs) {
     .not.toBe(String(removed));
 }
 
-async function waitForObservedFrame(page, timeoutMs) {
-  await expect
-    .poll(
-      async () => Number(await page.locator('#performance-metrics').getAttribute('data-observed-frames')),
-      { timeout: timeoutMs },
-    )
-    .toBeGreaterThan(0);
+/** Click the ordinary controls in one browser task so no simulation frame can advance after restart. */
+async function restartAndPauseAtSpawn(page) {
+  await page.evaluate(() => {
+    if (globalThis.document.getElementById('pause-dialog').open)
+      globalThis.document.getElementById('resume-button').click();
+    globalThis.document.getElementById('restart-button').click();
+    globalThis.document.getElementById('pause-button').click();
+  });
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'paused');
+  await expect(page.locator('#sortie-status')).toHaveAttribute('data-tick', '0');
+  await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', '0');
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
 }
 
 function assertInitialBaseline(baseline, options) {
   if (
     baseline.ui.status !== 'paused' ||
+    baseline.ui.tick !== 0 ||
+    baseline.telemetry.endTick !== 0 ||
     baseline.ui.fuelTicks <= 0 ||
     baseline.ui.removedVoxels !== 0 ||
     baseline.telemetry.schemaVersion !== 1 ||
@@ -462,13 +474,14 @@ export function assertLiveState(live, cycle, mode = 'destruction') {
   }
 }
 
-export function sessionResult(options, baseline, cycles, browserErrors, complete, failure) {
+export function sessionResult(options, baseline, cycles, browserErrors, complete, failure, failureSample) {
   return {
     schemaVersion: 1,
     complete,
     failure,
+    ...(failureSample ? { failureSample } : {}),
     workload: {
-      id: `seed-${options.seed}-${options.mode}-restart-r4-presentation`,
+      id: `seed-${options.seed}-${options.mode}-restart-r5-exact-spawn`,
       mode: options.mode,
       seed: options.seed,
       generatorVersion: baseline.telemetry.descriptor.generatorVersion,
@@ -476,7 +489,7 @@ export function sessionResult(options, baseline, cycles, browserErrors, complete
       requestedCycles: options.cycles,
       completedCycles: cycles.length,
       pointer: options.mode === 'destruction' ? ROCKET_POINT : null,
-      browserCollection: 'post-gc-save-settled-paused-reset-points',
+      browserCollection: 'post-gc-save-settled-tick-zero-reset-points',
     },
     runtime: baseline.telemetry.runtime,
     baseline,
