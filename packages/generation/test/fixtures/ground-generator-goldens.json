@@ -1,0 +1,269 @@
+{
+  "provenance": {
+    "baselineRelease": "v0.22.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersions": ["1.10.0", "1.11.0"],
+    "wrappedGeneratorVersions": ["1.8.0", "1.9.0"],
+    "traversal": "voxel-material-z-y-x",
+    "numericNormalizationDigits": 9,
+    "hash": "fnv1a-uint32"
+  },
+  "identities": [
+    {
+      "seed": 0,
+      "equipment": {
+        "turret-north": "2k22-tunguska-m",
+        "turret-south": "igla",
+        "turret-watch": "bmp-2",
+        "patrol-scout": "btr-80"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 100.5, "y": 6.45, "z": 38.5 },
+          "radius": 1.45
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 76.5, "y": 6.55, "z": 93.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 46.5, "y": 6.4, "z": 83.5 },
+          "radius": 1.4
+        },
+        {
+          "id": "patrol-scout",
+          "kind": "threat",
+          "position": { "x": 68, "y": 6.15, "z": 116 },
+          "radius": 1.15
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "equipment": {
+        "turret-north": "zsu-23-4",
+        "turret-south": "strela",
+        "turret-watch": "t-80",
+        "patrol-scout": "btr-80"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 49.5, "y": 7.45, "z": 94.5 },
+          "radius": 1.45
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 85.5, "y": 8.55, "z": 90.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 43.5, "y": 6.6, "z": 27.5 },
+          "radius": 1.6
+        },
+        {
+          "id": "patrol-scout",
+          "kind": "threat",
+          "position": { "x": 55, "y": 5.15, "z": 95 },
+          "radius": 1.15
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "equipment": {
+        "turret-north": "btr-80",
+        "turret-south": "igla",
+        "turret-watch": "2k22-tunguska-m",
+        "patrol-scout": "t-72"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 45.5, "y": 5.15, "z": 35.5 },
+          "radius": 1.15
+        },
+        {
+          "id": "turret-south",
+          "kind": "threat",
+          "position": { "x": 25.5, "y": 6.55, "z": 89.5 },
+          "radius": 0.55
+        },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 101.5, "y": 7.45, "z": 30.5 },
+          "radius": 1.45
+        },
+        { "id": "patrol-scout", "kind": "threat", "position": { "x": 63, "y": 7.6, "z": 117 }, "radius": 1.6 }
+      ]
+    },
+    {
+      "seed": 3,
+      "equipment": {
+        "turret-north": "igla",
+        "turret-south": "uaz-469",
+        "turret-watch": "t-72",
+        "patrol-scout": "2k22-tunguska-m"
+      },
+      "groundLandmarks": [
+        {
+          "id": "turret-north",
+          "kind": "threat",
+          "position": { "x": 104.5, "y": 8.55, "z": 93.5 },
+          "radius": 0.55
+        },
+        { "id": "turret-south", "kind": "threat", "position": { "x": 82.5, "y": 5, "z": 31.5 }, "radius": 1 },
+        {
+          "id": "turret-watch",
+          "kind": "threat",
+          "position": { "x": 52.5, "y": 5.6, "z": 30.5 },
+          "radius": 1.6
+        },
+        {
+          "id": "patrol-scout",
+          "kind": "threat",
+          "position": { "x": 59, "y": 6.45, "z": 17 },
+          "radius": 1.45
+        }
+      ]
+    }
+  ],
+  "signatures": {
+    "half": [
+      {
+        "seed": 0,
+        "layout": "crosswind",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["68,116", "55,116", "55,105", "68,105"],
+        "occupiedVoxels": 774262,
+        "worldHash": 991272393,
+        "missionHash": 1753711192,
+        "combatHash": 919906101,
+        "structuresHash": 430186174,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "equipmentHash": 394639502,
+        "groundLandmarksHash": 2399265363
+      },
+      {
+        "seed": 1,
+        "layout": "diagonal",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["55,95", "66,95", "66,86", "55,86"],
+        "occupiedVoxels": 780505,
+        "worldHash": 1293361843,
+        "missionHash": 919979772,
+        "combatHash": 1941790876,
+        "structuresHash": 4057001278,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "equipmentHash": 218864558,
+        "groundLandmarksHash": 683107727
+      },
+      {
+        "seed": 2,
+        "layout": "ridge-outpost",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["63,117", "63,107", "51,107", "51,117"],
+        "occupiedVoxels": 788059,
+        "worldHash": 2816282947,
+        "missionHash": 3051947547,
+        "combatHash": 886062278,
+        "structuresHash": 2063182372,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "equipmentHash": 1356529832,
+        "groundLandmarksHash": 148529266
+      },
+      {
+        "seed": 3,
+        "layout": "crescent",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["59,17", "59,26", "74,26", "74,17"],
+        "occupiedVoxels": 781706,
+        "worldHash": 1182616329,
+        "missionHash": 4187101413,
+        "combatHash": 422666260,
+        "structuresHash": 1969074842,
+        "structureCount": 5,
+        "structureCellCount": 4160,
+        "equipmentHash": 1531661555,
+        "groundLandmarksHash": 2210077288
+      }
+    ],
+    "quarter": [
+      {
+        "seed": 0,
+        "layout": "crosswind",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["68,116", "55,116", "55,105", "68,105"],
+        "occupiedVoxels": 6192623,
+        "worldHash": 2648238155,
+        "missionHash": 2085194362,
+        "combatHash": 919906101,
+        "structuresHash": 3440145744,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "equipmentHash": 394639502,
+        "groundLandmarksHash": 2399265363
+      },
+      {
+        "seed": 1,
+        "layout": "diagonal",
+        "destroyTargets": ["turret-north", "turret-watch"],
+        "patrolWaypoints": ["55,95", "66,95", "66,86", "55,86"],
+        "occupiedVoxels": 6241368,
+        "worldHash": 634788329,
+        "missionHash": 4200145550,
+        "combatHash": 3614907836,
+        "structuresHash": 2097370752,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "equipmentHash": 218864558,
+        "groundLandmarksHash": 683107727
+      },
+      {
+        "seed": 2,
+        "layout": "ridge-outpost",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["63,117", "63,107", "51,107", "51,117"],
+        "occupiedVoxels": 6302112,
+        "worldHash": 2688789865,
+        "missionHash": 208163189,
+        "combatHash": 886062278,
+        "structuresHash": 2499192520,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "equipmentHash": 1356529832,
+        "groundLandmarksHash": 148529266
+      },
+      {
+        "seed": 3,
+        "layout": "crescent",
+        "destroyTargets": ["turret-south", "turret-watch"],
+        "patrolWaypoints": ["59,17", "59,26", "74,26", "74,17"],
+        "occupiedVoxels": 6252568,
+        "worldHash": 3366975789,
+        "missionHash": 2140963723,
+        "combatHash": 2012826564,
+        "structuresHash": 523640696,
+        "structureCount": 5,
+        "structureCellCount": 33296,
+        "equipmentHash": 1531661555,
+        "groundLandmarksHash": 2210077288
+      }
+    ]
+  }
+}

@@ -3,6 +3,8 @@ export {
   AERIAL_FINE_GENERATOR_VERSION,
   DETAIL_HALF_GENERATOR_VERSION,
   DETAIL_QUARTER_GENERATOR_VERSION,
+  GROUND_EXTRA_FINE_GENERATOR_VERSION,
+  GROUND_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   GENERATOR_VERSION,
   HALF_RESOLUTION_GENERATOR_VERSION,
@@ -18,4 +20,4 @@ export {
   type SortieGeneratorVersion,
 } from './sortie.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
-export type { GeneratedLandmark, GeneratedSortie, LandmarkKind } from './types.js';
+export type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId, LandmarkKind } from './types.js';

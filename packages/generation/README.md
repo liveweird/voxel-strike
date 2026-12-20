@@ -18,11 +18,18 @@ recessed apertures, contrasting facade bands, roof vents and parapets, watchtowe
 rails and checkpoint end posts as authoritative destructible voxels. Version `1.7.0` scales the same physical
 detail to the quarter-unit comparison. The details remain owned by their original structures and connect to
 their roofs or walls for local support checks. Gameplay placement, patrol roads, mission rules, actors,
-resources and operational paths remain those of 1.4/1.5. Version `1.8.0`, the latest deployment, wraps the
+resources and operational paths remain those of 1.4/1.5. Version `1.8.0` wraps the
 published half-unit 1.6 world and adds one optional helicopter patrol on a bounded route. Version `1.9.0`
 applies the same additive encounter to the quarter-unit 1.7 comparison. Both aerial versions preserve their
 base terrain, structures, ground actors, mission objectives and random streams exactly. Published generators
-remain unchanged.
+remain unchanged. Version `1.10.0`, the latest deployment, wraps 1.8 and replaces its four prepared ground
+slots with one infantry, armored, air-defense and reconnaissance miniature. One non-infantry role follows the
+existing road loop while the other roles occupy the three fixed pads. Version `1.11.0` applies the same roster
+to 1.9. Equipment variants, the mobile role and fixed-slot distribution come from a dedicated salted stream,
+so both versions preserve the wrapped terrain, structures, supplies, aircraft, objectives and published random
+streams. Infantry, armored and air-defense actors select their matching attack profiles; reconnaissance keeps
+the published global threat tuning. The optional road and aerial threats are not added to the required
+fixed-target pair.
 
 `generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
@@ -47,8 +54,9 @@ placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies pu
 `HALF_RESOLUTION_GENERATOR_VERSION` identifies 1.4, and `QUARTER_RESOLUTION_GENERATOR_VERSION`
 identifies 1.5. `DETAIL_HALF_GENERATOR_VERSION` identifies 1.6 and
 `DETAIL_QUARTER_GENERATOR_VERSION` identifies 1.7. `AERIAL_FINE_GENERATOR_VERSION` identifies 1.8 and
-`AERIAL_EXTRA_FINE_GENERATOR_VERSION` identifies 1.9. `LATEST_GENERATOR_VERSION` selects the aerial
-half-unit 1.8 world while 1.9 remains an explicit performance and visual comparison.
+`AERIAL_EXTRA_FINE_GENERATOR_VERSION` identifies 1.9. `GROUND_FINE_GENERATOR_VERSION` identifies 1.10 and
+`GROUND_EXTRA_FINE_GENERATOR_VERSION` identifies 1.11. `LATEST_GENERATOR_VERSION` selects the ground-roster
+half-unit 1.10 world while 1.11 remains an explicit performance and visual comparison.
 Immutable compatibility fixtures protect previous behavior.
 
 Run checks through the repository container workflow after integration:

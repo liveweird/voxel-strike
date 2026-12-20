@@ -7,6 +7,8 @@ import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-s
 import {
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
+  GROUND_EXTRA_FINE_GENERATOR_VERSION,
+  GROUND_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   HALF_RESOLUTION_GENERATOR_VERSION,
   DETAIL_HALF_GENERATOR_VERSION,
@@ -21,10 +23,11 @@ import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
 import { createSortieRuntimeFromDescriptor, type SortieRuntime } from './game/sortie-replay.js';
 import {
-  CURRENT_SAVE_FORMAT_VERSION,
+  AERIAL_SORTIE_RULES_VERSION,
   COLLISION_SORTIE_RULES_VERSION,
+  CURRENT_SAVE_FORMAT_VERSION,
   DIFFICULTIES,
-  LATEST_SORTIE_RULES_VERSION,
+  GROUND_SORTIE_RULES_VERSION,
   INERTIAL_SORTIE_RULES_VERSION,
   PATROL_SORTIE_RULES_VERSION,
   latestSortieDescriptor,
@@ -81,7 +84,9 @@ type SweepGeneratorVersion =
   | typeof DETAIL_HALF_GENERATOR_VERSION
   | typeof DETAIL_QUARTER_GENERATOR_VERSION
   | typeof AERIAL_FINE_GENERATOR_VERSION
-  | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION
+  | typeof GROUND_FINE_GENERATOR_VERSION
+  | typeof GROUND_EXTRA_FINE_GENERATOR_VERSION;
 
 const options = parseOptions(process.argv.slice(2));
 const results: SweepCaseResult[] = [];
@@ -212,9 +217,10 @@ function parseOptions(arguments_: readonly string[]): Options {
     rulesVersion !== PATROL_SORTIE_RULES_VERSION &&
     rulesVersion !== INERTIAL_SORTIE_RULES_VERSION &&
     rulesVersion !== COLLISION_SORTIE_RULES_VERSION &&
-    rulesVersion !== LATEST_SORTIE_RULES_VERSION
+    rulesVersion !== AERIAL_SORTIE_RULES_VERSION &&
+    rulesVersion !== GROUND_SORTIE_RULES_VERSION
   ) {
-    throw new Error('--rules must be 1.2.0, 1.3.0, 1.4.0 or 1.5.0.');
+    throw new Error('--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0 or 1.6.0.');
   }
   resolveSortieRules({ ...base, rulesVersion });
   return {
@@ -237,9 +243,13 @@ function parseGeneratorVersion(value: string): SweepGeneratorVersion {
     value !== DETAIL_HALF_GENERATOR_VERSION &&
     value !== DETAIL_QUARTER_GENERATOR_VERSION &&
     value !== AERIAL_FINE_GENERATOR_VERSION &&
-    value !== AERIAL_EXTRA_FINE_GENERATOR_VERSION
+    value !== AERIAL_EXTRA_FINE_GENERATOR_VERSION &&
+    value !== GROUND_FINE_GENERATOR_VERSION &&
+    value !== GROUND_EXTRA_FINE_GENERATOR_VERSION
   ) {
-    throw new Error(`--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0 or 1.9.0.`);
+    throw new Error(
+      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0 or 1.11.0.',
+    );
   }
   return value;
 }

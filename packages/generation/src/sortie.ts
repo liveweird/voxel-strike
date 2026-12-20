@@ -16,7 +16,7 @@ import type {
 import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
 
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
-import type { GeneratedLandmark, GeneratedSortie } from './types.js';
+import type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId } from './types.js';
 
 export const GENERATOR_ID = 'desert-sortie-generator';
 export const LEGACY_GENERATOR_VERSION = '1.0.0';
@@ -31,7 +31,9 @@ export const DETAIL_HALF_GENERATOR_VERSION = '1.6.0';
 export const DETAIL_QUARTER_GENERATOR_VERSION = '1.7.0';
 export const AERIAL_FINE_GENERATOR_VERSION = '1.8.0';
 export const AERIAL_EXTRA_FINE_GENERATOR_VERSION = '1.9.0';
-export const LATEST_GENERATOR_VERSION = AERIAL_FINE_GENERATOR_VERSION;
+export const GROUND_FINE_GENERATOR_VERSION = '1.10.0';
+export const GROUND_EXTRA_FINE_GENERATOR_VERSION = '1.11.0';
+export const LATEST_GENERATOR_VERSION = GROUND_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -43,6 +45,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   DETAIL_QUARTER_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
+  GROUND_FINE_GENERATOR_VERSION,
+  GROUND_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -280,6 +284,10 @@ export function generateSortie(
       return generateAerialSortie(seed, version, DETAIL_HALF_GENERATOR_VERSION);
     case AERIAL_EXTRA_FINE_GENERATOR_VERSION:
       return generateAerialSortie(seed, version, DETAIL_QUARTER_GENERATOR_VERSION);
+    case GROUND_FINE_GENERATOR_VERSION:
+      return generateGroundSortie(seed, version, AERIAL_FINE_GENERATOR_VERSION);
+    case GROUND_EXTRA_FINE_GENERATOR_VERSION:
+      return generateGroundSortie(seed, version, AERIAL_EXTRA_FINE_GENERATOR_VERSION);
   }
 }
 
@@ -346,6 +354,227 @@ function generateAerialSortie(
       },
     ],
   };
+}
+
+type GroundGeneratorVersion =
+  typeof GROUND_FINE_GENERATOR_VERSION | typeof GROUND_EXTRA_FINE_GENERATOR_VERSION;
+type GroundRole = 'infantry' | 'armored' | 'air-defense' | 'recon';
+type GroundSlotId = ThreatId | 'patrol-scout';
+
+interface GroundVariant {
+  readonly equipment: GroundEquipmentId;
+  readonly armor: number;
+  readonly radius: number;
+  readonly footprintRadius: number;
+  readonly attackProfile?: Exclude<GroundRole, 'recon'>;
+  readonly patrolSpeedPerTick: number;
+}
+
+interface GroundRosterAssignment {
+  readonly slotId: GroundSlotId;
+  readonly role: GroundRole;
+  readonly variant: GroundVariant;
+  readonly mobile: boolean;
+}
+
+const GROUND_ROSTER_SALT = 0x47c3_2a19;
+const FIXED_GROUND_SLOT_IDS = ['turret-north', 'turret-south', 'turret-watch'] as const;
+const MOBILE_GROUND_ROLES = ['armored', 'air-defense', 'recon'] as const;
+const GROUND_VARIANTS: Readonly<Record<GroundRole, readonly GroundVariant[]>> = Object.freeze({
+  infantry: Object.freeze([
+    Object.freeze({
+      equipment: 'igla',
+      armor: 36,
+      radius: 0.55,
+      footprintRadius: 0.6,
+      attackProfile: 'infantry',
+      patrolSpeedPerTick: 0,
+    }),
+    Object.freeze({
+      equipment: 'strela',
+      armor: 36,
+      radius: 0.55,
+      footprintRadius: 0.6,
+      attackProfile: 'infantry',
+      patrolSpeedPerTick: 0,
+    }),
+  ]),
+  armored: Object.freeze([
+    Object.freeze({
+      equipment: 'bmp-2',
+      armor: 72,
+      radius: 1.4,
+      footprintRadius: 1.6,
+      attackProfile: 'armored',
+      patrolSpeedPerTick: 0.05,
+    }),
+    Object.freeze({
+      equipment: 't-72',
+      armor: 90,
+      radius: 1.6,
+      footprintRadius: 1.75,
+      attackProfile: 'armored',
+      patrolSpeedPerTick: 0.04,
+    }),
+    Object.freeze({
+      equipment: 't-80',
+      armor: 90,
+      radius: 1.6,
+      footprintRadius: 1.75,
+      attackProfile: 'armored',
+      patrolSpeedPerTick: 0.045,
+    }),
+  ]),
+  'air-defense': Object.freeze([
+    Object.freeze({
+      equipment: 'zsu-23-4',
+      armor: 60,
+      radius: 1.45,
+      footprintRadius: 1.65,
+      attackProfile: 'air-defense',
+      patrolSpeedPerTick: 0.05,
+    }),
+    Object.freeze({
+      equipment: '2k22-tunguska-m',
+      armor: 60,
+      radius: 1.45,
+      footprintRadius: 1.65,
+      attackProfile: 'air-defense',
+      patrolSpeedPerTick: 0.045,
+    }),
+  ]),
+  recon: Object.freeze([
+    Object.freeze({
+      equipment: 'uaz-469',
+      armor: 45,
+      radius: 1,
+      footprintRadius: 1.25,
+      patrolSpeedPerTick: 0.075,
+    }),
+    Object.freeze({
+      equipment: 'btr-80',
+      armor: 45,
+      radius: 1.15,
+      footprintRadius: 1.25,
+      patrolSpeedPerTick: 0.065,
+    }),
+  ]),
+});
+
+/** Re-rosters prepared ground slots without changing the published world or mission objectives. */
+function generateGroundSortie(
+  seed: number,
+  version: GroundGeneratorVersion,
+  baseVersion: AerialGeneratorVersion,
+): GeneratedSortie {
+  const sortie = generateSortie(seed, baseVersion);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Generated ground sortie requires a seeded base mission.');
+  }
+  const assignments = createGroundRoster(seed);
+  const assignmentBySlot = new Map(assignments.map((assignment) => [assignment.slotId, assignment]));
+  const threats = (sortie.combat.threats ?? []).map((threat): ThreatDefinition => {
+    const assignment = assignmentBySlot.get(threat.id as GroundSlotId);
+    if (assignment === undefined) return threat;
+    let patrolWaypoints: GroundPatrolDefinition['waypoints'] | undefined;
+    if (assignment.mobile) {
+      if (threat.patrol === undefined) {
+        throw new Error(`Generated mobile ground slot ${threat.id} lacks a patrol route.`);
+      }
+      patrolWaypoints = insetPatrolWaypoints(threat.patrol.waypoints);
+    }
+    const initial = patrolWaypoints?.[0] ?? threat.position;
+    const supportHeight = surfaceHeight(sortie.world, initial.x, initial.z);
+    if (supportHeight === undefined) throw new Error(`Generated ground slot ${threat.id} lacks support.`);
+    return {
+      id: threat.id,
+      position: {
+        x: initial.x,
+        y: supportHeight + assignment.variant.radius,
+        z: initial.z,
+      },
+      radius: assignment.variant.radius,
+      armor: assignment.variant.armor,
+      ...(assignment.variant.attackProfile === undefined
+        ? {}
+        : { attackProfile: assignment.variant.attackProfile }),
+      groundFootprintRadius: assignment.variant.footprintRadius,
+      ...(patrolWaypoints === undefined
+        ? {}
+        : {
+            patrol: {
+              kind: 'scout-loop' as const,
+              waypoints: patrolWaypoints,
+              speedPerTick: assignment.variant.patrolSpeedPerTick,
+            },
+          }),
+    };
+  });
+  if (assignments.some(({ slotId }) => !threats.some(({ id }) => id === slotId))) {
+    throw new Error('Generated ground sortie is missing a prepared threat slot.');
+  }
+  const equipment = Object.freeze(
+    Object.fromEntries(assignments.map(({ slotId, variant }) => [slotId, variant.equipment])) as Record<
+      GroundSlotId,
+      GroundEquipmentId
+    >,
+  );
+  const threatById = new Map(threats.map((threat) => [threat.id, threat]));
+  const suffix = version === GROUND_FINE_GENERATOR_VERSION ? 'v110' : 'v111';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+    combat: { ...sortie.combat, threats },
+    landmarks: sortie.landmarks.map((landmark) => {
+      const threat = threatById.get(landmark.id);
+      return threat && assignmentBySlot.has(landmark.id as GroundSlotId)
+        ? { ...landmark, position: { ...threat.position }, radius: threat.radius }
+        : landmark;
+    }),
+    equipment,
+  };
+}
+
+/** Insets the published road centerline enough for square miniature footprints at its outer corners. */
+function insetPatrolWaypoints(
+  waypoints: GroundPatrolDefinition['waypoints'],
+): GroundPatrolDefinition['waypoints'] {
+  const minimumX = Math.min(...waypoints.map(({ x }) => x));
+  const maximumX = Math.max(...waypoints.map(({ x }) => x));
+  const minimumZ = Math.min(...waypoints.map(({ z }) => z));
+  const maximumZ = Math.max(...waypoints.map(({ z }) => z));
+  const inset = 0.5;
+  return waypoints.map(({ x, z }) => ({
+    x: x === minimumX ? x + inset : x === maximumX ? x - inset : x,
+    z: z === minimumZ ? z + inset : z === maximumZ ? z - inset : z,
+  }));
+}
+
+function createGroundRoster(seed: number): readonly GroundRosterAssignment[] {
+  const random = new SeededRandom((seed ^ GROUND_ROSTER_SALT) >>> 0);
+  const variants = Object.fromEntries(
+    (['infantry', 'armored', 'air-defense', 'recon'] as const).map((role) => {
+      const choices = GROUND_VARIANTS[role];
+      return [role, choices[random.integer(0, choices.length - 1)]!];
+    }),
+  ) as Record<GroundRole, GroundVariant>;
+  const mobileRole = MOBILE_GROUND_ROLES[random.integer(0, MOBILE_GROUND_ROLES.length - 1)]!;
+  const fixedRoles: GroundRole[] = ['infantry', ...MOBILE_GROUND_ROLES.filter((role) => role !== mobileRole)];
+  for (let index = fixedRoles.length - 1; index > 0; index -= 1) {
+    const other = random.integer(0, index);
+    [fixedRoles[index], fixedRoles[other]] = [fixedRoles[other]!, fixedRoles[index]!];
+  }
+  return [
+    ...FIXED_GROUND_SLOT_IDS.map((slotId, index) => {
+      const role = fixedRoles[index]!;
+      return { slotId, role, variant: variants[role], mobile: false } as const;
+    }),
+    { slotId: 'patrol-scout', role: mobileRole, variant: variants[mobileRole], mobile: true },
+  ];
 }
 
 /**

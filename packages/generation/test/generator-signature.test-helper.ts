@@ -52,7 +52,7 @@ function voxelWorldHash(world: VoxelWorld): number {
   return hash >>> 0;
 }
 
-function canonicalHash(value: unknown): number {
+export function canonicalHash(value: unknown): number {
   const text = JSON.stringify(normalize(value));
   let hash = 0x811c_9dc5;
   for (let index = 0; index < text.length; index += 1) {
