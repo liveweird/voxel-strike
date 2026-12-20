@@ -226,6 +226,14 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: representative missions complete at each preset and both fine densities, resource capacity and supply amounts match the authoritative runtime and HUD, normal resupply/restart and save restoration work, and the pressure probe distinguishes presets. Verify historical rules 1.10 replay and reference-pilot outcomes.
   - Evidence: 133 focused unit/integration tests passed, including explicit rules compatibility, budget policy, replay and hostile launch timing. Six browser scenarios verify all new starting budgets, the historical Standard budget, and current/historical one-time resupply with save restoration. All 96 current and 96 historical reference sorties pass; both historical digests and all Relaxed result values match. [Measured results](../docs/gameplay/calibration-results/v033/README.md). Independent review found no actionable defects. Manual difficulty feedback on the new tuning remains VS-008.
 
+- [ ] **6.20 Versioned forest terrain and destructible vegetation (VS-002, v0.34)**
+  - Add Fine and Extra fine forest generator versions 1.22/1.23 derived from the existing supported camp layouts, with woodland materials, graded dirt patrol roads, clusters of rooted conifers and shrubs, and clear mission approaches. Preserve historical generator and save identities.
+  - Acceptance: deterministic forest layouts, disjoint supported structure ownership, bounded vegetation cells/placements, valid flight/road/pad clearances, localized blast damage and unsupported tree collapse with synchronized collision. Both voxel densities pass generation, compatibility and reference-pilot checks.
+
+- [ ] **6.21 Forest deployment and diorama presentation (VS-002, v0.34)**
+  - Expose Desert/Forest selection independently of terrain detail; restore mission biome from the versioned generator descriptor. Apply cooler woodland lighting, fog, terrain materials and dust on deployment, retaining the current desert appearance and calibrated rules.
+  - Acceptance: selection, explicit links, restart, save and reload retain the proper biome and density; repeated biome switches reuse scene resources coherently. Inspect ordinary control and HUD readability screenshots and current forest gameplay at both resolutions, compare geometry/resource counts and measure target-GPU workload before releasing.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

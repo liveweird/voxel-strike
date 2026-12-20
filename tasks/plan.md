@@ -178,3 +178,11 @@ The detailed work list is in [todo.md](todo.md). Milestones follow dependency or
 - First-release objective and enemy archetypes, play session length and difficulty progression.
 
 Next checkpoint is to confirm these design choices, then establish the container and CI foundation. This is a proposal; the technology choices and numerical performance targets still require validation in the prototypes.
+
+## 8. Forest biome expansion (v0.34)
+
+Following the v0.33 playtest calibration, introduce a temperate woodland using the established desert layouts, mission roles, military installations and rules 1.11. Version the forest generators as 1.22 (Fine) and 1.23 (Extra fine). The generator version selects the biome in authoritative state, links and saved records. Desert remains the default deployment and every published generator retains its original content.
+
+Use the existing hills and graded patrol roads with new earthy ground, stone, muted concrete and camouflage materials. Add clustered, face-connected conifers and shrubs rooted in the voxel world. Begin with 48–64 trees and 16–32 low shrubs, with 4–6-unit tree heights and a maximum 2-unit crown radius; refine the budget using seeded mission and visual/performance results. Protect full vegetation footprints against structures, mission landmarks, road loops, helicopter approaches and necessary firing gaps. Preserve the existing collapse and physical debris limits.
+
+Delivery order is the versioned schema and generator, biome deployment and atmospheric presentation, then integrated replay, collision, ordinary-control mission and resupply checks. Validate both densities, compare matched forest/desert geometry and native frame/destruction measurements, review the result and publish a container-built prerelease. The implementation and evidence are tracked under milestones 6.20 and 6.21.
