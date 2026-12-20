@@ -7,6 +7,12 @@ export interface MergedSurfaceMesh {
   indices: Uint32Array;
 }
 
+/** Paired presentation and collision geometry built from one immutable snapshot traversal. */
+export interface GreedyChunkMeshPair {
+  render: ChunkMesh;
+  collision: MergedSurfaceMesh;
+}
+
 type Axis = 0 | 1 | 2;
 
 interface FaceDirection {
@@ -48,6 +54,79 @@ export function meshGreedyChunk(snapshot: ChunkMeshSnapshot): ChunkMesh {
     positions: new Float32Array(mesh.positions),
     indices: new Uint32Array(mesh.indices),
     colors: new Float32Array(mesh.colors),
+  };
+}
+
+/**
+ * Builds material-preserving presentation geometry and material-agnostic collision
+ * geometry together, sharing the padded-material traversal for each face layer.
+ */
+export function meshGreedyChunkPair(snapshot: ChunkMeshSnapshot): GreedyChunkMeshPair {
+  const renderPositions: number[] = [];
+  const renderIndices: number[] = [];
+  const renderColors: number[] = [];
+  const collisionPositions: number[] = [];
+  const collisionIndices: number[] = [];
+  const size = snapshot.chunkSize;
+  const paddedSize = size + 2;
+  const origin: readonly [number, number, number] = [
+    snapshot.coordinate.x * size,
+    snapshot.coordinate.y * size,
+    snapshot.coordinate.z * size,
+  ];
+  const renderMask = new Uint8Array(size * size);
+  const collisionMask = new Uint8Array(size * size);
+  const colorsByMaterial = new Map(snapshot.materials.map((material) => [material.id, material.color]));
+  const fallbackColor: Readonly<RgbaColor> = snapshot.materials[0]?.color ?? {
+    r: 1,
+    g: 0,
+    b: 1,
+    a: 1,
+  };
+  const voxelSize = snapshot.voxelSize ?? 1;
+
+  for (const face of FACE_DIRECTIONS) {
+    for (let layer = 0; layer < size; layer += 1) {
+      fillPairedFaceMasks(renderMask, collisionMask, snapshot.paddedMaterials, paddedSize, size, face, layer);
+      emitGreedyRectangles(
+        renderPositions,
+        renderIndices,
+        renderColors,
+        renderMask,
+        size,
+        origin,
+        face,
+        layer,
+        voxelSize,
+        colorsByMaterial,
+        fallbackColor,
+      );
+      emitGreedyRectangles(
+        collisionPositions,
+        collisionIndices,
+        undefined,
+        collisionMask,
+        size,
+        origin,
+        face,
+        layer,
+        voxelSize,
+        undefined,
+        undefined,
+      );
+    }
+  }
+
+  return {
+    render: {
+      positions: new Float32Array(renderPositions),
+      indices: new Uint32Array(renderIndices),
+      colors: new Float32Array(renderColors),
+    },
+    collision: {
+      positions: new Float32Array(collisionPositions),
+      indices: new Uint32Array(collisionIndices),
+    },
   };
 }
 
@@ -119,6 +198,38 @@ function fillFaceMask(
       const materialId = materials[materialIndex] ?? 0;
       if (materialId !== 0 && (materials[materialIndex + neighborOffset] ?? 0) === 0) {
         mask[maskRow + u] = preserveMaterials ? materialId : 1;
+      }
+      materialIndex += uStride;
+    }
+  }
+}
+
+function fillPairedFaceMasks(
+  renderMask: Uint8Array,
+  collisionMask: Uint8Array,
+  materials: Uint8Array,
+  paddedSize: number,
+  size: number,
+  face: FaceDirection,
+  layer: number,
+): void {
+  renderMask.fill(0);
+  collisionMask.fill(0);
+  const strides = [1, paddedSize, paddedSize * paddedSize] as const;
+  const axisStride = strides[face.axis];
+  const uStride = strides[face.uAxis];
+  const vStride = strides[face.vAxis];
+  const neighborOffset = face.positive ? axisStride : -axisStride;
+  const layerStart = (layer + 1) * axisStride + uStride + vStride;
+
+  for (let v = 0; v < size; v += 1) {
+    let materialIndex = layerStart + v * vStride;
+    const maskRow = v * size;
+    for (let u = 0; u < size; u += 1) {
+      const materialId = materials[materialIndex] ?? 0;
+      if (materialId !== 0 && (materials[materialIndex + neighborOffset] ?? 0) === 0) {
+        renderMask[maskRow + u] = materialId;
+        collisionMask[maskRow + u] = 1;
       }
       materialIndex += uStride;
     }

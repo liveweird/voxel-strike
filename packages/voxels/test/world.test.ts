@@ -142,6 +142,9 @@ describe('VoxelWorld edits', () => {
       { coordinate: { x: 17, y: 0, z: 0 }, materialId: 0 },
     ]);
     expect(world.getChunks()).toEqual(['0,0,0', '1,0,0']);
+    expect(world.hasAllocatedChunk('0,0,0')).toBe(true);
+    expect(world.hasAllocatedChunk('1,0,0')).toBe(true);
+    expect(world.hasAllocatedChunk('2,0,0')).toBe(false);
     expect(world.getStats()).toMatchObject({
       chunkCount: 2,
       allocatedVoxelBytes: 2 * 16 ** 3,

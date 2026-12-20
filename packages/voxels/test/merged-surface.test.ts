@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { meshGreedyChunk, meshMergedSurface, type MergedSurfaceMesh } from '../src/index.js';
+import {
+  meshGreedyChunk,
+  meshGreedyChunkPair,
+  meshMergedSurface,
+  type MergedSurfaceMesh,
+} from '../src/index.js';
 import { meshChunk } from '../src/meshing.js';
 import type { ChunkMesh, ChunkMeshSnapshot } from '../src/types.js';
 import { VoxelWorld } from '../src/world.js';
@@ -109,6 +114,7 @@ describe('meshMergedSurface', () => {
       setVoxel(snapshot, chunkSize - 2, 0, 0, STONE.id);
 
       expectEquivalentSurface(snapshot);
+      expectPairedMesh(snapshot);
     },
   );
 
@@ -140,6 +146,8 @@ describe('meshMergedSurface', () => {
     expect(beforeNeighbor).toBeDefined();
     expectEquivalentSurface(beforeFirst!);
     expectEquivalentSurface(beforeNeighbor!);
+    expectPairedMesh(beforeFirst!);
+    expectPairedMesh(beforeNeighbor!);
     const exposedFace = `${faceAxis}:1:16:4:5`;
     expect(orientedUnitFaces(meshMergedSurface(beforeFirst!))).not.toContain(exposedFace);
 
@@ -149,6 +157,8 @@ describe('meshMergedSurface', () => {
     const afterNeighbor = world.captureMeshSnapshot(neighbor);
     expectEquivalentSurface(afterFirst!);
     expectEquivalentSurface(afterNeighbor!);
+    expectPairedMesh(afterFirst!);
+    expectPairedMesh(afterNeighbor!);
     expect(orientedUnitFaces(meshMergedSurface(afterFirst!))).toContain(exposedFace);
   });
 
@@ -174,6 +184,24 @@ describe('meshMergedSurface', () => {
     expect(snapshot.paddedMaterials).toEqual(paddedBefore);
   });
 
+  it.each([filledSnapshot(32), checkerboardSnapshot(32)])(
+    'pairs the exact published render and collision buffers without mutating the snapshot',
+    (snapshot) => {
+      const paddedBefore = snapshot.paddedMaterials.slice();
+      const expectedRender = meshGreedyChunk(snapshot);
+      const expectedCollision = meshMergedSurface(snapshot);
+
+      const pair = meshGreedyChunkPair(snapshot);
+
+      expect(pair.render.positions).toEqual(expectedRender.positions);
+      expect(pair.render.indices).toEqual(expectedRender.indices);
+      expect(pair.render.colors).toEqual(expectedRender.colors);
+      expect(pair.collision.positions).toEqual(expectedCollision.positions);
+      expect(pair.collision.indices).toEqual(expectedCollision.indices);
+      expect(snapshot.paddedMaterials).toEqual(paddedBefore);
+    },
+  );
+
   it('reduces a full chunk and a one-voxel-thick platform to six quads', () => {
     const full = filledSnapshot(16);
     const fullDetailed = meshChunk(full);
@@ -190,6 +218,12 @@ describe('meshMergedSurface', () => {
     expectEquivalentSurface(platform);
   });
 });
+
+function expectPairedMesh(snapshot: ChunkMeshSnapshot): void {
+  const pair = meshGreedyChunkPair(snapshot);
+  expect(pair.render).toEqual(meshGreedyChunk(snapshot));
+  expect(pair.collision).toEqual(meshMergedSurface(snapshot));
+}
 
 function expectEquivalentSurface(snapshot: ChunkMeshSnapshot): void {
   const paddedBefore = snapshot.paddedMaterials.slice();

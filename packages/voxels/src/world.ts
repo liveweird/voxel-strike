@@ -211,6 +211,11 @@ export class VoxelWorld implements VoxelReadView {
     return [...this.#chunks.keys()].sort(compareChunkKeys);
   }
 
+  /** Reports allocated chunk storage without scanning or sorting all world keys. */
+  hasAllocatedChunk(key: ChunkKey): boolean {
+    return this.#chunks.has(key);
+  }
+
   /**
    * Visits occupied cells in one allocated chunk without exposing mutable chunk storage.
    * Bounds are global voxel coordinates with an exclusive maximum.

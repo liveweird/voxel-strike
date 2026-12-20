@@ -7,12 +7,15 @@ import {
 import {
   DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
   generateSortie,
 } from '@voxel-strike/generation';
 import {
   StructureSupport,
   applyBlast,
   meshChunk,
+  meshGreedyChunkPair,
   meshMergedSurface,
   type BlastResult,
   type ChunkMeshSnapshot,
@@ -37,6 +40,8 @@ const CHUNK_SIZES = [16, 32] as const satisfies readonly ChunkSize[];
 const DESTRUCTION_GENERATORS = [
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 const MESH_SAMPLE_POINTS = [
   [48, 48],
@@ -127,6 +132,22 @@ for (const fixture of destructionGeometryFixtures) {
         for (const snapshot of fixture.snapshots) {
           const render = meshChunk(snapshot);
           const collision = meshMergedSurface(snapshot);
+          checksum +=
+            render.positions.length +
+            render.indices.length +
+            render.colors.length +
+            collision.positions.length +
+            collision.indices.length;
+        }
+        blackhole ^= checksum;
+      },
+    ).run();
+    await bench(
+      `${fixture.snapshots.length} paired greedy meshes/batch after ${fixture.removedVoxels} removed voxels in ${fixture.keys.join(' ')}`,
+      () => {
+        let checksum = 0;
+        for (const snapshot of fixture.snapshots) {
+          const { render, collision } = meshGreedyChunkPair(snapshot);
           checksum +=
             render.positions.length +
             render.indices.length +
@@ -294,9 +315,7 @@ function createFixture(chunkSize: ChunkSize): WorldFixture {
   };
 }
 
-function createDestructionGeometryFixture(
-  version: typeof DESERT_DETAIL_FINE_GENERATOR_VERSION | typeof DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
-) {
+function createDestructionGeometryFixture(version: (typeof DESTRUCTION_GENERATORS)[number]) {
   const generated = generateSortie(RUNTIME_SEED, version);
   const terrain = new SortieTerrain(generated.world, generated.structures);
   const x = 64;
