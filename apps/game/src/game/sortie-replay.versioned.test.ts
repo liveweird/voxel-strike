@@ -106,7 +106,7 @@ describe('versioned sortie runtime', () => {
     }).toThrow();
   }, 30_000);
 
-  it.each(['1.9.0', '1.10.0'] as const)(
+  it.each(['1.9.0', '1.10.0', '1.11.0'] as const)(
     'restores desert sorties under exact flight rules %s',
     (rulesVersion) => {
       const descriptor = { ...latestSortieDescriptor(43, 'relaxed'), rulesVersion };
@@ -124,6 +124,56 @@ describe('versioned sortie runtime', () => {
     },
     60_000,
   );
+
+  it('applies the 1.11 budget to simulation and presentation across save, restore and restart', () => {
+    const runtime = createLatestSortieRuntime(2, 'standard', '1.20.0');
+    expect(runtime.descriptor.rulesVersion).toBe('1.11.0');
+    expect(runtime.snapshot.combat.resources).toEqual({
+      armor: 100,
+      fuelTicks: 10_800,
+      cannonAmmo: 120,
+      rockets: 6,
+    });
+    expect(runtime.generated.combat.resources).toEqual(runtime.snapshot.combat.resources);
+    expect(runtime.generated.combat.resourceCapacities).toEqual({
+      armor: 100,
+      fuelTicks: 14_400,
+      cannonAmmo: 180,
+      rockets: 10,
+    });
+    expect(runtime.generated.combat.supplies?.map(({ id, resources }) => ({ id, resources }))).toEqual([
+      {
+        id: 'supply-forward',
+        resources: { armor: 20, fuelTicks: 1_800, cannonAmmo: 50, rockets: 2 },
+      },
+      {
+        id: 'supply-deep',
+        resources: { armor: 30, fuelTicks: 2_700, cannonAmmo: 70, rockets: 3 },
+      },
+    ]);
+
+    step(runtime, IDLE);
+    const save = runtime.getSave('2026-12-20T15:00:00Z');
+    const restored = restoreSortie(save);
+    expect(restored.snapshot).toEqual(runtime.snapshot);
+    expect(restored.generated.combat).toEqual(runtime.generated.combat);
+
+    const restarted = createSortieRuntimeFromDescriptor(runtime.descriptor);
+    expect(restarted.snapshot.combat.resources).toEqual(runtime.generated.combat.resources);
+    expect(restarted.generated.combat).toEqual(runtime.generated.combat);
+
+    const historical = createSortieRuntimeFromDescriptor({
+      ...runtime.descriptor,
+      rulesVersion: '1.10.0',
+    });
+    expect(historical.snapshot.combat.resources).toEqual({
+      armor: 100,
+      fuelTicks: 21_600,
+      cannonAmmo: 500,
+      rockets: 16,
+    });
+    expect(historical.generated.combat.supplies).not.toEqual(runtime.generated.combat.supplies);
+  }, 60_000);
 
   it('rejects unsupported descriptors before generator work', () => {
     expect(() =>

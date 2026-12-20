@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
+import { pauseFlightClock } from './flight-driver';
+
 async function exportRecord(page: Page, buttonName: string): Promise<Record<string, unknown>> {
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: buttonName, exact: true }).click();
@@ -25,7 +27,7 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-difficulty', 'veteran');
   await expect(status).toHaveAttribute('data-generator-version', '1.20.0');
-  await expect(status).toHaveAttribute('data-rules-version', '1.10.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.11.0');
   await expect(page).toHaveURL(/difficulty=veteran/);
   await expect(page.locator('#mission-mode')).toContainText('Veteran');
   await selector.selectOption('relaxed');
@@ -38,7 +40,7 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
     difficulty: 'veteran',
     seed: 8,
     generatorVersion: '1.20.0',
-    rulesVersion: '1.10.0',
+    rulesVersion: '1.11.0',
   });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -129,6 +131,51 @@ test('imports and restarts a published legacy replay without changing its source
   await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '16');
 });
 
+for (const preset of [
+  { name: 'current relaxed', difficulty: 'relaxed', rules: '1.11.0', fuel: 21_600, cannon: 500, rockets: 16 },
+  {
+    name: 'current standard',
+    difficulty: 'standard',
+    rules: '1.11.0',
+    fuel: 10_800,
+    cannon: 120,
+    rockets: 6,
+  },
+  { name: 'current veteran', difficulty: 'veteran', rules: '1.11.0', fuel: 9_000, cannon: 90, rockets: 4 },
+  {
+    name: 'published standard',
+    difficulty: 'standard',
+    rules: '1.10.0',
+    fuel: 21_600,
+    cannon: 500,
+    rockets: 16,
+  },
+] as const) {
+  test(`applies the ${preset.name} resource budget on deployment and restart`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.clock.install();
+    await page.goto(`/?seed=42&difficulty=${preset.difficulty}&generator=1.20.0&rules=${preset.rules}`);
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+    await pauseFlightClock(page);
+    const status = page.locator('#sortie-status');
+    const fuel = page.locator('#fuel');
+    const cannon = page.locator('#cannon-ammo');
+    const rockets = page.locator('#rockets');
+    await expect(status).toHaveAttribute('data-difficulty', preset.difficulty);
+    await expect(status).toHaveAttribute('data-rules-version', preset.rules);
+    expect(Number(await fuel.getAttribute('data-resource-fuel'))).toBeGreaterThan(preset.fuel - 300);
+    expect(Number(await fuel.getAttribute('data-resource-fuel'))).toBeLessThanOrEqual(preset.fuel);
+    await expect(cannon).toHaveAttribute('data-resource-cannon', String(preset.cannon));
+    await expect(rockets).toHaveAttribute('data-resource-rockets', String(preset.rockets));
+
+    await page.getByRole('button', { name: 'Restart', exact: true }).click();
+    await expect(fuel).toHaveAttribute('data-resource-fuel', String(preset.fuel));
+    await expect(cannon).toHaveAttribute('data-resource-cannon', String(preset.cannon));
+    await expect(rockets).toHaveAttribute('data-resource-rockets', String(preset.rockets));
+    await page.clock.resume();
+  });
+}
+
 test('keeps an incompatible new link protected until an explicit deployment', async ({ page }) => {
   await page.goto('/?seed=18&generator=1.2.0&rules=1.1.0');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
@@ -141,6 +188,6 @@ test('keeps an incompatible new link protected until an explicit deployment', as
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(page.locator('#seed-error')).toBeHidden();
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.20.0');
-  await expect(page).toHaveURL(/rules=1\.10\.0/);
+  await expect(page).toHaveURL(/rules=1\.11\.0/);
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
 });

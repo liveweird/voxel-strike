@@ -15,7 +15,7 @@ test('standard gamepad pauses safely and resumes flight without firing held weap
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
     timeout: 45_000,
   });
-  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '500');
+  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '120');
   await page.mouse.move(605, 500);
   await expect(page.locator('#aim-reticle')).toBeVisible();
   const pauseButtonBounds = await page.locator('#pause-button').boundingBox();
@@ -66,14 +66,14 @@ test('standard gamepad pauses safely and resumes flight without firing held weap
   await page.waitForTimeout(100);
   await setGamepad(page, { buttons: [0, 9] });
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
-  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '500');
+  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '120');
 
   await setGamepad(page, { buttons: [0] });
   await page.waitForTimeout(100);
   await setGamepad(page, { buttons: [0, 9] });
   await expect(page.locator('#pause-dialog')).toBeHidden();
   await page.waitForTimeout(350);
-  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '500');
+  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '120');
 
   await setGamepad(page, { buttons: [] });
   await page.waitForTimeout(100);
@@ -82,7 +82,7 @@ test('standard gamepad pauses safely and resumes flight without firing held weap
     .poll(() => page.locator('#cannon-ammo').getAttribute('data-resource-cannon').then(Number), {
       timeout: 10_000,
     })
-    .toBeLessThan(500);
+    .toBeLessThan(120);
   await setGamepad(page, { buttons: [] });
 
   const start = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));

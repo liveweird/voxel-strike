@@ -43,7 +43,8 @@ import {
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
-import { hostileWeaponProfiles } from './hostile-weapon-tuning.js';
+import { hostileWeaponProfiles, recalibratedHostileWeaponProfiles } from './hostile-weapon-tuning.js';
+import type { SortieResourceBudget } from './sortie-resource-budget.js';
 
 export { LEGACY_SAVE_FORMAT_VERSION, CURRENT_SAVE_FORMAT_VERSION };
 export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
@@ -57,7 +58,8 @@ export const STRATEGIC_SORTIE_RULES_VERSION = '1.7.0';
 export const ARMOR_SORTIE_RULES_VERSION = '1.8.0';
 export const HOSTILE_SORTIE_RULES_VERSION = '1.9.0';
 export const STABILIZED_COLLISION_SORTIE_RULES_VERSION = '1.10.0';
-export const LATEST_SORTIE_RULES_VERSION = STABILIZED_COLLISION_SORTIE_RULES_VERSION;
+export const CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION = '1.11.0';
+export const LATEST_SORTIE_RULES_VERSION = CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -73,7 +75,8 @@ export type SortieRulesVersion =
   | typeof STRATEGIC_SORTIE_RULES_VERSION
   | typeof ARMOR_SORTIE_RULES_VERSION
   | typeof HOSTILE_SORTIE_RULES_VERSION
-  | typeof STABILIZED_COLLISION_SORTIE_RULES_VERSION;
+  | typeof STABILIZED_COLLISION_SORTIE_RULES_VERSION
+  | typeof CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -88,6 +91,7 @@ export interface SortieRules {
   readonly descriptor: SortieRuntimeDescriptor;
   readonly combat: Readonly<CombatConfig>;
   readonly mission: Readonly<MissionConfig>;
+  readonly resourceBudget?: Readonly<SortieResourceBudget>;
 }
 
 const LEGACY_FLIGHT_CONFIG: Readonly<FlightConfig> = deepFreeze({
@@ -243,6 +247,42 @@ const STABILIZED_COLLISION_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const CALIBRATED_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => {
+      const established = STABILIZED_COLLISION_COMBAT_BY_DIFFICULTY[difficulty];
+      return difficulty === 'relaxed'
+        ? [difficulty, established]
+        : [
+            difficulty,
+            deepFreeze({
+              ...established,
+              hostileWeapons: recalibratedHostileWeaponProfiles(difficulty),
+            }),
+          ];
+    }),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
+const CALIBRATED_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieResourceBudget>>> = deepFreeze({
+  standard: {
+    initial: { armor: 100, fuelTicks: 10_800, cannonAmmo: 120, rockets: 6 },
+    capacities: { armor: 100, fuelTicks: 14_400, cannonAmmo: 180, rockets: 10 },
+    supplies: {
+      'supply-forward': { armor: 20, fuelTicks: 1_800, cannonAmmo: 50, rockets: 2 },
+      'supply-deep': { armor: 30, fuelTicks: 2_700, cannonAmmo: 70, rockets: 3 },
+    },
+  },
+  veteran: {
+    initial: { armor: 100, fuelTicks: 9_000, cannonAmmo: 90, rockets: 4 },
+    capacities: { armor: 100, fuelTicks: 10_800, cannonAmmo: 140, rockets: 8 },
+    supplies: {
+      'supply-forward': { armor: 15, fuelTicks: 1_200, cannonAmmo: 40, rockets: 1 },
+      'supply-deep': { armor: 25, fuelTicks: 1_800, cannonAmmo: 60, rockets: 2 },
+    },
+  },
+});
+
 /** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
 function groundThreatProfiles(
   base: Readonly<CombatConfig['threat']>,
@@ -345,6 +385,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === HOSTILE_SORTIE_RULES_VERSION &&
         isHostileGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === STABILIZED_COLLISION_SORTIE_RULES_VERSION &&
+        isDesertDetailGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION &&
         isDesertDetailGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
@@ -374,10 +416,17 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = HOSTILE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === STABILIZED_COLLISION_SORTIE_RULES_VERSION)
     combat = STABILIZED_COLLISION_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION)
+    combat = CALIBRATED_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  const resourceBudget =
+    resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
+      ? CALIBRATED_RESOURCE_BUDGETS[resolved.difficulty]
+      : undefined;
   return Object.freeze({
     descriptor: resolved,
     combat,
     mission: LEGACY_MISSION_CONFIG,
+    ...(resourceBudget === undefined ? {} : { resourceBudget }),
   });
 }
 
@@ -393,12 +442,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === STRATEGIC_SORTIE_RULES_VERSION ||
     value === ARMOR_SORTIE_RULES_VERSION ||
     value === HOSTILE_SORTIE_RULES_VERSION ||
-    value === STABILIZED_COLLISION_SORTIE_RULES_VERSION
+    value === STABILIZED_COLLISION_SORTIE_RULES_VERSION ||
+    value === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
-  if (isDesertDetailGenerator(version)) return STABILIZED_COLLISION_SORTIE_RULES_VERSION;
+  if (isDesertDetailGenerator(version)) return CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
   if (isHostileGenerator(version)) return HOSTILE_SORTIE_RULES_VERSION;
   if (isArmorGenerator(version)) return ARMOR_SORTIE_RULES_VERSION;
   if (isStrategicGenerator(version)) return STRATEGIC_SORTIE_RULES_VERSION;

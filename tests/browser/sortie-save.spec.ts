@@ -31,7 +31,7 @@ test('autosaves edited terrain and resources, reloads and imports a portable rep
   await page.mouse.down({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#rockets').getAttribute('data-resource-rockets')))
-    .toBeLessThan(16);
+    .toBeLessThan(6);
   await page.mouse.up({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels')), {

@@ -11,6 +11,7 @@ import {
   ARMOR_SORTIE_RULES_VERSION,
   HOSTILE_SORTIE_RULES_VERSION,
   STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+  CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -56,7 +57,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new desert detail to 1.20/1.10', () => {
+  it('keeps published generators on their rules family and defaults new desert detail to 1.20/1.11', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -77,7 +78,7 @@ describe('versioned sortie rules', () => {
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
       generatorVersion: '1.20.0',
-      rulesVersion: '1.10.0',
+      rulesVersion: '1.11.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
     expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
@@ -88,8 +89,8 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.17.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.18.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.19.0').rulesVersion).toBe('1.9.0');
-    expect(latestSortieDescriptor(1, 'standard', '1.20.0').rulesVersion).toBe('1.10.0');
-    expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.10.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.20.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.11.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -204,13 +205,69 @@ describe('versioned sortie rules', () => {
   it.each(DIFFICULTIES)('selects stabilized flight without changing combat tuning on %s', (difficulty) => {
     const descriptor = latestSortieDescriptor(43, difficulty);
     const historical = resolveSortieRules({ ...descriptor, rulesVersion: HOSTILE_SORTIE_RULES_VERSION });
-    const current = resolveSortieRules(descriptor);
+    const current = resolveSortieRules({
+      ...descriptor,
+      rulesVersion: STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+    });
     expect(current.descriptor.rulesVersion).toBe(STABILIZED_COLLISION_SORTIE_RULES_VERSION);
     expect(current.combat.flight).not.toEqual(historical.combat.flight);
     expect(current.combat).toEqual({ ...historical.combat, flight: current.combat.flight });
     expect(current.mission).toEqual(historical.mission);
     expectRecursivelyFrozen(current);
   });
+
+  it.each(DIFFICULTIES)(
+    'calibrates immutable %s resource and hostile pressure without rewriting 1.10',
+    (difficulty) => {
+      const descriptor = latestSortieDescriptor(43, difficulty);
+      const historical = resolveSortieRules({
+        ...descriptor,
+        rulesVersion: STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+      });
+      const current = resolveSortieRules({
+        ...descriptor,
+        rulesVersion: CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+      });
+
+      expect(historical.resourceBudget).toBeUndefined();
+      if (difficulty === 'relaxed') {
+        expect(current.combat).toEqual(historical.combat);
+        expect(current.resourceBudget).toBeUndefined();
+      } else {
+        expect(current.resourceBudget).toEqual(
+          difficulty === 'standard'
+            ? {
+                initial: { armor: 100, fuelTicks: 10_800, cannonAmmo: 120, rockets: 6 },
+                capacities: { armor: 100, fuelTicks: 14_400, cannonAmmo: 180, rockets: 10 },
+                supplies: {
+                  'supply-forward': { armor: 20, fuelTicks: 1_800, cannonAmmo: 50, rockets: 2 },
+                  'supply-deep': { armor: 30, fuelTicks: 2_700, cannonAmmo: 70, rockets: 3 },
+                },
+              }
+            : {
+                initial: { armor: 100, fuelTicks: 9_000, cannonAmmo: 90, rockets: 4 },
+                capacities: { armor: 100, fuelTicks: 10_800, cannonAmmo: 140, rockets: 8 },
+                supplies: {
+                  'supply-forward': { armor: 15, fuelTicks: 1_200, cannonAmmo: 40, rockets: 1 },
+                  'supply-deep': { armor: 25, fuelTicks: 1_800, cannonAmmo: 60, rockets: 2 },
+                },
+              },
+        );
+        for (const [kind, weapon] of Object.entries(current.combat.hostileWeapons!)) {
+          const previous =
+            historical.combat.hostileWeapons![
+              kind as keyof NonNullable<typeof historical.combat.hostileWeapons>
+            ]!;
+          expect(weapon).toEqual({
+            ...previous,
+            windupTicks: Math.ceil(previous.windupTicks * 0.85),
+            cooldownTicks: Math.ceil(previous.cooldownTicks * 0.8),
+          });
+        }
+      }
+      expectRecursivelyFrozen(current);
+    },
+  );
 
   it('accepts only the published modern generator and rules compatibility matrix', () => {
     const compatible = new Set([
@@ -242,6 +299,8 @@ describe('versioned sortie rules', () => {
       '1.21.0/1.9.0',
       '1.20.0/1.10.0',
       '1.21.0/1.10.0',
+      '1.20.0/1.11.0',
+      '1.21.0/1.11.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -254,6 +313,7 @@ describe('versioned sortie rules', () => {
       ARMOR_SORTIE_RULES_VERSION,
       HOSTILE_SORTIE_RULES_VERSION,
       STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+      CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

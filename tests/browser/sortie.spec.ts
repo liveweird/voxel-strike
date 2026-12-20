@@ -16,8 +16,8 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-seed', '42');
   await expect(page.locator('#objective-list li')).toHaveCount(3);
   const start = await page.locator('#position').getAttribute('data-flight-position');
-  await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '16');
-  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '500');
+  await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '6');
+  await expect(page.locator('#cannon-ammo')).toHaveAttribute('data-resource-cannon', '120');
   await page.screenshot({ path: testInfo.outputPath('sortie-start.png') });
   await page.mouse.move(640, 65);
   await expect(page.locator('#aim-reticle')).toBeVisible();
@@ -32,7 +32,7 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
     .poll(async () => Number(await page.locator('#cannon-ammo').getAttribute('data-resource-cannon')), {
       timeout: 15_000,
     })
-    .toBeLessThan(500);
+    .toBeLessThan(120);
   await page.mouse.up({ button: 'left' });
   const cannonAfterFirstShot = Number(
     await page.locator('#cannon-ammo').getAttribute('data-resource-cannon'),
@@ -60,7 +60,7 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
     .poll(async () => Number(await page.locator('#rockets').getAttribute('data-resource-rockets')), {
       timeout: 15_000,
     })
-    .toBeLessThan(16);
+    .toBeLessThan(6);
   await page.mouse.up({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels')), {
@@ -84,7 +84,7 @@ test('deploys a seed, fires both weapons, edits terrain, pauses and restarts', a
   await expect(page.locator('#aim-reticle')).toHaveAttribute('data-aim-target', 'empty');
   await expect(page.locator('#aim-reticle')).not.toHaveAttribute('data-cannon-feedback');
   await expect(page.locator('#position')).toHaveAttribute('data-flight-position', start!);
-  await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '16');
+  await expect(page.locator('#rockets')).toHaveAttribute('data-resource-rockets', '6');
   await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
 
   await page.getByLabel('Sortie seed', { exact: true }).fill('99');

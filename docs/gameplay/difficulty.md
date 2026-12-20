@@ -2,6 +2,22 @@
 
 Each new deployment chooses Relaxed, Standard or Veteran. All three use the same helicopter controls, weapons and mission interactions. Relaxed gives enemy aiming and recovery more time and reduces damage. Veteran shortens those periods and increases damage. The active preset appears in the mission header and remains fixed through replay and restart.
 
+## Current balance (rules 1.11)
+
+New sorties use the existing Fine and Extra fine desert generators with difficulty-specific resource budgets. Both Standard and Veteran shorten their previous hostile weapon aiming intervals by 15% and recovery intervals by 20% (rounded up to a whole tick). Relaxed retains the established fuel, ammunition, supplies and enemy timing. Flight, player weapon effectiveness and damage per enemy hit follow the published rules 1.10 configuration.
+
+Each preset starts with 100 armor. Fuel is expressed in seconds of simulation time.
+
+| Preset | Starting fuel / capacity | Starting cannon / capacity | Starting rockets / capacity |
+| --- | ---: | ---: | ---: |
+| Relaxed | 360 / 480 | 500 / 700 | 16 / 24 |
+| Standard | 180 / 240 | 120 / 180 | 6 / 10 |
+| Veteran | 150 / 180 | 90 / 140 | 4 / 8 |
+
+The two one-use caches remain in their generated locations. Standard's forward cache contains 20 armor, 30 seconds of fuel, 50 cannon rounds and two rockets; the deep cache contains 30 armor, 45 seconds, 70 rounds and three rockets. Veteran's caches contain 15/25 armor, 20/30 seconds, 40/60 rounds and one/two rockets. Over-capacity resources are clipped on collection, so timing a resupply matters. Use a rocket on a heavy target or a destructible obstacle and the cannon on softer targets; bypass optional threats when the remaining resources are needed for objectives. New deployments use 1.11. Restart and saved or shared links preserve their selected rules.
+
+## Earlier balance evidence
+
 Generator `1.1.0` chooses one of three desert arrangements and one of three required turret pairs. A third defense remains an optional hazard. The pilot then completes a rescue or retrieval and extracts. The initial ammunition and fuel budgets support a generous first balance pass, with two resupply locations available on each layout.
 
 ## Automated balance evidence
@@ -93,15 +109,15 @@ docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
 
 ## Desktop calibration session
 
-Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The current baseline uses generators 1.20/1.21 and rules 1.10 (stabilized building contact). The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
+Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The current baseline uses generators 1.20/1.21 and rules 1.11, with the player-confirmed flight tuning and recalibrated economy. The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Replace `rules=1.11.0` with `rules=1.10.0` to compare the published v0.32 balance. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
 
 | Scenario | Standard baseline |
 | --- | --- |
-| Ground encounter, Fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.20.0&rules=1.10.0) |
-| Ridge outpost and rebuilt warehouse, Fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.20.0&rules=1.10.0) |
-| Osa and Scud-B, Fine | [Seed 67](http://localhost:4173/?seed=67&difficulty=standard&generator=1.20.0&rules=1.10.0) |
-| S-300PS and Grad, Extra fine | [Seed 10](http://localhost:4173/?seed=10&difficulty=standard&generator=1.21.0&rules=1.10.0) |
-| Mortar encounter, Extra fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.21.0&rules=1.10.0) |
+| Ground encounter, Fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.20.0&rules=1.11.0) |
+| Ridge outpost and rebuilt warehouse, Fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.20.0&rules=1.11.0) |
+| Osa and Scud-B, Fine | [Seed 67](http://localhost:4173/?seed=67&difficulty=standard&generator=1.20.0&rules=1.11.0) |
+| S-300PS and Grad, Extra fine | [Seed 10](http://localhost:4173/?seed=10&difficulty=standard&generator=1.21.0&rules=1.11.0) |
+| Mortar encounter, Extra fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.21.0&rules=1.11.0) |
 
 Use the [flight range](http://localhost:4173/flight.html) for a short isolated controller check before combat. Accelerate, release movement, countersteer into a turn, hold low hover and steer past obstacles. During combat compare the cannon on an unarmored target with a rocket against heavy armor, watch the hit-point bars fade and identify the different hostile fire and warning cues.
 

@@ -106,7 +106,7 @@ async function createSavedSortie(
   await page.mouse.down({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#rockets').getAttribute('data-resource-rockets')))
-    .toBeLessThan(16);
+    .toBeLessThan(6);
   await page.mouse.up({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels')), {

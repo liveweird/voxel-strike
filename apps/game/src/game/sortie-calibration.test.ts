@@ -12,8 +12,15 @@ import {
 } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
-import { createLatestSortieRuntime, type SortieRuntime } from './sortie-replay.js';
-import { DIFFICULTIES, resolveSortieRules } from './sortie-rules.js';
+import { createSortieRuntimeFromDescriptor, type SortieRuntime } from './sortie-replay.js';
+import {
+  CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+  DIFFICULTIES,
+  STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+  latestSortieDescriptor,
+  resolveSortieRules,
+  type SortieRulesVersion,
+} from './sortie-rules.js';
 
 const IDLE: FlightInput = {
   move: { x: 0, z: 0 },
@@ -61,13 +68,42 @@ describe('v0.30 scripted human-calibration baseline', () => {
   );
 });
 
+describe('v0.33 hostile pressure calibration', () => {
+  it.each(SCENARIOS)(
+    'shortens the first %s launch delay without changing the historical baseline',
+    (generatorVersion, seed, weapon) => {
+      for (const difficulty of ['standard', 'veteran'] as const) {
+        const historical = measureFirstLaunchDelay(
+          generatorVersion,
+          seed,
+          difficulty,
+          weapon,
+          STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+        );
+        const calibrated = measureFirstLaunchDelay(
+          generatorVersion,
+          seed,
+          difficulty,
+          weapon,
+          CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+        );
+        expect(calibrated).toBeLessThan(historical);
+      }
+    },
+    120_000,
+  );
+});
+
 function measureExposure(
   generatorVersion: SortieGeneratorVersion,
   seed: number,
   difficulty: Difficulty,
   weapon: HostileWeaponKind,
 ): ExposureResult {
-  const runtime = createLatestSortieRuntime(seed, difficulty, generatorVersion);
+  const runtime = createSortieRuntimeFromDescriptor({
+    ...latestSortieDescriptor(seed, difficulty, generatorVersion),
+    rulesVersion: STABILIZED_COLLISION_SORTIE_RULES_VERSION,
+  });
   const rules = resolveSortieRules(runtime.descriptor);
   const profile = rules.combat.hostileWeapons?.[weapon];
   const target = runtime.generated.combat.threats?.find((threat) => threat.hostileWeapon === weapon);
@@ -132,6 +168,42 @@ function measureExposure(
     armorLost: startingArmor - runtime.snapshot.combat.resources.armor,
     finalTick: runtime.snapshot.combat.tick,
   };
+}
+
+function measureFirstLaunchDelay(
+  generatorVersion: SortieGeneratorVersion,
+  seed: number,
+  difficulty: Extract<Difficulty, 'standard' | 'veteran'>,
+  weapon: HostileWeaponKind,
+  rulesVersion: SortieRulesVersion,
+): number {
+  const runtime = createSortieRuntimeFromDescriptor({
+    ...latestSortieDescriptor(seed, difficulty, generatorVersion),
+    rulesVersion,
+  });
+  const profile = resolveSortieRules(runtime.descriptor).combat.hostileWeapons?.[weapon];
+  const target = runtime.generated.combat.threats?.find((threat) => threat.hostileWeapon === weapon);
+  if (!profile || !target) throw new Error(`Missing ${weapon} calibration target for seed ${seed}.`);
+
+  let firstInRangeTick: number | undefined;
+  for (let elapsed = 0; elapsed < 360 && runtime.snapshot.status === 'active'; elapsed += 1) {
+    const liveTarget = runtime.snapshot.combat.threats.find(({ id }) => id === target.id);
+    if (!liveTarget) throw new Error(`Missing live ${weapon} calibration target ${target.id}.`);
+    const distance = distanceBetween(runtime.snapshot.combat.flight.position, liveTarget.position);
+    if (firstInRangeTick === undefined && distance <= profile.detectionRange) {
+      firstInRangeTick = runtime.snapshot.combat.tick;
+    }
+    const frame = step(runtime, approach(runtime, target.position));
+    const launched = frame.events.some(
+      (event) =>
+        event.type === 'weapon-fired' &&
+        event.formatVersion === '2.0.0' &&
+        event.shooterId === target.id &&
+        event.weapon === weapon,
+    );
+    if (launched && firstInRangeTick !== undefined) return frame.snapshot.combat.tick - firstInRangeTick;
+  }
+  throw new Error(`${weapon} never launched under rules ${rulesVersion}.`);
 }
 
 function approach(runtime: SortieRuntime, target: Readonly<WorldVector3>): FlightInput {

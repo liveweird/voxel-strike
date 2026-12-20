@@ -29,7 +29,7 @@ for (const seed of [42, 43] as const) {
       timeout: 45_000,
     });
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.20.0');
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.10.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.11.0');
     const patrolName = await page
       .locator('.target-indicator[data-threat-id="patrol-scout"]')
       .getAttribute('title');
@@ -134,7 +134,7 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#debrief-scout-label')).toHaveText(`${patrolName} patrol`);
     await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.20.0');
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.10.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.11.0');
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
     await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
     await page.getByRole('button', { name: 'Restart sortie' }).click();

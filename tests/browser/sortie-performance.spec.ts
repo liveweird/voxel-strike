@@ -93,7 +93,7 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
     .poll(async () => Number(await page.locator('#rockets').getAttribute('data-resource-rockets')), {
       timeout: 15_000,
     })
-    .toBeLessThan(16);
+    .toBeLessThan(6);
   await page.mouse.up({ button: 'right' });
   await expect
     .poll(async () => Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels')), {

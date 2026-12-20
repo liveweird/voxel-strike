@@ -46,6 +46,7 @@ import {
   type SortieRulesVersion,
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
+import { applySortieResourceBudget } from './sortie-resource-budget.js';
 import { SortieTerrain } from './sortie-terrain.js';
 
 /** Compatibility alias for published legacy consumers. */
@@ -210,8 +211,11 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
   constructor(descriptor: SortieRuntimeDescriptor) {
     const rules = resolveSortieRules(descriptor);
     const generated = generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
+    const combatDefinition = applySortieResourceBudget(generated.combat, rules.resourceBudget);
+    const effectiveGenerated =
+      combatDefinition === generated.combat ? generated : { ...generated, combat: combatDefinition };
     const terrain = new SortieTerrain(generated.world, generated.structures);
-    this.#combat = createCombatSession(generated.combat, terrain, rules.combat);
+    this.#combat = createCombatSession(combatDefinition, terrain, rules.combat);
     this.#session = createSortieSession(generated.mission, this.#combat, terrain, rules.mission);
     this.#recorder = new RuntimeSortieRecorder({
       seed: rules.descriptor.seed,
@@ -220,7 +224,7 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
       descriptor: rules.descriptor,
     });
     this.descriptor = rules.descriptor;
-    this.generated = createPresentation(generated);
+    this.generated = createPresentation(effectiveGenerated);
     this.terrain = createTerrainView(terrain);
     Object.freeze(this);
   }

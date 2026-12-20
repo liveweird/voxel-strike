@@ -18,7 +18,7 @@ describe('desert environmental detail reference-pilot balance', () => {
       const created = createLatestSortieRuntime(seed, 'standard', generatorVersion);
       const { runtime, metrics } = flyReferenceSortie(created, { engageOptionalAircraft: true });
 
-      expect(runtime.descriptor).toMatchObject({ generatorVersion, rulesVersion: '1.10.0' });
+      expect(runtime.descriptor).toMatchObject({ generatorVersion, rulesVersion: '1.11.0' });
       expect(runtime.snapshot.status, JSON.stringify(metrics)).toBe('succeeded');
       expect(runtime.snapshot.objectives.every(({ status }) => status === 'complete')).toBe(true);
       expect(metrics.armorRemaining).toBeGreaterThan(0);

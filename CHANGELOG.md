@@ -8,6 +8,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Independent persistent rotor, combat effects, and alerts/mission audio levels in the pause menu, with compatible v0.32 preference migration.
 
+### Changed
+
+- New sorties select rules 1.11. Standard begins with 180 seconds of fuel, 120 cannon rounds and six rockets, with tighter cache quantities; Veteran uses a smaller budget. Standard and Veteran shorten hostile windup and cooldown. Relaxed retains the established resource budget and timing, and published rules remain available to saved and shared sorties.
+
 ### Fixed
 
 - Stop held pointer weapons when the pointer leaves the battlefield and require a fresh in-bounds press; return keyboard flight focus after pointer-activated nonmodal sortie actions.

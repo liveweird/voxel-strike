@@ -61,6 +61,8 @@ Ground combat definitions can include a typed attack profile and physical suppor
 
 Strategic generator 1.12/1.13 adds an independently seeded encounter family that selects a defense and passive launcher as required destroy targets while retaining the wrapped ground worlds and combat budgets. Rules 1.7 add the strategic defense attack profile. Passive launchers use the same authoritative actor, occupancy, weapon intersection, objective and replay contracts. [ADR 0014](adr/0014-versioned-strategic-encounters.md).
 
+Current rules 1.11 resolve a difficulty-specific resource-budget policy alongside the combat and mission configurations. `applySortieResourceBudget` derives the effective combat definition from the generated one before simulation and presentation creation, keeping starting resources, capacities and supply contents consistent across the runtime, HUD and restoration. Previous rules retain the original generated definition. [ADR 0015](adr/0015-versioned-resource-calibration.md).
+
 ## Diorama presentation
 
 The flight and sortie adapters assign a single repeatable 64² grayscale texture to terrain. UVs are projected by face normal from absolute physical world coordinates, so a merged rectangle, chunk seam or voxel resolution cannot change the texture scale. The visible geometry's UV bytes count toward tracked buffers; collision geometry keeps only position and index buffers. Babylon screen-space ambient occlusion uses scene depth and normals and is owned by the gameplay scene, independent of fixed-tick terrain and physics. The optional pause preference can release the postprocess and its owned prepass. The technical performance range retains its reference rendering path.

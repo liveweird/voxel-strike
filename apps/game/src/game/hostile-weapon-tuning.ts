@@ -101,6 +101,26 @@ export function hostileWeaponProfiles(
   );
 }
 
+/** Rules 1.11 raises launch pressure while preserving each weapon's damage and trajectory. */
+export function recalibratedHostileWeaponProfiles(
+  difficulty: Difficulty,
+): Readonly<Record<HostileWeaponKind, HostileWeaponConfig>> {
+  const established = hostileWeaponProfiles(difficulty);
+  if (difficulty === 'relaxed') return established;
+  return Object.freeze(
+    Object.fromEntries(
+      Object.entries(established).map(([kind, weapon]) => [
+        kind,
+        Object.freeze({
+          ...weapon,
+          windupTicks: Math.ceil(weapon.windupTicks * 0.85),
+          cooldownTicks: Math.ceil(weapon.cooldownTicks * 0.8),
+        }),
+      ]),
+    ) as Record<HostileWeaponKind, HostileWeaponConfig>,
+  );
+}
+
 function profile(
   attack: ThreatAttackConfig & Partial<Omit<HostileWeaponConfig, keyof ThreatAttackConfig>>,
 ): HostileWeaponConfig {
