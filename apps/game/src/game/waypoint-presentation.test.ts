@@ -5,6 +5,38 @@ import { createSortieRuntimeFromDescriptor } from './sortie-replay';
 import { selectWaypoint } from './waypoint-presentation';
 
 describe('mission waypoint presentation', () => {
+  it('identifies the passive required strategic launcher and preserves its equipment name', () => {
+    const runtime = createSortieRuntimeFromDescriptor({
+      saveFormatVersion: '2.0.0',
+      seed: 67,
+      generatorId: 'desert-sortie-generator',
+      generatorVersion: '1.12.0',
+      rulesVersion: '1.7.0',
+      difficulty: 'standard',
+    });
+    const { generated } = runtime;
+    const launcher = generated.combat.threats?.find((threat) => threat.attackProfile === 'passive');
+    expect(launcher).toBeDefined();
+    const destroy = generated.mission.objectives.find(({ type }) => type === 'destroy');
+    if (!launcher || destroy?.type !== 'destroy') throw new Error('Expected strategic launcher objective');
+    const snapshot = {
+      ...runtime.snapshot,
+      combat: {
+        ...runtime.snapshot.combat,
+        threats: runtime.snapshot.combat.threats.map((threat) => ({
+          ...threat,
+          armor: destroy.targetIds.includes(threat.id) && threat.id !== launcher.id ? 0 : threat.armor,
+        })),
+      },
+    };
+    expect(selectWaypoint(generated, snapshot)).toMatchObject({
+      id: launcher.id,
+      kind: 'launcher',
+      name: 'Scud-B',
+      position: launcher.position,
+    });
+  });
+
   it('distinguishes required defenses, field objective and extraction from optional threats', () => {
     const runtime = createSortieRuntimeFromDescriptor({
       saveFormatVersion: '2.0.0',
