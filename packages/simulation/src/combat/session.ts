@@ -804,9 +804,7 @@ function validateAerialPatrol(threat: NonNullable<CombatDefinition['threats']>[n
   }
 }
 
-function validateGroundThreatExtensions(
-  threat: NonNullable<CombatDefinition['threats']>[number],
-): void {
+function validateGroundThreatExtensions(threat: NonNullable<CombatDefinition['threats']>[number]): void {
   if (
     threat.groundFootprintRadius !== undefined &&
     (!Number.isFinite(threat.groundFootprintRadius) ||
@@ -829,12 +827,7 @@ function validateGroundThreatExtensions(
 
 function validateThreatProfileConfig(config: CombatConfig['threatProfiles']): void {
   if (!config) return;
-  const known = new Set<ThreatAttackProfileId>([
-    'infantry',
-    'armored',
-    'air-defense',
-    'strategic-defense',
-  ]);
+  const known = new Set<ThreatAttackProfileId>(['infantry', 'armored', 'air-defense', 'strategic-defense']);
   for (const [id, profile] of Object.entries(config)) {
     if (!known.has(id as ThreatAttackProfileId) || !profile) {
       throw new RangeError(`Threat attack profile ${id} is unsupported or missing.`);
@@ -844,9 +837,7 @@ function validateThreatProfileConfig(config: CombatConfig['threatProfiles']): vo
       !Number.isFinite(profile.detectionRange) ||
       profile.detectionRange <= 0 ||
       profile.detectionRange > MAX_COMBAT_DISTANCE ||
-      !tickCounts.every(
-        (value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_COMBAT_TICKS,
-      ) ||
+      !tickCounts.every((value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_COMBAT_TICKS) ||
       !Number.isFinite(profile.projectileSpeedPerTick) ||
       profile.projectileSpeedPerTick <= 0 ||
       profile.projectileSpeedPerTick > MAX_SPEED_PER_TICK ||
@@ -861,10 +852,7 @@ function validateThreatProfileConfig(config: CombatConfig['threatProfiles']): vo
 
 function isThreatAttackProfileId(value: string): value is ThreatAttackProfileId {
   return (
-    value === 'infantry' ||
-    value === 'armored' ||
-    value === 'air-defense' ||
-    value === 'strategic-defense'
+    value === 'infantry' || value === 'armored' || value === 'air-defense' || value === 'strategic-defense'
   );
 }
 

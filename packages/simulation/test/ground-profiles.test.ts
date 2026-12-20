@@ -122,10 +122,14 @@ describe('ground threat attack profiles', () => {
     const definition = definitionWithThreat({ attackProfile: 'armored' });
     expect(() => createCombatSession(definition, new GroundEnvironment())).toThrow(/profile.*missing/);
     expect(() =>
-      createCombatSession(definition, new GroundEnvironment(), profileConfig({
-        ...ARMORED_PROFILE,
-        projectileDamage: 0,
-      })),
+      createCombatSession(
+        definition,
+        new GroundEnvironment(),
+        profileConfig({
+          ...ARMORED_PROFILE,
+          projectileDamage: 0,
+        }),
+      ),
     ).toThrow(/profile.*invalid/);
     expect(() =>
       createCombatSession(definition, new GroundEnvironment(), {
@@ -167,12 +171,16 @@ describe('ground threat attack profiles', () => {
         groundThreat('ground-a', 20, { attackProfile: 'armored' }),
       ],
     };
-    const session = createCombatSession(definition, environment, profileConfig(ARMORED_PROFILE, {
-      threat: { ...DEFAULT_COMBAT_CONFIG.threat, activeProjectileLimit: 1 },
-      threatProfiles: {
-        armored: { ...ARMORED_PROFILE, projectileSpeedPerTick: 0.1 },
-      },
-    }));
+    const session = createCombatSession(
+      definition,
+      environment,
+      profileConfig(ARMORED_PROFILE, {
+        threat: { ...DEFAULT_COMBAT_CONFIG.threat, activeProjectileLimit: 1 },
+        threatProfiles: {
+          armored: { ...ARMORED_PROFILE, projectileSpeedPerTick: 0.1 },
+        },
+      }),
+    );
     session.step(command(1));
     expect(session.step(command(2)).snapshot.projectiles).toHaveLength(0);
 
@@ -228,10 +236,7 @@ describe('ground threat attack profiles', () => {
       }),
     ).toThrow(/cannot combine aerial.*ground combat extensions/);
     expect(() =>
-      createCombatSession(
-        definitionWithThreat({ groundFootprintRadius: 2.01 }),
-        new GroundEnvironment(),
-      ),
+      createCombatSession(definitionWithThreat({ groundFootprintRadius: 2.01 }), new GroundEnvironment()),
     ).toThrow(/ground footprint radius/);
   });
 });
@@ -318,10 +323,7 @@ function groundThreat(
   };
 }
 
-function profileConfig(
-  profile: ThreatAttackConfig,
-  overrides: Partial<CombatConfig> = {},
-): CombatConfig {
+function profileConfig(profile: ThreatAttackConfig, overrides: Partial<CombatConfig> = {}): CombatConfig {
   return {
     ...DEFAULT_COMBAT_CONFIG,
     threatProfiles: { armored: profile },
