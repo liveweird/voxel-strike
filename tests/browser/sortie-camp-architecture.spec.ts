@@ -130,8 +130,8 @@ async function destroyAndRestoreWarehouseComponent(
   // From WAREHOUSE_VIEW, this ordinary pointer position falls on the
   // warehouse loading-side wall/roof rather than on the surrounding apron.
   const impactPoint = {
-    x: canvas.x + canvas.width * 0.4,
-    y: canvas.y + canvas.height * 0.61,
+    x: canvas.x + canvas.width * 0.64,
+    y: canvas.y + canvas.height * 0.64,
   };
   const rocketsBefore = Number(await page.locator('#rockets').getAttribute('data-resource-rockets'));
   const removedBefore = Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels'));
@@ -160,6 +160,9 @@ async function destroyAndRestoreWarehouseComponent(
   expect(removed).toBeGreaterThan(removedBefore);
   await page.screenshot({ path: testInfo.outputPath('warehouse-rocket-damage.png') });
 
+  // The historical comparison has a local record for the same seed. Explicitly
+  // save the rebuilt sortie before pausing and verifying its replay.
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const after = await exportWarehouseCounts(page);
   expect(
