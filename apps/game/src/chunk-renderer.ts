@@ -5,6 +5,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js';
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
+import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { MergedSurfaceMesh } from '@voxel-strike/voxels';
 import { geometryByteLength, projectWorldSpaceTextureCoordinates, shadeVoxelColors } from './chunk-geometry';
@@ -90,19 +91,18 @@ export class ChunkRenderer {
 
     const old = this.chunks.get(key);
 
-    if (old) {
-      const colliderStartedAt = performance.now();
-      old.collider?.dispose();
-      old.collisionMesh?.dispose();
-      if (old.collider || old.collisionMesh) colliderRebuildMs += performance.now() - colliderStartedAt;
-      const updateStartedAt = performance.now();
-      this.shadows.removeShadowCaster(old.mesh);
-      old.mesh.dispose();
-      this.chunks.delete(key);
-      meshUpdateMs += performance.now() - updateStartedAt;
-    }
-
     if (geometry.indices.length === 0) {
+      if (old) {
+        const colliderStartedAt = performance.now();
+        old.collider?.dispose();
+        old.collisionMesh?.dispose();
+        if (old.collider || old.collisionMesh) colliderRebuildMs += performance.now() - colliderStartedAt;
+        const updateStartedAt = performance.now();
+        this.shadows.removeShadowCaster(old.mesh);
+        old.mesh.dispose();
+        this.chunks.delete(key);
+        meshUpdateMs += performance.now() - updateStartedAt;
+      }
       return { meshGenerationMs, collisionGeometryMs, meshUpdateMs, colliderRebuildMs };
     }
 
@@ -123,9 +123,7 @@ export class ChunkRenderer {
     meshGenerationMs += performance.now() - normalsStartedAt;
 
     const updateStartedAt = performance.now();
-    const mesh = new Mesh(`voxel-chunk-${key}`, this.scene);
-    // The core emits outward CCW triangles in right-handed world coordinates.
-    mesh.sideOrientation = Material.CounterClockWiseSideOrientation;
+    const mesh = old?.mesh ?? new Mesh(`voxel-chunk-${key}`, this.scene);
     const vertexData = new VertexData();
     vertexData.positions = geometry.positions;
     vertexData.indices = geometry.indices;
@@ -133,13 +131,17 @@ export class ChunkRenderer {
     vertexData.normals = normals;
     if (textureCoordinates) vertexData.uvs = textureCoordinates;
     vertexData.applyToMesh(mesh, false);
-    mesh.material = this.material;
-    mesh.receiveShadows = true;
-    mesh.isPickable = true;
-    this.shadows.addShadowCaster(mesh);
+    if (!old) {
+      // The core emits outward CCW triangles in right-handed world coordinates.
+      mesh.sideOrientation = Material.CounterClockWiseSideOrientation;
+      mesh.material = this.material;
+      mesh.receiveShadows = true;
+      mesh.isPickable = true;
+      this.shadows.addShadowCaster(mesh);
+    }
     meshUpdateMs += performance.now() - updateStartedAt;
 
-    let collider: PhysicsAggregate | undefined;
+    let collider = old?.collider;
     let collisionMesh: Mesh | undefined;
     let colliderVertices = 0;
     let colliderTriangles = 0;
@@ -155,21 +157,20 @@ export class ChunkRenderer {
         collisionVertexData.positions = collisionGeometry.positions;
         collisionVertexData.indices = collisionGeometry.indices;
         collisionVertexData.applyToMesh(collisionMesh, false);
-        collider = new PhysicsAggregate(
-          mesh,
-          PhysicsShapeType.MESH,
-          { mass: 0, mesh: collisionMesh },
-          this.scene,
-        );
+        collider = replaceOrCreateCollider(collider, mesh, collisionMesh, this.scene);
         colliderVertices = collisionGeometry.positions.length / 3;
         colliderTriangles = collisionGeometry.indices.length / 3;
         collisionGeometryBytes =
           collisionGeometry.positions.byteLength + collisionGeometry.indices.byteLength;
       } else if (!usesMergedCollider) {
-        collider = new PhysicsAggregate(mesh, PhysicsShapeType.MESH, { mass: 0 }, this.scene);
+        collider = replaceOrCreateCollider(collider, mesh, mesh, this.scene);
         colliderVertices = geometry.positions.length / 3;
         colliderTriangles = geometry.indices.length / 3;
+      } else {
+        collider?.dispose();
+        collider = undefined;
       }
+      old?.collisionMesh?.dispose();
       colliderRebuildMs += performance.now() - colliderStartedAt;
     }
 
@@ -226,4 +227,24 @@ export class ChunkRenderer {
     }
     this.chunks.clear();
   }
+}
+
+/** Keeps the static body registered while replacing only its authored mesh shape. */
+function replaceOrCreateCollider(
+  collider: PhysicsAggregate | undefined,
+  transform: Mesh,
+  shapeMesh: Mesh,
+  scene: Scene,
+): PhysicsAggregate {
+  if (!collider) {
+    return new PhysicsAggregate(transform, PhysicsShapeType.MESH, { mass: 0, mesh: shapeMesh }, scene);
+  }
+
+  const previousShape = collider.shape;
+  const shape = new PhysicsShapeMesh(shapeMesh, scene);
+  shape.material = collider.material;
+  collider.body.shape = shape;
+  collider.shape = shape;
+  previousShape.dispose();
+  return collider;
 }

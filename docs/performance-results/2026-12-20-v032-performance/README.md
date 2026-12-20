@@ -19,3 +19,18 @@ The matched rockets spent 36/32 ms in simulation and edit, 40/33 ms in mesh and 
 A large destruction commit was deeply cloned at the combat environment boundary, cloned again when returning the combat frame, and cloned at the mission boundary. Inspection confirmed that the second copy was of a frame-local collection already owned by the step. Returning that collection directly preserves isolation from the environment, and the mission boundary continues to copy externally supplied combat frames.
 
 An isolated container microbenchmark modeled 6,049 removed-voxel records plus a 512-voxel fragment. Across six alternating rounds of 100 commits, the median cost of the old two-copy path was 10.884 ms/commit; the single boundary copy cost 5.268 ms/commit (51.6% lower in this isolated phase). All 137 simulation tests passed, including an adversarial test of nested mutation by both the environment and caller between returned frames. Independent review traced these ownership boundaries and found no regression.
+
+## Synchronous renderer and collider replacement
+
+The existing renderer disposed and recreated visible meshes, shadow-list entries, hidden collision meshes and Havok bodies for every dirty chunk. The selected increment retains the visible mesh and registered static body for a nonempty chunk, applies the new vertex data, installs a new authored collision shape and disposes the prior shape and hidden mesh. An empty chunk still removes its complete presentation and collider. All updates remain synchronous before the next physics step.
+
+An isolated NullEngine/Havok profile alternated pre-captured before/after geometry from seed 42, generators 1.20/1.21 and the radius-5, strength-0.9 boundary blast at `(64, surfaceHeight(64, 64), 64)`. This removes 744/5,928 voxels and affects four chunks in both densities. The profile timed 16 alternating rebuild cycles, or 64 dirty-chunk rebuilds per density. Its timing fixture was diagnostic and did not add a machine-dependent assertion to CI.
+
+| Density | Phase | Baseline total (ms) | Candidate totals (ms) |
+| --- | --- | ---: | ---: |
+| Fine | Mesh update | 25.908 | 8.055 / 4.485 |
+| Fine | Collider rebuild | 127.907 | 91.238 / 69.314 |
+| Extra fine | Mesh update | 13.277 | 6.754 / 6.676 |
+| Extra fine | Collider rebuild | 93.258 | 75.870 / 73.693 |
+
+The 17 focused renderer tests passed with the real Havok adapter, including both collider topologies and chunk edges, fine physical scale, post-edit raycasts, support loss, repeated mesh/body identity reuse, merged shape removal and restoration, full chunk deletion/recreation, bounded scene-mesh counts and final disposal. Independent review found no actionable issue. The native browser and repeated-session measurements below validate the integrated path with physical debris.

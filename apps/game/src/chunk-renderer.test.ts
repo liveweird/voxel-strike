@@ -54,7 +54,8 @@ describe('ChunkRenderer', () => {
       });
       expect(renderer.trackedCollisionGeometryBytes).toBe(0);
       renderer.rebuildChunk(source, '0,0,0');
-      expect(mesh?.isDisposed()).toBe(true);
+      expect(mesh?.isDisposed()).toBe(false);
+      expect(scene.getMeshByName('voxel-chunk-0,0,0')).toBe(mesh);
       expect(scene.meshes).toHaveLength(1);
       expect(renderer.trackedGeometryBytes).toBeGreaterThan(0);
       renderer.dispose();

@@ -263,7 +263,19 @@ describe('ChunkRenderer Havok colliders', () => {
       for (let index = 0; index < 5; index += 1) {
         const materialId = index % 2 === 0 ? 0 : ROCK;
         const edit = fixture.world.applyEdits([{ coordinate: { x: 5, y: 0, z: 5 }, materialId }]);
-        for (const key of edit.dirtyChunks) fixture.renderer.rebuildChunk(fixture.source, key);
+        for (const key of edit.dirtyChunks) {
+          const visibleBefore = fixture.scene.getMeshByName(`voxel-chunk-${key}`);
+          const bodyBefore = visibleBefore?.physicsBody;
+          const collisionBefore = fixture.scene.getMeshByName(`voxel-collider-${key}`);
+          fixture.renderer.rebuildChunk(fixture.source, key);
+          expect(fixture.scene.getMeshByName(`voxel-chunk-${key}`)).toBe(visibleBefore);
+          expect(visibleBefore?.physicsBody).toBe(bodyBefore);
+          if (topology === 'merged') {
+            expect(collisionBefore?.isDisposed()).toBe(true);
+            expect(fixture.scene.getMeshByName(`voxel-collider-${key}`)).not.toBe(collisionBefore);
+          }
+        }
+        expect(fixture.scene.meshes).toHaveLength(topology === 'merged' ? 4 : 2);
         const ray = physics.raycast(new Vector3(5.5, 4, 5.5), new Vector3(5.5, -2, 5.5));
         expect(ray.hasHit).toBe(materialId === ROCK);
       }
@@ -280,7 +292,30 @@ describe('ChunkRenderer Havok colliders', () => {
         expect(fixture.scene.getMeshByName('voxel-chunk-0,0,0')).toBeInstanceOf(Mesh);
         expect(fixture.scene.getMeshByName('voxel-collider-0,0,0')).toBeNull();
         expect(physics.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit).toBe(false);
+        fixture.renderer.rebuildChunk(fixture.source, '0,0,0');
+        expect(physics.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit).toBe(true);
       }
+
+      const visibleBeforeEmpty = fixture.scene.getMeshByName('voxel-chunk-0,0,0');
+      const clearChunk: VoxelEdit[] = [];
+      for (let z = 0; z < chunkSize; z += 1) {
+        for (let x = 0; x < chunkSize; x += 1) {
+          clearChunk.push({ coordinate: { x, y: 0, z }, materialId: 0 });
+        }
+      }
+      for (const key of fixture.world.applyEdits(clearChunk).dirtyChunks) {
+        fixture.renderer.rebuildChunk(fixture.source, key);
+      }
+      expect(visibleBeforeEmpty?.isDisposed()).toBe(true);
+      expect(fixture.scene.getMeshByName('voxel-chunk-0,0,0')).toBeNull();
+      expect(fixture.scene.getMeshByName('voxel-collider-0,0,0')).toBeNull();
+      expect(physics.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit).toBe(false);
+      const restored = fixture.world.applyEdits([{ coordinate: { x: 4, y: 0, z: 4 }, materialId: ROCK }]);
+      for (const key of restored.dirtyChunks) fixture.renderer.rebuildChunk(fixture.source, key);
+      const recreated = fixture.scene.getMeshByName('voxel-chunk-0,0,0');
+      expect(recreated).toBeInstanceOf(Mesh);
+      expect(recreated).not.toBe(visibleBeforeEmpty);
+      expect(physics.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit).toBe(true);
 
       fixture.renderer.dispose();
       expect(physics.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit).toBe(false);
