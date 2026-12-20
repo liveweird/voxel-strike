@@ -32,7 +32,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-026 | Completed | Player weapon effectiveness by target armor | Calibrate the cannon for infantry and light vehicles and rockets for armored targets. v0.26 assigns role-specific cannon effectiveness and direct rocket damage under rules 1.8, preserves historical replays, and passes 714 reference sorties across both fine grids. |
 | VS-027 | Completed | Responsive enemy health bars | v0.25 displays accessible health bars after actual damage, holds for 2.5 seconds and fades over 1.5 seconds of active play. Target locks, occlusion, destruction, pause and reset behavior have focused policy and browser coverage. |
 | VS-028 | Completed | Distinct hostile weapons | v0.27 introduces seven deterministic weapon roles, guided and ballistic projectiles, mortar teams, typed replay contracts and differentiated visual/audio feedback. Browser and 96 paired-grid reference runs passed. |
-| VS-029 | Planned | Biome-specific environmental details | Begin with desert vegetation, rocks and organic scene details, deterministic placement and bounded rendering cost. Include bushes and trees when forest generation is scheduled under VS-002. |
+| VS-029 | Completed | Biome-specific environmental details | v0.29 adds sparse seeded destructible desert shrubs, scrub wood, grass and rock clusters, protects operational routes and records geometry overhead at both densities. Forest bushes and trees remain in VS-002. |
 
 ## Next active work
 
@@ -47,7 +47,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.26  | Completed: player cannon and rocket effectiveness by armor (VS-026).                                                                  |
 | v0.27  | Completed: weapon-specific hostile attacks and combat effects (VS-028).                                                               |
 | v0.28  | Completed: distinctive miniature military installations (VS-025).                                                                    |
-| v0.29  | Biome-specific environmental details, starting with desert vegetation (VS-029).                                           |
+| v0.29  | Completed: biome-specific environmental details, starting with desert vegetation (VS-029).                                           |
 | v0.30  | Continued human desktop flight, collision, difficulty, audio and gamepad calibration (VS-008).                             |
 | v0.31  | Representative target-GPU performance, destruction and memory validation (VS-007, VS-014).                                |
 | v1.0   | Stable single-player release after milestone acceptance checks.                                                            |

@@ -4,9 +4,15 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-20
+
 ### Added
 
 - Generator 1.20/1.21 adds seeded destructible desert shrubs, weathered scrub wood, dry grass tufts and rock clusters with biome-specific materials. Placement avoids the rebuilt military plots, mission landmarks, supply and extraction pads and patrol routes. Earlier generator palettes and exact terrain content remain immutable.
+
+### Validation
+
+- All 963 local automated tests, contract and static checks, the production build and dependency audit passed. Both matched biome browser scenarios and all 96 paired-grid reference sorties succeeded. Seed 8 adds 51 supported props with approximately 6% more render and collider triangles.
 
 ## [0.28.0] - 2026-12-20
 
@@ -364,7 +370,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.28.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.29.0...master
+[0.29.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.29.0
 [0.28.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.28.0
 [0.27.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.27.0
 [0.26.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.26.0

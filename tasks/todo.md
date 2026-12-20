@@ -189,9 +189,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [x] **6.12 Military installation detail (VS-025, v0.28)**
   - Build recognizable desert camps and military structures with deliberate architecture and supporting details, preserving destructibility, deterministic generation, support and collision. Compare matching scenes and verify both Fine and Extra fine grids and historical generation.
   - Evidence: 941 local tests, static checks and dependency audit passed. [Matched browser evidence](../docs/gameplay/camp-architecture-results/README.md) records both densities and Fine warehouse damage restored from a save. Direct roof and cargo destruction tests and [96 reference sorties](../docs/gameplay/balance-results/camp-1.18/README.md) passed both fine grids.
-- [ ] **6.13 Biome-specific environment detail (VS-029, v0.29)**
+- [x] **6.13 Biome-specific environment detail (VS-029, v0.29)**
   - Add sparse desert vegetation and biome-appropriate environmental features with deterministic placement and bounded geometry/rendering cost. Retain the forest vegetation proposal for a future biome.
   - Acceptance: placement avoids mission-critical paths, objectives and structures, matching seeds reproduce detail, and both fine density presets pass visual, destruction, lifecycle and resource checks.
+  - Evidence: 963 local tests, static checks and dependency audit passed. [Matched browser diagnostics](../docs/gameplay/desert-detail-results/v029/README.md) verified 35 shrub clusters, 9 grass tufts and 7 rock clusters in seed 8 with about 6% more render and collision triangles. Generation tests cover placement, destruction and ownership; [96 reference sorties](../docs/gameplay/balance-results/desert-1.20/README.md) passed both fine grids. Native GPU and forest calibration remain separate backlog items.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
