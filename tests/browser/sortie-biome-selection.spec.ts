@@ -76,7 +76,7 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(status).toHaveAttribute('data-generator-version', '1.25.0', { timeout: 180_000 });
   await expect(status).toHaveAttribute('data-battlefield-size', 'expanded');
   await expect(status).toHaveAttribute('data-world-width', '256');
-  await expect(page.locator('#mission-mode')).toContainText('Expanded battlefield');
+  await expect(page.locator('#mission-mode')).toContainText('Expanded');
   await expect(page).toHaveURL(/generator=1\.25\.0/);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');

@@ -1,4 +1,46 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+
+async function measureTacticalMapLayout(map: Locator) {
+  return map.evaluate((element) => {
+    const mapBounds = element.getBoundingClientRect();
+    const missionElement = document.querySelector('.mission-panel');
+    const legendElement = element.querySelector('.map-legend');
+    if (!(missionElement instanceof HTMLElement)) throw new Error('Missing mission panel');
+    if (!(legendElement instanceof HTMLElement)) throw new Error('Missing tactical map legend');
+    const missionBounds = missionElement.getBoundingClientRect();
+    const legendBounds = legendElement.getBoundingClientRect();
+    return {
+      mapInsideViewport:
+        mapBounds.left >= 0 &&
+        mapBounds.top >= 0 &&
+        mapBounds.right <= window.innerWidth &&
+        mapBounds.bottom <= window.innerHeight,
+      legendContained:
+        legendBounds.left >= mapBounds.left &&
+        legendBounds.right <= mapBounds.right &&
+        legendElement.scrollWidth <= legendElement.clientWidth + 1,
+      missionMapSeparated:
+        mapBounds.top >= missionBounds.bottom + 4 || mapBounds.left >= missionBounds.right + 4,
+      measurements: {
+        mapLeft: mapBounds.left,
+        mapRight: mapBounds.right,
+        legendLeft: legendBounds.left,
+        legendRight: legendBounds.right,
+        legendClientWidth: legendElement.clientWidth,
+        legendScrollWidth: legendElement.scrollWidth,
+      },
+    };
+  });
+}
+
+async function expectTacticalMapLayout(map: Locator): Promise<void> {
+  const containment = await measureTacticalMapLayout(map);
+  expect(containment, JSON.stringify(containment.measurements)).toMatchObject({
+    mapInsideViewport: true,
+    legendContained: true,
+    missionMapSeparated: true,
+  });
+}
 
 for (const viewport of [
   { width: 1280, height: 720 },
@@ -7,7 +49,7 @@ for (const viewport of [
   test(`keeps tactical marker meanings readable at ${viewport.width}x${viewport.height}`, async ({
     page,
   }, testInfo) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
     page.on('console', (message) => {
@@ -18,6 +60,7 @@ for (const viewport of [
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
       timeout: 45_000,
     });
+    await expect(page.locator('#mission-mode')).toContainText('Compact');
 
     const map = page.locator('.tactical-map');
     const legend = page.locator('.map-legend');
@@ -32,45 +75,18 @@ for (const viewport of [
     await expect(page.locator('#waypoint-name')).toHaveAttribute('data-waypoint-id', /turret-/);
     await expect(page.locator('#waypoint-name')).toHaveText('Scud-B');
 
-    const containment = await map.evaluate((element) => {
-      const mapBounds = element.getBoundingClientRect();
-      const missionElement = document.querySelector('.mission-panel');
-      const legendElement = element.querySelector('.map-legend');
-      if (!(missionElement instanceof HTMLElement)) throw new Error('Missing mission panel');
-      if (!(legendElement instanceof HTMLElement)) throw new Error('Missing tactical map legend');
-      const missionBounds = missionElement.getBoundingClientRect();
-      const legendBounds = legendElement.getBoundingClientRect();
-      return {
-        mapInsideViewport:
-          mapBounds.left >= 0 &&
-          mapBounds.top >= 0 &&
-          mapBounds.right <= window.innerWidth &&
-          mapBounds.bottom <= window.innerHeight,
-        legendContained:
-          legendBounds.left >= mapBounds.left &&
-          legendBounds.right <= mapBounds.right &&
-          legendElement.scrollWidth <= legendElement.clientWidth + 1,
-        missionMapSeparated:
-          mapBounds.top >= missionBounds.bottom + 4 || mapBounds.left >= missionBounds.right + 4,
-        measurements: {
-          mapLeft: mapBounds.left,
-          mapRight: mapBounds.right,
-          legendLeft: legendBounds.left,
-          legendRight: legendBounds.right,
-          legendClientWidth: legendElement.clientWidth,
-          legendScrollWidth: legendElement.scrollWidth,
-        },
-      };
-    });
-    expect(containment, JSON.stringify(containment.measurements)).toMatchObject({
-      mapInsideViewport: true,
-      legendContained: true,
-      missionMapSeparated: true,
-    });
+    await expectTacticalMapLayout(map);
 
     await page.screenshot({
       path: testInfo.outputPath(`tactical-map-${viewport.width}x${viewport.height}.png`),
     });
+    await page.goto('/?seed=67&generator=1.24.0&rules=1.11.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-battlefield-size', 'expanded', {
+      timeout: 90_000,
+    });
+    await expect(page.locator('#mission-mode')).toContainText('Expanded');
+    await expectTacticalMapLayout(map);
+
     if (viewport.width === 1280) {
       await page.goto('/?seed=43&generator=1.6.0&rules=1.4.0');
       await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });

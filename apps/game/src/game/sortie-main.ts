@@ -371,9 +371,7 @@ function installRuntime(next: SortieRuntime): void {
     next.generated.world.voxelSize === 0.25 ? LATEST_EXTRA_FINE_GENERATOR_VERSION : LATEST_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const biomeName = generated.mission.biome === 'forest' ? 'Forest' : 'Desert';
-  const battlefieldName = isExpandedGenerator(generatorVersion)
-    ? 'Expanded battlefield'
-    : 'Compact battlefield';
+  const battlefieldName = isExpandedGenerator(generatorVersion) ? 'Expanded' : 'Compact';
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   const terrainName =
     generated.world.voxelSize === 1

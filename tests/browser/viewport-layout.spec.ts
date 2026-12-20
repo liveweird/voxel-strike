@@ -68,7 +68,8 @@ test('keeps the primary desktop HUD and pause controls usable at representative 
 test('keeps training instruments and pause settings usable at representative desktop sizes', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  // The hosted software renderer completed the three viewport sequences in about 61 seconds.
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
   page.on('console', (message) => {
