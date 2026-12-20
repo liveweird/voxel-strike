@@ -176,6 +176,19 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Progress: v0.21 delivers the AH-64D Longbow in training and ordinary sorties, even-seed BTR-80 and odd-seed armed UAZ-469 scouts, and original Igla/Strela infantry factories. The [miniature evidence](../docs/gameplay/military-miniatures.md) records paired Fine and Extra fine screenshots, references, model contracts, eight browser regressions and geometry/lifecycle tests. The v0.22 [hostile aircraft batch](../docs/gameplay/air-combat.md) delivers Hind, Havoc and Ka-50 factory/attachment, lifecycle and browser visual verification. v0.23 deploys Igla/Strela infantry and adds the original BMP-2, T-72, T-80, Shilka and Tunguska-M [ground models and combat](../docs/gameplay/ground-combat.md). v0.24 delivers Osa, Buk, S-300PS, Scud-B and Grad with exact weapon attachments, caster shadows and wrecks. See [strategic miniature review](../docs/gameplay/strategic-combat.md).
   - Dependencies: 6.1, 6.6, 6.7. Scope: large, delivered in small batches.
 
+- [ ] **6.9 Responsive enemy health feedback (VS-027, v0.25)**
+  - Show a world-projected enemy HP bar on real damage. Retain the current target marker and aerial lock, hold the bar briefly, fade during active play without further hits, conceal occluded/destroyed threats and reset the transient presentation when starting or restoring a sortie.
+  - Acceptance: focused presentation-policy tests cover initial, repeated damage, fade, pause and reset behavior; browser combat confirms the damaged bar, its proportional fill and disappearance.
+- [ ] **6.10 Weapon effectiveness by armor (VS-026, v0.26)**
+  - Calibrate cannon and rocket damage by target equipment role, with the cannon useful against infantry and light armor and rockets preferred for heavy armor. Preserve exact historical rules/replays and test reference mission completion, ammunition economy and damage feedback.
+- [ ] **6.11 Hostile weapon differentiation (VS-028, v0.27)**
+  - Add distinct hostile weapon damage/behavior and readable visuals for machine guns, MANPADS, mortars and air-to-air missiles, with appropriately distinct air-defense and cannon fire. Verify damage, targeting, collision, projectile expiry and presentation resource bounds.
+- [ ] **6.12 Military installation detail (VS-025, v0.28)**
+  - Build recognizable desert camps and military structures with deliberate architecture and supporting details, preserving destructibility, deterministic generation, support and collision. Compare matching scenes and verify both Fine and Extra fine grids and historical generation.
+- [ ] **6.13 Biome-specific environment detail (VS-029, v0.29)**
+  - Add sparse desert vegetation and biome-appropriate environmental features with deterministic placement and bounded geometry/rendering cost. Retain the forest vegetation proposal for a future biome.
+  - Acceptance: placement avoids mission-critical paths, objectives and structures, matching seeds reproduce detail, and both fine density presets pass visual, destruction, lifecycle and resource checks.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
