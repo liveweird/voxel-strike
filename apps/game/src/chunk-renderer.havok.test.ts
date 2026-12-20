@@ -31,6 +31,8 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ChunkRenderer, type ChunkGeometrySource, type ColliderTopology } from './chunk-renderer';
+import { ChunkResidency } from './game/chunk-residency';
+import { SortieTerrain } from './game/sortie-terrain';
 
 const ROCK = 1;
 const require = createRequire(import.meta.url);
@@ -323,12 +325,76 @@ describe('ChunkRenderer Havok colliders', () => {
       expect(fixture.renderer.trackedCollisionGeometryBytes).toBe(0);
     },
   );
+  it.each([0.5, 0.25] as const)(
+    'reenters edited terrain and retains real Havok support across residency changes at %s-unit voxels',
+    async (size) => {
+      const fixture = await createFixture('merged', 32, size, 8);
+      const terrain = new SortieTerrain(fixture.world, []);
+      const edge = 32 * size;
+      const residency = new ChunkResidency(terrain, fixture.renderer, {
+        width: edge * 8,
+        height: 4 * size,
+        depth: edge,
+        chunkWidth: edge,
+      });
+      const point = (x: number, z = 2 * size) => ({ minX: x, maxX: x, minZ: z, maxZ: z });
+      const physics = fixture.scene.getPhysicsEngine()!;
+      const z = 2.5 * size;
+      const ray = (x: number) => physics.raycast(new Vector3(x, 4, z), new Vector3(x, -2, z));
+      const terrainHit = (x: number) => terrain.traceTerrain({ x, y: 4, z }, { x, y: -2, z });
+      residency.sync(point(edge - size), [], true);
+      expect(fixture.renderer.residentMeshCount).toBe(2);
+      const left = 2 * edge - size / 2;
+      const right = 2 * edge + size / 2;
+      expect(ray(left).hasHit).toBe(true);
+      expect(ray(right).hasHit).toBe(false);
+      expect(terrainHit(right)).toBeDefined();
+      const edit = terrain.destroyTerrain({
+        center: { x: 2 * edge, y: size / 2, z },
+        radius: size,
+        strength: 1,
+      });
+      expect(edit.dirtyChunks).toEqual(expect.arrayContaining(['1,0,0', '2,0,0']));
+      residency.rebuildDirty(new Set(edit.dirtyChunks));
+      expect(ray(left).hasHit).toBe(false);
+      expect(terrainHit(right)).toBeUndefined();
+      expect(residency.getDiagnostics().totalSkippedDirtyChunks).toBeGreaterThan(0);
+      // A fresh camera admission must use the edited occupancy on both sides of the seam.
+      residency.sync(point(right), []);
+      expect(ray(right).hasHit).toBe(false);
+      expect(ray(right + 3 * size).hasHit).toBe(true);
+      const initialVisible = fixture.scene.getMeshByName('voxel-chunk-0,0,0')!;
+      const initialCollider = fixture.scene.getMeshByName('voxel-collider-0,0,0')!;
+      residency.sync(point(edge * 7.5), [point(edge * 0.5)]);
+      // A retained fragment region protects its colliders even when the camera moves away.
+      expect(ray(edge * 0.5).hasHit).toBe(true);
+      expect(initialVisible.isDisposed()).toBe(false);
+      residency.sync(point(edge * 7.5), []);
+      expect(ray(edge * 0.5).hasHit).toBe(false);
+      expect(initialVisible.isDisposed()).toBe(true);
+      expect(initialCollider.isDisposed()).toBe(true);
+      expect(fixture.shadows.getShadowMap()?.renderList).not.toContain(initialVisible);
+      fixture.renderer.removeChunk('0,0,0'); // Already evicted, safe no-op.
+      residency.sync(point(edge - size), []);
+      expect(ray(edge * 0.5).hasHit).toBe(true);
+      expect(ray(left).hasHit).toBe(false);
+      expect(fixture.scene.getMeshByName('voxel-chunk-0,0,0')).not.toBe(initialVisible);
+      expect(terrain.meshChunkPair('1,0,0')?.render).toEqual(terrain.meshChunk('1,0,0'));
+      expect(terrain.meshChunkPair('1,0,0')?.collision).toEqual(terrain.meshCollisionChunk('1,0,0'));
+      expect(fixture.renderer.residentMeshCount).toBeLessThan(8);
+      fixture.renderer.dispose();
+      expect(fixture.scene.meshes).toHaveLength(0);
+      expect(fixture.renderer.trackedGeometryBytes).toBe(0);
+      expect(fixture.renderer.trackedCollisionGeometryBytes).toBe(0);
+    },
+  );
 });
 
 async function createFixture(
   topology: ColliderTopology,
   chunkSize: ChunkSize,
   voxelSize: VoxelSize = 1,
+  columns = 2,
 ): Promise<Fixture> {
   const engine = new NullEngine();
   const scene = new Scene(engine);
@@ -344,7 +410,7 @@ async function createFixture(
     colliderTopology: topology,
   });
   const world = new VoxelWorld({
-    dimensions: { x: chunkSize * 2, y: 4, z: chunkSize },
+    dimensions: { x: chunkSize * columns, y: 4, z: chunkSize },
     materials: MATERIALS,
     chunkSize,
     voxelSize,

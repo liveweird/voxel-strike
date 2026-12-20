@@ -7,7 +7,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot, MissionDefinition, WorldVector2, WorldVector3 } from '@voxel-strike/contracts';
@@ -23,6 +23,8 @@ export interface FlightLighting {
   readonly sun: DirectionalLight;
   readonly shadows: ShadowGenerator;
 }
+
+const TERRAIN_SHADOW_ACTOR_CLEARANCE = 24;
 
 export function configureDesertScene(scene: Scene): void {
   configureFlightScene(scene, 'desert');
@@ -103,6 +105,85 @@ export function resizeFlightCamera(engine: Engine, camera: ArcRotateCamera, view
   camera.orthoRight = (viewHeight * aspect) / 2;
 }
 
+/**
+ * Returns the orthographic ground footprint required for terrain rendering. The
+ * upper plane accounts for elevated terrain while the translated copy includes
+ * upstream shadow casters whose shadows can enter the visible footprint.
+ */
+export function getTerrainCameraBounds(
+  camera: ArcRotateCamera,
+  worldHeight: number,
+  sunDirection: { x: number; y: number; z: number },
+): { minX: number; maxX: number; minZ: number; maxZ: number } {
+  if (!Number.isFinite(worldHeight) || worldHeight < 0) {
+    throw new RangeError('worldHeight must be a non-negative finite number');
+  }
+  if (
+    !Number.isFinite(sunDirection.x) ||
+    !Number.isFinite(sunDirection.y) ||
+    !Number.isFinite(sunDirection.z) ||
+    sunDirection.y >= -Number.EPSILON
+  ) {
+    throw new RangeError('sunDirection must be finite and point downwards');
+  }
+
+  const engine = camera.getEngine();
+  const renderWidth = Math.max(1, engine.getRenderWidth());
+  const renderHeight = Math.max(1, engine.getRenderHeight());
+  const view = camera.getViewMatrix(true);
+  const projection = camera.getProjectionMatrix(true);
+  const world = Matrix.Identity();
+  const bounds = {
+    minX: Number.POSITIVE_INFINITY,
+    maxX: Number.NEGATIVE_INFINITY,
+    minZ: Number.POSITIVE_INFINITY,
+    maxZ: Number.NEGATIVE_INFINITY,
+  };
+
+  for (const screenX of [0, renderWidth]) {
+    for (const screenY of [0, renderHeight]) {
+      const near = Vector3.Unproject(
+        new Vector3(screenX, screenY, 0),
+        renderWidth,
+        renderHeight,
+        world,
+        view,
+        projection,
+      );
+      const far = Vector3.Unproject(
+        new Vector3(screenX, screenY, 1),
+        renderWidth,
+        renderHeight,
+        world,
+        view,
+        projection,
+      );
+      const direction = far.subtract(near);
+      if (Math.abs(direction.y) <= Number.EPSILON) {
+        throw new Error('Flight camera rays must intersect horizontal terrain planes');
+      }
+      for (const planeY of [0, worldHeight]) {
+        const distance = (planeY - near.y) / direction.y;
+        const x = near.x + direction.x * distance;
+        const z = near.z + direction.z * distance;
+        bounds.minX = Math.min(bounds.minX, x);
+        bounds.maxX = Math.max(bounds.maxX, x);
+        bounds.minZ = Math.min(bounds.minZ, z);
+        bounds.maxZ = Math.max(bounds.maxZ, z);
+      }
+    }
+  }
+
+  const shadowTravel = worldHeight / -sunDirection.y;
+  const upstreamX = -sunDirection.x * shadowTravel;
+  const upstreamZ = -sunDirection.z * shadowTravel;
+  bounds.minX = Math.min(bounds.minX, bounds.minX + upstreamX);
+  bounds.maxX = Math.max(bounds.maxX, bounds.maxX + upstreamX);
+  bounds.minZ = Math.min(bounds.minZ, bounds.minZ + upstreamZ);
+  bounds.maxZ = Math.max(bounds.maxZ, bounds.maxZ + upstreamZ);
+  return bounds;
+}
+
 export function createDesertLights(scene: Scene): ShadowGenerator {
   return createFlightLighting(scene).shadows;
 }
@@ -122,6 +203,34 @@ export function createFlightLighting(scene: Scene): FlightLighting {
   const lighting = { sky, sun, shadows };
   configureFlightLighting(lighting, 'desert');
   return lighting;
+}
+
+/** Pins Babylon's directional shadow projection to the whole world. */
+export function configureTerrainShadowExtent(
+  lighting: FlightLighting,
+  worldSize: { x: number; y: number; z: number },
+): void {
+  if (
+    !Number.isFinite(worldSize.x) ||
+    !Number.isFinite(worldSize.y) ||
+    !Number.isFinite(worldSize.z) ||
+    worldSize.x <= 0 ||
+    worldSize.y < 0 ||
+    worldSize.z <= 0
+  ) {
+    throw new RangeError('worldSize must contain positive finite horizontal extents');
+  }
+
+  const coveredHeight = worldSize.y + TERRAIN_SHADOW_ACTOR_CLEARANCE;
+  const target = new Vector3(worldSize.x / 2, coveredHeight / 2, worldSize.z / 2);
+  const frustumSize = Math.hypot(worldSize.x, coveredHeight, worldSize.z);
+  const direction = lighting.sun.direction.normalizeToNew();
+  lighting.sun.position.copyFrom(target.subtract(direction.scale(frustumSize)));
+  lighting.sun.shadowFrustumSize = frustumSize;
+  lighting.sun.shadowMinZ = 0.1;
+  lighting.sun.shadowMaxZ = frustumSize * 2;
+  lighting.sun.autoUpdateExtends = false;
+  lighting.sun.autoCalcShadowZBounds = false;
 }
 
 export function configureFlightLighting(lighting: FlightLighting, biome: MissionDefinition['biome']): void {

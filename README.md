@@ -20,7 +20,7 @@ Run the checked production build locally with `docker compose --profile producti
 
 ## Play a sortie
 
-Choose **Biome** and **Terrain detail** before deploying a new sortie. Desert (generators 1.20/1.21) remains the initial selection. Forest (generators 1.22/1.23) adds woodland groves, dirt roads, and camouflaged installations. Fine uses 0.5-unit cells, Extra fine uses 0.25-unit cells, and both share the same 128×32×128 physical world. Restart and saved records retain their original biome and detail. Try seed 42 in [Desert Fine](http://localhost:5173/?seed=42&generator=1.20.0), [Forest Fine](http://localhost:5173/?seed=42&generator=1.22.0) or [Forest Extra fine](http://localhost:5173/?seed=42&generator=1.23.0). See the [forest biome guide](docs/gameplay/forest-biome.md) and [current destruction measurements](docs/performance-results/2026-12-20-v032-performance/README.md).
+Choose **Biome** and **Terrain detail** before deploying a new sortie. Desert (generators 1.20/1.21) remains the initial selection. Forest (generators 1.22/1.23) adds woodland groves, dirt roads, and camouflaged installations. Fine uses 0.5-unit cells, Extra fine uses 0.25-unit cells, and both share the same 128×32×128 physical world. Restart and saved records retain their original biome and detail. Try seed 42 in [Desert Fine](http://localhost:5173/?seed=42&generator=1.20.0), [Forest Fine](http://localhost:5173/?seed=42&generator=1.22.0) or [Forest Extra fine](http://localhost:5173/?seed=42&generator=1.23.0). See the [forest biome guide](docs/gameplay/forest-biome.md) and [battlefield scaling and residency measurements](docs/performance-results/2026-12-20-v035-residency/README.md).
 
 - **WASD** — camera-relative flight and automatic terrain clearance. New sorties use inertial steering, with longer coasting and drift when changing direction.
 - **Pointer** — independent aiming against terrain, ground threats and airborne enemies. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. The cannon cue reports the current line of fire and range. **Left click** fires the cannon, **right click** launches a rocket.
@@ -96,6 +96,7 @@ docker compose run --rm game pnpm install
 - [Independent generator evolution and ridge-outpost layout](docs/adr/0007-versioned-ridge-outpost-generation.md)
 - [Versioned resource calibration](docs/adr/0015-versioned-resource-calibration.md)
 - [Versioned forest biome](docs/adr/0016-versioned-forest-biome.md)
+- [Bounded terrain presentation residency](docs/adr/0017-bounded-terrain-residency.md)
 - [Difficulty and balance evidence](docs/gameplay/difficulty.md)
 - [Production container and release artifact](docs/production-release.md)
 - [Original assets and runtime license notices](docs/assets.md)

@@ -54,6 +54,7 @@ export interface DebrisBenchmarkTiming {
 interface FragmentBody {
   node: TransformNode;
   body: PhysicsBody;
+  launched: boolean;
 }
 
 interface ParticleBurstSlot {
@@ -78,6 +79,7 @@ export class DebrisEffects {
   readonly #fragmentMesh: Mesh;
   readonly #fragments: FragmentBody[] = [];
   readonly #particleSlots: ParticleBurstSlot[] = [];
+  readonly #residencyVelocity = Vector3.Zero();
   #matrices = new Float32Array(16);
   #colors: Float32Array | undefined;
   #bodyCursor = 0;
@@ -142,6 +144,42 @@ export class DebrisEffects {
     return this.#fragments.length === 0 ? 0 : (this.#colors?.byteLength ?? 0);
   }
 
+  /**
+   * Conservative per-body regions for chunk residency. Keeping regions separate
+   * avoids turning distant debris clusters into one map-wide resident rectangle.
+   * The world planner remains responsible for clipping them to world bounds.
+   */
+  getPhysicsResidencyBounds(
+    horizonSeconds: number,
+  ): readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] {
+    if (!Number.isFinite(horizonSeconds) || horizonSeconds < 0) {
+      throw new RangeError('horizonSeconds must be a non-negative finite number');
+    }
+    if (this.#disposed) return [];
+
+    const gravityMagnitude = this.scene.getPhysicsEngine()?.gravity.length() ?? 0;
+    const rotatedCubeExtent = (Math.sqrt(3) * this.#fragmentSize) / 2;
+    const accelerationTravel = 0.5 * gravityMagnitude * horizonSeconds * horizonSeconds;
+    const safetyMargin = this.#fragmentSize / 2;
+    const regions: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
+    for (const fragment of this.#fragments) {
+      if (!fragment.launched) continue;
+      // Fragment nodes are unparented; local position is authoritative immediately
+      // after a blast, before Babylon has refreshed the world matrix.
+      const position = fragment.node.position;
+      fragment.body.getLinearVelocityToRef(this.#residencyVelocity);
+      const speed = this.#residencyVelocity.length();
+      const extent = rotatedCubeExtent + speed * horizonSeconds + accelerationTravel + safetyMargin;
+      regions.push({
+        minX: position.x - extent,
+        maxX: position.x + extent,
+        minZ: position.z - extent,
+        maxZ: position.z + extent,
+      });
+    }
+    return regions;
+  }
+
   /** Ensures a reusable body pool, clamped to the configured upper bound. */
   ensure(count: number): number {
     this.#assertActive();
@@ -155,7 +193,7 @@ export class DebrisEffects {
       body.shape = this.#fragmentShape;
       body.setMassProperties({ mass: 0.55 });
       body.disablePreStep = true;
-      this.#fragments.push({ node, body });
+      this.#fragments.push({ node, body, launched: false });
     }
     if (this.#fragments.length !== start) this.#resizeInstanceBuffer();
     return this.#fragments.length;
@@ -193,6 +231,7 @@ export class DebrisEffects {
       );
       fragment.node.rotationQuaternion?.set(0, 0, 0, 1);
       fragment.body.disablePreStep = false;
+      fragment.launched = true;
 
       const angle = Math.atan2(fragment.node.position.z - center.z, fragment.node.position.x - center.x);
       const randomSeed = index + burstOrdinal * 1_009;
@@ -249,6 +288,7 @@ export class DebrisEffects {
       fragment.node.position.set(source.x, source.y, source.z);
       fragment.node.rotationQuaternion?.set(0, 0, 0, 1);
       fragment.body.disablePreStep = false;
+      fragment.launched = true;
 
       const deltaX = source.x - center.x;
       const deltaZ = source.z - center.z;

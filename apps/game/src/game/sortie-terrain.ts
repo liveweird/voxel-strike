@@ -4,6 +4,7 @@ import {
   applyBlast,
   compareChunkKeys,
   meshChunk,
+  meshGreedyChunkPair,
   meshMergedSurface,
   StructureSupport,
   surfaceHeight,
@@ -11,6 +12,7 @@ import {
   traceSegment,
   type ChunkMesh,
   type CollapseResult,
+  type GreedyChunkMeshPair,
   type MergedSurfaceMesh,
   type StructureDefinition,
   type VoxelHit,
@@ -49,6 +51,10 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     return this.world.getChunks();
   }
 
+  hasAllocatedChunk(key: string): boolean {
+    return this.world.hasAllocatedChunk(key);
+  }
+
   meshChunk(key: string): ChunkMesh {
     const snapshot = this.world.captureMeshSnapshot(key);
     if (snapshot) return meshChunk(snapshot);
@@ -59,6 +65,13 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     const snapshot = this.world.captureMeshSnapshot(key);
     if (snapshot) return meshMergedSurface(snapshot);
     return { positions: new Float32Array(), indices: new Uint32Array() };
+  }
+
+  meshChunkPair(key: string): GreedyChunkMeshPair | undefined {
+    // Published one-unit terrain uses per-face render geometry.
+    if (this.world.voxelSize >= 1) return undefined;
+    const snapshot = this.world.captureMeshSnapshot(key);
+    return snapshot ? meshGreedyChunkPair(snapshot) : undefined;
   }
 
   surfaceHeight(x: number, z: number): number | undefined {

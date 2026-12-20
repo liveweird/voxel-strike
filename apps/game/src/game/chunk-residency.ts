@@ -1,0 +1,274 @@
+import { chunkKey, parseChunkKey, type ChunkKey } from '@voxel-strike/voxels';
+import type { ChunkGeometrySource, ChunkRenderTiming } from '../chunk-renderer';
+
+export interface HorizontalBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+interface ResidencyGrid {
+  /** Physical width/depth of the complete authoritative world. */
+  readonly width: number;
+  readonly height: number;
+  readonly depth: number;
+  readonly chunkWidth: number;
+}
+
+export interface ResidencySource extends ChunkGeometrySource {
+  hasAllocatedChunk(key: ChunkKey): boolean;
+}
+
+interface ResidencyRenderer {
+  rebuildChunk(source: ChunkGeometrySource, key: ChunkKey): ChunkRenderTiming;
+  removeChunk(key: ChunkKey): void;
+  readonly residentMeshCount: number;
+}
+
+export interface ResidencyDiagnostics {
+  readonly admittedChunks: number;
+  readonly residentMeshes: number;
+  readonly peakAdmittedChunks: number;
+  readonly totalAdmissions: number;
+  readonly totalEvictions: number;
+  readonly totalDirtyRebuilds: number;
+  readonly totalSkippedDirtyChunks: number;
+  readonly initialAdmissionMs: number;
+  readonly lastSyncMs: number;
+  readonly peakSyncMs: number;
+  readonly totalSyncMs: number;
+}
+
+interface ChunkRange {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+interface ResidentColumn {
+  readonly keys: Set<ChunkKey>;
+  nextLayer: number;
+}
+
+const PRELOAD_CHUNKS = 1;
+const RETENTION_CHUNKS = 2;
+const PRELOAD_PER_FRAME = 4;
+const PRELOAD_FRAME_BUDGET_MS = 4;
+
+/**
+ * Owns derived terrain admission only. A complete chunk column is resident when
+ * it intersects the camera/caster footprint or a live physical debris region.
+ * Authoritative edits never depend on the admitted set.
+ */
+export class ChunkResidency {
+  readonly #admitted = new Set<ChunkKey>();
+  readonly #residentColumns = new Map<number, ResidentColumn>();
+  readonly #columnsX: number;
+  readonly #columnsZ: number;
+  readonly #layers: number;
+  #peakAdmittedChunks = 0;
+  #totalAdmissions = 0;
+  #totalEvictions = 0;
+  #totalDirtyRebuilds = 0;
+  #totalSkippedDirtyChunks = 0;
+  #initialAdmissionMs = 0;
+  #lastSyncMs = 0;
+  #peakSyncMs = 0;
+  #totalSyncMs = 0;
+  #previousCameraCenter: { x: number; z: number } | undefined;
+
+  constructor(
+    private readonly source: ResidencySource,
+    private readonly renderer: ResidencyRenderer,
+    private readonly grid: ResidencyGrid,
+    private readonly now: () => number = () => performance.now(),
+  ) {
+    if (![grid.width, grid.height, grid.depth, grid.chunkWidth].every((n) => Number.isFinite(n) && n > 0)) {
+      throw new RangeError('Residency requires positive finite physical world and chunk dimensions.');
+    }
+    this.#columnsX = Math.ceil(grid.width / grid.chunkWidth);
+    this.#columnsZ = Math.ceil(grid.depth / grid.chunkWidth);
+    this.#layers = Math.ceil(grid.height / grid.chunkWidth);
+  }
+
+  /**
+   * Required columns are always admitted before the next physics/render step.
+   * The outer camera ring is warm-up work, limited per frame after deployment.
+   * Existing columns in a second ring survive small camera oscillations.
+   */
+  sync(camera: HorizontalBounds, debris: readonly HorizontalBounds[], initial = false): void {
+    const startedAt = this.now();
+    const required = new Set<number>();
+    this.#addColumns(required, camera);
+    for (const bounds of debris) this.#addColumns(required, bounds);
+
+    const preload = new Set<number>();
+    this.#addColumns(preload, expand(camera, this.grid.chunkWidth * PRELOAD_CHUNKS));
+    const retention = new Set(required);
+    this.#addColumns(retention, expand(camera, this.grid.chunkWidth * RETENTION_CHUNKS));
+    for (const bounds of debris) this.#addColumns(retention, expand(bounds, this.grid.chunkWidth));
+
+    // Required admissions are unbudgeted, including after a camera snap or resize.
+    for (const column of required) this.#admitColumn(column, Number.POSITIVE_INFINITY);
+    const center = { x: (camera.minX + camera.maxX) / 2, z: (camera.minZ + camera.maxZ) / 2 };
+    const previous = this.#previousCameraCenter ?? center;
+    this.#previousCameraCenter = center;
+    const distance = Math.hypot(center.x - previous.x, center.z - previous.z);
+    const lead = distance > 0 ? this.grid.chunkWidth / distance : 0;
+    const predicted = {
+      x: center.x + (center.x - previous.x) * lead,
+      z: center.z + (center.z - previous.z) * lead,
+    };
+    // Prioritize optional work in the direction the camera is traveling. Avoid
+    // rescanning completed columns and bound both the count and elapsed time.
+    const pending = [...preload].filter(
+      (column) => !required.has(column) && this.#residentColumns.get(column)?.nextLayer !== this.#layers,
+    );
+    pending.sort(
+      (a, b) => this.#distanceSquared(a, predicted) - this.#distanceSquared(b, predicted) || a - b,
+    );
+    let remainingPreload = initial ? Number.POSITIVE_INFINITY : PRELOAD_PER_FRAME;
+    const deadline = initial ? Number.POSITIVE_INFINITY : startedAt + PRELOAD_FRAME_BUDGET_MS;
+    for (const column of pending) {
+      if (remainingPreload <= 0 || this.now() >= deadline) break;
+      remainingPreload -= this.#admitColumn(column, remainingPreload, deadline);
+    }
+
+    this.#peakAdmittedChunks = Math.max(this.#peakAdmittedChunks, this.#admitted.size);
+    for (const [column, resident] of this.#residentColumns) {
+      if (retention.has(column)) continue;
+      for (const key of resident.keys) {
+        this.renderer.removeChunk(key);
+        this.#admitted.delete(key);
+        this.#totalEvictions += 1;
+      }
+      this.#residentColumns.delete(column);
+    }
+    this.#lastSyncMs = this.now() - startedAt;
+    this.#peakSyncMs = Math.max(this.#peakSyncMs, this.#lastSyncMs);
+    this.#totalSyncMs += this.#lastSyncMs;
+    if (initial) this.#initialAdmissionMs = this.#lastSyncMs;
+  }
+
+  /** Rebuilds the union of dirty resident chunks before the next physics step. */
+  rebuildDirty(dirtyChunks: ReadonlySet<ChunkKey>): ChunkRenderTiming {
+    const total: ChunkRenderTiming = {
+      meshGenerationMs: 0,
+      collisionGeometryMs: 0,
+      meshUpdateMs: 0,
+      colliderRebuildMs: 0,
+    };
+    for (const key of dirtyChunks) {
+      if (!this.#admitted.has(key)) {
+        this.#totalSkippedDirtyChunks += 1;
+        // A newly allocated chunk in an already scanned column must be visible
+        // on the next sync. Unallocated neighbors of an edit need no meshing.
+        if (this.source.hasAllocatedChunk(key)) {
+          const coordinate = parseChunkKey(key);
+          const column =
+            coordinate && this.#residentColumns.get(coordinate.x + coordinate.z * this.#columnsX);
+          if (column) column.nextLayer = 0;
+        }
+        continue;
+      }
+      const timing = this.renderer.rebuildChunk(this.source, key);
+      total.meshGenerationMs += timing.meshGenerationMs;
+      total.collisionGeometryMs += timing.collisionGeometryMs;
+      total.meshUpdateMs += timing.meshUpdateMs;
+      total.colliderRebuildMs += timing.colliderRebuildMs;
+      this.#totalDirtyRebuilds += 1;
+    }
+    return total;
+  }
+
+  getDiagnostics(): ResidencyDiagnostics {
+    return {
+      admittedChunks: this.#admitted.size,
+      residentMeshes: this.renderer.residentMeshCount,
+      peakAdmittedChunks: this.#peakAdmittedChunks,
+      totalAdmissions: this.#totalAdmissions,
+      totalEvictions: this.#totalEvictions,
+      totalDirtyRebuilds: this.#totalDirtyRebuilds,
+      totalSkippedDirtyChunks: this.#totalSkippedDirtyChunks,
+      initialAdmissionMs: this.#initialAdmissionMs,
+      lastSyncMs: this.#lastSyncMs,
+      peakSyncMs: this.#peakSyncMs,
+      totalSyncMs: this.#totalSyncMs,
+    };
+  }
+
+  #admitColumn(column: number, limit: number, deadline = Number.POSITIVE_INFINITY): number {
+    let resident = this.#residentColumns.get(column);
+    if (!resident) {
+      resident = { keys: new Set(), nextLayer: 0 };
+      this.#residentColumns.set(column, resident);
+    }
+    if (resident.nextLayer === this.#layers) return 0;
+    const x = column % this.#columnsX;
+    const z = Math.floor(column / this.#columnsX);
+    let admitted = 0;
+    while (resident.nextLayer < this.#layers && admitted < limit && this.now() < deadline) {
+      const key = chunkKey({ x, y: resident.nextLayer, z });
+      if (!this.#admitted.has(key) && this.source.hasAllocatedChunk(key)) {
+        this.renderer.rebuildChunk(this.source, key);
+        // An allocated but fully occluded/empty chunk can have no renderer view.
+        // It stays admitted so future dirty edits rebuild its newly exposed faces.
+        this.#admitted.add(key);
+        resident.keys.add(key);
+        this.#totalAdmissions += 1;
+        admitted += 1;
+      }
+      resident.nextLayer += 1;
+    }
+    return admitted;
+  }
+
+  #distanceSquared(column: number, point: { x: number; z: number }): number {
+    const x = ((column % this.#columnsX) + 0.5) * this.grid.chunkWidth;
+    const z = (Math.floor(column / this.#columnsX) + 0.5) * this.grid.chunkWidth;
+    return (x - point.x) ** 2 + (z - point.z) ** 2;
+  }
+
+  #addColumns(columns: Set<number>, bounds: HorizontalBounds): void {
+    const range = this.#chunkRange(bounds);
+    if (!range) return;
+    for (let z = range.minZ; z <= range.maxZ; z += 1) {
+      for (let x = range.minX; x <= range.maxX; x += 1) {
+        columns.add(x + z * this.#columnsX);
+      }
+    }
+  }
+
+  #chunkRange(bounds: HorizontalBounds): ChunkRange | undefined {
+    const { minX, maxX, minZ, maxZ } = bounds;
+    if (
+      ![minX, maxX, minZ, maxZ].every(Number.isFinite) ||
+      minX > maxX ||
+      minZ > maxZ ||
+      maxX < 0 ||
+      maxZ < 0 ||
+      minX > this.grid.width ||
+      minZ > this.grid.depth
+    ) {
+      return undefined;
+    }
+    const edge = this.grid.chunkWidth;
+    return {
+      minX: Math.max(0, Math.min(this.#columnsX - 1, Math.floor((minX - 1e-6) / edge))),
+      maxX: Math.max(0, Math.min(this.#columnsX - 1, Math.floor(maxX / edge))),
+      minZ: Math.max(0, Math.min(this.#columnsZ - 1, Math.floor((minZ - 1e-6) / edge))),
+      maxZ: Math.max(0, Math.min(this.#columnsZ - 1, Math.floor(maxZ / edge))),
+    };
+  }
+}
+
+function expand(bounds: HorizontalBounds, margin: number): HorizontalBounds {
+  return {
+    minX: bounds.minX - margin,
+    maxX: bounds.maxX + margin,
+    minZ: bounds.minZ - margin,
+    maxZ: bounds.maxZ + margin,
+  };
+}

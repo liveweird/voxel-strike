@@ -11,7 +11,9 @@ export interface GameplayFrameTelemetrySample {
   readonly simulationMs: number;
   readonly simulationSteps: number;
   readonly droppedTimeMs: number;
+  /** Includes both surfaces when the paired greedy pass is used. */
   readonly meshGenerationMs: number;
+  /** Separate collision generation phase, zero when extracted together with the visible mesh. */
   readonly collisionGeometryMs: number;
   readonly meshUpdateMs: number;
   readonly colliderRebuildMs: number;
@@ -43,7 +45,7 @@ export interface RenderedDestructionTelemetrySample {
   /** Non-empty authoritative destruction commits coalesced before the same render. */
   readonly commitCount: number;
   readonly removedVoxels: number;
-  /** Unique chunk meshes/colliders rebuilt for all commits in this rendered batch. */
+  /** Unique authoritative dirty chunks from all commits in this rendered batch. */
   readonly dirtyChunks: number;
   /** Time from the batch start through completion of all authoritative simulation/edit steps. */
   readonly simulationAndEditMs: number;
@@ -56,7 +58,7 @@ export interface RenderedDestructionTelemetrySample {
 }
 
 export interface GameplayTelemetrySnapshot {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly sampleCapacity: number;
   readonly totalObservedFrames: number;
   readonly retainedFrames: number;
@@ -213,7 +215,7 @@ export class GameplayTelemetry {
     const destructionValues = (select: (sample: RenderedDestructionTelemetrySample) => number) =>
       destructions.map(select);
     return deepFreeze({
-      schemaVersion: 1,
+      schemaVersion: 2,
       sampleCapacity: this.#capacity,
       totalObservedFrames: this.#totalObservedFrames,
       retainedFrames: this.#retainedFrames,

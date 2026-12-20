@@ -7,7 +7,15 @@ interface PerformanceExport {
   descriptor: { seed: number; generatorVersion: string; rulesVersion: string; difficulty: string };
   startTick: number;
   endTick: number;
+  terrain: {
+    geometryScope: string;
+    geometryMode: string;
+    chunkCount: number;
+    collisionGeometryBytes: number;
+  };
+  residency: { admittedChunks: number; totalDirtyRebuilds: number; collisionGeometryBytes: number };
   measurements: {
+    schemaVersion: number;
     totalObservedFrames: number;
     retainedFrames: number;
     sampleCapacity: number;
@@ -103,7 +111,13 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   await page.screenshot({ path: testInfo.outputPath('sortie-performance.png') });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const captured = await exportPausedPerformance(page);
-  expect(captured.schemaVersion).toBe(1);
+  expect(captured.schemaVersion).toBe(2);
+  expect(captured.measurements.schemaVersion).toBe(2);
+  expect(captured.terrain.geometryScope).toBe('resident');
+  expect(captured.terrain.geometryMode).toBe('paired-greedy');
+  expect(captured.residency.admittedChunks).toBeLessThanOrEqual(captured.terrain.chunkCount);
+  expect(captured.residency.totalDirtyRebuilds).toBeGreaterThan(0);
+  expect(captured.residency.collisionGeometryBytes).toBe(captured.terrain.collisionGeometryBytes);
   expect(captured.runtime.webGL.majorVersion).toBe(2);
   expect(captured.runtime.gameVersion).toMatch(/^\d+\.\d+\.\d+$/);
   expect(captured.descriptor.seed).toBe(42);

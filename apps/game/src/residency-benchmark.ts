@@ -1,0 +1,515 @@
+/// <reference types="node" />
+
+import { readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
+import '@babylonjs/core/Physics/joinedPhysicsEngineComponent.js';
+import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
+import { Scene } from '@babylonjs/core/scene.js';
+import HavokPhysics from '@babylonjs/havok';
+import {
+  DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+  DESERT_DETAIL_FINE_GENERATOR_VERSION,
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  generateSortie,
+  type SortieGeneratorVersion,
+} from '@voxel-strike/generation';
+import type { ChunkMesh, GreedyChunkMeshPair, MergedSurfaceMesh } from '@voxel-strike/voxels';
+
+import { ChunkRenderer, type ChunkRenderTiming } from './chunk-renderer.js';
+import { SortieTerrain } from './game/sortie-terrain.js';
+import { ChunkResidency, type HorizontalBounds, type ResidencySource } from './game/chunk-residency.js';
+import { createFlightCamera, getTerrainCameraBounds } from './game/flight-view.js';
+
+interface BenchmarkCase {
+  readonly id: string;
+  readonly version: SortieGeneratorVersion;
+  readonly physicalSize: 128 | 256 | 512;
+  readonly tilesPerAxis: 1 | 2 | 4;
+}
+
+interface MutableTiming {
+  meshGenerationMs: number;
+  collisionGeometryMs: number;
+  meshUpdateMs: number;
+  colliderRebuildMs: number;
+}
+
+type EagerGeometryMode = 'paired' | 'separate';
+
+interface CliOptions {
+  readonly output: string;
+  readonly fixtureIds: ReadonlySet<string>;
+  readonly eagerGeometryMode: EagerGeometryMode;
+}
+
+const CASES: readonly BenchmarkCase[] = [
+  {
+    id: 'desert-fine-128',
+    version: DESERT_DETAIL_FINE_GENERATOR_VERSION,
+    physicalSize: 128,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'desert-extra-fine-128',
+    version: DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 128,
+    tilesPerAxis: 1,
+  },
+  { id: 'fine-128', version: FOREST_FINE_GENERATOR_VERSION, physicalSize: 128, tilesPerAxis: 1 },
+  { id: 'fine-256', version: FOREST_FINE_GENERATOR_VERSION, physicalSize: 256, tilesPerAxis: 2 },
+  { id: 'fine-512', version: FOREST_FINE_GENERATOR_VERSION, physicalSize: 512, tilesPerAxis: 4 },
+  {
+    id: 'extra-fine-128',
+    version: FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 128,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'extra-fine-256',
+    version: FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 2,
+  },
+];
+
+const require = createRequire(import.meta.url);
+const wasmPath = require.resolve('@babylonjs/havok/lib/esm/HavokPhysics.wasm');
+const wasmBinary = new Uint8Array(await readFile(wasmPath)).buffer;
+const options = parseCli(process.argv.slice(2));
+const selected = options.fixtureIds.size === 0 ? CASES : CASES.filter(({ id }) => options.fixtureIds.has(id));
+
+const results = [];
+for (const benchmarkCase of selected) {
+  const generatedAt = performance.now();
+  const generated = generateSortie(8, benchmarkCase.version);
+  const terrain = new SortieTerrain(generated.world, generated.structures);
+  const generationMs = performance.now() - generatedAt;
+  const source = tileSource(terrain, benchmarkCase.tilesPerAxis, options.eagerGeometryMode === 'paired');
+
+  const engine = createBenchmarkEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  const havok = await HavokPhysics({ wasmBinary });
+  scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+  const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+  const shadows = new ShadowGenerator(32, light);
+  const material = new StandardMaterial('terrain', scene);
+  const renderer = new ChunkRenderer(scene, material, shadows, {
+    physicsColliders: true,
+    colliderTopology: 'merged',
+    shadeVoxelColors: true,
+  });
+
+  const startupTiming = emptyTiming();
+  const startupAt = performance.now();
+  for (const key of source.getChunks()) addTiming(startupTiming, renderer.rebuildChunk(source, key));
+  const startupWallMs = performance.now() - startupAt;
+  const startupStats = renderer.getGeometryStats();
+  const startupTrackedRenderGeometryBytes = renderer.trackedGeometryBytes;
+  const startupTrackedCollisionGeometryBytes = renderer.trackedCollisionGeometryBytes;
+  const startupSceneMeshes = scene.meshes.length;
+
+  const blastY = terrain.surfaceHeight(64, 64) ?? 0;
+  const editAt = performance.now();
+  const destruction = terrain.destroyTerrain({
+    center: { x: 64, y: blastY, z: 64 },
+    radius: 5,
+    strength: 0.9,
+  });
+  const authoritativeEditMs = performance.now() - editAt;
+  const rebuildTiming = emptyTiming();
+  const rebuildAt = performance.now();
+  for (const key of destruction.dirtyChunks) {
+    addTiming(rebuildTiming, renderer.rebuildChunk(source, key));
+  }
+  const rebuildWallMs = performance.now() - rebuildAt;
+
+  results.push({
+    id: benchmarkCase.id,
+    seed: 8,
+    generatorVersion: benchmarkCase.version,
+    voxelSize: generated.world.voxelSize,
+    physicalSize: benchmarkCase.physicalSize,
+    fixture: {
+      kind: 'exact-seed-8-terrain-tiled-for-presentation',
+      tilesPerAxis: benchmarkCase.tilesPerAxis,
+      basePhysicalSize: 128,
+      baseOccupiedChunks: terrain.getChunks().length,
+      residentChunks: renderer.residentMeshCount,
+    },
+    generationMs,
+    startup: {
+      wallMs: startupWallMs,
+      phases: startupTiming,
+      trackedRenderGeometryBytes: startupTrackedRenderGeometryBytes,
+      trackedCollisionGeometryBytes: startupTrackedCollisionGeometryBytes,
+      renderVertices: startupStats.renderVertices,
+      renderTriangles: startupStats.renderTriangles,
+      colliderVertices: startupStats.colliderVertices,
+      colliderTriangles: startupStats.colliderTriangles,
+      sceneMeshes: startupSceneMeshes,
+    },
+    blast: {
+      radius: 5,
+      strength: 0.9,
+      removedVoxels: destruction.removedVoxels.length,
+      dirtyChunks: destruction.dirtyChunks.length,
+      fragments: destruction.fragments.length,
+      pendingStructures: destruction.pendingStructureIds.length,
+      authoritativeEditMs,
+      rebuildWallMs,
+      phases: rebuildTiming,
+    },
+    residency: await benchmarkResidency(benchmarkCase),
+  });
+
+  renderer.dispose();
+  scene.dispose();
+  engine.dispose();
+  console.log(JSON.stringify(results.at(-1)));
+}
+
+const output = {
+  recordedAt: new Date().toISOString(),
+  runtime: { node: process.version, platform: process.platform, arch: process.arch },
+  benchmark: {
+    seed: 8,
+    eagerGeometryMode: options.eagerGeometryMode,
+    fixtureIds: selected.map(({ id }) => id),
+  },
+  caveats: [
+    'NullEngine measures CPU geometry, Babylon buffer bookkeeping and real Havok-WASM collider construction; it does not measure native GPU rasterization or VRAM residency.',
+    'World sizes above 128 tile identical seed-8 geometry, so resident presentation/collider work scales reproducibly while generation and authoritative world storage remain the 128-unit base.',
+    'The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles.',
+    'Residency always uses the production paired render/collision path; eagerGeometryMode controls only the eager comparison.',
+  ],
+  results,
+};
+await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
+
+function tileSource(terrain: SortieTerrain, tilesPerAxis: number, pairedGeometry = true): ResidencySource {
+  const baseKeys = terrain.getChunks();
+  const chunksPerAxis = terrain.world.dimensions.x / terrain.world.chunkSize;
+  const keys: string[] = [];
+  for (let tileZ = 0; tileZ < tilesPerAxis; tileZ += 1) {
+    for (let tileX = 0; tileX < tilesPerAxis; tileX += 1) {
+      for (const baseKey of baseKeys) {
+        const [x, y, z] = parseKey(baseKey);
+        keys.push(`${x + tileX * chunksPerAxis},${y},${z + tileZ * chunksPerAxis}`);
+      }
+    }
+  }
+  const source: ResidencySource = {
+    getChunks: () => keys,
+    hasAllocatedChunk: (key) => {
+      const translated = translateKey(key, chunksPerAxis, tilesPerAxis);
+      return terrain.hasAllocatedChunk(translated.baseKey);
+    },
+    meshChunk: (key) => {
+      const translated = translateKey(key, chunksPerAxis, tilesPerAxis);
+      return translateChunk(terrain.meshChunk(translated.baseKey), translated.offsetX, translated.offsetZ);
+    },
+    meshCollisionChunk: (key) => {
+      const translated = translateKey(key, chunksPerAxis, tilesPerAxis);
+      return translateCollision(
+        terrain.meshCollisionChunk(translated.baseKey),
+        translated.offsetX,
+        translated.offsetZ,
+      );
+    },
+  };
+  if (pairedGeometry) {
+    source.meshChunkPair = (key) => {
+      const translated = translateKey(key, chunksPerAxis, tilesPerAxis);
+      const pair = terrain.meshChunkPair(translated.baseKey);
+      return pair ? translatePair(pair, translated.offsetX, translated.offsetZ) : undefined;
+    };
+  }
+  return source;
+}
+
+async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
+  const generated = generateSortie(8, benchmarkCase.version);
+  const terrain = new SortieTerrain(generated.world, generated.structures);
+  const source = tileSource(terrain, benchmarkCase.tilesPerAxis, true);
+  const engine = createBenchmarkEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  const havok = await HavokPhysics({ wasmBinary });
+  scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+  const light = new DirectionalLight('residency-sun', new Vector3(-0.72, -1.2, 0.48), scene);
+  const shadows = new ShadowGenerator(32, light);
+  const material = new StandardMaterial('residency-terrain', scene);
+  const renderer = new ChunkRenderer(scene, material, shadows, {
+    physicsColliders: true,
+    colliderTopology: 'merged',
+    shadeVoxelColors: true,
+  });
+  const residency = new ChunkResidency(source, renderer, {
+    width: benchmarkCase.physicalSize,
+    height: generated.world.dimensions.y * generated.world.voxelSize,
+    depth: benchmarkCase.physicalSize,
+    chunkWidth: generated.world.chunkSize * generated.world.voxelSize,
+  });
+
+  const camera = createFlightCamera(scene, { x: 64, y: 12, z: 64 });
+  scene.activeCamera = camera;
+  camera.orthoTop = 22;
+  camera.orthoBottom = -22;
+  camera.orthoLeft = (-44 * 1600) / 900 / 2;
+  camera.orthoRight = (44 * 1600) / 900 / 2;
+  const projectedStart = getTerrainCameraBounds(camera, generated.mission.worldSize.y, light.direction);
+  const boundsAt = (x: number, z: number): HorizontalBounds => ({
+    minX: projectedStart.minX + x - 64,
+    maxX: projectedStart.maxX + x - 64,
+    minZ: projectedStart.minZ + z - 64,
+    maxZ: projectedStart.maxZ + z - 64,
+  });
+  const start = boundsAt(64, 64);
+  const initialAt = performance.now();
+  residency.sync(start, [], true);
+  const initialWallMs = performance.now() - initialAt;
+  const initial = resourceSnapshot(renderer, scene);
+
+  const blastY = terrain.surfaceHeight(64, 64) ?? 0;
+  const editAt = performance.now();
+  const destruction = terrain.destroyTerrain({
+    center: { x: 64, y: blastY, z: 64 },
+    radius: 5,
+    strength: 0.9,
+  });
+  const authoritativeEditMs = performance.now() - editAt;
+  const dirtyAt = performance.now();
+  const dirtyPhases = residency.rebuildDirty(new Set(destruction.dirtyChunks));
+  const dirtyWallMs = performance.now() - dirtyAt;
+
+  const stages = traversalCenters(benchmarkCase.physicalSize).map(([x, z]) => {
+    const bounds = boundsAt(x, z);
+    const requiredAt = performance.now();
+    residency.sync(bounds, []);
+    const requiredSyncMs = performance.now() - requiredAt;
+    // Let the four-chunk-per-frame preloader reach a stable nearby ring.
+    const warmupAt = performance.now();
+    for (let frame = 0; frame < 16; frame += 1) residency.sync(bounds, []);
+    const backgroundWarmupMs = performance.now() - warmupAt;
+    return {
+      center: { x, z },
+      requiredSyncMs,
+      backgroundWarmupMs,
+      diagnostics: residency.getDiagnostics(),
+    };
+  });
+  // Return to the original footprint and fully warm its preload ring.
+  for (let frame = 0; frame < 32; frame += 1) residency.sync(start, []);
+  const returned = resourceSnapshot(renderer, scene);
+  const smoothTraversal = [0.4, 0.8, 2].map((step) =>
+    measureSmoothTraversal(residency, benchmarkCase.physicalSize, step, boundsAt),
+  );
+  const diagnostics = residency.getDiagnostics();
+
+  renderer.dispose();
+  scene.dispose();
+  engine.dispose();
+  return {
+    viewFootprint: {
+      width: projectedStart.maxX - projectedStart.minX,
+      depth: projectedStart.maxZ - projectedStart.minZ,
+      boundsAt64: projectedStart,
+      basis:
+        'getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus elevated terrain and production sun-caster reach',
+    },
+    initialWallMs,
+    initial,
+    dirty: {
+      authoritativeEditMs,
+      rebuildWallMs: dirtyWallMs,
+      phases: dirtyPhases,
+      dirtyChunks: destruction.dirtyChunks.length,
+    },
+    traversal: { stages, measuredSyncs: stages.length * 17 + 1 },
+    smoothTraversal,
+    returned,
+    diagnostics,
+  };
+}
+
+function measureSmoothTraversal(
+  residency: ChunkResidency,
+  size: 128 | 256 | 512,
+  step: number,
+  boundsAt: (x: number, z: number) => HorizontalBounds,
+) {
+  const samples: number[] = [];
+  const far = size - 64;
+  const positions: number[] = [];
+  for (let x = 64; x < far; x += step) positions.push(x);
+  positions.push(far);
+  for (let index = positions.length - 2; index >= 0; index -= 1) positions.push(positions[index]);
+  for (const x of positions) {
+    const syncAt = performance.now();
+    residency.sync(boundsAt(x, 64), []);
+    samples.push(performance.now() - syncAt);
+  }
+  return summarizeSamples(samples, step);
+}
+
+function summarizeSamples(samples: readonly number[], step: number) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const percentile = (fraction: number) =>
+    sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))] ?? 0;
+  return {
+    stepPhysicalUnits: step,
+    samples: samples.length,
+    medianMs: percentile(0.5),
+    p95Ms: percentile(0.95),
+    maxMs: sorted.at(-1) ?? 0,
+    over16_7Ms: samples.filter((value) => value > 16.7).length,
+    over33_3Ms: samples.filter((value) => value > 33.3).length,
+  };
+}
+
+function resourceSnapshot(renderer: ChunkRenderer, scene: Scene) {
+  return {
+    residentMeshes: renderer.residentMeshCount,
+    sceneMeshes: scene.meshes.length,
+    trackedRenderGeometryBytes: renderer.trackedGeometryBytes,
+    trackedCollisionGeometryBytes: renderer.trackedCollisionGeometryBytes,
+    geometry: renderer.getGeometryStats(),
+  };
+}
+
+function traversalCenters(size: 128 | 256 | 512): readonly (readonly [number, number])[] {
+  const inset = 64;
+  const far = size - inset;
+  if (size === 128)
+    return [
+      [64, 64],
+      [96, 64],
+      [96, 96],
+      [64, 96],
+      [64, 64],
+    ];
+  const middle = size / 2;
+  return [
+    [inset, inset],
+    [middle, inset],
+    [far, inset],
+    [far, middle],
+    [far, far],
+    [middle, far],
+    [inset, far],
+    [inset, middle],
+    [inset, inset],
+  ];
+}
+
+function translateKey(key: string, chunksPerAxis: number, tilesPerAxis: number) {
+  const [x, y, z] = parseKey(key);
+  const tileX = Math.floor(x / chunksPerAxis);
+  const tileZ = Math.floor(z / chunksPerAxis);
+  if (tileX >= tilesPerAxis || tileZ >= tilesPerAxis) throw new Error(`Out-of-range tiled key ${key}.`);
+  return {
+    baseKey: `${x % chunksPerAxis},${y},${z % chunksPerAxis}`,
+    offsetX: tileX * 128,
+    offsetZ: tileZ * 128,
+  };
+}
+
+function parseKey(key: string): readonly [number, number, number] {
+  const values = key.split(',').map(Number);
+  if (values.length !== 3 || values.some((value) => !Number.isInteger(value))) {
+    throw new Error(`Invalid chunk key ${key}.`);
+  }
+  return values as unknown as readonly [number, number, number];
+}
+
+function translateChunk(mesh: ChunkMesh, offsetX: number, offsetZ: number): ChunkMesh {
+  return { ...mesh, positions: translatePositions(mesh.positions, offsetX, offsetZ) };
+}
+
+function translateCollision(mesh: MergedSurfaceMesh, offsetX: number, offsetZ: number): MergedSurfaceMesh {
+  return { ...mesh, positions: translatePositions(mesh.positions, offsetX, offsetZ) };
+}
+
+function translatePair(pair: GreedyChunkMeshPair, offsetX: number, offsetZ: number): GreedyChunkMeshPair {
+  return {
+    render: translateChunk(pair.render, offsetX, offsetZ),
+    collision: translateCollision(pair.collision, offsetX, offsetZ),
+  };
+}
+
+function translatePositions(positions: Float32Array, offsetX: number, offsetZ: number): Float32Array {
+  if (offsetX === 0 && offsetZ === 0) return positions;
+  const translated = positions.slice();
+  for (let index = 0; index < translated.length; index += 3) {
+    translated[index] += offsetX;
+    translated[index + 2] += offsetZ;
+  }
+  return translated;
+}
+
+function emptyTiming(): MutableTiming {
+  return { meshGenerationMs: 0, collisionGeometryMs: 0, meshUpdateMs: 0, colliderRebuildMs: 0 };
+}
+
+function addTiming(total: MutableTiming, next: ChunkRenderTiming): void {
+  total.meshGenerationMs += next.meshGenerationMs;
+  total.collisionGeometryMs += next.collisionGeometryMs;
+  total.meshUpdateMs += next.meshUpdateMs;
+  total.colliderRebuildMs += next.colliderRebuildMs;
+}
+
+function createBenchmarkEngine(): NullEngine {
+  return new NullEngine({
+    renderWidth: 1600,
+    renderHeight: 900,
+    textureSize: 512,
+    deterministicLockstep: false,
+    lockstepMaxSteps: 4,
+  });
+}
+
+function parseCli(arguments_: readonly string[]): CliOptions {
+  let output = '/output/residency-benchmark.json';
+  let eagerGeometryMode: EagerGeometryMode = 'paired';
+  let fixtureIds: ReadonlySet<string> = new Set();
+  for (let index = 0; index < arguments_.length; index += 1) {
+    const option = arguments_[index];
+    const value = arguments_[index + 1];
+    if (option === '--' && index === 0) {
+      continue;
+    } else if (option === '--output') {
+      if (!value || value.startsWith('--')) throw new Error('--output requires a path.');
+      output = value;
+      index += 1;
+    } else if (option === '--fixtures') {
+      if (!value || value.startsWith('--')) throw new Error('--fixtures requires comma-separated IDs.');
+      const requested = value.split(',');
+      if (requested.some((id) => id.length === 0)) throw new Error('--fixtures contains an empty ID.');
+      const known = new Set(CASES.map(({ id }) => id));
+      const unknown = requested.filter((id) => !known.has(id));
+      if (unknown.length > 0) {
+        throw new Error(`Unknown fixture IDs: ${unknown.join(', ')}. Known IDs: ${[...known].join(', ')}.`);
+      }
+      fixtureIds = new Set(requested);
+      index += 1;
+    } else if (option === '--eager-mode') {
+      if (value !== 'paired' && value !== 'separate') {
+        throw new Error('--eager-mode must be paired or separate.');
+      }
+      eagerGeometryMode = value;
+      index += 1;
+    } else {
+      throw new Error(`Unknown option ${String(option)}.`);
+    }
+  }
+  return { output, fixtureIds, eagerGeometryMode };
+}

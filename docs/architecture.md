@@ -16,6 +16,7 @@ This document maps the current implementation. The accepted decisions and detail
 | Sortie composition | `apps/game/src/game/sortie-replay.ts`                        | Resolves a versioned descriptor, constructs the authoritative runtime, records commands and restores saves |
 | Terrain bridge     | `apps/game/src/game/sortie-terrain.ts`                       | Connects simulation queries and destruction to voxel state and exposes chunk geometry                      |
 | Engine adapter     | `apps/game/src/chunk-renderer.ts`                            | Replaces Babylon chunk meshes and matching static Havok colliders                                          |
+| Terrain residency  | `apps/game/src/game/chunk-residency.ts`                      | Admits, preloads, rebuilds and evicts derived chunk meshes and colliders independently of authority        |
 
 All three HTML entries load the small shared `apps/game/src/startup.ts` bootstrap, which checks graphics availability and dynamically imports the page-specific runtime. Failed initialization opens a modal recovery action while the game surface is inert. The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
 
@@ -44,10 +45,10 @@ The sortie loop in `sortie-main.ts` clamps wall time, accumulates it and runs at
 3. Flight, combat and mission rules advance. Their synchronous terrain queries read authoritative voxel occupancy through `SortieTerrain`, never a render mesh or Havok collider.
 4. Explosions atomically edit the voxel world. Structure support may remove unsupported fragments immediately or continue bounded collapse work on later ticks. The returned frame contains the new snapshot, ordered events, destruction commits and dirty chunk keys.
 5. The browser dispatches events to visuals and audio. It unions dirty chunks across all catch-up ticks.
-6. Before the next `scene.render()` physics step, `ChunkRenderer.rebuildChunk` synchronously regenerates each dirty chunk mesh, disposes its old collider and installs a static Havok collider from the exact merged exposed-face surface. Fine-grid visible geometry merges only adjacent coplanar faces of the same material; the separate position/index collision mesh is invisible, non-pickable and follows the same physical cell boundaries. The tactical map is invalidated from the same dirty set.
+6. Before the next `scene.render()` physics step, `ChunkResidency` synchronously updates dirty resident terrain through `ChunkRenderer`, and ensures coverage of the camera, relevant shadow casters and retained physical debris. Absent chunks are rebuilt from current voxel state when admitted. Fine-grid render and merged collision geometry share a padded-snapshot traversal while preserving their independent greedy partitions. The invisible collision mesh follows the same physical cell boundaries. The tactical map is invalidated from the authoritative dirty set.
 7. Physical debris and particles are derived presentation. They do not become authoritative occupancy and are not saved.
 
-This ordering keeps newly edited occupancy, gameplay queries, visible geometry and terrain collision aligned. A future worker mesher must preserve the world-generation and chunk-revision checks described in [ADR 0003](adr/0003-voxel-storage-and-revisions.md), plus an explicit collider-freshness policy before physics advances.
+This ordering keeps newly edited occupancy, gameplay queries, visible geometry and terrain collision aligned. [ADR 0017](adr/0017-bounded-terrain-residency.md) records bounded presentation and debris collider residency, preload policy, and historical geometry compatibility. A future worker mesher must preserve the world-generation and chunk-revision checks described in [ADR 0003](adr/0003-voxel-storage-and-revisions.md), plus an explicit collider-freshness policy before physics advances.
 
 ## Grid resolution and physical world coordinates
 
@@ -141,6 +142,7 @@ Use the test pyramid and release procedure in [Engineering quality](quality.md) 
 - [Project plan](../tasks/plan.md) and [milestone checklist](../tasks/todo.md)
 - [Simulation authority and contracts](adr/0002-simulation-authority-and-contracts.md)
 - [Voxel storage and revisions](adr/0003-voxel-storage-and-revisions.md)
+- [Bounded terrain presentation residency](adr/0017-bounded-terrain-residency.md)
 - [Versioned replay saves](adr/0004-versioned-sortie-replay-saves.md)
 - [Versioned difficulty and layouts](adr/0005-versioned-difficulty-and-layouts.md)
 - [Versioned ground patrols](adr/0006-versioned-ground-patrols.md)

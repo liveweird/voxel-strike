@@ -29,7 +29,10 @@ repeated surface reads with a sparse, lazy cache per horizontal chunk; committed
 only affected columns. `getSurfaceCacheBytes()` reports this derived allocation separately, so
 authoritative `getStats()` values and revisions remain unchanged by reads. Other `VoxelReadView`
 implementations continue to use the generic top-down scan. `meshChunk` consumes only a snapshot,
-keeping query and geometry work independent of storage and engine adapters.
+keeping query and geometry work independent of storage and engine adapters. `hasAllocatedChunk`
+provides constant-time storage membership for bounded residency planning. `meshGreedyChunkPair`
+extracts the dense material-preserving render surface and material-agnostic collision surface
+from one snapshot with exact independent buffer layouts.
 `sweepVoxelBox(world, start, end, halfExtents)` finds the earliest solid cell contacted by an
 axis-aligned box following a world-space center segment. It returns the center travel fraction,
 outward normal and voxel identity, including an explicit positive-volume starting-overlap flag.

@@ -1,0 +1,83 @@
+ Container voxel-strike-game-run-04ac46d25e81 Creating
+ Container voxel-strike-game-run-04ac46d25e81 Created
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Done in 3.2s using pnpm v12.30.1
+tests/browser/sortie-residency.spec.ts 93ms (unchanged)
+$ vite build --config vite.cpu-bench.config.ts && vitest bench --run --config vite.cpu-bench.config.ts -- --testNamePattern 'dirty geometry throughput'
+vite v8.4.4 building ssr environment for production...
+transforming...
+✓ 45 modules transformed.
+rendering chunks...
+computing gzip size...
+.perf/voxel-core.bench.mjs  1,094.48 kB │ gzip: 119.12 kB
+
+✓ built in 88ms
+
+ RUN  v5.1.2 /workspace/apps/game
+
+ ✓  bench  .perf/voxel-core.bench.mjs (15 tests) 34114ms
+   ✓ surface lookup throughput (16 cubed chunks) 1265ms
+     name                                                                  hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     surfaceHeight 4096 columns/batch; columns/ms = ops/sec * 4.096  4,711.00  0.1981  0.7206  0.2148  0.2143  0.3296  0.5386  0.5936  ±0.47%     4656
+   ✓ chunk snapshot throughput (16 cubed chunks) 1255ms
+     name                                                                          hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     captureMeshSnapshot 24 snapshots/batch; snapshots/ms = ops/sec * 0.024  3,385.29  0.2547  1.1489  0.3017  0.2974  0.6616  0.7637  0.9928  ±0.73%     3315
+   ✓ chunk meshing throughput (16 cubed chunks) 1263ms
+     name                                                                    hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     meshChunk 8 pre-captured meshes/batch; meshes/ms = ops/sec * 0.008  649.66  1.2990  2.6826  1.5761  1.5560  2.4527  2.4987  2.6742  ±1.37%      635
+   ✓ surface lookup throughput (32 cubed chunks) 1258ms
+     name                                                                  hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     surfaceHeight 4096 columns/batch; columns/ms = ops/sec * 4.096  5,056.31  0.1828  0.7024  0.2000  0.2003  0.2868  0.4889  0.5628  ±0.44%     5001
+   ✓ chunk snapshot throughput (32 cubed chunks) 1255ms
+     name                                                                        hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     captureMeshSnapshot 24 snapshots/batch; snapshots/ms = ops/sec * 0.024  951.77  0.9282  1.7914  1.0565  1.0596  1.4778  1.5076  1.7370  ±0.54%      947
+   ✓ chunk meshing throughput (32 cubed chunks) 1266ms
+     name                                                                    hz     min      max    mean     p75      p99     p995     p999     rme  samples
+     meshChunk 8 pre-captured meshes/batch; meshes/ms = ops/sec * 0.008  134.17  6.1030  10.3154  7.6136  8.7053  10.1168  10.2517  10.3026  ±2.61%      132
+   ✓ seed 42 generator 1.20.0 dirty geometry throughput 2535ms
+     name                                                                                   hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 render+collider pairs/batch after 744 removed voxels in 3,0,3 3,0,4 4,0,3 4,0,4  244.03  3.7095  4.8704  4.1141  4.3185  4.7275  4.8246  4.8637  ±0.80%      244
+
+     name                                                                                  hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 paired greedy meshes/batch after 744 removed voxels in 3,0,3 3,0,4 4,0,3 4,0,4  276.78  3.2524  5.2361  3.6268  3.6943  4.4631  4.4965  5.0376  ±0.78%      276
+   ✓ seed 42 generator 1.21.0 dirty geometry throughput 2520ms
+     name                                                                                    hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 render+collider pairs/batch after 5928 removed voxels in 7,0,7 7,0,8 8,0,7 8,0,8  219.18  4.3556  5.2880  4.5667  4.6114  5.0627  5.1337  5.2557  ±0.41%      219
+
+     name                                                                                   hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 paired greedy meshes/batch after 5928 removed voxels in 7,0,7 7,0,8 8,0,7 8,0,8  296.07  3.1270  3.9421  3.3806  3.4134  3.8279  3.8821  3.9320  ±0.35%      296
+   ✓ seed 42 generator 1.22.0 dirty geometry throughput 2520ms
+     name                                                                                   hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 render+collider pairs/batch after 757 removed voxels in 3,0,3 3,0,4 4,0,3 4,0,4  230.65  4.0776  5.0582  4.3430  4.4223  4.9029  4.9805  5.0433  ±0.55%      231
+
+     name                                                                                  hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 paired greedy meshes/batch after 757 removed voxels in 3,0,3 3,0,4 4,0,3 4,0,4  279.93  3.2387  4.4083  3.5811  3.6362  4.1946  4.2114  4.3539  ±0.60%      280
+   ✓ seed 42 generator 1.23.0 dirty geometry throughput 2518ms
+     name                                                                                    hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 render+collider pairs/batch after 6015 removed voxels in 7,0,7 7,0,8 8,0,7 8,0,8  241.43  3.7744  4.8368  4.1538  4.3282  4.6762  4.8062  4.8361  ±0.68%      241
+
+     name                                                                                   hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     4 paired greedy meshes/batch after 6015 removed voxels in 7,0,7 7,0,8 8,0,7 8,0,8  308.55  2.9512  3.8555  3.2466  3.2997  3.7450  3.8016  3.8493  ±0.48%      309
+   ✓ seed 42 extra-fine authoritative blast roundtrip throughput 1261ms
+     name                                                                     hz     min      max    mean     p75     p99    p995     p999     rme  samples
+     5928 removals plus authoritative restore at the four-chunk boundary  229.55  3.8232  13.7429  4.4081  4.4572  5.8270  6.1827  12.0438  ±2.10%      227
+   ✓ seed 42 extra-fine authoritative edit roundtrip throughput 1259ms
+     name                                                         hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     applyEdits remove+restore for 5928 sorted unique voxels  323.13  2.7634  4.1534  3.1162  3.2058  4.0133  4.0337  4.1180  ±0.96%      321
+   ✓ seed 42 extra-fine blast plus support evaluation roundtrip throughput 1274ms
+     name                                                                                        hz     min     max    mean     p75     p99    p995    p999     rme  samples
+     5928 blast removals evaluate support, collapse 0 voxels, leave 0 pending, then restore  165.08  5.1534  9.7419  6.1174  6.2819  9.2567  9.4215  9.6778  ±1.68%      164
+   ✓ authoritative fixed-tick sortie throughput 4632ms
+     name                                                          hz      min      max     mean      p75      p99     p995     p999     rme  samples
+     sortie step 300 ticks/batch; ticks/ms = ops/sec * 0.300  48.9212  19.0622  30.4214  20.5669  20.5746  28.4585  29.4400  30.2251  ±2.23%       64
+   ✓ authoritative recorded combat throughput 8031ms
+     name                                                            hz      min      max     mean      p75      p99     p995     p999     rme  samples
+     recorded combat 300 ticks/batch; ticks/ms = ops/sec * 0.3  17.7429  48.4964  72.0988  57.1557  62.3211  72.0247  72.0617  72.0914  ±3.07%       64
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  20:29:54
+   Duration  41.38s (tests 83%, import 17%)

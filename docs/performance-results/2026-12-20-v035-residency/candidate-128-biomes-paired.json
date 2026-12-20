@@ -1,0 +1,1015 @@
+{
+  "recordedAt": "2026-12-20T20:17:44.585Z",
+  "runtime": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "arm64"
+  },
+  "caveats": [
+    "NullEngine measures CPU geometry, Babylon buffer bookkeeping and real Havok-WASM collider construction; it does not measure native GPU rasterization or VRAM residency.",
+    "World sizes above 128 tile identical seed-8 geometry, so resident presentation/collider work scales reproducibly while generation and authoritative world storage remain the 128-unit base.",
+    "The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles."
+  ],
+  "results": [
+    {
+      "id": "desert-fine-128",
+      "seed": 8,
+      "generatorVersion": "1.20.0",
+      "voxelSize": 0.5,
+      "physicalSize": 128,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 1,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 64,
+        "residentChunks": 64
+      },
+      "generationMs": 534.9953529999999,
+      "startup": {
+        "wallMs": 259.562959,
+        "phases": {
+          "meshGenerationMs": 110.07108699999958,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 27.1960499999999,
+          "colliderRebuildMs": 120.4217319999999
+        },
+        "trackedRenderGeometryBytes": 2579680,
+        "trackedCollisionGeometryBytes": 969624,
+        "renderVertices": 56080,
+        "renderTriangles": 28040,
+        "colliderVertices": 53868,
+        "colliderTriangles": 26934,
+        "sceneMeshes": 128
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 744,
+        "dirtyChunks": 4,
+        "fragments": 0,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 4.606071000000043,
+        "rebuildWallMs": 16.264271000000008,
+        "phases": {
+          "meshGenerationMs": 7.696756999999934,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 1.0142979999999397,
+          "colliderRebuildMs": 7.488464999999906
+        }
+      },
+      "residency": {
+        "viewFootprint": {
+          "width": 162.06257548393208,
+          "depth": 155.66257548393207,
+          "boundsAt64": {
+            "minX": -3.3336047624533194,
+            "maxX": 158.72897072147876,
+            "minZ": -24.328973582501717,
+            "maxZ": 131.33360190143037
+          },
+          "basis": "getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus elevated terrain and production sun-caster reach"
+        },
+        "initialWallMs": 218.71719699999994,
+        "initial": {
+          "residentMeshes": 64,
+          "sceneMeshes": 128,
+          "trackedRenderGeometryBytes": 2579680,
+          "trackedCollisionGeometryBytes": 969624,
+          "geometry": {
+            "renderVertices": 56080,
+            "renderTriangles": 28040,
+            "colliderVertices": 53868,
+            "colliderTriangles": 26934,
+            "collisionGeometryBytes": 969624
+          }
+        },
+        "dirty": {
+          "authoritativeEditMs": 2.643724999999904,
+          "rebuildWallMs": 12.96441700000014,
+          "phases": {
+            "meshGenerationMs": 5.723953000000165,
+            "collisionGeometryMs": 0,
+            "meshUpdateMs": 0.7566710000003241,
+            "colliderRebuildMs": 6.234998999999789
+          },
+          "dirtyChunks": 4
+        },
+        "traversal": {
+          "stages": [
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.14941799999996874,
+              "backgroundWarmupMs": 1.3115080000000034,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 218.47940399999993,
+                "lastSyncMs": 0.03166699999997036,
+                "peakSyncMs": 218.47940399999993,
+                "totalSyncMs": 219.90024700000026
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 64
+              },
+              "requiredSyncMs": 0.08741699999995944,
+              "backgroundWarmupMs": 0.7025879999998779,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 218.47940399999993,
+                "lastSyncMs": 0.03820799999994051,
+                "peakSyncMs": 218.47940399999993,
+                "totalSyncMs": 220.6744600000004
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 96
+              },
+              "requiredSyncMs": 0.05933399999980793,
+              "backgroundWarmupMs": 3.0195609999998396,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 218.47940399999993,
+                "lastSyncMs": 0.023832999999967797,
+                "peakSyncMs": 218.47940399999993,
+                "totalSyncMs": 223.58273099999928
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 96
+              },
+              "requiredSyncMs": 0.029209000000037122,
+              "backgroundWarmupMs": 0.46737800000005336,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 218.47940399999993,
+                "lastSyncMs": 0.02412600000002385,
+                "peakSyncMs": 218.47940399999993,
+                "totalSyncMs": 224.01219499999866
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.028583999999909793,
+              "backgroundWarmupMs": 0.6964210000001003,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 218.47940399999993,
+                "lastSyncMs": 0.026374999999916326,
+                "peakSyncMs": 218.47940399999993,
+                "totalSyncMs": 224.72140799999875
+              }
+            }
+          ],
+          "measuredSyncs": 86
+        },
+        "smoothTraversal": [
+          {
+            "stepPhysicalUnits": 0.4,
+            "samples": 1,
+            "medianMs": 0.06062599999995655,
+            "p95Ms": 0.06062599999995655,
+            "maxMs": 0.06062599999995655,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 0.8,
+            "samples": 1,
+            "medianMs": 0.03258299999993142,
+            "p95Ms": 0.03258299999993142,
+            "maxMs": 0.03258299999993142,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 2,
+            "samples": 1,
+            "medianMs": 0.022375000000010914,
+            "p95Ms": 0.022375000000010914,
+            "maxMs": 0.022375000000010914,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          }
+        ],
+        "returned": {
+          "residentMeshes": 64,
+          "sceneMeshes": 128,
+          "trackedRenderGeometryBytes": 2618688,
+          "trackedCollisionGeometryBytes": 984888,
+          "geometry": {
+            "renderVertices": 56928,
+            "renderTriangles": 28464,
+            "colliderVertices": 54716,
+            "colliderTriangles": 27358,
+            "collisionGeometryBytes": 984888
+          }
+        },
+        "diagnostics": {
+          "admittedChunks": 64,
+          "residentMeshes": 64,
+          "peakAdmittedChunks": 64,
+          "totalAdmissions": 64,
+          "totalEvictions": 0,
+          "totalDirtyRebuilds": 4,
+          "totalSkippedDirtyChunks": 0,
+          "initialAdmissionMs": 218.47940399999993,
+          "lastSyncMs": 0.017124999999850843,
+          "peakSyncMs": 218.47940399999993,
+          "totalSyncMs": 225.68786899999873
+        }
+      }
+    },
+    {
+      "id": "desert-extra-fine-128",
+      "seed": 8,
+      "generatorVersion": "1.21.0",
+      "voxelSize": 0.25,
+      "physicalSize": 128,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 1,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 302,
+        "residentChunks": 298
+      },
+      "generationMs": 3091.958946,
+      "startup": {
+        "wallMs": 836.568859,
+        "phases": {
+          "meshGenerationMs": 444.542440000002,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 54.411774000009245,
+          "colliderRebuildMs": 331.87005500000123
+        },
+        "trackedRenderGeometryBytes": 9820264,
+        "trackedCollisionGeometryBytes": 3780000,
+        "renderVertices": 213484,
+        "renderTriangles": 106742,
+        "colliderVertices": 210000,
+        "colliderTriangles": 105000,
+        "sceneMeshes": 596
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 5928,
+        "dirtyChunks": 4,
+        "fragments": 0,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 13.202343999999357,
+        "rebuildWallMs": 12.622548000000279,
+        "phases": {
+          "meshGenerationMs": 5.964000000000851,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 0.36229499999990367,
+          "colliderRebuildMs": 6.190378999999666
+        }
+      },
+      "residency": {
+        "viewFootprint": {
+          "width": 162.06257548393208,
+          "depth": 155.66257548393207,
+          "boundsAt64": {
+            "minX": -3.3336047624533194,
+            "maxX": 158.72897072147876,
+            "minZ": -24.328973582501717,
+            "maxZ": 131.33360190143037
+          },
+          "basis": "getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus elevated terrain and production sun-caster reach"
+        },
+        "initialWallMs": 662.4938079999993,
+        "initial": {
+          "residentMeshes": 298,
+          "sceneMeshes": 596,
+          "trackedRenderGeometryBytes": 9820264,
+          "trackedCollisionGeometryBytes": 3780000,
+          "geometry": {
+            "renderVertices": 213484,
+            "renderTriangles": 106742,
+            "colliderVertices": 210000,
+            "colliderTriangles": 105000,
+            "collisionGeometryBytes": 3780000
+          }
+        },
+        "dirty": {
+          "authoritativeEditMs": 8.373101999999562,
+          "rebuildWallMs": 10.379323999999542,
+          "phases": {
+            "meshGenerationMs": 5.035660999999891,
+            "collisionGeometryMs": 0,
+            "meshUpdateMs": 0.23916799999824434,
+            "colliderRebuildMs": 5.01753699999972
+          },
+          "dirtyChunks": 4
+        },
+        "traversal": {
+          "stages": [
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.19212700000025507,
+              "backgroundWarmupMs": 1.9155140000002575,
+              "diagnostics": {
+                "admittedChunks": 302,
+                "residentMeshes": 298,
+                "peakAdmittedChunks": 302,
+                "totalAdmissions": 302,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 662.4738909999996,
+                "lastSyncMs": 0.10966700000062701,
+                "peakSyncMs": 662.4738909999996,
+                "totalSyncMs": 664.5241539999952
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 64
+              },
+              "requiredSyncMs": 0.8962150000006659,
+              "backgroundWarmupMs": 1.0138819999992847,
+              "diagnostics": {
+                "admittedChunks": 285,
+                "residentMeshes": 281,
+                "peakAdmittedChunks": 302,
+                "totalAdmissions": 302,
+                "totalEvictions": 17,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 662.4738909999996,
+                "lastSyncMs": 0.045041999999739346,
+                "peakSyncMs": 662.4738909999996,
+                "totalSyncMs": 666.4267099999979
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 96
+              },
+              "requiredSyncMs": 0.10620899999958056,
+              "backgroundWarmupMs": 0.7772560000012163,
+              "diagnostics": {
+                "admittedChunks": 285,
+                "residentMeshes": 281,
+                "peakAdmittedChunks": 302,
+                "totalAdmissions": 302,
+                "totalEvictions": 17,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 662.4738909999996,
+                "lastSyncMs": 0.05141699999876437,
+                "peakSyncMs": 662.4738909999996,
+                "totalSyncMs": 667.3062999999929
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 96
+              },
+              "requiredSyncMs": 44.28390000000036,
+              "backgroundWarmupMs": 1.0659659999982978,
+              "diagnostics": {
+                "admittedChunks": 302,
+                "residentMeshes": 298,
+                "peakAdmittedChunks": 302,
+                "totalAdmissions": 319,
+                "totalEvictions": 17,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 662.4738909999996,
+                "lastSyncMs": 0.05258300000059535,
+                "peakSyncMs": 662.4738909999996,
+                "totalSyncMs": 712.6449949999987
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.05775100000028033,
+              "backgroundWarmupMs": 0.8835899999994581,
+              "diagnostics": {
+                "admittedChunks": 302,
+                "residentMeshes": 298,
+                "peakAdmittedChunks": 302,
+                "totalAdmissions": 319,
+                "totalEvictions": 17,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 662.4738909999996,
+                "lastSyncMs": 0.05029199999989942,
+                "peakSyncMs": 662.4738909999996,
+                "totalSyncMs": 713.5822519999983
+              }
+            }
+          ],
+          "measuredSyncs": 86
+        },
+        "smoothTraversal": [
+          {
+            "stepPhysicalUnits": 0.4,
+            "samples": 1,
+            "medianMs": 0.06629199999952107,
+            "p95Ms": 0.06629199999952107,
+            "maxMs": 0.06629199999952107,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 0.8,
+            "samples": 1,
+            "medianMs": 0.054500000000189175,
+            "p95Ms": 0.054500000000189175,
+            "maxMs": 0.054500000000189175,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 2,
+            "samples": 1,
+            "medianMs": 0.10833400000046822,
+            "p95Ms": 0.10833400000046822,
+            "maxMs": 0.10833400000046822,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          }
+        ],
+        "returned": {
+          "residentMeshes": 298,
+          "sceneMeshes": 596,
+          "trackedRenderGeometryBytes": 9938392,
+          "trackedCollisionGeometryBytes": 3826224,
+          "geometry": {
+            "renderVertices": 216052,
+            "renderTriangles": 108026,
+            "colliderVertices": 212568,
+            "colliderTriangles": 106284,
+            "collisionGeometryBytes": 3826224
+          }
+        },
+        "diagnostics": {
+          "admittedChunks": 302,
+          "residentMeshes": 298,
+          "peakAdmittedChunks": 302,
+          "totalAdmissions": 319,
+          "totalEvictions": 17,
+          "totalDirtyRebuilds": 4,
+          "totalSkippedDirtyChunks": 0,
+          "initialAdmissionMs": 662.4738909999996,
+          "lastSyncMs": 0.10612500000024738,
+          "peakSyncMs": 662.4738909999996,
+          "totalSyncMs": 715.8177250000081
+        }
+      }
+    },
+    {
+      "id": "fine-128",
+      "seed": 8,
+      "generatorVersion": "1.22.0",
+      "voxelSize": 0.5,
+      "physicalSize": 128,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 1,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 64,
+        "residentChunks": 64
+      },
+      "generationMs": 405.5180170000003,
+      "startup": {
+        "wallMs": 206.23292899999979,
+        "phases": {
+          "meshGenerationMs": 95.92205500000091,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 7.1976379999960045,
+          "colliderRebuildMs": 102.18044100000407
+        },
+        "trackedRenderGeometryBytes": 3850016,
+        "trackedCollisionGeometryBytes": 1450080,
+        "renderVertices": 83696,
+        "renderTriangles": 41848,
+        "colliderVertices": 80560,
+        "colliderTriangles": 40280,
+        "sceneMeshes": 128
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 877,
+        "dirtyChunks": 4,
+        "fragments": 3,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 2.0167230000006384,
+        "rebuildWallMs": 12.068128000000797,
+        "phases": {
+          "meshGenerationMs": 5.753416999999899,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 0.31150399999569345,
+          "colliderRebuildMs": 5.924252000000706
+        }
+      },
+      "residency": {
+        "viewFootprint": {
+          "width": 162.06257548393208,
+          "depth": 155.66257548393207,
+          "boundsAt64": {
+            "minX": -3.3336047624533194,
+            "maxX": 158.72897072147876,
+            "minZ": -24.328973582501717,
+            "maxZ": 131.33360190143037
+          },
+          "basis": "getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus elevated terrain and production sun-caster reach"
+        },
+        "initialWallMs": 214.14086099999986,
+        "initial": {
+          "residentMeshes": 64,
+          "sceneMeshes": 128,
+          "trackedRenderGeometryBytes": 3850016,
+          "trackedCollisionGeometryBytes": 1450080,
+          "geometry": {
+            "renderVertices": 83696,
+            "renderTriangles": 41848,
+            "colliderVertices": 80560,
+            "colliderTriangles": 40280,
+            "collisionGeometryBytes": 1450080
+          }
+        },
+        "dirty": {
+          "authoritativeEditMs": 1.6160950000012235,
+          "rebuildWallMs": 11.885709000000134,
+          "phases": {
+            "meshGenerationMs": 5.607247999998435,
+            "collisionGeometryMs": 0,
+            "meshUpdateMs": 0.2825020000018412,
+            "colliderRebuildMs": 5.892751000003045
+          },
+          "dirtyChunks": 4
+        },
+        "traversal": {
+          "stages": [
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.0817509999997128,
+              "backgroundWarmupMs": 0.49671200000011595,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 214.10265199999958,
+                "lastSyncMs": 0.029958999999507796,
+                "peakSyncMs": 214.10265199999958,
+                "totalSyncMs": 214.66665900000044
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 64
+              },
+              "requiredSyncMs": 0.03554200000144192,
+              "backgroundWarmupMs": 0.564129000000321,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 214.10265199999958,
+                "lastSyncMs": 0.02862500000082946,
+                "peakSyncMs": 214.10265199999958,
+                "totalSyncMs": 215.19441200000074
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 96
+              },
+              "requiredSyncMs": 0.02883300000030431,
+              "backgroundWarmupMs": 0.46708700000090175,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 214.10265199999958,
+                "lastSyncMs": 0.028500000000349246,
+                "peakSyncMs": 214.10265199999958,
+                "totalSyncMs": 215.68283100000372
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 96
+              },
+              "requiredSyncMs": 0.0314170000001468,
+              "backgroundWarmupMs": 0.5238779999999679,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 214.10265199999958,
+                "lastSyncMs": 0.029833000000508036,
+                "peakSyncMs": 214.10265199999958,
+                "totalSyncMs": 216.2297120000003
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.030917000000044936,
+              "backgroundWarmupMs": 0.5194619999983843,
+              "diagnostics": {
+                "admittedChunks": 64,
+                "residentMeshes": 64,
+                "peakAdmittedChunks": 64,
+                "totalAdmissions": 64,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 4,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 214.10265199999958,
+                "lastSyncMs": 0.023167000001194538,
+                "peakSyncMs": 214.10265199999958,
+                "totalSyncMs": 216.77375600000232
+              }
+            }
+          ],
+          "measuredSyncs": 86
+        },
+        "smoothTraversal": [
+          {
+            "stepPhysicalUnits": 0.4,
+            "samples": 1,
+            "medianMs": 0.03258300000015879,
+            "p95Ms": 0.03258300000015879,
+            "maxMs": 0.03258300000015879,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 0.8,
+            "samples": 1,
+            "medianMs": 0.021875000000363798,
+            "p95Ms": 0.021875000000363798,
+            "maxMs": 0.021875000000363798,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 2,
+            "samples": 1,
+            "medianMs": 0.017416999999113614,
+            "p95Ms": 0.017416999999113614,
+            "maxMs": 0.017416999999113614,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          }
+        ],
+        "returned": {
+          "residentMeshes": 64,
+          "sceneMeshes": 128,
+          "trackedRenderGeometryBytes": 3873016,
+          "trackedCollisionGeometryBytes": 1460016,
+          "geometry": {
+            "renderVertices": 84196,
+            "renderTriangles": 42098,
+            "colliderVertices": 81112,
+            "colliderTriangles": 40556,
+            "collisionGeometryBytes": 1460016
+          }
+        },
+        "diagnostics": {
+          "admittedChunks": 64,
+          "residentMeshes": 64,
+          "peakAdmittedChunks": 64,
+          "totalAdmissions": 64,
+          "totalEvictions": 0,
+          "totalDirtyRebuilds": 4,
+          "totalSkippedDirtyChunks": 0,
+          "initialAdmissionMs": 214.10265199999958,
+          "lastSyncMs": 0.016874999999345164,
+          "peakSyncMs": 214.10265199999958,
+          "totalSyncMs": 217.6236749999989
+        }
+      }
+    },
+    {
+      "id": "extra-fine-128",
+      "seed": 8,
+      "generatorVersion": "1.23.0",
+      "voxelSize": 0.25,
+      "physicalSize": 128,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 1,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 350,
+        "residentChunks": 347
+      },
+      "generationMs": 3082.0020640000002,
+      "startup": {
+        "wallMs": 862.7365699999991,
+        "phases": {
+          "meshGenerationMs": 459.9550479999798,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 31.358849999978702,
+          "colliderRebuildMs": 368.0584660000095
+        },
+        "trackedRenderGeometryBytes": 14370216,
+        "trackedCollisionGeometryBytes": 5507424,
+        "renderVertices": 312396,
+        "renderTriangles": 156198,
+        "colliderVertices": 305968,
+        "colliderTriangles": 152984,
+        "sceneMeshes": 694
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 6819,
+        "dirtyChunks": 5,
+        "fragments": 6,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 14.407768999999462,
+        "rebuildWallMs": 16.185198999999557,
+        "phases": {
+          "meshGenerationMs": 6.543506000003617,
+          "collisionGeometryMs": 0,
+          "meshUpdateMs": 0.24987700000019686,
+          "colliderRebuildMs": 9.312606999998025
+        }
+      },
+      "residency": {
+        "viewFootprint": {
+          "width": 162.06257548393208,
+          "depth": 155.66257548393207,
+          "boundsAt64": {
+            "minX": -3.3336047624533194,
+            "maxX": 158.72897072147876,
+            "minZ": -24.328973582501717,
+            "maxZ": 131.33360190143037
+          },
+          "basis": "getTerrainCameraBounds: 44-unit orthographic height at 1600x900 plus elevated terrain and production sun-caster reach"
+        },
+        "initialWallMs": 1068.9718319999993,
+        "initial": {
+          "residentMeshes": 347,
+          "sceneMeshes": 694,
+          "trackedRenderGeometryBytes": 14370216,
+          "trackedCollisionGeometryBytes": 5507424,
+          "geometry": {
+            "renderVertices": 312396,
+            "renderTriangles": 156198,
+            "colliderVertices": 305968,
+            "colliderTriangles": 152984,
+            "collisionGeometryBytes": 5507424
+          }
+        },
+        "dirty": {
+          "authoritativeEditMs": 16.87520399999994,
+          "rebuildWallMs": 25.030220000000554,
+          "phases": {
+            "meshGenerationMs": 12.218627999998716,
+            "collisionGeometryMs": 0,
+            "meshUpdateMs": 0.48779600000489154,
+            "colliderRebuildMs": 12.216004999998404
+          },
+          "dirtyChunks": 5
+        },
+        "traversal": {
+          "stages": [
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.12841799999659997,
+              "backgroundWarmupMs": 0.9195059999983641,
+              "diagnostics": {
+                "admittedChunks": 350,
+                "residentMeshes": 347,
+                "peakAdmittedChunks": 350,
+                "totalAdmissions": 350,
+                "totalEvictions": 0,
+                "totalDirtyRebuilds": 5,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 1068.9538319999992,
+                "lastSyncMs": 0.05312500000218279,
+                "peakSyncMs": 1068.9538319999992,
+                "totalSyncMs": 1069.9938840000104
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 64
+              },
+              "requiredSyncMs": 1.1218410000001313,
+              "backgroundWarmupMs": 0.9188819999981206,
+              "diagnostics": {
+                "admittedChunks": 334,
+                "residentMeshes": 331,
+                "peakAdmittedChunks": 350,
+                "totalAdmissions": 350,
+                "totalEvictions": 16,
+                "totalDirtyRebuilds": 5,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 1068.9538319999992,
+                "lastSyncMs": 0.04916700000103447,
+                "peakSyncMs": 1068.9538319999992,
+                "totalSyncMs": 1072.0266040000097
+              }
+            },
+            {
+              "center": {
+                "x": 96,
+                "z": 96
+              },
+              "requiredSyncMs": 0.052959000000555534,
+              "backgroundWarmupMs": 1.290633999997226,
+              "diagnostics": {
+                "admittedChunks": 334,
+                "residentMeshes": 331,
+                "peakAdmittedChunks": 350,
+                "totalAdmissions": 350,
+                "totalEvictions": 16,
+                "totalDirtyRebuilds": 5,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 1068.9538319999992,
+                "lastSyncMs": 0.0406669999974838,
+                "peakSyncMs": 1068.9538319999992,
+                "totalSyncMs": 1073.3602400000054
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 96
+              },
+              "requiredSyncMs": 50.10698300000149,
+              "backgroundWarmupMs": 1.0116320000015548,
+              "diagnostics": {
+                "admittedChunks": 350,
+                "residentMeshes": 347,
+                "peakAdmittedChunks": 350,
+                "totalAdmissions": 366,
+                "totalEvictions": 16,
+                "totalDirtyRebuilds": 5,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 1068.9538319999992,
+                "lastSyncMs": 0.04895799999940209,
+                "peakSyncMs": 1068.9538319999992,
+                "totalSyncMs": 1124.4644380000063
+              }
+            },
+            {
+              "center": {
+                "x": 64,
+                "z": 64
+              },
+              "requiredSyncMs": 0.04658299999937299,
+              "backgroundWarmupMs": 0.7019629999995232,
+              "diagnostics": {
+                "admittedChunks": 350,
+                "residentMeshes": 347,
+                "peakAdmittedChunks": 350,
+                "totalAdmissions": 366,
+                "totalEvictions": 16,
+                "totalDirtyRebuilds": 5,
+                "totalSkippedDirtyChunks": 0,
+                "initialAdmissionMs": 1068.9538319999992,
+                "lastSyncMs": 0.044667000001936685,
+                "peakSyncMs": 1068.9538319999992,
+                "totalSyncMs": 1125.2084429999995
+              }
+            }
+          ],
+          "measuredSyncs": 86
+        },
+        "smoothTraversal": [
+          {
+            "stepPhysicalUnits": 0.4,
+            "samples": 1,
+            "medianMs": 0.06866799999988871,
+            "p95Ms": 0.06866799999988871,
+            "maxMs": 0.06866799999988871,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 0.8,
+            "samples": 1,
+            "medianMs": 0.05216699999800767,
+            "p95Ms": 0.05216699999800767,
+            "maxMs": 0.05216699999800767,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          },
+          {
+            "stepPhysicalUnits": 2,
+            "samples": 1,
+            "medianMs": 0.04558299999916926,
+            "p95Ms": 0.04558299999916926,
+            "maxMs": 0.04558299999916926,
+            "over16_7Ms": 0,
+            "over33_3Ms": 0
+          }
+        ],
+        "returned": {
+          "residentMeshes": 347,
+          "sceneMeshes": 694,
+          "trackedRenderGeometryBytes": 14423576,
+          "trackedCollisionGeometryBytes": 5530104,
+          "geometry": {
+            "renderVertices": 313556,
+            "renderTriangles": 156778,
+            "colliderVertices": 307228,
+            "colliderTriangles": 153614,
+            "collisionGeometryBytes": 5530104
+          }
+        },
+        "diagnostics": {
+          "admittedChunks": 350,
+          "residentMeshes": 347,
+          "peakAdmittedChunks": 350,
+          "totalAdmissions": 366,
+          "totalEvictions": 16,
+          "totalDirtyRebuilds": 5,
+          "totalSkippedDirtyChunks": 0,
+          "initialAdmissionMs": 1068.9538319999992,
+          "lastSyncMs": 0.04512500000055297,
+          "peakSyncMs": 1068.9538319999992,
+          "totalSyncMs": 1128.1204660000076
+        }
+      }
+    }
+  ]
+}

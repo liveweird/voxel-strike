@@ -121,6 +121,43 @@ describe('DebrisEffects material colors', () => {
     expect(launched.dustSetupMs).toBeGreaterThanOrEqual(0);
   });
 
+  it('reports conservative per-body residency for new and retained debris only', async () => {
+    const { debris, scene } = await createFixture(false);
+    debris.ensure(3);
+    expect(debris.getPhysicsResidencyBounds(0.25)).toEqual([]);
+
+    debris.spawnBlast({ x: 10, y: 3, z: 20 }, [
+      { x: 10, y: 3, z: 20 },
+      { x: 70, y: 4, z: 80 },
+    ]);
+    const immediate = debris.getPhysicsResidencyBounds(0.25);
+    expect(immediate).toHaveLength(2);
+    expect(immediate[0]?.minX).toBeLessThan(10);
+    expect(immediate[0]?.maxX).toBeGreaterThan(10);
+    expect(immediate[0]?.minZ).toBeLessThan(20);
+    expect(immediate[0]?.maxZ).toBeGreaterThan(20);
+    expect(immediate[1]?.minX).toBeGreaterThan(immediate[0]?.maxX ?? Number.POSITIVE_INFINITY);
+
+    const current = debris.getPhysicsResidencyBounds(0);
+    const future = debris.getPhysicsResidencyBounds(0.5);
+    expect(future[0]?.minX).toBeLessThan(current[0]?.minX ?? Number.NEGATIVE_INFINITY);
+    expect(future[0]?.maxX).toBeGreaterThan(current[0]?.maxX ?? Number.POSITIVE_INFINITY);
+
+    // The adapter disables transform pre-step after the first rendered frame;
+    // retained bodies must continue pinning their independently clipped chunks.
+    scene.onAfterRenderObservable.notifyObservers(scene);
+    expect(debris.getPhysicsResidencyBounds(0.25)).toHaveLength(2);
+
+    debris.reset();
+    expect(debris.getPhysicsResidencyBounds(0.25)).toEqual([]);
+  });
+
+  it('rejects invalid residency horizons', async () => {
+    const { debris } = await createFixture(false);
+    expect(() => debris.getPhysicsResidencyBounds(-0.1)).toThrow(RangeError);
+    expect(() => debris.getPhysicsResidencyBounds(Number.NaN)).toThrow(RangeError);
+  });
+
   it('uses a cooler, less saturated soil cloud for forest blasts', async () => {
     const desert = await createFixture(false, 'desert');
     const forest = await createFixture(false, 'forest');

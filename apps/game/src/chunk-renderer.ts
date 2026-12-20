@@ -7,7 +7,7 @@ import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugi
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js';
 import { PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { MergedSurfaceMesh } from '@voxel-strike/voxels';
+import type { GreedyChunkMeshPair, MergedSurfaceMesh } from '@voxel-strike/voxels';
 import { geometryByteLength, projectWorldSpaceTextureCoordinates, shadeVoxelColors } from './chunk-geometry';
 import type { ChunkMesh } from './voxel-world';
 
@@ -17,6 +17,8 @@ export interface ChunkGeometrySource {
   getChunks(): readonly string[];
   meshChunk(key: string): ChunkMesh;
   meshCollisionChunk?(key: string): MergedSurfaceMesh;
+  /** Optional shared geometry pass for sources with matching dense render/collider meshes. */
+  meshChunkPair?(key: string): GreedyChunkMeshPair | undefined;
 }
 
 export interface ChunkRenderTiming {
@@ -71,16 +73,18 @@ export class ChunkRenderer {
   }
 
   rebuildChunk(source: ChunkGeometrySource, key: string): ChunkRenderTiming {
+    const usesMergedCollider = this.options.physicsColliders && this.options.colliderTopology === 'merged';
     const generatedAt = performance.now();
-    const geometry = source.meshChunk(key);
+    const pair = usesMergedCollider ? source.meshChunkPair?.(key) : undefined;
+    const geometry = pair?.render ?? source.meshChunk(key);
+    // The inseparable paired pass is recorded in meshGenerationMs. The
+    // separate collisionGeometryMs phase is retained for legacy sources.
     let meshGenerationMs = performance.now() - generatedAt;
     let collisionGeometryMs = 0;
     let meshUpdateMs = 0;
     let colliderRebuildMs = 0;
-    const usesMergedCollider = this.options.physicsColliders && this.options.colliderTopology === 'merged';
-    let collisionGeometry: MergedSurfaceMesh | undefined;
-
-    if (usesMergedCollider) {
+    let collisionGeometry = pair?.collision;
+    if (usesMergedCollider && !collisionGeometry) {
       if (!source.meshCollisionChunk) {
         throw new Error('Merged collider topology requires ChunkGeometrySource.meshCollisionChunk.');
       }
@@ -92,18 +96,8 @@ export class ChunkRenderer {
     const old = this.chunks.get(key);
 
     if (geometry.indices.length === 0) {
-      if (old) {
-        const colliderStartedAt = performance.now();
-        old.collider?.dispose();
-        old.collisionMesh?.dispose();
-        if (old.collider || old.collisionMesh) colliderRebuildMs += performance.now() - colliderStartedAt;
-        const updateStartedAt = performance.now();
-        this.shadows.removeShadowCaster(old.mesh);
-        old.mesh.dispose();
-        this.chunks.delete(key);
-        meshUpdateMs += performance.now() - updateStartedAt;
-      }
-      return { meshGenerationMs, collisionGeometryMs, meshUpdateMs, colliderRebuildMs };
+      const removed = this.removeChunk(key);
+      return { meshGenerationMs, collisionGeometryMs, ...removed };
     }
 
     const normalsStartedAt = performance.now();
@@ -218,14 +212,28 @@ export class ChunkRenderer {
     return stats;
   }
 
+  /** Releases a derived chunk without modifying the authoritative voxel source. */
+  removeChunk(key: string): Pick<ChunkRenderTiming, 'meshUpdateMs' | 'colliderRebuildMs'> {
+    const chunk = this.chunks.get(key);
+    if (!chunk) return { meshUpdateMs: 0, colliderRebuildMs: 0 };
+    const colliderStartedAt = performance.now();
+    chunk.collider?.dispose();
+    chunk.collisionMesh?.dispose();
+    const colliderRebuildMs =
+      chunk.collider || chunk.collisionMesh ? performance.now() - colliderStartedAt : 0;
+    const updateStartedAt = performance.now();
+    this.shadows.removeShadowCaster(chunk.mesh);
+    chunk.mesh.dispose();
+    this.chunks.delete(key);
+    return { meshUpdateMs: performance.now() - updateStartedAt, colliderRebuildMs };
+  }
+
+  get residentMeshCount(): number {
+    return this.chunks.size;
+  }
+
   dispose(): void {
-    for (const { collider, collisionMesh, mesh } of this.chunks.values()) {
-      collider?.dispose();
-      collisionMesh?.dispose();
-      this.shadows.removeShadowCaster(mesh);
-      mesh.dispose();
-    }
-    this.chunks.clear();
+    for (const key of this.chunks.keys()) this.removeChunk(key);
   }
 }
 

@@ -4,6 +4,17 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- Terrain rendering and debris physics colliders load around the tactical camera and retained physical fragments, with bounded directional preloading and eviction. Committed destruction remains authoritative throughout the world.
+- Fine and Extra fine render and collision meshes share a greedy extraction pass with exact geometry. Stable shadow framing is independent of resident chunks.
+- Gameplay performance diagnostics now use schema 2 with resident geometry scope and chunk residency counts and timings.
+
+### Validation
+
+- All 192 desert and woodland reference sorties completed with exact v0.34 deterministic digests. Focused Chromium verifies deployment, schema-2 diagnostics, ordinary flight, eviction/reentry, pause framing and save restoration.
+- Synthetic tiled 256-unit CPU fixture reduces initial resident geometry buffers by 59% Fine and 65% Extra fine versus paired eager geometry. Native desktop capture was unavailable and real-GPU validation remains in the backlog.
+
 ## [0.34.0] - 2026-12-20
 
 ### Added

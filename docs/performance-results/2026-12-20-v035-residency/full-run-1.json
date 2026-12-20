@@ -1,0 +1,250 @@
+{
+  "recordedAt": "2026-12-20T20:10:03.653Z",
+  "runtime": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "arm64"
+  },
+  "caveats": [
+    "NullEngine measures CPU geometry, Babylon buffer bookkeeping and real Havok-WASM collider construction; it does not measure native GPU rasterization or VRAM residency.",
+    "World sizes above 128 tile identical seed-8 geometry, so resident presentation/collider work scales reproducibly while generation and authoritative world storage remain the 128-unit base.",
+    "The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles."
+  ],
+  "results": [
+    {
+      "id": "fine-128",
+      "seed": 8,
+      "generatorVersion": "1.22.0",
+      "voxelSize": 0.5,
+      "physicalSize": 128,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 1,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 64,
+        "residentChunks": 64
+      },
+      "generationMs": 628.693038,
+      "startup": {
+        "wallMs": 356.12287100000003,
+        "phases": {
+          "meshGenerationMs": 89.55990500000075,
+          "collisionGeometryMs": 67.50489400000026,
+          "meshUpdateMs": 27.030048999999735,
+          "colliderRebuildMs": 169.68625699999973
+        },
+        "trackedRenderGeometryBytes": 3850016,
+        "trackedCollisionGeometryBytes": 1450080,
+        "renderVertices": 83696,
+        "renderTriangles": 41848,
+        "colliderVertices": 80560,
+        "colliderTriangles": 40280,
+        "sceneMeshes": 128
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 877,
+        "dirtyChunks": 4,
+        "fragments": 3,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 7.5475900000001275,
+        "rebuildWallMs": 22.276892999999973,
+        "phases": {
+          "meshGenerationMs": 3.778022000000192,
+          "collisionGeometryMs": 3.4269799999999577,
+          "meshUpdateMs": 1.6165929999999662,
+          "colliderRebuildMs": 13.377085999999963
+        }
+      }
+    },
+    {
+      "id": "fine-256",
+      "seed": 8,
+      "generatorVersion": "1.22.0",
+      "voxelSize": 0.5,
+      "physicalSize": 256,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 2,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 64,
+        "residentChunks": 256
+      },
+      "generationMs": 513.309506,
+      "startup": {
+        "wallMs": 1148.8565040000003,
+        "phases": {
+          "meshGenerationMs": 293.90472800000725,
+          "collisionGeometryMs": 256.23061299999836,
+          "meshUpdateMs": 65.31713400000217,
+          "colliderRebuildMs": 528.1519009999956
+        },
+        "trackedRenderGeometryBytes": 15400064,
+        "trackedCollisionGeometryBytes": 5800320,
+        "renderVertices": 334784,
+        "renderTriangles": 167392,
+        "colliderVertices": 322240,
+        "colliderTriangles": 161120,
+        "sceneMeshes": 512
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 877,
+        "dirtyChunks": 4,
+        "fragments": 3,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 3.707897999999659,
+        "rebuildWallMs": 14.407592000000022,
+        "phases": {
+          "meshGenerationMs": 3.808524999999463,
+          "collisionGeometryMs": 3.388688000000002,
+          "meshUpdateMs": 0.3845859999996719,
+          "colliderRebuildMs": 6.732293000000027
+        }
+      }
+    },
+    {
+      "id": "fine-512",
+      "seed": 8,
+      "generatorVersion": "1.22.0",
+      "voxelSize": 0.5,
+      "physicalSize": 512,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 4,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 64,
+        "residentChunks": 1024
+      },
+      "generationMs": 479.74412299999995,
+      "startup": {
+        "wallMs": 4227.049567,
+        "phases": {
+          "meshGenerationMs": 1174.6216520000044,
+          "collisionGeometryMs": 999.0185010000005,
+          "meshUpdateMs": 164.87409499999058,
+          "colliderRebuildMs": 1867.6818389999935
+        },
+        "trackedRenderGeometryBytes": 61600256,
+        "trackedCollisionGeometryBytes": 23201280,
+        "renderVertices": 1339136,
+        "renderTriangles": 669568,
+        "colliderVertices": 1288960,
+        "colliderTriangles": 644480,
+        "sceneMeshes": 2048
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 877,
+        "dirtyChunks": 4,
+        "fragments": 3,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 3.2901879999999437,
+        "rebuildWallMs": 17.772406000000046,
+        "phases": {
+          "meshGenerationMs": 5.0326559999984966,
+          "collisionGeometryMs": 4.5289050000001225,
+          "meshUpdateMs": 0.3810849999999846,
+          "colliderRebuildMs": 7.7315910000006625
+        }
+      }
+    },
+    {
+      "id": "extra-fine-128",
+      "seed": 8,
+      "generatorVersion": "1.23.0",
+      "voxelSize": 0.25,
+      "physicalSize": 128,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 1,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 350,
+        "residentChunks": 347
+      },
+      "generationMs": 3723.0839559999995,
+      "startup": {
+        "wallMs": 1160.5728290000006,
+        "phases": {
+          "meshGenerationMs": 355.0846609999953,
+          "collisionGeometryMs": 313.8306830000165,
+          "meshUpdateMs": 48.89827899998454,
+          "colliderRebuildMs": 435.4278740000136
+        },
+        "trackedRenderGeometryBytes": 14370216,
+        "trackedCollisionGeometryBytes": 5507424,
+        "renderVertices": 312396,
+        "renderTriangles": 156198,
+        "colliderVertices": 305968,
+        "colliderTriangles": 152984,
+        "sceneMeshes": 694
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 6819,
+        "dirtyChunks": 5,
+        "fragments": 6,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 16.1947710000004,
+        "rebuildWallMs": 25.737582000001566,
+        "phases": {
+          "meshGenerationMs": 8.310469999998531,
+          "collisionGeometryMs": 5.271742000000813,
+          "meshUpdateMs": 0.47625300000254356,
+          "colliderRebuildMs": 11.545698999998422
+        }
+      }
+    },
+    {
+      "id": "extra-fine-256",
+      "seed": 8,
+      "generatorVersion": "1.23.0",
+      "voxelSize": 0.25,
+      "physicalSize": 256,
+      "fixture": {
+        "kind": "exact-seed-8-terrain-tiled-for-presentation",
+        "tilesPerAxis": 2,
+        "basePhysicalSize": 128,
+        "baseOccupiedChunks": 350,
+        "residentChunks": 1388
+      },
+      "generationMs": 3664.434704000001,
+      "startup": {
+        "wallMs": 4918.142797999999,
+        "phases": {
+          "meshGenerationMs": 1524.0587410000571,
+          "collisionGeometryMs": 1330.0868919999102,
+          "meshUpdateMs": 209.1136570000017,
+          "colliderRebuildMs": 1826.8900019999746
+        },
+        "trackedRenderGeometryBytes": 57480864,
+        "trackedCollisionGeometryBytes": 22029696,
+        "renderVertices": 1249584,
+        "renderTriangles": 624792,
+        "colliderVertices": 1223872,
+        "colliderTriangles": 611936,
+        "sceneMeshes": 2776
+      },
+      "blast": {
+        "radius": 5,
+        "strength": 0.9,
+        "removedVoxels": 6819,
+        "dirtyChunks": 5,
+        "fragments": 6,
+        "pendingStructures": 0,
+        "authoritativeEditMs": 22.957730999998603,
+        "rebuildWallMs": 25.746166000000812,
+        "phases": {
+          "meshGenerationMs": 6.100080000000162,
+          "collisionGeometryMs": 7.177212000005966,
+          "meshUpdateMs": 0.43108699999720557,
+          "colliderRebuildMs": 11.915701000001718
+        }
+      }
+    }
+  ]
+}

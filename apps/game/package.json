@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "perf:cpu": "vite build --config vite.cpu-bench.config.ts && vitest bench --run --config vite.cpu-bench.config.ts",
+    "perf:residency": "vite build --config vite.residency-benchmark.config.ts && node .perf/residency-benchmark/residency-benchmark.mjs",
     "sweep:sorties": "vite build --config vite.seed-sweep.config.ts && node .perf/seed-sweep/sortie-seed-sweep.mjs"
   },
   "dependencies": {

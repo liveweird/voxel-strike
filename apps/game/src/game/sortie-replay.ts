@@ -28,6 +28,7 @@ import {
 import type {
   ChunkMesh,
   ChunkSize,
+  GreedyChunkMeshPair,
   MergedSurfaceMesh,
   MaterialId,
   VoxelHit,
@@ -96,8 +97,10 @@ export interface SortieTerrainView {
   surfaceHeight(x: number, z: number): number | undefined;
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined;
   getChunks(): readonly string[];
+  hasAllocatedChunk(key: string): boolean;
   meshChunk(key: string): ChunkMesh;
   meshCollisionChunk(key: string): MergedSurfaceMesh;
+  meshChunkPair(key: string): GreedyChunkMeshPair | undefined;
 }
 
 /** The only mutation capability is recorded, authoritative `step`. */
@@ -385,8 +388,10 @@ function createTerrainView(terrain: SortieTerrain): SortieTerrainView {
       return hit ? deepFreeze(structuredClone(hit)) : undefined;
     },
     getChunks: () => terrain.getChunks(),
+    hasAllocatedChunk: (key: string) => terrain.hasAllocatedChunk(key),
     meshChunk: (key: string) => terrain.meshChunk(key),
     meshCollisionChunk: (key: string) => terrain.meshCollisionChunk(key),
+    meshChunkPair: (key: string) => terrain.meshChunkPair(key),
   });
 }
 

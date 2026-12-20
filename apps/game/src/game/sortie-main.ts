@@ -46,15 +46,18 @@ import { selectAirAimTarget } from './air-targeting';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
+import { ChunkResidency } from './chunk-residency';
 import {
   configureDesertScene,
   configureFlightLighting,
   configureFlightScene,
   configureTerrainAppearance,
+  configureTerrainShadowExtent,
   createFlightCamera,
   createFlightLighting,
   createTerrainMaterial,
   getCameraBasis,
+  getTerrainCameraBounds,
   interpolateFlightSnapshot,
   resizeFlightCamera,
   snapCameraTo,
@@ -100,6 +103,8 @@ import { TargetIndicators } from './target-indicators';
 
 const FIXED_STEP_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
 const MAX_FRAME_SECONDS = 0.2;
+// The pinned Babylon v2 physics engine clamps its non-lockstep delta to 0.1 s.
+const PHYSICS_RESIDENCY_HORIZON_SECONDS = 0.1;
 const MAX_CATCHUP_STEPS = 8;
 const VIEW_HEIGHT = 44;
 const DEFAULT_SEED = 42;
@@ -181,6 +186,7 @@ let debris = createDebrisEffects(debrisVoxelSize, presentationBiome);
 let rotorWash = createRotorWash(scene, presentationBiome);
 
 let runtime: SortieRuntime;
+let residency: ChunkResidency;
 let generated: SortiePresentation;
 let terrain: SortieTerrainView;
 let combatConfig: Readonly<CombatConfig>;
@@ -325,7 +331,19 @@ function installRuntime(next: SortieRuntime): void {
   lastPerformanceAt = 0;
   lastResourceAt = 0;
   audio.reset(current);
-  chunkRenderer.rebuildAll(terrain);
+  // Initial coverage uses the deployed camera, including the selected framing
+  // and viewport aspect, before any geometry or physics bodies can render.
+  snapCameraTo(camera, current.combat.flight);
+  resize();
+  configureTerrainShadowExtent(flightLighting, generated.mission.worldSize);
+  const worldSize = generated.mission.worldSize;
+  residency = new ChunkResidency(terrain, chunkRenderer, {
+    width: worldSize.x,
+    height: worldSize.y,
+    depth: worldSize.z,
+    chunkWidth: generated.world.chunkSize * generated.world.voxelSize,
+  });
+  syncTerrainResidency(true);
   visuals = createSortieVisuals(scene, shadows, generated);
   combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
@@ -383,7 +401,6 @@ function installRuntime(next: SortieRuntime): void {
   hud.reset(generated);
   targetIndicators.reset(generated);
   helicopter.reset(current.combat.flight);
-  snapCameraTo(camera, current.combat.flight);
   visuals.update(current, 0, presentationTimeSeconds);
   previousFrameTime = performance.now();
   lastHudAt = 0;
@@ -552,10 +569,11 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     if (work) work.droppedTimeMs = (accumulator - remainder) * 1000;
     accumulator = remainder;
   }
-  // The synchronous simulation sees every edit immediately. Refresh the union of affected
-  // chunk meshes and terrain colliders before the next Babylon physics step.
-  for (const key of dirtyChunks) {
-    const timing = chunkRenderer.rebuildChunk(terrain, key);
+  // The synchronous simulation sees every edit immediately. Refresh resident
+  // geometry before the next physics step. An absent chunk is built from the
+  // latest voxel state when it enters camera or debris coverage.
+  if (dirtyChunks.size > 0) {
+    const timing = residency.rebuildDirty(dirtyChunks);
     if (work) {
       work.meshGenerationMs += timing.meshGenerationMs;
       work.collisionGeometryMs += timing.collisionGeometryMs;
@@ -586,6 +604,12 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     };
   }
   return work;
+}
+
+function syncTerrainResidency(initial = false): void {
+  const bounds = getTerrainCameraBounds(camera, generated.mission.worldSize.y, flightLighting.sun.direction);
+  const horizon = scene.physicsEnabled ? PHYSICS_RESIDENCY_HORIZON_SECONDS : 0;
+  residency.sync(bounds, debris.getPhysicsResidencyBounds(horizon), initial);
 }
 
 function updateHud(nowMs: number): void {
@@ -754,7 +778,7 @@ function exportPerformance(): void {
   if (!telemetry || restoring || disposed) return;
   downloadJson(
     {
-      schemaVersion: 1,
+      schemaVersion: 2,
       capturedAt: new Date().toISOString(),
       runtime: getRuntimeMetadata(engine),
       ambientOcclusion: {
@@ -777,6 +801,8 @@ function exportPerformance(): void {
         chunkSize: generated.world.chunkSize,
         ...generated.world.getStats(),
         ...chunkRenderer.getGeometryStats(),
+        geometryScope: 'resident',
+        geometryMode: generated.world.voxelSize < 1 ? 'paired-greedy' : 'separate',
         structures: generated.structures.map(({ id, cells }) => ({
           id,
           initialVoxels: cells.length,
@@ -788,6 +814,11 @@ function exportPerformance(): void {
         })),
       },
       measurements: telemetry.snapshot(),
+      residency: {
+        ...residency.getDiagnostics(),
+        renderGeometryBytes: chunkRenderer.trackedGeometryBytes,
+        collisionGeometryBytes: chunkRenderer.trackedCollisionGeometryBytes,
+      },
       presentation: {
         biome: presentationBiome,
         shadowMapSize: shadows.getShadowMap()?.getSize(),
@@ -1242,6 +1273,8 @@ if (!disposed) {
       visuals?.aerialWreckPositions,
     );
     debris.updateInstances();
+    // Bodies launched by this frame can pin newly edited chunks before Havok steps.
+    syncTerrainResidency();
     updateReticle();
     if (nowMs - lastHudAt >= HUD_INTERVAL_MS) updateHud(nowMs);
     const physicsActive = scene.physicsEnabled;
