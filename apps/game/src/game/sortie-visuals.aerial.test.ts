@@ -16,7 +16,7 @@ describe('aerial sortie presentation', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
-    const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(42, 'relaxed'));
+    const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(42, 'relaxed', '1.8.0'));
     const snapshot = structuredClone(runtime.snapshot);
     const threat = snapshot.combat.threats.find(({ id }) => id === ID)!;
     const visuals = createSortieVisuals(scene, shadows, runtime.generated);
@@ -95,7 +95,7 @@ describe('aerial sortie presentation', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
-    const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(42, 'relaxed'));
+    const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(42, 'relaxed', '1.8.0'));
     const snapshot = structuredClone(runtime.snapshot);
     const threat = snapshot.combat.threats.find(({ id }) => id === ID)!;
     const visuals = createSortieVisuals(scene, shadows, runtime.generated);

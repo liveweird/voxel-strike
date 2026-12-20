@@ -59,7 +59,9 @@ export class SortieHud {
     const hasScout =
       generated.combat.threats?.some((threat) => threat.patrol?.kind === 'scout-loop') ?? false;
     const hasAircraft = generated.combat.threats?.some((threat) => threat.aerial !== undefined) ?? false;
-    getElement('scout-key').hidden = !hasScout;
+    const patrolKey = getElement('scout-key');
+    patrolKey.hidden = !hasScout;
+    patrolKey.textContent = generated.equipment ? 'Patrol' : 'Scout';
     getElement('air-key').hidden = !hasAircraft;
     getElement('mission-brief').textContent = hasAircraft
       ? 'Disable defenses, secure the field objective and extract. Watch for ground and air patrols.'
@@ -69,7 +71,9 @@ export class SortieHud {
     for (const objective of generated.mission.objectives) {
       const label =
         objective.type === 'destroy'
-          ? 'Disable air defenses'
+          ? generated.equipment
+            ? 'Disable defenses'
+            : 'Disable air defenses'
           : objective.type === 'rescue'
             ? 'Rescue the surveyor'
             : 'Retrieve field codes';

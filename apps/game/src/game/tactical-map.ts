@@ -74,7 +74,7 @@ export class TacticalMap {
       context.strokeRect(-radius, -radius, radius * 2, radius * 2);
       context.restore();
     };
-    const scout = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
+    const patrol = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
       const [x, y] = project(point);
       context.save();
       context.translate(x, y);
@@ -92,7 +92,7 @@ export class TacticalMap {
       context.font = 'bold 6px sans-serif';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText('S', x, y + 0.3);
+      context.fillText(generated.equipment ? 'P' : 'S', x, y + 0.3);
       context.restore();
     };
     const airThreat = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
@@ -114,7 +114,7 @@ export class TacticalMap {
       const color = active ? '#e98669' : '#817f73';
       const definition = threatDefinitions.get(threat.id);
       if (definition?.aerial) airThreat(threat.position, active ? '#ffc095' : color, active);
-      else if (definition?.patrol?.kind === 'scout-loop') scout(threat.position, color, active);
+      else if (definition?.patrol?.kind === 'scout-loop') patrol(threat.position, color, active);
       else circle(threat.position, 3.2, color, active);
     }
     for (const supply of snapshot.combat.supplies) {

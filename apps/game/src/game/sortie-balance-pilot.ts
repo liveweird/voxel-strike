@@ -35,6 +35,8 @@ export interface ReferenceSortieMetrics {
 export interface ReferenceSortiePilotOptions {
   /** Preserve the historical all-threat behavior unless a test explicitly exercises optional-aircraft pressure. */
   readonly engageOptionalAircraft?: boolean;
+  /** Skip the authored optional road patrol when exercising required objectives. */
+  readonly engageOptionalPatrol?: boolean;
 }
 
 /** A deterministic, deliberately simple pilot used only for generated-sortie balance checks. */
@@ -47,10 +49,14 @@ export function flyReferenceSortie(
 } {
   const combatConfig = resolveSortieRules(runtime.descriptor).combat;
   const ignoredThreatIds =
-    options.engageOptionalAircraft === false
+    options.engageOptionalAircraft === false || options.engageOptionalPatrol === false
       ? new Set(
           (runtime.generated.combat.threats ?? [])
-            .filter(({ aerial }) => aerial !== undefined)
+            .filter(
+              ({ aerial, patrol }) =>
+                (options.engageOptionalAircraft === false && aerial !== undefined) ||
+                (options.engageOptionalPatrol === false && patrol !== undefined),
+            )
             .map(({ id }) => id),
         )
       : undefined;

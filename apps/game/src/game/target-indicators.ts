@@ -5,6 +5,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
+import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 
 interface TargetView {
   element: HTMLElement;
@@ -30,12 +31,24 @@ export class TargetIndicators {
       element.dataset.threatId = threat.id;
       const mobile = threat.patrol?.kind === 'scout-loop';
       const aerial = threat.aerial !== undefined;
-      element.dataset.threatKind = aerial ? 'helicopter' : mobile ? 'scout' : 'turret';
+      const equipment = generated.equipment?.[threat.id];
+      element.dataset.threatKind = aerial
+        ? 'helicopter'
+        : equipment
+          ? mobile
+            ? 'patrol'
+            : 'ground'
+          : mobile
+            ? 'scout'
+            : 'turret';
+      if (equipment) element.dataset.equipment = equipment;
       element.title = aerial
         ? enemyHelicopterName(generated.mission.seed)
-        : mobile
-          ? 'Mobile scout'
-          : 'Defense turret';
+        : equipment
+          ? GROUND_EQUIPMENT_PRESENTATION[equipment].name
+          : mobile
+            ? 'Mobile scout'
+            : 'Defense turret';
       element.setAttribute('aria-label', element.title);
       element.hidden = true;
       const bar = document.createElement('i');
