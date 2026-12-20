@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- New generator 1.14/1.15 and rules 1.8 distinguish unarmored, light, heavy and aircraft protection. The cannon is effective against infantry and light vehicles; a direct rocket is favored against tanks. Splash, cover and self-damage retain their existing behavior. Historical generator/rules identities remain reproducible.
+
 ## [0.25.0] - 2026-12-20
 
 ### Added

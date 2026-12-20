@@ -75,8 +75,8 @@ for (const [generator, size, rules] of [
     await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
     if (size === 0.25) {
       const selector = page.getByLabel('Terrain detail');
-      await expect(selector).toHaveValue('1.13.0');
-      await selector.selectOption('1.12.0');
+      await expect(selector).toHaveValue('1.15.0');
+      await selector.selectOption('1.14.0');
       await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', '0.25');
       await page.getByRole('button', { name: 'Deploy', exact: true }).click();
       await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', '0.5', {

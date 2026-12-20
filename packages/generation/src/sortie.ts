@@ -12,6 +12,7 @@ import type {
   GroundPatrolDefinition,
   SupplyDefinition,
   ThreatDefinition,
+  ThreatProtectionClass,
 } from '@voxel-strike/simulation';
 import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
 
@@ -35,7 +36,10 @@ export const GROUND_FINE_GENERATOR_VERSION = '1.10.0';
 export const GROUND_EXTRA_FINE_GENERATOR_VERSION = '1.11.0';
 export const STRATEGIC_FINE_GENERATOR_VERSION = '1.12.0';
 export const STRATEGIC_EXTRA_FINE_GENERATOR_VERSION = '1.13.0';
-export const LATEST_GENERATOR_VERSION = STRATEGIC_FINE_GENERATOR_VERSION;
+export const ARMOR_FINE_GENERATOR_VERSION = '1.14.0';
+export const ARMOR_EXTRA_FINE_GENERATOR_VERSION = '1.15.0';
+export const LATEST_GENERATOR_VERSION = ARMOR_FINE_GENERATOR_VERSION;
+export const LATEST_EXTRA_FINE_GENERATOR_VERSION = ARMOR_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -51,6 +55,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
   STRATEGIC_FINE_GENERATOR_VERSION,
   STRATEGIC_EXTRA_FINE_GENERATOR_VERSION,
+  ARMOR_FINE_GENERATOR_VERSION,
+  ARMOR_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -296,6 +302,10 @@ export function generateSortie(
       return generateStrategicSortie(seed, version, GROUND_FINE_GENERATOR_VERSION);
     case STRATEGIC_EXTRA_FINE_GENERATOR_VERSION:
       return generateStrategicSortie(seed, version, GROUND_EXTRA_FINE_GENERATOR_VERSION);
+    case ARMOR_FINE_GENERATOR_VERSION:
+      return generateArmorSortie(seed, version, STRATEGIC_FINE_GENERATOR_VERSION);
+    case ARMOR_EXTRA_FINE_GENERATOR_VERSION:
+      return generateArmorSortie(seed, version, STRATEGIC_EXTRA_FINE_GENERATOR_VERSION);
   }
 }
 
@@ -735,6 +745,52 @@ function generateStrategicSortie(
         : landmark;
     }),
     equipment,
+  };
+}
+
+const EQUIPMENT_PROTECTION: Readonly<Record<GroundEquipmentId, ThreatProtectionClass>> = Object.freeze({
+  'uaz-469': 'unarmored',
+  'btr-80': 'light',
+  igla: 'unarmored',
+  strela: 'unarmored',
+  'bmp-2': 'light',
+  't-72': 'heavy',
+  't-80': 'heavy',
+  'zsu-23-4': 'light',
+  '2k22-tunguska-m': 'light',
+  '9k33-osa': 'light',
+  '9k37-buk': 'light',
+  's-300ps': 'light',
+  'scud-b': 'light',
+  'bm-21-grad': 'light',
+});
+
+type ArmorGeneratorVersion = typeof ARMOR_FINE_GENERATOR_VERSION | typeof ARMOR_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Assign protection to the existing deterministic roster without changing terrain, placements or random draws. */
+function generateArmorSortie(
+  seed: number,
+  version: ArmorGeneratorVersion,
+  baseVersion: StrategicGeneratorVersion,
+): GeneratedSortie {
+  const sortie = generateSortie(seed, baseVersion);
+  if (sortie.mission.source.type !== 'seeded')
+    throw new Error('Armor sortie requires a seeded base mission.');
+  const suffix = version === ARMOR_FINE_GENERATOR_VERSION ? 'v114' : 'v115';
+  const threats = (sortie.combat.threats ?? []).map((threat): ThreatDefinition => {
+    if (threat.aerial) return { ...threat, protectionClass: 'aircraft' };
+    const equipment = sortie.equipment?.[threat.id];
+    if (!equipment) throw new Error(`Missing equipment for armor threat ${threat.id}.`);
+    return { ...threat, protectionClass: EQUIPMENT_PROTECTION[equipment] };
+  });
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+    combat: { ...sortie.combat, threats },
   };
 }
 

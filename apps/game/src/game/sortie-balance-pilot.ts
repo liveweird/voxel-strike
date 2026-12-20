@@ -60,6 +60,9 @@ export function flyReferenceSortie(
             .map(({ id }) => id),
         )
       : undefined;
+  const protectionById = new Map(
+    (runtime.generated.combat.threats ?? []).map(({ id, protectionClass }) => [id, protectionClass]),
+  );
   let snapshot = runtime.snapshot;
   while (snapshot.status === 'active' && snapshot.combat.tick < MAX_REFERENCE_TICKS) {
     const position = snapshot.combat.flight.position;
@@ -81,8 +84,16 @@ export function flyReferenceSortie(
       const muzzle = { ...position, y: position.y + combatConfig.muzzleOffsetY };
       const impact = findWeaponImpact(runtime.terrain, muzzle, threat.position, snapshot.combat.threats);
       if (distance < 55) {
-        input.firePrimary = true;
-        input.fireSecondary = distance > 12 && (impact?.kind === 'terrain' || threat.armor >= 50);
+        const protection = protectionById.get(threat.id);
+        if (protection === undefined) {
+          input.firePrimary = true;
+          input.fireSecondary = distance > 12 && (impact?.kind === 'terrain' || threat.armor >= 50);
+        } else {
+          const heavy = protection === 'heavy';
+          input.fireSecondary =
+            snapshot.combat.resources.rockets > 0 && distance > 12 && (impact?.kind === 'terrain' || heavy);
+          input.firePrimary = !heavy || !input.fireSecondary;
+        }
         if (impact?.kind === 'terrain' && distance > 14) {
           input.move = direction(position, threat.position);
         }

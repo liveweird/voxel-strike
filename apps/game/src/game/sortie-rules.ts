@@ -17,6 +17,8 @@ import {
 import {
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
+  ARMOR_FINE_GENERATOR_VERSION,
+  ARMOR_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_FINE_GENERATOR_VERSION,
   STRATEGIC_FINE_GENERATOR_VERSION,
@@ -44,7 +46,8 @@ export const COLLISION_SORTIE_RULES_VERSION = '1.4.0';
 export const AERIAL_SORTIE_RULES_VERSION = '1.5.0';
 export const GROUND_SORTIE_RULES_VERSION = '1.6.0';
 export const STRATEGIC_SORTIE_RULES_VERSION = '1.7.0';
-export const LATEST_SORTIE_RULES_VERSION = STRATEGIC_SORTIE_RULES_VERSION;
+export const ARMOR_SORTIE_RULES_VERSION = '1.8.0';
+export const LATEST_SORTIE_RULES_VERSION = ARMOR_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -57,7 +60,8 @@ export type SortieRulesVersion =
   | typeof COLLISION_SORTIE_RULES_VERSION
   | typeof AERIAL_SORTIE_RULES_VERSION
   | typeof GROUND_SORTIE_RULES_VERSION
-  | typeof STRATEGIC_SORTIE_RULES_VERSION;
+  | typeof STRATEGIC_SORTIE_RULES_VERSION
+  | typeof ARMOR_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -186,6 +190,23 @@ const STRATEGIC_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const ARMOR_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      deepFreeze({
+        ...STRATEGIC_COMBAT_BY_DIFFICULTY[difficulty],
+        playerDamageByProtection: {
+          unarmored: { cannon: 24, directRocket: 70 },
+          light: { cannon: 12, directRocket: 70 },
+          heavy: { cannon: 3, directRocket: 70 },
+          aircraft: { cannon: 18, directRocket: 70 },
+        },
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 /** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
 function groundThreatProfiles(
   base: Readonly<CombatConfig['threat']>,
@@ -282,7 +303,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === GROUND_SORTIE_RULES_VERSION &&
         isGroundGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === STRATEGIC_SORTIE_RULES_VERSION &&
-        isStrategicGenerator(descriptor.generatorVersion));
+        isStrategicGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === ARMOR_SORTIE_RULES_VERSION &&
+        isArmorGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -305,6 +328,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = GROUND_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === STRATEGIC_SORTIE_RULES_VERSION)
     combat = STRATEGIC_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === ARMOR_SORTIE_RULES_VERSION)
+    combat = ARMOR_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -321,16 +346,22 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === COLLISION_SORTIE_RULES_VERSION ||
     value === AERIAL_SORTIE_RULES_VERSION ||
     value === GROUND_SORTIE_RULES_VERSION ||
-    value === STRATEGIC_SORTIE_RULES_VERSION
+    value === STRATEGIC_SORTIE_RULES_VERSION ||
+    value === ARMOR_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isArmorGenerator(version)) return ARMOR_SORTIE_RULES_VERSION;
   if (isStrategicGenerator(version)) return STRATEGIC_SORTIE_RULES_VERSION;
   if (isGroundGenerator(version)) return GROUND_SORTIE_RULES_VERSION;
   if (isAerialGenerator(version)) return AERIAL_SORTIE_RULES_VERSION;
   if (isDetailedGenerator(version)) return COLLISION_SORTIE_RULES_VERSION;
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
+}
+
+function isArmorGenerator(version: SortieGeneratorVersion): boolean {
+  return version === ARMOR_FINE_GENERATOR_VERSION || version === ARMOR_EXTRA_FINE_GENERATOR_VERSION;
 }
 
 function isStrategicGenerator(version: SortieGeneratorVersion): boolean {

@@ -25,6 +25,7 @@ import type {
   ThreatAttackConfig,
   ThreatAttackProfileId,
   ThreatDefinition,
+  ThreatProtectionClass,
 } from './types.js';
 import {
   findPlayerOrTerrainImpact,
@@ -233,7 +234,12 @@ function processCannon(
     targetId: impact.kind === 'threat' ? impact.threatId : null,
   });
   if (impact.kind === 'threat') {
-    damageThreat(state, impact.threatId, config.cannon.damage, emit);
+    const threat = state.threats.find(({ id }) => id === impact.threatId);
+    const damage =
+      threat?.protectionClass === undefined || config.playerDamageByProtection === undefined
+        ? config.cannon.damage
+        : config.playerDamageByProtection[threat.protectionClass].cannon;
+    damageThreat(state, impact.threatId, damage, emit);
   } else {
     commitDestruction(
       environment.destroyTerrain({
@@ -323,7 +329,15 @@ function advanceProjectiles(
               : null,
       });
       if (projectile.kind === 'rocket') {
-        applyExplosion(state, environment, config, impact.point, emit, commitDestruction);
+        applyExplosion(
+          state,
+          environment,
+          config,
+          impact.point,
+          impact.kind === 'threat' ? impact.threatId : undefined,
+          emit,
+          commitDestruction,
+        );
       } else if (impact.kind === 'player') {
         const shooter = state.threats.find(({ id }) => id === projectile.ownerId);
         damagePlayer(state, shooter?.attackConfig?.projectileDamage ?? config.threat.projectileDamage, emit);
@@ -343,14 +357,27 @@ function applyExplosion(
   environment: CombatEnvironment,
   config: Readonly<CombatConfig>,
   center: Readonly<WorldVector3>,
+  directThreatId: string | undefined,
   emit: EventEmitter,
   commitDestruction: CommitDestruction,
 ): void {
   const targets = [
-    { id: state.flight.playerId, position: state.flight.position },
-    ...state.threats.map(({ id, position }) => ({ id, position })),
+    { id: state.flight.playerId, position: state.flight.position, protectionClass: undefined },
+    ...state.threats.map(({ id, position, protectionClass }) => ({ id, position, protectionClass })),
   ].sort((a, b) => a.id.localeCompare(b.id));
   const pendingDamage = targets.flatMap((target) => {
+    if (
+      target.id === directThreatId &&
+      target.protectionClass !== undefined &&
+      config.playerDamageByProtection !== undefined
+    ) {
+      return [
+        {
+          id: target.id,
+          damage: config.playerDamageByProtection[target.protectionClass].directRocket,
+        },
+      ];
+    }
     const distance = distanceBetween(center, target.position);
     if (
       distance > config.rocket.blastRadius ||
@@ -546,6 +573,9 @@ function validateDefinition(definition: CombatDefinition): void {
   for (const threat of definition.threats ?? []) {
     if (!Number.isSafeInteger(threat.armor) || threat.armor <= 0 || threat.armor > MAX_RESOURCE)
       throw new RangeError(`Threat ${threat.id} armor must be positive and bounded.`);
+    if (threat.protectionClass !== undefined && !isThreatProtectionClass(threat.protectionClass)) {
+      throw new RangeError(`Threat ${threat.id} protection class is unsupported.`);
+    }
     validateGroundPatrol(threat);
     validateAerialPatrol(threat);
     validateGroundThreatExtensions(threat);
@@ -664,6 +694,27 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   }
   if (config.aerial) validateAerialConfig(config.aerial);
   validateThreatProfileConfig(config.threatProfiles);
+  validatePlayerDamageByProtection(config.playerDamageByProtection);
+}
+
+function validatePlayerDamageByProtection(config: CombatConfig['playerDamageByProtection']): void {
+  if (!config) return;
+  const classes: readonly ThreatProtectionClass[] = ['unarmored', 'light', 'heavy', 'aircraft'];
+  const keys = Object.keys(config);
+  if (keys.length !== classes.length || keys.some((key) => !isThreatProtectionClass(key))) {
+    throw new RangeError('Player damage protection classes must be complete and supported.');
+  }
+  for (const protectionClass of classes) {
+    const tuning = config[protectionClass];
+    if (
+      !tuning ||
+      ![tuning.cannon, tuning.directRocket].every(
+        (value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_DAMAGE,
+      )
+    ) {
+      throw new RangeError(`Player damage tuning for ${protectionClass} is invalid.`);
+    }
+  }
 }
 
 function validateActorBounds(
@@ -856,6 +907,10 @@ function isThreatAttackProfileId(value: string): value is ThreatAttackProfileId 
   );
 }
 
+function isThreatProtectionClass(value: string): value is ThreatProtectionClass {
+  return value === 'unarmored' || value === 'light' || value === 'heavy' || value === 'aircraft';
+}
+
 function resolveThreatAttackConfig(
   profile: ThreatDefinition['attackProfile'],
   config: Readonly<CombatConfig>,
@@ -973,6 +1028,16 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
               profile ? { ...profile } : profile,
             ]),
           ),
+        }
+      : {}),
+    ...(config.playerDamageByProtection
+      ? {
+          playerDamageByProtection: Object.fromEntries(
+            Object.entries(config.playerDamageByProtection).map(([protectionClass, tuning]) => [
+              protectionClass,
+              { ...tuning },
+            ]),
+          ) as CombatConfig['playerDamageByProtection'],
         }
       : {}),
   };

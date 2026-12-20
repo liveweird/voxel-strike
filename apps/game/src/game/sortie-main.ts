@@ -1,7 +1,4 @@
-import {
-  STRATEGIC_FINE_GENERATOR_VERSION,
-  STRATEGIC_EXTRA_FINE_GENERATOR_VERSION,
-} from '@voxel-strike/generation';
+import { LATEST_GENERATOR_VERSION, LATEST_EXTRA_FINE_GENERATOR_VERSION } from '@voxel-strike/generation';
 import './sortie.css';
 import './pause-controls.css';
 
@@ -217,9 +214,9 @@ function startSortie(seed: number): void {
 }
 
 function selectedTerrainDetail() {
-  return terrainDetailSelect.value === STRATEGIC_EXTRA_FINE_GENERATOR_VERSION
-    ? STRATEGIC_EXTRA_FINE_GENERATOR_VERSION
-    : STRATEGIC_FINE_GENERATOR_VERSION;
+  return terrainDetailSelect.value === LATEST_EXTRA_FINE_GENERATOR_VERSION
+    ? LATEST_EXTRA_FINE_GENERATOR_VERSION
+    : LATEST_GENERATOR_VERSION;
 }
 
 function selectedDifficulty() {
@@ -291,9 +288,7 @@ function installRuntime(next: SortieRuntime): void {
   seedInput.value = String(generated.mission.seed);
   difficultySelect.value = next.descriptor.difficulty;
   terrainDetailSelect.value =
-    next.generated.world.voxelSize === 0.25
-      ? STRATEGIC_EXTRA_FINE_GENERATOR_VERSION
-      : STRATEGIC_FINE_GENERATOR_VERSION;
+    next.generated.world.voxelSize === 0.25 ? LATEST_EXTRA_FINE_GENERATOR_VERSION : LATEST_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   const terrainName =

@@ -8,6 +8,7 @@ import {
   COLLISION_SORTIE_RULES_VERSION,
   GROUND_SORTIE_RULES_VERSION,
   STRATEGIC_SORTIE_RULES_VERSION,
+  ARMOR_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -53,7 +54,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new strategic encounters to 1.12/1.7', () => {
+  it('keeps published generators on their rules family and defaults new armor encounters to 1.14/1.8', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -73,14 +74,15 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.12.0',
-      rulesVersion: '1.7.0',
+      generatorVersion: '1.14.0',
+      rulesVersion: '1.8.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
     expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
     expect(latestSortieDescriptor(1, 'standard', '1.10.0').rulesVersion).toBe('1.6.0');
     expect(latestSortieDescriptor(1, 'standard', '1.11.0').rulesVersion).toBe('1.6.0');
     expect(latestSortieDescriptor(1, 'standard', '1.13.0').rulesVersion).toBe('1.7.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.15.0').rulesVersion).toBe('1.8.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -158,6 +160,20 @@ describe('versioned sortie rules', () => {
     expectRecursivelyFrozen(modern);
   });
 
+  it.each(DIFFICULTIES)('adds only immutable player weapon effectiveness on %s', (difficulty) => {
+    const historical = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.12.0'));
+    const modern = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.14.0'));
+    const playerDamageByProtection = {
+      unarmored: { cannon: 24, directRocket: 70 },
+      light: { cannon: 12, directRocket: 70 },
+      heavy: { cannon: 3, directRocket: 70 },
+      aircraft: { cannon: 18, directRocket: 70 },
+    };
+    expect(modern.descriptor.rulesVersion).toBe(ARMOR_SORTIE_RULES_VERSION);
+    expect(modern.combat).toEqual({ ...historical.combat, playerDamageByProtection });
+    expectRecursivelyFrozen(modern);
+  });
+
   it('accepts only the published modern generator and rules compatibility matrix', () => {
     const compatible = new Set([
       '1.0.0/1.1.0',
@@ -178,6 +194,8 @@ describe('versioned sortie rules', () => {
       '1.11.0/1.6.0',
       '1.12.0/1.7.0',
       '1.13.0/1.7.0',
+      '1.14.0/1.8.0',
+      '1.15.0/1.8.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -187,6 +205,7 @@ describe('versioned sortie rules', () => {
       AERIAL_SORTIE_RULES_VERSION,
       GROUND_SORTIE_RULES_VERSION,
       STRATEGIC_SORTIE_RULES_VERSION,
+      ARMOR_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

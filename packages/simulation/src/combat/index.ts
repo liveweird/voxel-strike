@@ -22,4 +22,5 @@ export type {
   ThreatAttackProfileId,
   ThreatConfig,
   ThreatDefinition,
+  ThreatProtectionClass,
 } from './types.js';

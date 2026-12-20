@@ -52,6 +52,8 @@ export interface ThreatDefinition {
   readonly position: Readonly<WorldVector3>;
   readonly radius: number;
   readonly armor: number;
+  /** Internal damage-response category. Omitted definitions retain the published uniform damage rules. */
+  readonly protectionClass?: ThreatProtectionClass;
   readonly patrol?: GroundPatrolDefinition;
   readonly aerial?: AerialPatrolDefinition;
   /** Optional fictional ground-actor attack profile; absent uses the published global tuning. */
@@ -73,6 +75,8 @@ export interface ThreatConfig {
 }
 
 export type ThreatAttackProfileId = 'infantry' | 'armored' | 'air-defense' | 'strategic-defense';
+
+export type ThreatProtectionClass = 'unarmored' | 'light' | 'heavy' | 'aircraft';
 
 export type ThreatAttackConfig = Pick<
   ThreatConfig,
@@ -152,6 +156,15 @@ export interface CombatConfig {
   readonly collisionDamage?: Readonly<CollisionDamageConfig>;
   readonly aerial?: Readonly<AerialThreatConfig>;
   readonly threatProfiles?: Readonly<Partial<Record<ThreatAttackProfileId, Readonly<ThreatAttackConfig>>>>;
+  readonly playerDamageByProtection?: Readonly<
+    Record<
+      ThreatProtectionClass,
+      Readonly<{
+        cannon: number;
+        directRocket: number;
+      }>
+    >
+  >;
 }
 
 export interface CombatFrame {
@@ -172,6 +185,7 @@ export interface MutableThreat {
   position: WorldVector3;
   radius: number;
   armor: number;
+  protectionClass?: ThreatProtectionClass;
   aimingAt: WorldVector3 | null;
   windupTicksRemaining: number;
   readyAtTick: number;
