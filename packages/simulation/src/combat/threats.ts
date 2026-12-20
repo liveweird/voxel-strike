@@ -36,11 +36,7 @@ export function updateThreats(
     const canSeePlayer =
       distanceBetween(threat.position, playerPosition) <= config.threat.detectionRange &&
       hasExplosionLineOfSight(environment, threat.position, playerPosition);
-    if (
-      !canSeePlayer ||
-      (threat.aerial && threat.aerial.phase !== 'engage') ||
-      tick < threat.readyAtTick
-    ) {
+    if (!canSeePlayer || (threat.aerial && threat.aerial.phase !== 'engage') || tick < threat.readyAtTick) {
       threat.aimingAt = null;
       threat.windupTicksRemaining = 0;
       continue;
@@ -169,8 +165,7 @@ function advanceAerialThreat(
     const damage = Math.min(
       tuning.collisionDamage.maxDamage,
       Math.round(
-        (result.impact.speed - tuning.collisionDamage.minimumSpeed) *
-          tuning.collisionDamage.damagePerSpeed,
+        (result.impact.speed - tuning.collisionDamage.minimumSpeed) * tuning.collisionDamage.damagePerSpeed,
       ),
     );
     if (damage > 0) {

@@ -4,13 +4,7 @@ import {
   type SortieCommand,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import {
-  VoxelWorld,
-  surfaceHeight,
-  sweepVoxelBox,
-  traceSegment,
-  type VoxelHit,
-} from '@voxel-strike/voxels';
+import { VoxelWorld, surfaceHeight, sweepVoxelBox, traceSegment, type VoxelHit } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -48,10 +42,7 @@ class AirEnvironment implements CombatEnvironment {
     return undefined;
   }
 
-  traceTerrain(
-    start: Readonly<WorldVector3>,
-    end: Readonly<WorldVector3>,
-  ): Readonly<VoxelHit> | undefined {
+  traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined {
     if (!this.covered) return undefined;
     return {
       voxel: { x: 1, y: 1, z: 1 },
@@ -89,9 +80,7 @@ describe('authoritative aerial threats', () => {
     route[1]!.x = 13;
 
     for (let tick = 1; tick <= 90; tick += 1) {
-      expect(first.step(command(tick)).snapshot.threats).toEqual(
-        second.step(command(tick)).snapshot.threats,
-      );
+      expect(first.step(command(tick)).snapshot.threats).toEqual(second.step(command(tick)).snapshot.threats);
     }
     const threat = first.getSnapshot().threats[0]!;
     expect(threat.position.x).toBeGreaterThan(18);
@@ -101,8 +90,21 @@ describe('authoritative aerial threats', () => {
 
   it.each([
     ['one waypoint', [{ x: 12, z: 12 }]],
-    ['duplicate closure', [{ x: 12, z: 12 }, { x: 20, z: 12 }, { x: 12, z: 12 }]],
-    ['non-finite waypoint', [{ x: 12, z: 12 }, { x: Number.NaN, z: 12 }]],
+    [
+      'duplicate closure',
+      [
+        { x: 12, z: 12 },
+        { x: 20, z: 12 },
+        { x: 12, z: 12 },
+      ],
+    ],
+    [
+      'non-finite waypoint',
+      [
+        { x: 12, z: 12 },
+        { x: Number.NaN, z: 12 },
+      ],
+    ],
   ])('rejects %s', (_label, waypoints) => {
     expect(() => createCombatSession(aerialDefinition(waypoints), new AirEnvironment(), airConfig())).toThrow(
       /aerial patrol/,
@@ -216,8 +218,7 @@ describe('authoritative aerial threats', () => {
         (event) => event.type === 'damage-applied' && event.targetId === 'hind-one',
       );
       expect(
-        frame.snapshot.threats[0]!.position.x +
-          AERIAL_THREAT_CONFIG.flight.collision!.halfExtents.x,
+        frame.snapshot.threats[0]!.position.x + AERIAL_THREAT_CONFIG.flight.collision!.halfExtents.x,
       ).toBeLessThanOrEqual(wallX + 1e-8);
       if (damage) damageTicks.push(tick);
     }
@@ -231,14 +232,10 @@ describe('authoritative aerial threats', () => {
   });
 
   it('resolves a lethal player hit before aerial movement or fire', () => {
-    const session = createCombatSession(
-      aerialDefinition(undefined, 10),
-      new AirEnvironment(),
-      {
-        ...airConfig(),
-        cannon: { ...DEFAULT_COMBAT_CONFIG.cannon, damage: 10 },
-      },
-    );
+    const session = createCombatSession(aerialDefinition(undefined, 10), new AirEnvironment(), {
+      ...airConfig(),
+      cannon: { ...DEFAULT_COMBAT_CONFIG.cannon, damage: 10 },
+    });
     const initial = session.getSnapshot().threats[0]!.position;
     const frame = session.step(command(1, { firePrimary: true }, initial));
     expect(frame.snapshot.threats[0]).toMatchObject({ position: initial, armor: 0, aimingAt: null });

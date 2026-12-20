@@ -763,7 +763,9 @@ function validateAerialPatrol(threat: NonNullable<CombatDefinition['threats']>[n
     const waypoint = aerial.waypoints[index]!;
     const next = aerial.waypoints[(index + 1) % aerial.waypoints.length]!;
     if (waypoint.x === next.x && waypoint.z === next.z) {
-      throw new RangeError(`Threat ${threat.id} aerial patrol must not repeat consecutive or closure waypoints.`);
+      throw new RangeError(
+        `Threat ${threat.id} aerial patrol must not repeat consecutive or closure waypoints.`,
+      );
     }
   }
 }
