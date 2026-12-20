@@ -4,6 +4,17 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Independent movement and aim deadzone settings, live stick readings and persisted controller calibration in the pause-menu Controls panel. An active controller disconnect pauses flight and announces the loss; resuming requires an explicit action and a fresh release of held gameplay buttons.
+- Distinct synthesized launch cues for MANPAD, ground SAM and air-to-air missiles, with the established spatial mix and voice limits.
+- Current-generation warehouse flight collision and controlled typed-weapon difficulty calibration evidence across both fine grids.
+
+### Fixed
+
+- The Sound control starts enabled-but-locked audio with one explicit gesture and reports pending or failed activation with a retry. The pause menu offers an independently reachable preflight mute preference.
+- Pointer aim clears when the pointer leaves the flight canvas.
+
 ## [0.29.0] - 2026-12-20
 
 ### Added

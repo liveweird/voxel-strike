@@ -194,6 +194,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: placement avoids mission-critical paths, objectives and structures, matching seeds reproduce detail, and both fine density presets pass visual, destruction, lifecycle and resource checks.
   - Evidence: 963 local tests, static checks and dependency audit passed. [Matched browser diagnostics](../docs/gameplay/desert-detail-results/v029/README.md) verified 35 shrub clusters, 9 grass tufts and 7 rock clusters in seed 8 with about 6% more render and collision triangles. Generation tests cover placement, destruction and ownership; [96 reference sorties](../docs/gameplay/balance-results/desert-1.20/README.md) passed both fine grids. Native GPU and forest calibration remain separate backlog items.
 
+- [x] **6.14 Controller and audio calibration support (VS-008, v0.30)**
+  - Add independently persisted stick deadzones, readable live controller diagnostics and safe pause on active controller loss. Keep game audio activation and retry explicit, allow preflight mute, distinguish hostile missile launch cues and preserve published flight and difficulty rules.
+  - Acceptance: keyboard-accessible compact pause controls, pointer exit, synthetic device loss/reconnection, held-fire suppression, preference persistence, audio startup and mute/retry regressions pass. Exercise current warehouse geometry and controlled hostile pressure in both terrain densities.
+  - Evidence: [v0.30 calibration results](../docs/gameplay/calibration-results/v030/README.md) record current flight/collision and difficulty scenarios, controller settings and audio behavior. Physical controller, audible desktop and ordinary-player pacing checks remain open under VS-008 and the related milestone acceptance items.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
