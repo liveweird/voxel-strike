@@ -1,0 +1,9 @@
+# Armor effectiveness reference-pilot validation
+
+The candidate generator 1.14/1.15 and rules 1.8 assign target protection classes while retaining the existing terrain, aircraft, objectives and equipment roster. The reference pilot uses protection rather than current HP to select weapons. It prefers cannon fire against unarmored, light and airborne targets, reserves rockets for heavy armor or terrain cover, and falls back to cannon fire when rockets are exhausted.
+
+## Fine (0.5 units)
+
+The [357-case report](fine-357.json) covers 119 deterministic seeds across all three difficulty presets, with zero failures. Its deterministic result digest is `8eea0045fb0587633bb07713afeb2690bcb77d1cb297948ab415caba9093d92d`. Completion took 931–1,305 simulation ticks. The median remaining cannon ammunition was 480 rounds (range 460–486); median remaining rockets were 14 (range 9–16). Every reference route ended at full player armor. This precise scripted pilot measures solvability and weapon economy. Ordinary-player exposure and pacing remain desktop playtest concerns.
+
+The run exercised feature commit `9b29cf5` before release package versioning, so the raw report records the base package version 0.24.1 and the exact candidate generator/rules identity. Wall-clock timings reflect concurrent container activity and are excluded from the deterministic result digest.
