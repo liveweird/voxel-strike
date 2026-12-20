@@ -30,22 +30,22 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-020 | Completed | Helicopter collision response | v0.19.1 separates desired clearance from occupied-voxel contacts, rebounds on impacts and applies armor loss. Both fine densities pass the exact shelter and warehouse regressions, save continuation and the 24-case reference-pilot matrix. Normal browser replay import and keyboard controls verify warehouse impact feedback. Human envelope and flight calibration continues in VS-008. [Investigation](docs/gameplay/flight-collisions.md). |
 
 | VS-021 | Completed | Directional helicopter and rotor shadows | v0.20 replaces the elliptical footprint with pose-dependent directional geometry shadows and adds bounded combat effects. Both fine grids pass matched visual, destruction and lifecycle comparisons. Native shadow-only idle comparisons support the selected configuration; the combined native effects comparison continues under VS-007. [Evidence](docs/performance-results/2026-12-20-combat-presentation/README.md). |
-| VS-022 | Active | Recognizable military miniatures | v0.21 delivers the original AH-64D Longbow, deployed UAZ-469/BTR-80 scouts and Igla/Strela infantry assets. [Visual evidence and references](docs/gameplay/military-miniatures.md). v0.22 adds the original Hind, Havoc and Ka-50. [Air-combat evidence](docs/gameplay/air-combat.md). v0.23 adds BMP-2, T-72, T-80, Shilka and Tunguska-M and deploys the infantry variants. [Ground combat](docs/gameplay/ground-combat.md). The strategic batch continues in v0.24. Keep the full requested equipment roster and acceptance criteria in the [art direction](docs/gameplay/art-direction.md#military-miniature-roster). |
+| VS-022 | Completed | Recognizable military miniatures | v0.21 delivers the original AH-64D Longbow, deployed UAZ-469/BTR-80 scouts and Igla/Strela infantry assets. [Visual evidence and references](docs/gameplay/military-miniatures.md). v0.22 adds the original Hind, Havoc and Ka-50. [Air-combat evidence](docs/gameplay/air-combat.md). v0.23 adds BMP-2, T-72, T-80, Shilka and Tunguska-M and deploys the infantry variants. [Ground combat](docs/gameplay/ground-combat.md). v0.24 adds original 9K33 Osa, 9K37 Buk, S-300PS, Scud-B and BM-21 Grad models. [Strategic combat](docs/gameplay/strategic-combat.md). Keep the full requested equipment roster and acceptance criteria in the [art direction](docs/gameplay/art-direction.md#military-miniature-roster). |
 | VS-023 | Completed | Enemy helicopters and air-to-air combat | v0.22 delivers deterministic optional flying threats and the Mi-24 Hind, Mi-28 Havoc and Ka-50 miniatures with pointer/gamepad air targeting, wreck descent, and versioned generation/rules. Broad reference-pilot sweep completed 357/357; both densities passed ordinary pointer/gamepad engagements and save restoration. [Evidence](docs/gameplay/air-combat.md). |
-| VS-024 | Active | Ground enemy and strategic-objective variety | v0.23 implements infantry, wheeled/tracked patrol, armored and mobile air-defense archetypes. Longer-range defense and strategic-objective encounters follow in v0.24. Each equipment model can share a readable gameplay archetype; mission variations and balance remain versioned. See the [roster](docs/gameplay/art-direction.md#military-miniature-roster). |
+| VS-024 | Completed | Ground enemy and strategic-objective variety | v0.23 implements infantry, wheeled/tracked patrol, armored and mobile air-defense archetypes. v0.24 adds seeded ground/strategic families with longer-range defenses and passive required launcher targets. [Evidence](docs/gameplay/strategic-combat.md). Each equipment model can share a readable gameplay archetype; mission variations and balance remain versioned. See the [roster](docs/gameplay/art-direction.md#military-miniature-roster). |
 
 ## Next active work
 
-| Target | Scope                                                                                                           |
-| ------ | --------------------------------------------------------------------------------------------------------------- |
-| v0.20  | Completed: combat effects and believable aircraft shadows (VS-021).                                             |
-| v0.21  | Completed: military miniature asset pipeline, AH-64D Longbow and initial ground-model batch (VS-022).           |
-| v0.22  | Completed: flying enemies and air-to-air combat with Mi-24, Mi-28 and Ka-50 (VS-023).                           |
-| v0.23  | Completed: armored ground and mobile air-defense models and encounter types (VS-022, VS-024).                   |
-| v0.24  | Strategic air-defense, rocket/artillery and missile-system models; broader mission objectives (VS-022, VS-024). |
-| v0.25  | Human desktop flight, collision, difficulty, audio and gamepad calibration (VS-008).                            |
-| v0.26  | Representative target-GPU performance, destruction and memory validation (VS-007, VS-014).                      |
-| v1.0   | Stable single-player release after milestone acceptance checks.                                                 |
+| Target | Scope                                                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| v0.20  | Completed: combat effects and believable aircraft shadows (VS-021).                                                        |
+| v0.21  | Completed: military miniature asset pipeline, AH-64D Longbow and initial ground-model batch (VS-022).                      |
+| v0.22  | Completed: flying enemies and air-to-air combat with Mi-24, Mi-28 and Ka-50 (VS-023).                                      |
+| v0.23  | Completed: armored ground and mobile air-defense models and encounter types (VS-022, VS-024).                              |
+| v0.24  | Completed: strategic air-defense, rocket/artillery and missile-system models; broader mission objectives (VS-022, VS-024). |
+| v0.25  | Human desktop flight, collision, difficulty, audio and gamepad calibration (VS-008).                                       |
+| v0.26  | Representative target-GPU performance, destruction and memory validation (VS-007, VS-014).                                 |
+| v1.0   | Stable single-player release after milestone acceptance checks.                                                            |
 
 The numbers are planning targets. Split larger batches into additional minor releases when needed, with compatible fixes in patch releases.
 

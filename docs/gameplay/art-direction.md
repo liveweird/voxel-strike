@@ -71,3 +71,5 @@ v0.21 delivers the original Longbow player miniature, BTR-80 and armed UAZ-469 s
 v0.22 delivers the three original hostile helicopter miniatures, with distinct tandem or single cockpits, rotor configurations, weapon attachments and opaque caster shadows. The [air-combat review](air-combat.md) includes the close-up model lineup and ordinary Fine/Extra fine engagement screenshots.
 
 v0.23 deploys all four ground roles with original BMP-2, T-72, T-80, ZSU-23-4 Shilka and Tunguska-M models and the earlier recon/infantry assets. The [ground-combat review](ground-combat.md) records the miniature lineup, recognizable silhouettes, physical support and browser scenarios.
+
+v0.24 completes the scheduled equipment roster with original Osa, Buk, S-300PS, Scud-B and Grad models. See the [strategic miniature review](strategic-combat.md) for the final model lineup and ordinary gameplay evidence.

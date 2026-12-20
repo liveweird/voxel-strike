@@ -8,42 +8,40 @@ Generator `1.1.0` chooses one of three desert arrangements and one of three requ
 
 The fixed-tick reference pilot completes all nine layout and target-pair branches without changing terrain, resources or mission state outside ordinary flight, weapon and interaction commands. This pilot uses precise movement and aiming, so its completion time establishes a lower-bound reference for a familiar route rather than a human session-duration target.
 
-| Seed | Layout | Difficulty | Completion tick | Armor | Fuel ticks | Cannon | Rockets |
-| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 8 | Crosswind | Relaxed | 987 | 100 | 20,613 | 487 | 13 |
-| 0 | Crosswind | Standard | 911 | 100 | 20,689 | 487 | 13 |
-| 7 | Crosswind | Veteran | 959 | 100 | 20,641 | 487 | 13 |
-| 12 | Crescent | Veteran | 1,022 | 100 | 20,578 | 480 | 12 |
-| 4 | Crescent | Relaxed | 1,180 | 100 | 20,420 | 480 | 12 |
-| 3 | Crescent | Standard | 1,047 | 100 | 20,553 | 487 | 13 |
-| 5 | Diagonal | Standard | 1,080 | 100 | 20,520 | 487 | 13 |
-| 1 | Diagonal | Veteran | 826 | 100 | 20,774 | 487 | 13 |
-| 2 | Diagonal | Relaxed | 789 | 100 | 20,811 | 487 | 13 |
+| Seed | Layout    | Difficulty | Completion tick | Armor | Fuel ticks | Cannon | Rockets |
+| ---: | --------- | ---------- | --------------: | ----: | ---------: | -----: | ------: |
+|    8 | Crosswind | Relaxed    |             987 |   100 |     20,613 |    487 |      13 |
+|    0 | Crosswind | Standard   |             911 |   100 |     20,689 |    487 |      13 |
+|    7 | Crosswind | Veteran    |             959 |   100 |     20,641 |    487 |      13 |
+|   12 | Crescent  | Veteran    |           1,022 |   100 |     20,578 |    480 |      12 |
+|    4 | Crescent  | Relaxed    |           1,180 |   100 |     20,420 |    480 |      12 |
+|    3 | Crescent  | Standard   |           1,047 |   100 |     20,553 |    487 |      13 |
+|    5 | Diagonal  | Standard   |           1,080 |   100 |     20,520 |    487 |      13 |
+|    1 | Diagonal  | Veteran    |             826 |   100 |     20,774 |    487 |      13 |
+|    2 | Diagonal  | Relaxed    |             789 |   100 |     20,811 |    487 |      13 |
 
 The reference pilot defeats all live threats and avoids every hit. No supply pickup is needed in these routes. A separate controlled exposure scenario enters the same hostile perimeter without firing, then verifies that armor failure occurs progressively sooner on Standard and Veteran than on Relaxed. This establishes that the presets affect actual combat outcomes even though precise automated flight avoids that pressure in the completion scenarios.
 
 Desktop playtesting remains necessary to calibrate resource pressure, encounter readability and typical session duration. Versioned replay fixtures retain the current configuration when future tuning is introduced.
 
-
 ## Generator 1.2 patrol balance
 
 The new default generator and rules 1.2 add the optional scout while retaining the same presets, weapon/resource budgets and required mission targets. The reference pilot uses normal commands and engages every live threat, including the scout. All nine layout/target-pair branches and the uint32 boundary seeds complete successfully. These are deterministic reference routes; desktop human-session calibration remains pending.
 
-| Seed | Layout | Difficulty | Completion tick | Armor | Fuel ticks | Cannon | Rockets |
-| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 8 | Crosswind | Relaxed | 1,001 | 100 | 20,599 | 484 | 13 |
-| 0 | Crosswind | Standard | 988 | 100 | 20,612 | 484 | 13 |
-| 7 | Crosswind | Veteran | 970 | 100 | 20,630 | 484 | 13 |
-| 12 | Crescent | Veteran | 1,103 | 100 | 20,497 | 484 | 13 |
-| 4 | Crescent | Relaxed | 1,168 | 100 | 20,432 | 484 | 13 |
-| 3 | Crescent | Standard | 1,061 | 100 | 20,539 | 484 | 13 |
-| 5 | Diagonal | Standard | 1,068 | 100 | 20,532 | 484 | 13 |
-| 1 | Diagonal | Veteran | 921 | 100 | 20,679 | 484 | 13 |
-| 2 | Diagonal | Relaxed | 773 | 100 | 20,827 | 484 | 13 |
-| 4,294,967,295 | Boundary | Standard | 820 | 100 | 20,780 | 484 | 13 |
+|          Seed | Layout    | Difficulty | Completion tick | Armor | Fuel ticks | Cannon | Rockets |
+| ------------: | --------- | ---------- | --------------: | ----: | ---------: | -----: | ------: |
+|             8 | Crosswind | Relaxed    |           1,001 |   100 |     20,599 |    484 |      13 |
+|             0 | Crosswind | Standard   |             988 |   100 |     20,612 |    484 |      13 |
+|             7 | Crosswind | Veteran    |             970 |   100 |     20,630 |    484 |      13 |
+|            12 | Crescent  | Veteran    |           1,103 |   100 |     20,497 |    484 |      13 |
+|             4 | Crescent  | Relaxed    |           1,168 |   100 |     20,432 |    484 |      13 |
+|             3 | Crescent  | Standard   |           1,061 |   100 |     20,539 |    484 |      13 |
+|             5 | Diagonal  | Standard   |           1,068 |   100 |     20,532 |    484 |      13 |
+|             1 | Diagonal  | Veteran    |             921 |   100 |     20,679 |    484 |      13 |
+|             2 | Diagonal  | Relaxed    |             773 |   100 |     20,827 |    484 |      13 |
+| 4,294,967,295 | Boundary  | Standard   |             820 |   100 |     20,780 |    484 |      13 |
 
 Every reference route destroys the scout and retains full armor without a supply pickup. The [v1.2 replay fixtures](../../apps/game/src/game/fixtures/README-v120.md) preserve moving and destroyed scout states, edited terrain, exact save identity and deterministic continuation. The production Chromium scenario targets a moving scout using the visible indicator and ordinary cannon input, then verifies its wreck state on reload.
-
 
 ## Broad deterministic seed sweep
 
@@ -51,11 +49,11 @@ The optional `sweep:sorties` diagnostic exercises a selected supported generator
 
 Two independent pinned Node 24.24.0 container runs used game version 0.11.0, generator/rules 1.2.0 and save format 2.0.0. Both completed all 357 cases without a failure, in 44.4 and 49.1 seconds. The authoritative gameplay source matches v0.11.0 commit `f1de73b91d35a7b8265eeed731e2621bc51697b1`. A third run after integrating explicit seed and runtime-identity validation completed all 357 cases in 42.3 seconds. All three produce the same SHA-256 digest of result values excluding machine-dependent elapsed times, `a5a3078e7e51f7d99efbb7159ac4a7fcc5627216e185cc9d991560c240a5a4ca`.
 
-| Preset | Successful cases | Completion tick range | Armor | Fuel ticks remaining | Cannon remaining | Rockets remaining |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Relaxed | 119/119 | 760–1,247 | 100 | 20,353–20,840 | 474–484 | 11–13 |
-| Standard | 119/119 | 760–1,247 | 100 | 20,353–20,840 | 474–484 | 11–13 |
-| Veteran | 119/119 | 760–1,247 | 100 | 20,353–20,840 | 474–484 | 11–13 |
+| Preset   | Successful cases | Completion tick range | Armor | Fuel ticks remaining | Cannon remaining | Rockets remaining |
+| -------- | ---------------: | --------------------: | ----: | -------------------: | ---------------: | ----------------: |
+| Relaxed  |          119/119 |             760–1,247 |   100 |        20,353–20,840 |          474–484 |             11–13 |
+| Standard |          119/119 |             760–1,247 |   100 |        20,353–20,840 |          474–484 |             11–13 |
+| Veteran  |          119/119 |             760–1,247 |   100 |        20,353–20,840 |          474–484 |             11–13 |
 
 Every reference route disabled all four threats, removed 163–353 voxels and required no resupply. Its precise aim and movement avoid all hostile damage on these sampled routes; the controlled exposure tests remain the evidence for different enemy difficulty behavior. These automated completions establish broad generated-layout accessibility and reproducibility. Human playtesting is still needed for enjoyable pacing and resource pressure.
 
@@ -95,10 +93,10 @@ docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
 
 ## Desktop calibration session
 
-Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. Record the release, seed, generator, rules, difficulty, input device, render resolution and browser. Start with seed 42 on Standard, then seed 43 on Standard. Use ordinary flight, aiming and hover interactions; capture separate results for keyboard/pointer and a physical gamepad when available.
+Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. Record the release, seed, generator, rules, difficulty, input device, render resolution and browser. Start with seed 42 on Standard, then seed 43 on Standard. Use seed 67 under generator 1.12/rules 1.7 for an Osa and Scud-B strategic operation and seed 10 under 1.13/1.7 for an Extra fine S-300PS and Grad operation. Use ordinary flight, aiming and hover interactions; capture separate results for keyboard/pointer and a physical gamepad when available.
 
-- Fly from the staging pad, engage air defenses, secure the field objective and extract. Observe whether steering, braking, target selection and hover acquisition feel predictable.
-- Use one supply pad during a sortie and confirm the map, interaction progress, pickup sound and resource changes are understandable. Engage or bypass the mobile scout deliberately.
+- Fly from the staging pad, engage marked defenses or launchers, secure the field objective and extract. Observe whether steering, braking, target selection and hover acquisition feel predictable.
+- Use one supply pad during a sortie and confirm the map, interaction progress, pickup sound and resource changes are understandable. Engage or bypass the mobile vehicle and enemy aircraft deliberately. Compare the aircraft lock cue and ground-target controls.
 - Compare Relaxed and Veteran on the same seed. Record attempts, time to completion, remaining armor/fuel/ammunition, supply usage, and which encounter or control caused each failure. The debrief exposes the remaining resources and disabled threats.
 - Review audible rotor, weapon, warning and mission cues at a comfortable volume. Check that the viewpoint and HUD remain legible during destruction and that pauses/resumes behave as expected.
 - For a repeatable technical observation, enable `?perf=1` on a fresh sortie and export the gameplay report. Use [the representative range methodology](../performance-prototype.md) for the separate target-GPU workload.

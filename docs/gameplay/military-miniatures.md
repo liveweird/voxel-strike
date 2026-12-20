@@ -51,3 +51,5 @@ All four ordinary visual comparisons and the model lineup completed with zero br
 The [second miniature batch](air-combat.md#models-and-crash-presentation) covers the original Mi-24 Hind, Mi-28 Havoc and Ka-50 aircraft, with shared flying-threat presentation and model-specific weapon anchors.
 
 The [third miniature batch](ground-combat.md) covers the original tracked IFV, tanks, anti-aircraft gun and combined gun/missile platform. It deploys the earlier soldier models in the procedural ground roster.
+
+The [fourth miniature batch](strategic-combat.md) covers the original 9K33 Osa, 9K37 Buk, S-300PS, Scud-B and BM-21 Grad strategic systems and their shared ground presentation.

@@ -9,6 +9,7 @@ Voxel Strike uses original procedural artwork and synthesized sounds. Its helico
 | Tileable ground and structure material grain                                       | `apps/game/src/game/terrain-material.ts`, `apps/game/src/chunk-geometry.ts`                                                                      |
 | Mi-24 Hind, Mi-28 Havoc and Ka-50 hostile helicopter miniatures                    | `apps/game/src/game/models/enemy-helicopters.ts`, `apps/game/src/game/aerial-threat-view.ts`                                                     |
 | BMP-2, T-72, T-80, Shilka and Tunguska-M miniatures                                | `apps/game/src/game/models/ground-equipment.ts`, `apps/game/src/game/ground-threat-view.ts`                                                      |
+| 9K33 Osa, 9K37 Buk, S-300PS, Scud-B and BM-21 Grad miniatures                      | `apps/game/src/game/models/strategic-equipment.ts`, `apps/game/src/game/ground-threat-view.ts`                                                   |
 | UAZ-469, BTR-80, Igla and Strela miniatures                                        | `apps/game/src/game/models/scout-vehicles.ts`, `apps/game/src/game/models/shoulder-fired-soldier.ts`, `apps/game/src/game/models/model-parts.ts` |
 | Ground actors, supplies, projectiles and mission indicators                        | `apps/game/src/game/sortie-visuals.ts`                                                                                                           |
 | Physical fragments and GPU blast textures                                          | `apps/game/src/debris-effects.ts`                                                                                                                |
@@ -28,3 +29,5 @@ The [military miniature program](gameplay/military-miniatures.md) records visual
 The [hostile aircraft guide](gameplay/air-combat.md) records visual recognition sources, original aircraft construction and air-targeting/crash evidence.
 
 The [ground-combat guide](gameplay/ground-combat.md) records original tracked miniature construction, reference sources and equipment-specific encounter behavior.
+
+The [strategic-combat guide](gameplay/strategic-combat.md) records original launcher and air-defense miniature construction, visual reference sources and strategic encounter evidence.

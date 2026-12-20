@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "workload": {
+    "id": "sortie-reference-pilot-seed-sweep-v2",
+    "seeds": [10],
+    "difficulties": ["standard"],
+    "generatorVersion": "1.13.0",
+    "seedCount": 1,
+    "runCount": 1
+  },
+  "identity": {
+    "gameVersion": "0.23.0",
+    "nodeVersion": "v24.24.0",
+    "platform": "linux",
+    "architecture": "arm64",
+    "saveFormatVersion": "2.0.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.13.0",
+    "rulesVersion": "1.7.0"
+  },
+  "summary": {
+    "succeeded": 1,
+    "failed": 0,
+    "elapsedMs": 5665.014,
+    "perRunMs": {
+      "minimum": 5663.433,
+      "p50": 5663.433,
+      "p95": 5663.433,
+      "maximum": 5663.433
+    },
+    "ticks": {
+      "minimum": 1137,
+      "p50": 1137,
+      "p95": 1137,
+      "maximum": 1137
+    },
+    "armorRemaining": {
+      "minimum": 100,
+      "p50": 100,
+      "p95": 100,
+      "maximum": 100
+    },
+    "fuelRemaining": {
+      "minimum": 20463,
+      "p50": 20463,
+      "p95": 20463,
+      "maximum": 20463
+    }
+  },
+  "deterministicResultSha256": "93006f68793bf4ced657db663869ccf3654532cdfe944badc233d246aaa064f0",
+  "failures": [],
+  "results": [
+    {
+      "seed": 10,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1137,
+      "elapsedMs": 5663.433,
+      "objectivesComplete": 2,
+      "objectivesTotal": 2,
+      "disabledThreats": 5,
+      "threatsTotal": 5,
+      "removedVoxels": 11921,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 20463,
+        "cannonAmmo": 481,
+        "rockets": 13
+      },
+      "collectedSupplies": []
+    }
+  ]
+}

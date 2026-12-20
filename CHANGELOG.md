@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- New seeded strategic encounter family with a required longer-range defense and passive launcher objective, infantry, road patrol and optional airborne enemy. The existing varied ground family remains available.
+- Original 9K33 Osa, 9K37 Buk, S-300PS, Scud-B and BM-21 Grad miniatures with distinct silhouettes, launcher anchors, shadow casters and destroyed-actor views.
+- Immutable strategic generation signatures, required objective and passive target regressions, and exact replay compatibility checks.
+
+### Changed
+
+- New Fine and Extra fine sorties select generator 1.12 and 1.13 with rules 1.7. Mission guidance identifies the defense-and-launcher objective and names individual targets. Earlier generated identities and saves remain supported.
+
 ## [0.23.0] - 2026-12-20
 
 ### Added
