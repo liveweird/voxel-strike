@@ -25,13 +25,16 @@ describe('helicopter view', () => {
       const initialMeshCount = scene.meshes.length;
       const blurNames = ['main-rotor-blur', 'main-rotor-edge', 'main-rotor-sweep-0', 'tail-rotor-blur'];
 
-      expect(initialMeshCount).toBeGreaterThan(20);
+      expect(initialMeshCount).toBeGreaterThan(35);
+      expect(initialMeshCount).toBeLessThanOrEqual(60);
       expect(blurNames.every((name) => scene.getMeshByName(name) !== null)).toBe(true);
       expect(view.shadowMeshes.some(({ name }) => blurNames.includes(name))).toBe(false);
       expect(view.shadowMeshes.some(({ name }) => name === 'helicopter-fuselage')).toBe(true);
       expect(view.shadowMeshes.some(({ name }) => name === 'tail-boom')).toBe(true);
+      expect(view.shadowMeshes.some(({ name }) => name === 'longbow-radar-dome')).toBe(true);
+      expect(view.shadowMeshes.some(({ name }) => name === 'helicopter-cockpit-forward')).toBe(false);
       expect(view.shadowMeshes.filter(({ name }) => name.startsWith('main-rotor-blade-'))).toHaveLength(4);
-      expect(view.shadowMeshes.filter(({ name }) => name.startsWith('tail-rotor-blade-'))).toHaveLength(3);
+      expect(view.shadowMeshes.filter(({ name }) => name.startsWith('tail-rotor-blade-'))).toHaveLength(4);
 
       view.update(snapshot, 1 / 60);
       view.update(
@@ -56,6 +59,45 @@ describe('helicopter view', () => {
       expect(scene.materials).toHaveLength(0);
       expect(() => view.dispose()).not.toThrow();
     } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('keeps the Longbow silhouette inside its vertical allowance and preserves rotor scale', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const view = createHelicopter(scene);
+    try {
+      const radar = scene.getMeshByName('longbow-radar-dome');
+      const mainRotor = scene.getTransformNodeByName('main-rotor');
+      expect(radar).not.toBeNull();
+      expect(mainRotor).not.toBeNull();
+
+      radar?.computeWorldMatrix(true);
+      const radarTop = radar?.getBoundingInfo().boundingBox.maximumWorld.y ?? Number.POSITIVE_INFINITY;
+      expect(radarTop).toBeLessThanOrEqual(1.5);
+
+      const rotorBounds = mainRotor?.getHierarchyBoundingVectors(true);
+      expect(rotorBounds?.max.x).toBeCloseTo(2.48, 1);
+      expect(rotorBounds?.min.x).toBeCloseTo(-2.48, 1);
+      expect(view.root.scaling.asArray()).toEqual([1, 1, 1]);
+
+      for (const requiredPart of [
+        'helicopter-cockpit-forward',
+        'helicopter-cockpit-rear',
+        'engine-nacelle--1',
+        'engine-nacelle-1',
+        'landing-wheel--1',
+        'landing-wheel-1',
+        'weapon-pod--1',
+        'weapon-pod-1',
+        'nose-turret-barrel',
+      ]) {
+        expect(scene.getMeshByName(requiredPart), requiredPart).not.toBeNull();
+      }
+    } finally {
+      view.dispose();
       scene.dispose();
       engine.dispose();
     }
