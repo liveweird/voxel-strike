@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-20
+
 ### Added
 
 - Forest sorties with seeded conifer groves, shrubs, moss-covered hills, dirt roads and camouflaged camps at both Fine and Extra fine terrain resolutions. Vegetation participates in voxel damage, visibility, aircraft collision and structural collapse.
@@ -11,6 +13,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Validation
 
+- All 1,026 automated package and tooling tests, contract and static checks, the production build and dependency audit passed.
 - All 96 forest and 96 desert reference sorties completed across the three difficulty presets and both terrain densities. Both existing desert result digests match v0.33.
 - Five focused production Chromium scenarios passed, including a complete woodland mission, one-time resupply and biome switching with exact tracked-resource resets. Native Firefox tests verify destructive tree and shrub impacts at both densities.
 
