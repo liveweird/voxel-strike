@@ -19,6 +19,8 @@ import {
   AERIAL_FINE_GENERATOR_VERSION,
   ARMOR_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
+  CAMP_FINE_GENERATOR_VERSION,
+  CAMP_EXTRA_FINE_GENERATOR_VERSION,
   HOSTILE_FINE_GENERATOR_VERSION,
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
@@ -384,7 +386,12 @@ export function defaultRulesForGenerator(version: SortieGeneratorVersion): Sorti
 }
 
 function isHostileGenerator(version: SortieGeneratorVersion): boolean {
-  return version === HOSTILE_FINE_GENERATOR_VERSION || version === HOSTILE_EXTRA_FINE_GENERATOR_VERSION;
+  return (
+    version === HOSTILE_FINE_GENERATOR_VERSION ||
+    version === HOSTILE_EXTRA_FINE_GENERATOR_VERSION ||
+    version === CAMP_FINE_GENERATOR_VERSION ||
+    version === CAMP_EXTRA_FINE_GENERATOR_VERSION
+  );
 }
 
 function isArmorGenerator(version: SortieGeneratorVersion): boolean {

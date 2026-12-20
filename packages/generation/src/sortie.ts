@@ -17,6 +17,7 @@ import type {
 } from '@voxel-strike/simulation';
 import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
 
+import { rebuildMilitaryInstallations } from './military-camps.js';
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 import type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId } from './types.js';
 
@@ -41,8 +42,10 @@ export const ARMOR_FINE_GENERATOR_VERSION = '1.14.0';
 export const ARMOR_EXTRA_FINE_GENERATOR_VERSION = '1.15.0';
 export const HOSTILE_FINE_GENERATOR_VERSION = '1.16.0';
 export const HOSTILE_EXTRA_FINE_GENERATOR_VERSION = '1.17.0';
-export const LATEST_GENERATOR_VERSION = HOSTILE_FINE_GENERATOR_VERSION;
-export const LATEST_EXTRA_FINE_GENERATOR_VERSION = HOSTILE_EXTRA_FINE_GENERATOR_VERSION;
+export const CAMP_FINE_GENERATOR_VERSION = '1.18.0';
+export const CAMP_EXTRA_FINE_GENERATOR_VERSION = '1.19.0';
+export const LATEST_GENERATOR_VERSION = CAMP_FINE_GENERATOR_VERSION;
+export const LATEST_EXTRA_FINE_GENERATOR_VERSION = CAMP_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -62,6 +65,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
   HOSTILE_FINE_GENERATOR_VERSION,
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
+  CAMP_FINE_GENERATOR_VERSION,
+  CAMP_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -315,6 +320,10 @@ export function generateSortie(
       return generateHostileSortie(seed, version, ARMOR_FINE_GENERATOR_VERSION);
     case HOSTILE_EXTRA_FINE_GENERATOR_VERSION:
       return generateHostileSortie(seed, version, ARMOR_EXTRA_FINE_GENERATOR_VERSION);
+    case CAMP_FINE_GENERATOR_VERSION:
+      return generateCampSortie(seed, version, HOSTILE_FINE_GENERATOR_VERSION);
+    case CAMP_EXTRA_FINE_GENERATOR_VERSION:
+      return generateCampSortie(seed, version, HOSTILE_EXTRA_FINE_GENERATOR_VERSION);
   }
 }
 
@@ -862,6 +871,29 @@ function generateHostileSortie(
     },
     combat: { ...sortie.combat, threats },
     equipment: Object.freeze(equipment),
+  };
+}
+
+type CampGeneratorVersion = typeof CAMP_FINE_GENERATOR_VERSION | typeof CAMP_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Rebuild the existing hostile sortie's installations without changing its mission or combat layout. */
+function generateCampSortie(
+  seed: number,
+  version: CampGeneratorVersion,
+  baseVersion: HostileGeneratorVersion,
+): GeneratedSortie {
+  const sortie = rebuildMilitaryInstallations(generateSortie(seed, baseVersion));
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Military camp sortie requires a seeded base mission.');
+  }
+  const suffix = version === CAMP_FINE_GENERATOR_VERSION ? 'v118' : 'v119';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
   };
 }
 

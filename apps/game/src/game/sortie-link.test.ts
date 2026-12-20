@@ -25,6 +25,8 @@ describe('versioned sortie links', () => {
       latestSortieDescriptor(8, 'standard', '1.15.0'),
       latestSortieDescriptor(8, 'standard', '1.16.0'),
       latestSortieDescriptor(8, 'standard', '1.17.0'),
+      latestSortieDescriptor(8, 'standard', '1.18.0'),
+      latestSortieDescriptor(8, 'standard', '1.19.0'),
     ];
     for (const descriptor of descriptors) {
       const url = writeSortieLink(new URL('http://localhost:5173/?perf=1'), descriptor);
@@ -36,14 +38,14 @@ describe('versioned sortie links', () => {
     }
   });
 
-  it('defaults seed-only links and new deployments to generator 1.16 with rules 1.9', () => {
+  it('defaults seed-only links and new deployments to generator 1.18 with rules 1.9', () => {
     const link = parseSortieLink('?seed=42');
     expect(matchesSortieLink(link, legacySortieDescriptor(42))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(42, 'relaxed'))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(99))).toBe(false);
     expect(descriptorForSortieLink(link, 0)).toEqual(latestSortieDescriptor(42));
     expect(descriptorForSortieLink(link, 0)).toMatchObject({
-      generatorVersion: '1.16.0',
+      generatorVersion: '1.18.0',
       rulesVersion: '1.9.0',
     });
   });
@@ -67,6 +69,8 @@ describe('versioned sortie links', () => {
     ['?generator=1.15.0', '1.15.0', '1.8.0', 'standard'],
     ['?generator=1.16.0', '1.16.0', '1.9.0', 'standard'],
     ['?generator=1.17.0', '1.17.0', '1.9.0', 'standard'],
+    ['?generator=1.18.0', '1.18.0', '1.9.0', 'standard'],
+    ['?generator=1.19.0', '1.19.0', '1.9.0', 'standard'],
     ['?generator=1.6.0&rules=1.2.0', '1.6.0', '1.2.0', 'standard'],
     ['?generator=1.7.0&rules=1.2.0', '1.7.0', '1.2.0', 'standard'],
     ['?generator=1.7.0&rules=1.3.0', '1.7.0', '1.3.0', 'standard'],

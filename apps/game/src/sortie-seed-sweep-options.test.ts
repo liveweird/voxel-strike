@@ -8,6 +8,8 @@ import {
   STRATEGIC_FINE_GENERATOR_VERSION,
   ARMOR_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
+  CAMP_FINE_GENERATOR_VERSION,
+  CAMP_EXTRA_FINE_GENERATOR_VERSION,
   HOSTILE_FINE_GENERATOR_VERSION,
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
 } from '@voxel-strike/generation';
@@ -76,6 +78,20 @@ describe('sortie seed-sweep version options', () => {
     },
   );
 
+  it.each([CAMP_FINE_GENERATOR_VERSION, CAMP_EXTRA_FINE_GENERATOR_VERSION])(
+    'accepts camp generator %s with its explicit or default rules',
+    (generatorVersion) => {
+      expect(resolveSweepVersions(generatorVersion, undefined)).toEqual({
+        generatorVersion,
+        rulesVersion: HOSTILE_SORTIE_RULES_VERSION,
+      });
+      expect(resolveSweepVersions(generatorVersion, HOSTILE_SORTIE_RULES_VERSION)).toEqual({
+        generatorVersion,
+        rulesVersion: HOSTILE_SORTIE_RULES_VERSION,
+      });
+    },
+  );
+
   it('keeps rules-only resolution on the latest generator', () => {
     expect(resolveSweepVersions(undefined, HOSTILE_SORTIE_RULES_VERSION)).toEqual({
       generatorVersion: LATEST_GENERATOR_VERSION,
@@ -95,7 +111,7 @@ describe('sortie seed-sweep version options', () => {
 
   it('rejects legacy versions outside the modern sweep scope with an explicit allowed set', () => {
     expect(() => resolveSweepVersions('1.1.0', undefined)).toThrow(
-      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0 or 1.17.0.',
+      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0, 1.17.0, 1.18.0 or 1.19.0.',
     );
     expect(() => resolveSweepVersions(undefined, '1.1.0')).toThrow(
       '--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0 or 1.9.0.',
@@ -107,7 +123,7 @@ describe('sortie seed-sweep version options', () => {
       'Incompatible modern sortie generator 1.12.0 and rules 1.6.0.',
     );
     expect(() => resolveSweepVersions(undefined, PATROL_SORTIE_RULES_VERSION)).toThrow(
-      'Incompatible modern sortie generator 1.16.0 and rules 1.2.0.',
+      'Incompatible modern sortie generator 1.18.0 and rules 1.2.0.',
     );
   });
 });

@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- Generator 1.18/1.19 rebuilds the five desert camp structures as purpose-built miniature military architecture with gabled roofs, usable loading entrances, reinforced recessed bunker details, observation cabins, checkpoint gates, and independently destructible cargo and field stores. Existing mission locations, hostile combat rules, and historical generators are preserved.
+
 ## [0.27.0] - 2026-12-20
 
 ### Added
