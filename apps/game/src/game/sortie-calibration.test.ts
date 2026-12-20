@@ -13,9 +13,8 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { createLatestSortieRuntime, type SortieRuntime } from './sortie-replay.js';
-import { resolveSortieRules } from './sortie-rules.js';
+import { DIFFICULTIES, resolveSortieRules } from './sortie-rules.js';
 
-const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 const IDLE: FlightInput = {
   move: { x: 0, z: 0 },
   aim: { x: 0, z: 0 },
@@ -48,6 +47,7 @@ describe('v0.30 scripted human-calibration baseline', () => {
       );
 
       expect(results.map(({ difficulty }) => difficulty)).toEqual(DIFFICULTIES);
+      expect(results.map(({ finalTick }) => finalTick)).toEqual([720, 720, 720]);
       expect(results[2]!.firstLaunchDelay).toBeLessThan(results[1]!.firstLaunchDelay);
       expect(results[1]!.firstLaunchDelay).toBeLessThan(results[0]!.firstLaunchDelay);
       expect(results[2]!.firstHitDamage).toBeGreaterThan(results[1]!.firstHitDamage);
@@ -74,15 +74,17 @@ function measureExposure(
   if (!profile || !target) throw new Error(`Missing ${weapon} calibration target for seed ${seed}.`);
 
   const startingArmor = runtime.snapshot.combat.resources.armor;
-  let firstVisibleTick: number | undefined;
+  let firstInRangeTick: number | undefined;
   let firstLaunchTick: number | undefined;
   let firstHitDamage: number | undefined;
   let launches = 0;
 
   for (let elapsed = 0; elapsed < 720 && runtime.snapshot.status === 'active'; elapsed += 1) {
-    const distance = distanceBetween(runtime.snapshot.combat.flight.position, target.position);
-    if (firstVisibleTick === undefined && distance <= profile.detectionRange) {
-      firstVisibleTick = runtime.snapshot.combat.tick;
+    const liveTarget = runtime.snapshot.combat.threats.find(({ id }) => id === target.id);
+    if (!liveTarget) throw new Error(`Missing live ${weapon} calibration target ${target.id}.`);
+    const distance = distanceBetween(runtime.snapshot.combat.flight.position, liveTarget.position);
+    if (firstInRangeTick === undefined && distance <= profile.detectionRange) {
+      firstInRangeTick = runtime.snapshot.combat.tick;
     }
     const frame = step(runtime, approach(runtime, target.position));
     const targetLaunches = frame.events.filter(
@@ -117,13 +119,14 @@ function measureExposure(
   }
 
   expect(runtime.descriptor.rulesVersion).toBe('1.9.0');
-  expect(firstVisibleTick, `${weapon} never acquired the scripted approach`).toBeDefined();
+  expect(firstInRangeTick, `${weapon} never entered range on the scripted approach`).toBeDefined();
   expect(firstLaunchTick, `${weapon} never launched`).toBeDefined();
   expect(firstHitDamage, `${weapon} never hit`).toBe(profile.projectileDamage);
+  expect(runtime.snapshot.combat.tick).toBe(720);
 
   return {
     difficulty,
-    firstLaunchDelay: firstLaunchTick! - firstVisibleTick!,
+    firstLaunchDelay: firstLaunchTick! - firstInRangeTick!,
     firstHitDamage: firstHitDamage!,
     launches,
     armorLost: startingArmor - runtime.snapshot.combat.resources.armor,

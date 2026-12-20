@@ -14,7 +14,8 @@ has been reported. Accordingly, this checkpoint measures the shipped behavior wi
 - Exposure: 720 authoritative ticks with the complete generated hostile layout active. The same seed, target
   selection and input algorithm are replayed independently for Relaxed, Standard and Veteran.
 - Selected-threat metrics: launch delay starts at the first tick within the selected weapon's 3D detection
-  range; first-hit damage and launch count are attributed to that generated threat and weapon.
+  range, measured against its authoritative live position; first-hit damage and launch count are attributed to
+  that generated threat and weapon.
 - Whole-layout metric: armor lost includes pressure from every hostile encountered on the scripted approach,
   not only the selected threat. This intentionally catches the combined effect a nonfiring player experiences.
 
@@ -23,9 +24,9 @@ has been reported. Accordingly, this checkpoint measures the shipped behavior wi
 | 1.20.0 | SAM (guided) | Relaxed | 134 | 15 | 2 | 26 |
 | 1.20.0 | SAM (guided) | Standard | 80 | 22 | 2 | 60 |
 | 1.20.0 | SAM (guided) | Veteran | 63 | 29 | 3 | 79 |
-| 1.21.0 | machine gun (three-round burst) | Relaxed | 72 | 2 | 9 | 12 |
-| 1.21.0 | machine gun (three-round burst) | Standard | 52 | 3 | 12 | 34 |
-| 1.21.0 | machine gun (three-round burst) | Veteran | 46 | 4 | 15 | 57 |
+| 1.21.0 | machine gun (three-round burst) | Relaxed | 50 | 2 | 9 | 12 |
+| 1.21.0 | machine gun (three-round burst) | Standard | 30 | 3 | 12 | 34 |
+| 1.21.0 | machine gun (three-round burst) | Veteran | 24 | 4 | 15 | 57 |
 
 The focused regression in `apps/game/src/game/sortie-calibration.test.ts` verifies the intended ordering:
 Veteran launches sooner, hits harder and creates more aggregate armor pressure than Standard; Standard does
