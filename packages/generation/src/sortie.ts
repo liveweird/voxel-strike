@@ -29,7 +29,9 @@ export const HALF_RESOLUTION_GENERATOR_VERSION = '1.4.0';
 export const QUARTER_RESOLUTION_GENERATOR_VERSION = '1.5.0';
 export const DETAIL_HALF_GENERATOR_VERSION = '1.6.0';
 export const DETAIL_QUARTER_GENERATOR_VERSION = '1.7.0';
-export const LATEST_GENERATOR_VERSION = DETAIL_HALF_GENERATOR_VERSION;
+export const AERIAL_FINE_GENERATOR_VERSION = '1.8.0';
+export const AERIAL_EXTRA_FINE_GENERATOR_VERSION = '1.9.0';
+export const LATEST_GENERATOR_VERSION = AERIAL_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
   LEGACY_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
@@ -39,6 +41,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   DETAIL_HALF_GENERATOR_VERSION,
   DETAIL_QUARTER_GENERATOR_VERSION,
+  AERIAL_FINE_GENERATOR_VERSION,
+  AERIAL_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -272,7 +276,76 @@ export function generateSortie(
       return generateDetailedFineSortie(seed, version, HALF_RESOLUTION_GENERATOR_VERSION, 0.5);
     case DETAIL_QUARTER_GENERATOR_VERSION:
       return generateDetailedFineSortie(seed, version, QUARTER_RESOLUTION_GENERATOR_VERSION, 0.25);
+    case AERIAL_FINE_GENERATOR_VERSION:
+      return generateAerialSortie(seed, version, DETAIL_HALF_GENERATOR_VERSION);
+    case AERIAL_EXTRA_FINE_GENERATOR_VERSION:
+      return generateAerialSortie(seed, version, DETAIL_QUARTER_GENERATOR_VERSION);
   }
+}
+
+type AerialGeneratorVersion =
+  typeof AERIAL_FINE_GENERATOR_VERSION | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION;
+
+const AERIAL_PATROL_WAYPOINTS = Object.freeze([
+  Object.freeze({ x: 3, z: 3 }),
+  Object.freeze({ x: 125, z: 3 }),
+  Object.freeze({ x: 125, z: 125 }),
+  Object.freeze({ x: 3, z: 125 }),
+]);
+
+/** Adds an optional airborne opponent without perturbing published terrain or ground actors. */
+function generateAerialSortie(
+  seed: number,
+  version: AerialGeneratorVersion,
+  baseVersion: DetailGeneratorVersion,
+): GeneratedSortie {
+  const sortie = generateDetailedFineSortie(
+    seed,
+    baseVersion,
+    baseVersion === DETAIL_HALF_GENERATOR_VERSION
+      ? HALF_RESOLUTION_GENERATOR_VERSION
+      : QUARTER_RESOLUTION_GENERATOR_VERSION,
+    baseVersion === DETAIL_HALF_GENERATOR_VERSION ? 0.5 : 0.25,
+  );
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Generated aerial sortie requires a seeded base mission.');
+  }
+  const initial = AERIAL_PATROL_WAYPOINTS[0]!;
+  const supportHeight = surfaceHeight(sortie.world, initial.x, initial.z);
+  if (supportHeight === undefined) throw new Error('Generated aerial patrol lacks initial terrain support.');
+  const radius = 2.25;
+  const helicopter: ThreatDefinition = {
+    id: 'helicopter-patrol',
+    position: { x: initial.x, y: supportHeight + NORMAL_CLEARANCE, z: initial.z },
+    radius,
+    armor: 90,
+    aerial: {
+      kind: 'helicopter-patrol',
+      waypoints: AERIAL_PATROL_WAYPOINTS,
+    },
+  };
+  const suffix = version === AERIAL_FINE_GENERATOR_VERSION ? 'v18' : 'v19';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+    combat: {
+      ...sortie.combat,
+      threats: [...(sortie.combat.threats ?? []), helicopter],
+    },
+    landmarks: [
+      ...sortie.landmarks,
+      {
+        id: helicopter.id,
+        kind: 'threat',
+        position: { ...helicopter.position },
+        radius,
+      },
+    ],
+  };
 }
 
 /**

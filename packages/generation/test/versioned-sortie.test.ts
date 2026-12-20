@@ -3,7 +3,7 @@ import { StructureSupport, surfaceHeight, type VoxelWorld } from '@voxel-strike/
 import { describe, expect, it } from 'vitest';
 
 import {
-  DETAIL_HALF_GENERATOR_VERSION,
+  AERIAL_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
@@ -33,7 +33,7 @@ describe('versioned desert sortie generation', () => {
     expect(GENERATOR_VERSION).toBe('1.0.0');
     expect(VARIED_GENERATOR_VERSION).toBe('1.1.0');
     expect(PATROL_GENERATOR_VERSION).toBe('1.2.0');
-    expect(LATEST_GENERATOR_VERSION).toBe(DETAIL_HALF_GENERATOR_VERSION);
+    expect(LATEST_GENERATOR_VERSION).toBe(AERIAL_FINE_GENERATOR_VERSION);
     expect(SUPPORTED_GENERATOR_VERSIONS).toEqual([
       '1.0.0',
       '1.1.0',
@@ -43,6 +43,8 @@ describe('versioned desert sortie generation', () => {
       '1.5.0',
       '1.6.0',
       '1.7.0',
+      '1.8.0',
+      '1.9.0',
     ]);
     const defaultSortie = generateSortie(91);
     const explicitLegacy = generateSortie(91, '1.0.0');
@@ -69,6 +71,8 @@ describe('versioned desert sortie generation', () => {
     expect(isSortieGeneratorVersion('1.5.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.6.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.7.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.8.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.9.0')).toBe(true);
     expect(isSortieGeneratorVersion('latest')).toBe(false);
     expect(() => generateSortie(-1, '9.0.0' as SortieGeneratorVersion)).toThrow(
       'Unsupported desert sortie generator version 9.0.0.',

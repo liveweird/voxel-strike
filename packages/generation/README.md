@@ -13,12 +13,16 @@ Version `1.4.0` reconstructs those same physical layouts with half-unit authorit
 is an explicit quarter-unit comparison. Both finer generators
 keep mission positions, distances, resources, structures and authored flat operational areas fixed. Untouched
 terrain uses interpolated deterministic height noise quantized to the selected voxel edge, while roads,
-tracks, pads, ridge rock and structure surfaces are subdivided exactly. Version `1.6.0`, the latest deployment
-generator, adds half-unit recessed apertures, contrasting facade bands, roof vents and parapets, watchtower
+tracks, pads, ridge rock and structure surfaces are subdivided exactly. Version `1.6.0` adds half-unit
+recessed apertures, contrasting facade bands, roof vents and parapets, watchtower
 rails and checkpoint end posts as authoritative destructible voxels. Version `1.7.0` scales the same physical
 detail to the quarter-unit comparison. The details remain owned by their original structures and connect to
 their roofs or walls for local support checks. Gameplay placement, patrol roads, mission rules, actors,
-resources and operational paths remain those of 1.4/1.5. Published generators remain unchanged.
+resources and operational paths remain those of 1.4/1.5. Version `1.8.0`, the latest deployment, wraps the
+published half-unit 1.6 world and adds one optional helicopter patrol on a bounded route. Version `1.9.0`
+applies the same additive encounter to the quarter-unit 1.7 comparison. Both aerial versions preserve their
+base terrain, structures, ground actors, mission objectives and random streams exactly. Published generators
+remain unchanged.
 
 `generateSortie(seed, version)` returns the validated mission payload, authoritative `VoxelWorld`, stable
 structure ownership definitions, combat definition, material palette and presentation landmarks.
@@ -42,8 +46,9 @@ placement and target-selection streams. `VARIED_GENERATOR_VERSION` identifies pu
 `PATROL_GENERATOR_VERSION` pins published 1.2 content, `RIDGE_GENERATOR_VERSION` identifies 1.3,
 `HALF_RESOLUTION_GENERATOR_VERSION` identifies 1.4, and `QUARTER_RESOLUTION_GENERATOR_VERSION`
 identifies 1.5. `DETAIL_HALF_GENERATOR_VERSION` identifies 1.6 and
-`DETAIL_QUARTER_GENERATOR_VERSION` identifies 1.7. `LATEST_GENERATOR_VERSION` selects the detailed
-half-unit 1.6 world while 1.7 remains an explicit performance and visual comparison.
+`DETAIL_QUARTER_GENERATOR_VERSION` identifies 1.7. `AERIAL_FINE_GENERATOR_VERSION` identifies 1.8 and
+`AERIAL_EXTRA_FINE_GENERATOR_VERSION` identifies 1.9. `LATEST_GENERATOR_VERSION` selects the aerial
+half-unit 1.8 world while 1.9 remains an explicit performance and visual comparison.
 Immutable compatibility fixtures protect previous behavior.
 
 Run checks through the repository container workflow after integration:

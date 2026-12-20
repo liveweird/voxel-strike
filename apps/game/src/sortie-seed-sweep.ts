@@ -5,6 +5,8 @@ import process from 'node:process';
 
 import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
 import {
+  AERIAL_EXTRA_FINE_GENERATOR_VERSION,
+  AERIAL_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   HALF_RESOLUTION_GENERATOR_VERSION,
   DETAIL_HALF_GENERATOR_VERSION,
@@ -20,6 +22,7 @@ import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-b
 import { createSortieRuntimeFromDescriptor, type SortieRuntime } from './game/sortie-replay.js';
 import {
   CURRENT_SAVE_FORMAT_VERSION,
+  COLLISION_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   LATEST_SORTIE_RULES_VERSION,
   INERTIAL_SORTIE_RULES_VERSION,
@@ -76,7 +79,9 @@ type SweepGeneratorVersion =
   | typeof HALF_RESOLUTION_GENERATOR_VERSION
   | typeof QUARTER_RESOLUTION_GENERATOR_VERSION
   | typeof DETAIL_HALF_GENERATOR_VERSION
-  | typeof DETAIL_QUARTER_GENERATOR_VERSION;
+  | typeof DETAIL_QUARTER_GENERATOR_VERSION
+  | typeof AERIAL_FINE_GENERATOR_VERSION
+  | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION;
 
 const options = parseOptions(process.argv.slice(2));
 const results: SweepCaseResult[] = [];
@@ -206,9 +211,10 @@ function parseOptions(arguments_: readonly string[]): Options {
   if (
     rulesVersion !== PATROL_SORTIE_RULES_VERSION &&
     rulesVersion !== INERTIAL_SORTIE_RULES_VERSION &&
+    rulesVersion !== COLLISION_SORTIE_RULES_VERSION &&
     rulesVersion !== LATEST_SORTIE_RULES_VERSION
   ) {
-    throw new Error('--rules must be 1.2.0, 1.3.0 or 1.4.0.');
+    throw new Error('--rules must be 1.2.0, 1.3.0, 1.4.0 or 1.5.0.');
   }
   resolveSortieRules({ ...base, rulesVersion });
   return {
@@ -229,9 +235,11 @@ function parseGeneratorVersion(value: string): SweepGeneratorVersion {
     value !== HALF_RESOLUTION_GENERATOR_VERSION &&
     value !== QUARTER_RESOLUTION_GENERATOR_VERSION &&
     value !== DETAIL_HALF_GENERATOR_VERSION &&
-    value !== DETAIL_QUARTER_GENERATOR_VERSION
+    value !== DETAIL_QUARTER_GENERATOR_VERSION &&
+    value !== AERIAL_FINE_GENERATOR_VERSION &&
+    value !== AERIAL_EXTRA_FINE_GENERATOR_VERSION
   ) {
-    throw new Error(`--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0 or 1.7.0.`);
+    throw new Error(`--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0 or 1.9.0.`);
   }
   return value;
 }

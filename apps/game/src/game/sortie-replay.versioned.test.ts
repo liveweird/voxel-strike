@@ -74,26 +74,33 @@ describe('versioned sortie runtime', () => {
     },
   );
 
-  it('creates, saves and restarts the latest generator 1.6 with rules 1.4 identity', () => {
-    const runtime = createLatestSortieRuntime(8, 'veteran');
-    expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'veteran', '1.6.0'));
+  it('creates, saves and deterministically continues the latest aerial identity', () => {
+    const runtime = createLatestSortieRuntime(8, 'standard');
+    expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'standard', '1.8.0'));
     expect(runtime.generated.mission.source.type).toBe('seeded');
     if (runtime.generated.mission.source.type !== 'seeded') {
       throw new Error('Expected seeded modern sortie mission.');
     }
-    expect(runtime.generated.mission.source.generatorVersion).toBe('1.6.0');
+    expect(runtime.generated.mission.source.generatorVersion).toBe('1.8.0');
+    expect(runtime.snapshot.combat.threats.find(({ id }) => id === 'helicopter-patrol')).toBeDefined();
+    for (let tick = 0; tick < 130; tick += 1) step(runtime, IDLE);
     const save = runtime.getSave('2026-12-19T04:30:00Z');
     expect(save).toMatchObject({
       formatVersion: '2.0.0',
-      generatorVersion: '1.6.0',
-      rulesVersion: '1.4.0',
-      difficulty: 'veteran',
+      generatorVersion: '1.8.0',
+      rulesVersion: '1.5.0',
+      difficulty: 'standard',
+      lastTick: 130,
     });
     expect(sortieDescriptorFromSave(save)).toEqual(runtime.descriptor);
-    const restarted = createSortieRuntimeFromDescriptor(runtime.descriptor);
+    const restarted = restoreSortie(save);
     expect(restarted.descriptor).toEqual(runtime.descriptor);
     expect(restarted.snapshot).toEqual(runtime.snapshot);
     expect(restarted.generated.mission).toEqual(runtime.generated.mission);
+    step(runtime, IDLE);
+    step(restarted, IDLE);
+    expect(restarted.snapshot).toEqual(runtime.snapshot);
+    expect(restarted.getSave(save.savedAt)).toEqual(runtime.getSave(save.savedAt));
     expect(() => {
       (runtime.descriptor as { difficulty: string }).difficulty = 'relaxed';
     }).toThrow();

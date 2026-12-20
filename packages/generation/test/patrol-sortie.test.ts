@@ -2,7 +2,7 @@ import { surfaceHeight } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
 import {
-  DETAIL_HALF_GENERATOR_VERSION,
+  AERIAL_FINE_GENERATOR_VERSION,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
@@ -72,7 +72,7 @@ describe('generator 1.2 patrol roads', () => {
     expect(GENERATOR_VERSION).toBe('1.0.0');
     expect(VARIED_GENERATOR_VERSION).toBe('1.1.0');
     expect(PATROL_GENERATOR_VERSION).toBe('1.2.0');
-    expect(LATEST_GENERATOR_VERSION).toBe(DETAIL_HALF_GENERATOR_VERSION);
+    expect(LATEST_GENERATOR_VERSION).toBe(AERIAL_FINE_GENERATOR_VERSION);
     expect(SUPPORTED_GENERATOR_VERSIONS).toEqual([
       '1.0.0',
       '1.1.0',
@@ -82,6 +82,8 @@ describe('generator 1.2 patrol roads', () => {
       '1.5.0',
       '1.6.0',
       '1.7.0',
+      '1.8.0',
+      '1.9.0',
     ]);
     expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
@@ -91,6 +93,8 @@ describe('generator 1.2 patrol roads', () => {
     expect(isSortieGeneratorVersion('1.5.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.6.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.7.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.8.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.9.0')).toBe(true);
     expect(generateSortie(8).mission.source).toEqual(generateSortie(8, '1.0.0').mission.source);
     expect(findPatrol(generateSortie(8, '1.0.0'))).toBeUndefined();
     expect(findPatrol(generateSortie(8, '1.1.0'))).toBeUndefined();

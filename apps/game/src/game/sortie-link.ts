@@ -1,5 +1,6 @@
 import type { Difficulty } from '@voxel-strike/contracts';
 import {
+  AERIAL_FINE_GENERATOR_VERSION,
   GENERATOR_VERSION,
   DETAIL_HALF_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
@@ -10,6 +11,7 @@ import {
 } from '@voxel-strike/generation';
 import {
   DEFAULT_DIFFICULTY,
+  COLLISION_SORTIE_RULES_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
   LATEST_SORTIE_RULES_VERSION,
   INERTIAL_SORTIE_RULES_VERSION,
@@ -113,7 +115,10 @@ function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
       return PATROL_GENERATOR_VERSION;
     case INERTIAL_SORTIE_RULES_VERSION:
       return DETAIL_HALF_GENERATOR_VERSION;
+    case COLLISION_SORTIE_RULES_VERSION:
+      return DETAIL_HALF_GENERATOR_VERSION;
     case LATEST_SORTIE_RULES_VERSION:
+      return AERIAL_FINE_GENERATOR_VERSION;
     case undefined:
       return LATEST_GENERATOR_VERSION;
   }

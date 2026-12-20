@@ -4,6 +4,7 @@ import {
   type Difficulty,
 } from '@voxel-strike/contracts';
 import {
+  AERIAL_THREAT_CONFIG,
   COLLISION_DAMAGE_CONFIG,
   COLLISION_FLIGHT_CONFIG,
   INERTIAL_FLIGHT_CONFIG,
@@ -12,6 +13,8 @@ import {
   type MissionConfig,
 } from '@voxel-strike/simulation';
 import {
+  AERIAL_EXTRA_FINE_GENERATOR_VERSION,
+  AERIAL_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
@@ -31,7 +34,9 @@ export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
 export const VARIED_SORTIE_RULES_VERSION = '1.1.0';
 export const PATROL_SORTIE_RULES_VERSION = '1.2.0';
 export const INERTIAL_SORTIE_RULES_VERSION = '1.3.0';
-export const LATEST_SORTIE_RULES_VERSION = '1.4.0';
+export const COLLISION_SORTIE_RULES_VERSION = '1.4.0';
+export const AERIAL_SORTIE_RULES_VERSION = '1.5.0';
+export const LATEST_SORTIE_RULES_VERSION = AERIAL_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -41,6 +46,7 @@ export type SortieRulesVersion =
   | typeof VARIED_SORTIE_RULES_VERSION
   | typeof PATROL_SORTIE_RULES_VERSION
   | typeof INERTIAL_SORTIE_RULES_VERSION
+  | typeof COLLISION_SORTIE_RULES_VERSION
   | typeof LATEST_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
@@ -123,6 +129,18 @@ const COLLISION_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const AERIAL_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      deepFreeze({
+        ...COLLISION_COMBAT_BY_DIFFICULTY[difficulty],
+        aerial: AERIAL_THREAT_CONFIG,
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 export function legacySortieDescriptor(seed: number): SortieRuntimeDescriptor {
   return freezeDescriptor({
     saveFormatVersion: LEGACY_SAVE_FORMAT_VERSION,
@@ -180,8 +198,10 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === PATROL_SORTIE_RULES_VERSION &&
         isPatrolRulesGenerator(descriptor.generatorVersion)) ||
       ((descriptor.rulesVersion === INERTIAL_SORTIE_RULES_VERSION ||
-        descriptor.rulesVersion === LATEST_SORTIE_RULES_VERSION) &&
-        isDetailedGenerator(descriptor.generatorVersion));
+        descriptor.rulesVersion === COLLISION_SORTIE_RULES_VERSION) &&
+        isDetailedGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === AERIAL_SORTIE_RULES_VERSION &&
+        isAerialGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -196,8 +216,10 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   if (resolved.rulesVersion === LEGACY_SORTIE_RULES_VERSION) combat = LEGACY_COMBAT_CONFIG;
   if (resolved.rulesVersion === INERTIAL_SORTIE_RULES_VERSION)
     combat = INERTIAL_COMBAT_BY_DIFFICULTY[resolved.difficulty];
-  if (resolved.rulesVersion === LATEST_SORTIE_RULES_VERSION)
+  if (resolved.rulesVersion === COLLISION_SORTIE_RULES_VERSION)
     combat = COLLISION_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === AERIAL_SORTIE_RULES_VERSION)
+    combat = AERIAL_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -211,13 +233,19 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === VARIED_SORTIE_RULES_VERSION ||
     value === PATROL_SORTIE_RULES_VERSION ||
     value === INERTIAL_SORTIE_RULES_VERSION ||
+    value === COLLISION_SORTIE_RULES_VERSION ||
     value === LATEST_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
-  if (isDetailedGenerator(version)) return LATEST_SORTIE_RULES_VERSION;
+  if (isAerialGenerator(version)) return AERIAL_SORTIE_RULES_VERSION;
+  if (isDetailedGenerator(version)) return COLLISION_SORTIE_RULES_VERSION;
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
+}
+
+function isAerialGenerator(version: SortieGeneratorVersion): boolean {
+  return version === AERIAL_FINE_GENERATOR_VERSION || version === AERIAL_EXTRA_FINE_GENERATOR_VERSION;
 }
 
 function isDetailedGenerator(version: SortieGeneratorVersion): boolean {

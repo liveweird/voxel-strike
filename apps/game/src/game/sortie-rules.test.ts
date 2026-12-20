@@ -1,8 +1,11 @@
+import { SUPPORTED_GENERATOR_VERSIONS } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
 import legacyRules from './fixtures/legacy-rules-v050.json';
 import {
   CURRENT_SAVE_FORMAT_VERSION,
+  AERIAL_SORTIE_RULES_VERSION,
+  COLLISION_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -48,7 +51,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new fine deployments to 1.6/1.4', () => {
+  it('keeps published generators on their rules family and defaults aerial deployments to 1.8/1.5', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -68,10 +71,11 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.6.0',
-      rulesVersion: '1.4.0',
+      generatorVersion: '1.8.0',
+      rulesVersion: '1.5.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -92,6 +96,58 @@ describe('versioned sortie rules', () => {
       expectRecursivelyFrozen(current);
     },
   );
+
+  it.each(['1.8.0', '1.9.0'] as const)(
+    'enables immutable aerial tuning only for the aerial rules family on %s',
+    (generatorVersion) => {
+      const current = resolveSortieRules(latestSortieDescriptor(42, 'standard', generatorVersion));
+      expect(current.descriptor.rulesVersion).toBe(AERIAL_SORTIE_RULES_VERSION);
+      expect(current.combat.aerial).toMatchObject({
+        standoffDistance: 18,
+        leashDistance: 40,
+        engagementTicks: 240,
+        flight: { normalClearance: 7 },
+      });
+      expectRecursivelyFrozen(current);
+    },
+  );
+
+  it('accepts only the published modern generator and rules compatibility matrix', () => {
+    const compatible = new Set([
+      '1.0.0/1.1.0',
+      '1.1.0/1.1.0',
+      '1.2.0/1.2.0',
+      '1.3.0/1.2.0',
+      '1.4.0/1.2.0',
+      '1.5.0/1.2.0',
+      '1.6.0/1.2.0',
+      '1.6.0/1.3.0',
+      '1.6.0/1.4.0',
+      '1.7.0/1.2.0',
+      '1.7.0/1.3.0',
+      '1.7.0/1.4.0',
+      '1.8.0/1.5.0',
+      '1.9.0/1.5.0',
+    ]);
+    const modernRules = [
+      VARIED_SORTIE_RULES_VERSION,
+      '1.2.0',
+      '1.3.0',
+      COLLISION_SORTIE_RULES_VERSION,
+      AERIAL_SORTIE_RULES_VERSION,
+    ] as const;
+    for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
+      for (const rulesVersion of modernRules) {
+        const descriptor = {
+          ...latestSortieDescriptor(1, 'standard', generatorVersion),
+          rulesVersion,
+        };
+        const identity = `${generatorVersion}/${rulesVersion}`;
+        if (compatible.has(identity)) expect(() => resolveSortieRules(descriptor)).not.toThrow();
+        else expect(() => resolveSortieRules(descriptor), identity).toThrow();
+      }
+    }
+  });
 
   it.each(['1.6.0', '1.7.0'] as const)(
     'adds collision response only to new rules for %s',
@@ -137,6 +193,14 @@ describe('versioned sortie rules', () => {
       {
         ...latestSortieDescriptor(1, 'standard', '1.2.0'),
         rulesVersion: VARIED_SORTIE_RULES_VERSION,
+      },
+      {
+        ...latestSortieDescriptor(1, 'standard', '1.6.0'),
+        rulesVersion: AERIAL_SORTIE_RULES_VERSION,
+      },
+      {
+        ...latestSortieDescriptor(1, 'standard', '1.8.0'),
+        rulesVersion: COLLISION_SORTIE_RULES_VERSION,
       },
       { ...modern, saveFormatVersion: '9.0.0' as typeof LEGACY_SAVE_FORMAT_VERSION },
       { ...modern, generatorId: 'other-generator' as typeof modern.generatorId },
