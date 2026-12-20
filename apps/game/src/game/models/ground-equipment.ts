@@ -17,8 +17,8 @@ export interface GroundEquipmentMaterials {
   readonly dark: Material;
 }
 
-export interface GroundEquipmentModel {
-  readonly variant: GroundEquipmentVariant;
+export interface GroundEquipmentModel<Variant extends string = GroundEquipmentVariant> {
+  readonly variant: Variant;
   /** Ground-origin authoritative pose; local +Z is forward. */
   readonly root: TransformNode;
   /** Presentation aim yaw belongs on this node. */

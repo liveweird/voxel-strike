@@ -20,6 +20,7 @@ export interface ScoutVehicleMaterials {
 export interface ScoutVehicleModel {
   readonly root: TransformNode;
   readonly swivel: TransformNode;
+  readonly weaponAnchor: TransformNode;
   readonly armoredParts: readonly Mesh[];
   readonly opaqueShadowMeshes: readonly Mesh[];
   /** Ground-relative centerline used to originate the aiming telegraph. */
@@ -159,17 +160,23 @@ function createUaz469(
   receiver.position.set(0, 0.27, 0.08);
   receiver.material = materials.sand;
 
+  const barrelLength = 0.82;
   const barrel = part(
-    CreateCylinder(`scout-barrel-${id}`, { height: 0.82, diameter: 0.075, tessellation: 8 }, scene),
+    CreateCylinder(`scout-barrel-${id}`, { height: barrelLength, diameter: 0.075, tessellation: 8 }, scene),
     swivel,
   );
   barrel.position.set(0, 0.31, 0.55);
   barrel.rotation.x = Math.PI / 2;
   barrel.material = materials.dark;
+  const weaponAnchor = new TransformNode(`scout-weapon-anchor-${id}`, scene);
+  weaponAnchor.parent = swivel;
+  weaponAnchor.position.copyFrom(barrel.position);
+  weaponAnchor.position.z += barrelLength / 2;
 
   return {
     root,
     swivel,
+    weaponAnchor,
     armoredParts,
     opaqueShadowMeshes,
     weaponHeight: 1.33,
@@ -256,17 +263,23 @@ function createBtr80(
   cupola.position.y = 0.34;
   cupola.material = materials.dark;
 
+  const barrelLength = 0.88;
   const barrel = part(
-    CreateCylinder(`scout-barrel-${id}`, { height: 0.88, diameter: 0.075, tessellation: 8 }, scene),
+    CreateCylinder(`scout-barrel-${id}`, { height: barrelLength, diameter: 0.075, tessellation: 8 }, scene),
     swivel,
   );
   barrel.position.set(0, 0.22, 0.57);
   barrel.rotation.x = Math.PI / 2;
   barrel.material = materials.dark;
+  const weaponAnchor = new TransformNode(`scout-weapon-anchor-${id}`, scene);
+  weaponAnchor.parent = swivel;
+  weaponAnchor.position.copyFrom(barrel.position);
+  weaponAnchor.position.z += barrelLength / 2;
 
   return {
     root,
     swivel,
+    weaponAnchor,
     armoredParts,
     opaqueShadowMeshes,
     weaponHeight: 1.13,

@@ -18,6 +18,7 @@ export interface ShoulderFiredSoldierMaterials {
 
 export interface ShoulderFiredSoldierModel {
   readonly root: TransformNode;
+  readonly weaponAnchor: TransformNode;
   readonly armoredParts: readonly Mesh[];
   readonly opaqueShadowMeshes: readonly Mesh[];
 }
@@ -97,6 +98,7 @@ export function createShoulderFiredSoldier(
   tube.position.set(0.18, 1.1, 0.12);
   tube.rotation.x = Math.PI / 2;
   tube.material = variant === 'igla' ? materials.dark : materials.sand;
+  let muzzleZ = tube.position.z + tubeLength / 2;
 
   if (variant === 'igla') {
     const sight = part(
@@ -115,6 +117,7 @@ export function createShoulderFiredSoldier(
     frontCap.position.set(0.18, 1.1, 0.58);
     frontCap.rotation.x = Math.PI / 2;
     frontCap.material = materials.olive;
+    muzzleZ = frontCap.position.z + 0.04;
   } else {
     const rearBell = part(
       CreateCylinder(
@@ -135,8 +138,12 @@ export function createShoulderFiredSoldier(
     grip.material = materials.dark;
   }
 
+  const weaponAnchor = new TransformNode(`missile-soldier-weapon-anchor-${id}`, scene);
+  weaponAnchor.parent = root;
+  weaponAnchor.position.set(tube.position.x, tube.position.y, muzzleZ);
   return {
     root,
+    weaponAnchor,
     armoredParts,
     opaqueShadowMeshes: registry.opaqueShadowMeshes,
   };
