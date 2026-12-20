@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Enemy health bars show remaining armor after a hit, hold for 2.5 seconds of active play and fade over the following 1.5 seconds. Existing target markers and airborne locks remain visible when the health bar fades. Restart and save restoration clear transient damage feedback.
+
 ## [0.24.1] - 2026-12-20
 
 ### Fixed

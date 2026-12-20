@@ -896,11 +896,21 @@ kbd {
   font-size: 9px;
   font-weight: 700;
 }
-.target-indicator i {
+.target-health {
   position: absolute;
-  top: -6px;
-  left: 0;
-  height: 3px;
+  top: -9px;
+  left: 50%;
+  width: 32px;
+  height: 5px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 1px solid rgb(237 156 120 / 75%);
+  border-radius: 2px;
+  background: rgb(23 26 20 / 88%);
+}
+.target-health-fill {
+  display: block;
+  height: 100%;
   background: #e78365;
 }
 

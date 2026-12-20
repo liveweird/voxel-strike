@@ -31,6 +31,8 @@ for (const [seed, generator, title] of [
     await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter');
     await expect(aircraft).toHaveAttribute('title', title);
     await expect(aircraft).toHaveAttribute('data-armor', '90');
+    const aircraftHealth = aircraft.getByRole('progressbar', { name: `${title} armor` });
+    await expect(aircraftHealth).toBeHidden();
     await pauseFlightClock(page);
     await page.locator('#performance-panel summary').click();
     await page.locator('#game').focus();
@@ -72,6 +74,11 @@ for (const [seed, generator, title] of [
             await page.clock.fastForward(100);
             await page.mouse.up({ button: 'left' });
             pointerHit = Number(await aircraft.getAttribute('data-armor')) < 90;
+            if (pointerHit) {
+              await expect(aircraftHealth).toBeVisible();
+              await expect(aircraftHealth).toHaveAttribute('aria-valuemax', '90');
+              await page.screenshot({ path: testInfo.outputPath('damaged-aircraft.png') });
+            }
           }
         } else if (pointerHit) {
           const dx = target.x - pilot.x;

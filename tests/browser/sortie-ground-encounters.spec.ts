@@ -79,14 +79,28 @@ test('distinguishes and disables infantry and armored defenses through the norma
 
   const igla = page.locator('.target-indicator[data-threat-id="turret-south"]');
   const bmp = page.locator('.target-indicator[data-threat-id="turret-watch"]');
+  const bmpHealth = bmp.getByRole('progressbar', { name: 'BMP-2 armor' });
   await expectGroundIdentity(igla, 'igla', 'Igla infantry', 36);
   await expectGroundIdentity(bmp, 'bmp-2', 'BMP-2', 72);
+  await expect(bmpHealth).toBeHidden();
   await pauseFlightClock(page);
   await page.locator('#game').focus();
 
   const gamepadArmor = await hitGroundTargetWithGamepad(page, bmp);
   expect(gamepadArmor).toBeLessThan(72);
   expect(gamepadArmor).toBeGreaterThan(0);
+  await expect(bmpHealth).toBeVisible();
+  await expect(bmpHealth).toHaveAttribute('aria-valuemax', '72');
+  await expect(bmpHealth).toHaveAttribute('aria-valuenow', String(gamepadArmor));
+  await expect(bmpHealth).toHaveAttribute('aria-valuetext', `${gamepadArmor} of 72 armor`);
+
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  const pausedOpacity = await bmpHealth.evaluate((element) => element.style.opacity);
+  await page.clock.fastForward(6_000);
+  await expect(bmpHealth).toBeVisible();
+  expect(await bmpHealth.evaluate((element) => element.style.opacity)).toBe(pausedOpacity);
+  await page.getByRole('button', { name: 'Resume flight' }).click();
   await expect(bmp).not.toHaveAttribute('data-air-lock');
   const bmpEvidence = await engageWithPointer(page, bmp, testInfo, 'bmp-2');
   expect(bmpEvidence.cannonClear).toBe(true);
@@ -102,6 +116,10 @@ test('distinguishes and disables infantry and armored defenses through the norma
   expect(Number(await page.locator('#armor').getAttribute('data-resource-armor'))).toBeLessThan(100);
   await expect(page.locator('#cannon-ammo')).not.toHaveAttribute('data-resource-cannon', initialCannon!);
   await setGamepad(page, { axes: [0, 0, 0, 0], buttons: [] });
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await page.clock.fastForward(17);
+  await expect(bmp).toHaveAttribute('data-armor', '72');
+  await expect(bmpHealth).toBeHidden();
   await page.clock.resume();
   expect(errors, errors.join('\n')).toEqual([]);
 });

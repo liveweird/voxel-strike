@@ -22,6 +22,8 @@ The cockpit advisory highlights one low resource in priority order. Armor at or 
 
 ## Ground threats
 
+Ground and airborne target markers display a health bar after authoritative damage. Its fill reflects remaining armor relative to the generated threat's starting capacity. A new hit refreshes the 2.5-second hold, followed by a 1.5-second fade during active flight. Pausing freezes the fade. Cover and offscreen positions conceal the marker, destroyed actors lose it, and restart or save restoration clears the transient health display. The targeting ring and air-lock cue remain independent of the bar.
+
 A stationary ground turret detects the helicopter within range when authoritative occupancy allows line of sight. It telegraphs a brief windup. Loss of sight cancels the windup. A turret fires toward the current aircraft position after the windup, subject to cooldown and a bounded hostile-projectile pool. Weapons and terrain destruction can disable the turret. Destroyed actors remain in snapshots with zero armor, stable identity and cleared aiming state. Its visual representation follows gameplay state; debris bodies do not control damage or targeting.
 
 ### Mobile ground scout

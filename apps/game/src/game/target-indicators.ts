@@ -2,20 +2,55 @@ import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { ThreatSnapshot } from '@voxel-strike/contracts';
+import type { SortieEvent, ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 
 interface TargetView {
   element: HTMLElement;
-  bar: HTMLElement;
+  health: HTMLElement;
+  healthFill: HTMLElement;
   capacity: number;
+}
+
+const HEALTH_HOLD_SECONDS = 2.5;
+const HEALTH_FADE_SECONDS = 1.5;
+
+/** Presentation-only visibility policy driven by authoritative damage events. */
+export class ThreatHealthBarPolicy {
+  readonly #lastDamageAt = new Map<string, number>();
+
+  consumeEvents(events: readonly SortieEvent[], timeSeconds: number): void {
+    if (!Number.isFinite(timeSeconds) || timeSeconds < 0) return;
+    for (const event of events) {
+      if (event.type === 'actor-destroyed') {
+        this.#lastDamageAt.delete(event.targetId);
+        continue;
+      }
+      if (event.type !== 'damage-applied' || event.amount <= 0) continue;
+      if (event.armorRemaining === 0) this.#lastDamageAt.delete(event.targetId);
+      else this.#lastDamageAt.set(event.targetId, timeSeconds);
+    }
+  }
+
+  opacity(threatId: string, timeSeconds: number): number {
+    const damagedAt = this.#lastDamageAt.get(threatId);
+    if (damagedAt === undefined || !Number.isFinite(timeSeconds)) return 0;
+    const elapsed = Math.max(0, timeSeconds - damagedAt);
+    if (elapsed <= HEALTH_HOLD_SECONDS) return 1;
+    return Math.max(0, 1 - (elapsed - HEALTH_HOLD_SECONDS) / HEALTH_FADE_SECONDS);
+  }
+
+  reset(): void {
+    this.#lastDamageAt.clear();
+  }
 }
 
 /** World-space threat feedback projected onto the canvas; cover hides occluded markers. */
 export class TargetIndicators {
   readonly #views = new Map<string, TargetView>();
+  readonly #healthPolicy = new ThreatHealthBarPolicy();
 
   constructor(
     private readonly container: HTMLElement,
@@ -24,6 +59,7 @@ export class TargetIndicators {
 
   reset(generated: SortiePresentation): void {
     this.#views.clear();
+    this.#healthPolicy.reset();
     this.container.replaceChildren();
     for (const threat of generated.combat.threats ?? []) {
       const element = document.createElement('span');
@@ -51,11 +87,25 @@ export class TargetIndicators {
             : 'Defense turret';
       element.setAttribute('aria-label', element.title);
       element.hidden = true;
-      const bar = document.createElement('i');
-      element.append(bar);
+      const health = document.createElement('span');
+      health.className = 'target-health';
+      health.hidden = true;
+      health.setAttribute('role', 'progressbar');
+      health.setAttribute('aria-label', `${element.title} armor`);
+      health.setAttribute('aria-valuemin', '0');
+      health.setAttribute('aria-valuemax', String(threat.armor));
+      health.setAttribute('aria-valuenow', String(threat.armor));
+      const healthFill = document.createElement('i');
+      healthFill.className = 'target-health-fill';
+      health.append(healthFill);
+      element.append(health);
       this.container.append(element);
-      this.#views.set(threat.id, { element, bar, capacity: threat.armor });
+      this.#views.set(threat.id, { element, health, healthFill, capacity: threat.armor });
     }
+  }
+
+  consumeEvents(events: readonly SortieEvent[], timeSeconds: number): void {
+    this.#healthPolicy.consumeEvents(events, timeSeconds);
   }
 
   update(
@@ -64,6 +114,7 @@ export class TargetIndicators {
     scene: Scene,
     camera: ArcRotateCamera,
     engine: Engine,
+    timeSeconds: number,
     lockedAirThreatId?: string,
   ): void {
     const width = engine.getRenderWidth();
@@ -73,6 +124,8 @@ export class TargetIndicators {
       const view = this.#views.get(threat.id);
       if (!view) continue;
       view.element.dataset.armor = String(threat.armor);
+      view.health.setAttribute('aria-valuenow', String(threat.armor));
+      view.health.setAttribute('aria-valuetext', `${threat.armor} of ${view.capacity} armor`);
       view.element.toggleAttribute('data-air-lock', lockedAirThreatId === threat.id && threat.armor > 0);
       view.element.dataset.worldPosition = [threat.position.x, threat.position.y, threat.position.z]
         .map((coordinate) => coordinate.toFixed(3))
@@ -100,7 +153,10 @@ export class TargetIndicators {
       view.element.hidden = false;
       view.element.style.left = `${x}px`;
       view.element.style.top = `${y}px`;
-      view.bar.style.width = `${(100 * threat.armor) / Math.max(1, view.capacity)}%`;
+      const healthOpacity = this.#healthPolicy.opacity(threat.id, timeSeconds);
+      view.health.hidden = healthOpacity === 0;
+      view.health.style.opacity = healthOpacity.toFixed(3);
+      view.healthFill.style.width = `${(100 * threat.armor) / Math.max(1, view.capacity)}%`;
     }
   }
 }

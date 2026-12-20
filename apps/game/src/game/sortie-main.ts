@@ -426,6 +426,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     const presentationEvents = visuals?.consumeEvents(frame.events) ?? frame.events;
     combatEffects?.consumeFrame(current, presentationEvents);
     damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);
+    targetIndicators.consumeEvents(frame.events, presentationTimeSeconds);
     audio.consumeFrame(current, frame.events, { cameraRight: { ...basis.right, y: 0 } });
     accumulator -= FIXED_STEP_SECONDS;
     steps += 1;
@@ -1108,6 +1109,7 @@ if (!disposed) {
       scene,
       camera,
       engine,
+      presentationTimeSeconds,
       active && controls.aimSource === 'gamepad' ? lockedAirThreatId : undefined,
     );
     if (telemetry && work) {
