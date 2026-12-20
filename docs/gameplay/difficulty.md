@@ -93,7 +93,17 @@ docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
 
 ## Desktop calibration session
 
-Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. Record the release, seed, generator, rules, difficulty, input device, render resolution and browser. Start with seed 42 on Standard, then seed 43 on Standard. Use seed 67 under generator 1.12/rules 1.7 for an Osa and Scud-B strategic operation and seed 10 under 1.13/1.7 for an Extra fine S-300PS and Grad operation. Use ordinary flight, aiming and hover interactions; capture separate results for keyboard/pointer and a physical gamepad when available.
+Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The v0.29 baseline uses generators 1.20/1.21 and rules 1.9. The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
+
+| Scenario | Standard baseline |
+| --- | --- |
+| Ground encounter, Fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.20.0&rules=1.9.0) |
+| Ridge outpost and rebuilt warehouse, Fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.20.0&rules=1.9.0) |
+| Osa and Scud-B, Fine | [Seed 67](http://localhost:4173/?seed=67&difficulty=standard&generator=1.20.0&rules=1.9.0) |
+| S-300PS and Grad, Extra fine | [Seed 10](http://localhost:4173/?seed=10&difficulty=standard&generator=1.21.0&rules=1.9.0) |
+| Mortar encounter, Extra fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.21.0&rules=1.9.0) |
+
+Use the [flight range](http://localhost:4173/flight.html) for a short isolated controller check before combat. Accelerate, release movement, countersteer into a turn, hold low hover and steer past obstacles. During combat compare the cannon on an unarmored target with a rocket against heavy armor, watch the hit-point bars fade and identify the different hostile fire and warning cues.
 
 - Fly from the staging pad, engage marked defenses or launchers, secure the field objective and extract. Observe whether steering, braking, target selection and hover acquisition feel predictable.
 - Use one supply pad during a sortie and confirm the map, interaction progress, pickup sound and resource changes are understandable. Engage or bypass the mobile vehicle and enemy aircraft deliberately. Compare the aircraft lock cue and ground-target controls.
@@ -102,3 +112,11 @@ Use the checked production entry (`http://localhost:4173`) on the intended deskt
 - For a repeatable technical observation, enable `?perf=1` on a fresh sortie and export the gameplay report. Use [the representative range methodology](../performance-prototype.md) for the separate target-GPU workload.
 
 Record qualitative observations alongside the measured outcomes before adjusting flight or difficulty parameter versions. The deterministic reference pilot establishes that generated sorties are completable and the desktop session calibrates their human pacing.
+
+For each flight, record the result from the debrief, the main control or combat difficulty, and any audio or visibility issue. The debrief exposes flight time, remaining armor, fuel, cannon rounds, rockets, destroyed threats and used supply pads. Save exports preserve the exact input history; attach one for an unexpected collision, failed interaction or weapon behavior. Include whether audio was activated and whether actual hardware or a synthetic controller was used.
+
+| Seed / preset | Input | Result / flight time | Armor / fuel / cannon / rockets | Control, collision or combat issue | Audio and HUD observations |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+The [v0.29 paired-grid report](balance-results/desert-1.20/README.md) provides the scripted baseline for all three difficulties. The physical controller, listening and native GPU observations require the intended desktop hardware.

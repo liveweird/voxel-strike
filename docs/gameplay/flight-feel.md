@@ -4,7 +4,7 @@
 
 WASD (or left stick) commands horizontal velocity in the camera-relative plane. Releasing movement permits a longer passive coast. Opposite input countersteers, and Space (or left bumper) engages low hover with strong braking and a deliberate descent. Aim remains independent of movement. Plan approaches early and use low hover to capture a pickup or extraction position.
 
-Rules 1.3 introduced inertial steering. Current detailed sorties use rules 1.4, which retains the tuning and adds physical impact response. The mission panel identifies the active steering profile. Deploy a new sortie to use the current behavior; a saved or explicitly linked historical sortie retains its recorded rules. See the [collision investigation](flight-collisions.md) for the correction.
+Rules 1.3 introduced inertial steering, and rules 1.4 added physical impact response. The v0.29 rules 1.9 retain this flight tuning. The mission panel identifies the active steering profile. Deploy a new sortie to use the current behavior; a saved or explicitly linked historical sortie retains its recorded rules. See the [collision investigation](flight-collisions.md) for the correction.
 
 ## Fixed-tick calibration
 
