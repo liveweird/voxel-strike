@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-20
+
 ### Added
 
 - Opt-in gameplay diagnostics retain bounded destruction-batch samples, including authoritative tick range, voxel and chunk counts, separate rebuild phases and CPU-side time through render completion. The live performance panel shows blast CPU percentiles and sample count.
@@ -11,6 +13,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Changed
 
 - Optimize greedy visual and merged collision meshing with direct linear voxel strides. Matched four-dirty-chunk CPU geometry benchmarks reduce the measured phase by 38–41%, with exact render and collision geometry signatures at both current voxel densities.
+
+### Validation
+
+- All 993 automated tests, contract and static checks, the production build and dependency audit passed. The focused gameplay diagnostics browser scenario passed.
+- Six candidate native 1920×1080 representative range samples meet the proposed timing targets, retaining exact geometry, removal counts and body peaks. The current gameplay blast samples and 80 repeated baseline/candidate resets document tracked-resource bounds, comparable early page-heap growth and the remaining Extra fine destruction-response budget.
 
 ## [0.30.1] - 2026-12-20
 
@@ -405,7 +412,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.30.1...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.31.0...master
+[0.31.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.31.0
 [0.30.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.1
 [0.30.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.0
 [0.29.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.29.0

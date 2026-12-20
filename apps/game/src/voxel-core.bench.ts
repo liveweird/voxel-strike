@@ -217,9 +217,7 @@ function createFixture(chunkSize: ChunkSize): WorldFixture {
 }
 
 function createDestructionGeometryFixture(
-  version:
-    | typeof DESERT_DETAIL_FINE_GENERATOR_VERSION
-    | typeof DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+  version: typeof DESERT_DETAIL_FINE_GENERATOR_VERSION | typeof DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
 ) {
   const generated = generateSortie(RUNTIME_SEED, version);
   const terrain = new SortieTerrain(generated.world, generated.structures);
