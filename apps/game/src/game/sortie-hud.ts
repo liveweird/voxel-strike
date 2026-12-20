@@ -76,7 +76,7 @@ export class SortieHud {
     );
     const objectiveInstruction =
       launcherObjectives.size > 0
-        ? 'Disable defense and launcher, secure the objective and extract.'
+        ? 'Disable defense and launcher. Secure objective and extract.'
         : hasAircraft
           ? 'Disable defenses, secure the field objective and extract.'
           : 'Disable air defenses, secure the field objective and extract.';
