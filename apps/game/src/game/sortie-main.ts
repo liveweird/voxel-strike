@@ -32,6 +32,7 @@ import { FlightControls, isFormControlTarget } from './controls';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { selectAirAimTarget } from './air-targeting';
+import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
 import {
@@ -817,7 +818,13 @@ function finishSortie(): void {
   const scoutId = generated.combat.threats?.find((threat) => threat.patrol?.kind === 'scout-loop')?.id;
   const scout = threats.find(({ id }) => id === scoutId);
   getElement('debrief-scout-row').hidden = scout === undefined;
-  if (scout) getElement('debrief-scout').textContent = scout.armor === 0 ? 'Disabled' : 'Active';
+  if (scout) {
+    const equipment = generated.equipment?.[scout.id];
+    getElement('debrief-scout-label').textContent = equipment
+      ? `${GROUND_EQUIPMENT_PRESENTATION[equipment].name} patrol`
+      : 'Mobile scout';
+    getElement('debrief-scout').textContent = scout.armor === 0 ? 'Disabled' : 'Active';
+  }
   updateHud(performance.now());
   debriefDialog.showModal();
   getElement<HTMLButtonElement>('retry-button').focus();

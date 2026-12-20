@@ -30,7 +30,11 @@ for (const seed of [42, 43] as const) {
     });
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.10.0');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.6.0');
+    const patrolName = await page
+      .locator('.target-indicator[data-threat-id="patrol-scout"]')
+      .getAttribute('title');
     if (seed === 43) {
+      expect(patrolName).toBe('T-80');
       const spawn = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
       expect(spawn.x).toBeGreaterThan(90);
       expect(spawn.z).toBeGreaterThan(80);
@@ -114,6 +118,7 @@ for (const seed of [42, 43] as const) {
     );
     await expect(page.locator('#debrief-supplies')).toHaveText('0/2');
     await expect(page.locator('#debrief-scout-row')).toBeVisible();
+    await expect(page.locator('#debrief-scout-label')).toHaveText(`${patrolName} patrol`);
     await expect(page.locator('#debrief-threats')).toHaveText('5/5');
     await expect(page.locator('#debrief-scout')).toHaveText('Disabled');
     const debriefScout = await page.locator('#debrief-scout').textContent();
@@ -126,6 +131,7 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
     await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
     await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
+    await expect(page.locator('#debrief-scout-label')).toHaveText(`${patrolName} patrol`);
     await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.10.0');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.6.0');
