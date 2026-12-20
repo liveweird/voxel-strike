@@ -86,15 +86,18 @@ test('training coasts, carries momentum through a turn and brakes into low hover
   expect(await speed(page)).toBe(0);
 });
 
-for (const [rules, steering] of [
-  ['1.2.0', 'Classic steering'],
-  ['1.3.0', 'Inertial steering'],
-  ['1.4.0', 'Inertia + impacts'],
+for (const [generator, rules, steering] of [
+  ['1.6.0', '1.2.0', 'Classic steering'],
+  ['1.6.0', '1.3.0', 'Inertial steering'],
+  ['1.6.0', '1.4.0', 'Inertia + impacts'],
+  ['1.20.0', '1.10.0', 'Inertia + impacts'],
+  ['1.21.0', '1.10.0', 'Inertia + impacts'],
 ] as const) {
-  test(`sortie uses the recorded ${rules} coast-down tuning`, async ({ page }) => {
+  test(`sortie ${generator} uses the recorded ${rules} coast-down tuning`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.clock.install();
-    await page.goto(`/?seed=42&difficulty=relaxed&generator=1.6.0&rules=${rules}`);
+    await page.goto(`/?seed=42&difficulty=relaxed&generator=${generator}&rules=${rules}`);
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', generator);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', rules);
     await expect(page.locator('#mission-mode')).toContainText(steering);
     await pauseFlightClock(page);

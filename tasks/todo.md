@@ -215,6 +215,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: demonstrate isolated measured CPU gains and record matched native 1920 × 1080 responses in both densities, plus representative concurrent combat and debris. Verify real-Havok rebuild/reset behavior and deterministic reference-pilot parity. Document the remaining significant workload limitations.
   - Evidence: [v0.32 performance report](../docs/performance-results/2026-12-20-v032-performance/README.md) records repeatable CPU gains including a 12.6% shorter synthetic 4,096-voxel collapse median, matched Extra fine blast CPU times of 76–83 ms versus 93–117 ms, and a strategic combat sample reaching 11,721 removals and 300 moving debris bodies. All 96 reference sorties retain their published deterministic digests, and 16 repeated strategic destruction/restart cycles pass exact reset invariants. Both exact Extra fine candidate samples meet the proposed 100 ms response and frame budgets; active combat spikes, generated-camp collapse timing, and broader target-machine calibration remain VS-007.
 
+- [ ] **6.18 Player-facing control and audio calibration (VS-008, v0.33)**
+  - Review current flight input and audio lifecycle for reproducible problems. Give the player independent rotor, combat and alert/mission audio levels, retaining the current mix as the default. Refresh the desktop calibration guidance and verify the current flight and difficulty baseline.
+  - Acceptance: old preferences retain their meaning, independent mix settings persist locally, audio recovery remains explicit and bounded, and calibration controls remain reachable in the compact pause menu. Verify focused input, audio and ordinary-play browser scenarios, replay compatibility and the current difficulty ordering. Record actual desktop feedback when available.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

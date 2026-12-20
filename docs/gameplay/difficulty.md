@@ -93,7 +93,7 @@ docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
 
 ## Desktop calibration session
 
-Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The v0.29 baseline uses generators 1.20/1.21 and rules 1.9. The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
+Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The current baseline uses generators 1.20/1.21 and rules 1.10 (stabilized building contact). The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
 
 | Scenario | Standard baseline |
 | --- | --- |
