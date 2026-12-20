@@ -118,6 +118,58 @@ test('loads and evicts woodland chunks during ordinary flight and restores commi
   }
 });
 
+test('crosses the expanded battlefield midpoint with bounded residency and restores the sortie', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.clock.install();
+  const startedAt = Date.now();
+  await page.goto('/?seed=42&difficulty=relaxed&generator=1.24.0&rules=1.11.0&perf=1');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
+  const startupMs = Date.now() - startedAt;
+  await pauseFlightClock(page);
+  const held = new Set<string>();
+  try {
+    await page.locator('#performance-panel').evaluate((panel: HTMLDetailsElement) => {
+      panel.open = false;
+    });
+    const spawn = await position(page);
+    const initial = await capture(page);
+    expect(initial.residency.admittedChunks).toBeLessThan(initial.terrain.chunkCount / 2);
+    await page.getByRole('button', { name: 'Resume flight' }).click();
+    const destination = { ...spawn, x: spawn.x < 128 ? 230 : 26 };
+    await flyTo(page, held, destination, 200);
+    // Brake before saving so the restored active sortie cannot coast away while the page loads.
+    await page.keyboard.down('Space');
+    for (let frame = 0; frame < 12; frame += 1) await page.clock.fastForward(140);
+    await page.keyboard.up('Space');
+    const reached = await position(page);
+    expect((reached.x - 128) * (spawn.x - 128)).toBeLessThan(0);
+    await page.screenshot({ path: testInfo.outputPath('expanded-away.png') });
+    const away = await capture(page);
+    expect(away.residency.totalAdmissions).toBeGreaterThan(initial.residency.totalAdmissions);
+    expect(away.residency.totalEvictions).toBeGreaterThan(0);
+    expect(away.residency.admittedChunks).toBeLessThan(away.terrain.chunkCount);
+    await writeFile(
+      testInfo.outputPath('expanded-residency.json'),
+      JSON.stringify({ startupMs, initial, away }, null, 2),
+    );
+    await page.clock.resume();
+    await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+    await page.reload();
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-battlefield-size', 'expanded');
+    const restored = await position(page);
+    expect(Math.hypot(restored.x - reached.x, restored.z - reached.z)).toBeLessThan(10);
+    expect(errors).toEqual([]);
+  } finally {
+    await updateKeys(page, held, []);
+  }
+});
+
 async function position(page: Page): Promise<Position> {
   return parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
 }
@@ -126,8 +178,8 @@ async function removedVoxels(page: Page): Promise<number> {
   return Number(await page.locator('#terrain-edits').getAttribute('data-removed-voxels'));
 }
 
-async function flyTo(page: Page, held: Set<string>, target: Position): Promise<void> {
-  for (let frame = 0; frame < 110; frame += 1) {
+async function flyTo(page: Page, held: Set<string>, target: Position, maxFrames = 110): Promise<void> {
+  for (let frame = 0; frame < maxFrames; frame += 1) {
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active');
     const current = await position(page);
     if (Math.hypot(current.x - target.x, current.z - target.z) < 8) {

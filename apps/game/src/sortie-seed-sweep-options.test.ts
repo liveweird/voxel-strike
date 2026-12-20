@@ -16,6 +16,10 @@ import {
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_FINE_GENERATOR_VERSION,
   FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  EXPANDED_DESERT_FINE_GENERATOR_VERSION,
+  EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPANDED_FOREST_FINE_GENERATOR_VERSION,
+  EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
 } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
@@ -127,23 +131,25 @@ describe('sortie seed-sweep version options', () => {
     });
   });
 
-  it.each([FOREST_FINE_GENERATOR_VERSION, FOREST_EXTRA_FINE_GENERATOR_VERSION])(
-    'accepts forest generator %s only with the calibrated rules family',
-    (generatorVersion) => {
-      expect(resolveSweepVersions(generatorVersion, undefined)).toEqual({
-        generatorVersion,
-        rulesVersion: CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
-      });
-      expect(resolveSweepVersions(generatorVersion, CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION)).toEqual({
-        generatorVersion,
-        rulesVersion: CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
-      });
-      expect(() => resolveSweepVersions(generatorVersion, HOSTILE_SORTIE_RULES_VERSION)).toThrow();
-      expect(() =>
-        resolveSweepVersions(generatorVersion, STABILIZED_COLLISION_SORTIE_RULES_VERSION),
-      ).toThrow();
-    },
-  );
+  it.each([
+    FOREST_FINE_GENERATOR_VERSION,
+    FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    EXPANDED_DESERT_FINE_GENERATOR_VERSION,
+    EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    EXPANDED_FOREST_FINE_GENERATOR_VERSION,
+    EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  ])('accepts generator %s only with the calibrated rules family', (generatorVersion) => {
+    expect(resolveSweepVersions(generatorVersion, undefined)).toEqual({
+      generatorVersion,
+      rulesVersion: CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+    });
+    expect(resolveSweepVersions(generatorVersion, CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION)).toEqual({
+      generatorVersion,
+      rulesVersion: CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+    });
+    expect(() => resolveSweepVersions(generatorVersion, HOSTILE_SORTIE_RULES_VERSION)).toThrow();
+    expect(() => resolveSweepVersions(generatorVersion, STABILIZED_COLLISION_SORTIE_RULES_VERSION)).toThrow();
+  });
 
   it.each([
     [PATROL_GENERATOR_VERSION, PATROL_SORTIE_RULES_VERSION],
@@ -157,7 +163,7 @@ describe('sortie seed-sweep version options', () => {
 
   it('rejects legacy versions outside the modern sweep scope with an explicit allowed set', () => {
     expect(() => resolveSweepVersions('1.1.0', undefined)).toThrow(
-      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0, 1.17.0, 1.18.0, 1.19.0, 1.20.0, 1.21.0, 1.22.0 or 1.23.0.',
+      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0, 1.17.0, 1.18.0, 1.19.0, 1.20.0, 1.21.0, 1.22.0, 1.23.0, 1.24.0, 1.25.0, 1.26.0 or 1.27.0.',
     );
     expect(() => resolveSweepVersions(undefined, '1.1.0')).toThrow(
       '--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0 or 1.11.0.',

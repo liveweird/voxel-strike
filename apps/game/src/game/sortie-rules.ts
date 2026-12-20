@@ -40,6 +40,7 @@ import {
   DETAIL_QUARTER_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
+  isExpandedGenerator,
   isSortieGeneratorVersion,
   isForestGenerator,
   type SortieGeneratorVersion,
@@ -460,7 +461,7 @@ export function defaultRulesForGenerator(version: SortieGeneratorVersion): Sorti
 }
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
-  return isDesertDetailGenerator(version) || isForestGenerator(version);
+  return isDesertDetailGenerator(version) || isForestGenerator(version) || isExpandedGenerator(version);
 }
 
 function isHostileGenerator(version: SortieGeneratorVersion): boolean {

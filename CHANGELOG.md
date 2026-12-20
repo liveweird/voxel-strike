@@ -8,6 +8,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Four optional expanded 256×32×256 battlefield generators with continuous desert or forest terrain, dispersed military sites, connected graded voxel roads, a level patrol loop and destructible warehouse perimeter panels with open approaches. Fine and Extra fine retain their existing physical voxel sizes.
 - Expanded landscapes retain denser seeded biome detail with bounded vegetation budgets. Existing compact generator identities and rules remain available.
+- Independent battlefield size selection, restored from saved and shared sortie identities, with a higher-resolution tactical map on expanded worlds. Compact remains the initial selection.
 
 ## [0.35.0] - 2026-12-20
 

@@ -7,15 +7,19 @@ async function exportSave(page: Page): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(await (await pending).path(), 'utf8')) as Record<string, unknown>;
 }
 
-test('deploys, restarts and restores independently selected biome and terrain detail', async ({ page }) => {
-  test.setTimeout(240_000);
+test('deploys, restarts and restores independently selected battlefield, biome and terrain detail', async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
   await page.goto('/?seed=42&difficulty=standard&generator=1.20.0&rules=1.11.0');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
 
   const status = page.locator('#sortie-status');
   const biome = page.getByLabel('Biome');
+  const battlefield = page.getByRole('combobox', { name: 'Battlefield', exact: true });
   const detail = page.getByLabel('Terrain detail');
   await expect(biome).toHaveValue('desert');
+  await expect(battlefield).toHaveValue('compact');
   await expect(detail).toHaveValue('1.20.0');
   await biome.selectOption('forest');
   await detail.selectOption('1.21.0');
@@ -25,6 +29,8 @@ test('deploys, restarts and restores independently selected biome and terrain de
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-generator-version', '1.23.0', { timeout: 90_000 });
   await expect(status).toHaveAttribute('data-biome', 'forest');
+  await expect(status).toHaveAttribute('data-battlefield-size', 'compact');
+  await expect(status).toHaveAttribute('data-world-width', '128');
   await expect(status).toHaveAttribute('data-voxel-size', '0.25');
   await expect(page).toHaveURL(/generator=1\.23\.0/);
   await expect(page).not.toHaveURL(/[?&]biome=/);
@@ -32,9 +38,11 @@ test('deploys, restarts and restores independently selected biome and terrain de
   await expect(page.locator('#mission-title')).toHaveText('Forest operation');
 
   await biome.selectOption('desert');
+  await battlefield.selectOption('expanded');
   await detail.selectOption('1.20.0');
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await expect(biome).toHaveValue('forest');
+  await expect(battlefield).toHaveValue('compact');
   await expect(detail).toHaveValue('1.21.0');
   await expect(status).toHaveAttribute('data-generator-version', '1.23.0');
 
@@ -46,6 +54,7 @@ test('deploys, restarts and restores independently selected biome and terrain de
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
   await expect(biome).toHaveValue('forest');
+  await expect(battlefield).toHaveValue('compact');
   await expect(detail).toHaveValue('1.21.0');
   await expect(status).toHaveAttribute('data-generator-version', '1.23.0');
 
@@ -61,4 +70,20 @@ test('deploys, restarts and restores independently selected biome and terrain de
   await expect(status).toHaveAttribute('data-generator-version', '1.21.0', { timeout: 90_000 });
   await expect(status).toHaveAttribute('data-biome', 'desert');
   await expect(status).toHaveAttribute('data-voxel-size', '0.25');
+
+  await battlefield.selectOption('expanded');
+  await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(status).toHaveAttribute('data-generator-version', '1.25.0', { timeout: 180_000 });
+  await expect(status).toHaveAttribute('data-battlefield-size', 'expanded');
+  await expect(status).toHaveAttribute('data-world-width', '256');
+  await expect(page.locator('#mission-mode')).toContainText('Expanded battlefield');
+  await expect(page).toHaveURL(/generator=1\.25\.0/);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 180_000 });
+  await expect(battlefield).toHaveValue('expanded');
+  await expect(detail).toHaveValue('1.21.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.25.0');
+  await expect(status).toHaveAttribute('data-world-width', '256');
 });

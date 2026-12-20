@@ -93,6 +93,10 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.22.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.23.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.24.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.25.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.26.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.27.0').rulesVersion).toBe('1.11.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -305,6 +309,10 @@ describe('versioned sortie rules', () => {
       '1.21.0/1.11.0',
       '1.22.0/1.11.0',
       '1.23.0/1.11.0',
+      '1.24.0/1.11.0',
+      '1.25.0/1.11.0',
+      '1.26.0/1.11.0',
+      '1.27.0/1.11.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,

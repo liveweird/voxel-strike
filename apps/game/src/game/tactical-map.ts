@@ -4,7 +4,8 @@ import { surfaceHeight } from '@voxel-strike/voxels';
 import { selectWaypoint } from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
 
-const GRID_SIZE = 32;
+const TERRAIN_SAMPLE_SPACING = 4;
+const MAX_GRID_SIZE = 64;
 
 /** Small north-up map derived from the same authoritative world and actor snapshots. */
 export class TacticalMap {
@@ -159,13 +160,21 @@ export class TacticalMap {
 
   #drawTerrain(generated: SortiePresentation): void {
     const context = this.#backgroundContext;
-    const width = this.canvas.width / GRID_SIZE;
-    const height = this.canvas.height / GRID_SIZE;
+    const gridWidth = Math.min(
+      MAX_GRID_SIZE,
+      Math.ceil(generated.mission.worldSize.x / TERRAIN_SAMPLE_SPACING),
+    );
+    const gridHeight = Math.min(
+      MAX_GRID_SIZE,
+      Math.ceil(generated.mission.worldSize.z / TERRAIN_SAMPLE_SPACING),
+    );
+    const width = this.canvas.width / gridWidth;
+    const height = this.canvas.height / gridHeight;
     const { world } = generated;
-    for (let z = 0; z < GRID_SIZE; z += 1) {
-      for (let x = 0; x < GRID_SIZE; x += 1) {
-        const worldX = ((x + 0.5) * generated.mission.worldSize.x) / GRID_SIZE;
-        const worldZ = ((z + 0.5) * generated.mission.worldSize.z) / GRID_SIZE;
+    for (let z = 0; z < gridHeight; z += 1) {
+      for (let x = 0; x < gridWidth; x += 1) {
+        const worldX = ((x + 0.5) * generated.mission.worldSize.x) / gridWidth;
+        const worldZ = ((z + 0.5) * generated.mission.worldSize.z) / gridHeight;
         const top = surfaceHeight(world, worldX, worldZ) ?? 0;
         const material = world.getMaterial(
           world.getVoxel(
@@ -178,7 +187,7 @@ export class TacticalMap {
         const shade = 0.47 + Math.min(top, 18) * 0.023;
         const channel = (value: number) => Math.round(Math.min(1, value * shade + 0.1) * 255);
         context.fillStyle = `rgb(${channel(color.r)},${channel(color.g)},${channel(color.b)})`;
-        context.fillRect(x * width, (GRID_SIZE - z - 1) * height, width + 0.5, height + 0.5);
+        context.fillRect(x * width, (gridHeight - z - 1) * height, width + 0.5, height + 0.5);
       }
     }
   }
