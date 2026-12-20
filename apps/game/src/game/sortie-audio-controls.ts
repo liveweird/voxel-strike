@@ -8,6 +8,7 @@ interface AudioPreferences {
 }
 
 const DEFAULT_PREFERENCES: Readonly<AudioPreferences> = { muted: false, volume: 0.65 };
+const ACTIVATION_TIMEOUT_MS = 1_500;
 
 function readPreferences(): AudioPreferences {
   try {
@@ -42,16 +43,39 @@ export function connectAudioControls(
   const preferences = readPreferences();
   audio.setVolume(preferences.volume);
   audio.setMuted(preferences.muted);
+  let activation: 'idle' | 'pending' | 'failed' = 'idle';
+  let activationAttempt = 0;
+  let activationTimeout: ReturnType<typeof setTimeout> | undefined;
 
   function update(): void {
-    toggle.textContent = audio.muted ? 'Sound off' : 'Sound on';
-    toggle.setAttribute('aria-pressed', String(!audio.muted));
-    toggle.dataset.audioStatus = audio.muted ? 'muted' : audio.isUnlocked ? 'running' : 'locked';
-    toggle.title = audio.muted
-      ? 'Enable game sound'
-      : audio.isUnlocked
-        ? 'Mute game sound'
-        : 'Sound starts with a flight input';
+    if (audio.muted) {
+      toggle.textContent = 'Sound off';
+      toggle.setAttribute('aria-pressed', 'false');
+      toggle.dataset.audioStatus = 'muted';
+      toggle.title = 'Enable game sound';
+    } else if (audio.isUnlocked) {
+      activation = 'idle';
+      toggle.textContent = 'Sound on';
+      toggle.setAttribute('aria-pressed', 'true');
+      toggle.dataset.audioStatus = 'running';
+      toggle.title = 'Mute game sound';
+    } else {
+      toggle.removeAttribute('aria-pressed');
+      if (activation === 'pending') {
+        toggle.textContent = 'Starting sound';
+        toggle.dataset.audioStatus = 'starting';
+        toggle.title = 'Waiting for the browser to start game sound';
+      } else if (activation === 'failed') {
+        toggle.textContent = 'Retry sound';
+        toggle.dataset.audioStatus = 'unavailable';
+        toggle.title = 'Sound could not start. Select Retry sound or use another flight input.';
+      } else {
+        toggle.textContent = 'Start sound';
+        toggle.dataset.audioStatus = 'locked';
+        toggle.title = 'Select Start sound or use a flight input to enable game sound';
+      }
+    }
+    toggle.setAttribute('aria-label', toggle.textContent ?? 'Sound');
     volume.value = String(Math.round(audio.volume * 100));
   }
 
@@ -64,29 +88,55 @@ export function connectAudioControls(
   }
 
   function unlock(): void {
-    if (signal.aborted || audio.muted || audio.isUnlocked) return;
+    if (signal.aborted || audio.muted || audio.isUnlocked || activation === 'pending') return;
+    const attempt = ++activationAttempt;
+    activation = 'pending';
+    update();
+    activationTimeout = setTimeout(() => {
+      if (signal.aborted || attempt !== activationAttempt || activation !== 'pending') return;
+      activation = 'failed';
+      update();
+    }, ACTIVATION_TIMEOUT_MS);
     void audio
       .unlock()
       .then(() => {
-        if (!signal.aborted) update();
+        if (signal.aborted || attempt !== activationAttempt) return;
+        clearTimeout(activationTimeout);
+        activationTimeout = undefined;
+        activation = audio.isUnlocked ? 'idle' : 'failed';
+        update();
       })
       .catch(() => {
-        if (!signal.aborted) {
-          toggle.dataset.audioStatus = 'unavailable';
-          toggle.title = 'Sound could not start. Try another flight input.';
-        }
+        if (signal.aborted || attempt !== activationAttempt) return;
+        clearTimeout(activationTimeout);
+        activationTimeout = undefined;
+        activation = 'failed';
+        update();
       });
   }
 
   canvas.addEventListener('pointerdown', unlock, { signal });
   canvas.addEventListener('keydown', unlock, { signal });
+  signal.addEventListener(
+    'abort',
+    () => {
+      activationAttempt += 1;
+      clearTimeout(activationTimeout);
+      activationTimeout = undefined;
+    },
+    { once: true },
+  );
   toggle.addEventListener(
     'click',
     () => {
+      if (!audio.muted && !audio.isUnlocked) {
+        unlock();
+        return;
+      }
       audio.setMuted(!audio.muted);
       persist();
       update();
-      unlock();
+      if (!audio.muted) unlock();
     },
     { signal },
   );

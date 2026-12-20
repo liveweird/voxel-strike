@@ -6,12 +6,15 @@ test('activates sound on flight input, pauses it and retains pilot audio prefere
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/?seed=42');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
-  const sound = page.getByRole('button', { name: 'Sound', exact: true });
+  const sound = page.locator('#sound-toggle');
   await expect(sound).toHaveAttribute('data-audio-status', 'locked');
-  await page.keyboard.press('d');
+  await expect(sound).toHaveAccessibleName('Start sound');
+  await sound.click();
   await expect(sound).toHaveAttribute('data-audio-status', 'running');
+  await expect(sound).toHaveAccessibleName('Sound on');
   await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await expect(sound).toHaveAccessibleName('Sound off');
   await expect(sound).toHaveAttribute('data-audio-status', 'muted');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const volume = page.getByRole('slider', { name: 'Sound volume' });
@@ -29,5 +32,6 @@ test('activates sound on flight input, pauses it and retains pilot audio prefere
   await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'true');
   await expect(sound).toHaveAttribute('data-audio-status', 'running');
+  await expect(sound).toHaveAccessibleName('Sound on');
   expect(errors).toEqual([]);
 });

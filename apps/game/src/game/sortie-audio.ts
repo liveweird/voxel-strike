@@ -8,7 +8,9 @@ export type SoundCue =
   | 'machine-gun'
   | 'autocannon'
   | 'tank-shell'
-  | 'missile-launch'
+  | 'manpad-launch'
+  | 'sam-launch'
+  | 'air-to-air-launch'
   | 'mortar-launch'
   | 'enemy-warning'
   | 'objective'
@@ -100,11 +102,10 @@ function soundPresentationsForEvents(
         if (event.shooterId !== playerId && event.weapon === 'machine-gun') add('machine-gun', event.origin);
         if (event.shooterId !== playerId && event.weapon === 'autocannon') add('autocannon', event.origin);
         if (event.shooterId !== playerId && event.weapon === 'tank-shell') add('tank-shell', event.origin);
-        if (
-          event.shooterId !== playerId &&
-          (event.weapon === 'manpad' || event.weapon === 'sam' || event.weapon === 'air-to-air-missile')
-        )
-          add('missile-launch', event.origin);
+        if (event.shooterId !== playerId && event.weapon === 'manpad') add('manpad-launch', event.origin);
+        if (event.shooterId !== playerId && event.weapon === 'sam') add('sam-launch', event.origin);
+        if (event.shooterId !== playerId && event.weapon === 'air-to-air-missile')
+          add('air-to-air-launch', event.origin);
         if (event.shooterId !== playerId && event.weapon === 'mortar') add('mortar-launch', event.origin);
         break;
       case 'impact':
@@ -244,10 +245,9 @@ class WebSortieAudio implements SortieAudio {
     this.#assertUsable();
     if (!this.#context) this.#initializeContext();
     if (this.#context?.state !== 'running') await this.#context?.resume();
-    if (this.#context?.state === 'running') {
-      this.#applyMaster();
-      this.#applyRotor();
-    }
+    if (this.#context?.state !== 'running') throw new Error('Browser audio remained suspended.');
+    this.#applyMaster();
+    this.#applyRotor();
   }
 
   reset(snapshot: SortieSnapshot): void {
@@ -458,9 +458,17 @@ class WebSortieAudio implements SortieAudio {
         this.#noiseBurst(0.18, 0.18, 720, spatial);
         this.#tone(78, 42, 0.2, 0.17, 'sine', 0, spatial);
         break;
-      case 'missile-launch':
-        this.#noiseBurst(0.28, 0.1, 2_400, spatial);
-        this.#tone(310, 95, 0.28, 0.09, 'sawtooth', 0, spatial);
+      case 'manpad-launch':
+        this.#noiseBurst(0.2, 0.08, 3_200, spatial);
+        this.#tone(420, 160, 0.22, 0.07, 'sawtooth', 0, spatial);
+        break;
+      case 'sam-launch':
+        this.#noiseBurst(0.34, 0.13, 1_800, spatial);
+        this.#tone(150, 55, 0.38, 0.12, 'sawtooth', 0, spatial);
+        break;
+      case 'air-to-air-launch':
+        this.#noiseBurst(0.24, 0.1, 2_800, spatial);
+        this.#tone(520, 110, 0.32, 0.08, 'sawtooth', 0, spatial);
         break;
       case 'mortar-launch':
         this.#noiseBurst(0.16, 0.12, 650, spatial);

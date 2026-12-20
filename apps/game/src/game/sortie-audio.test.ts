@@ -1,5 +1,5 @@
 import type { SortieEvent, SortieSnapshotV1, ThreatSnapshot } from '@voxel-strike/contracts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createSortieAudio,
@@ -8,6 +8,7 @@ import {
   soundCuesForEvents,
   spatialMixForWorldPosition,
 } from './sortie-audio.js';
+import { connectAudioControls } from './sortie-audio-controls.js';
 
 function threat(overrides: Partial<ThreatSnapshot> = {}): ThreatSnapshot {
   return {
@@ -236,10 +237,140 @@ describe('audio presentation policy', () => {
       'machine-gun',
       'autocannon',
       'tank-shell',
-      'missile-launch',
+      'manpad-launch',
       'explosion',
+      'sam-launch',
+      'air-to-air-launch',
       'mortar-launch',
     ]);
+  });
+});
+
+describe('audio activation controls', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('exposes locked and failed activation, ignores duplicate pending retries and preserves mute preferences', async () => {
+    const stored = new Map<string, string>([
+      ['voxel-strike-audio-v1', JSON.stringify({ muted: false, volume: 0.4 })],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    });
+    const canvas = new FakeAudioControl();
+    const toggle = new FakeAudioControl();
+    const volume = new FakeAudioControl();
+    const controller = new AbortController();
+    let muted = false;
+    let level = 0.7;
+    let unlocked = false;
+    let unlockCalls = 0;
+    const audio = {
+      get isUnlocked() {
+        return unlocked;
+      },
+      get muted() {
+        return muted;
+      },
+      get volume() {
+        return level;
+      },
+      async unlock() {
+        unlockCalls += 1;
+        if (unlockCalls === 1) throw new Error('autoplay rejected');
+        unlocked = true;
+      },
+      setMuted(value: boolean) {
+        muted = value;
+      },
+      setVolume(value: number) {
+        level = value;
+      },
+    } as unknown as ReturnType<typeof createSortieAudio>;
+
+    connectAudioControls(
+      audio,
+      canvas as unknown as HTMLCanvasElement,
+      toggle as unknown as HTMLButtonElement,
+      volume as unknown as HTMLInputElement,
+      controller.signal,
+    );
+
+    expect(toggle.textContent).toBe('Start sound');
+    expect(toggle.getAttribute('aria-label')).toBe('Start sound');
+    expect(toggle.dataset.audioStatus).toBe('locked');
+    expect(toggle.getAttribute('aria-pressed')).toBeNull();
+    expect(volume.value).toBe('40');
+
+    toggle.dispatchEvent(new Event('click'));
+    toggle.dispatchEvent(new Event('click'));
+    expect(toggle.textContent).toBe('Starting sound');
+    expect(unlockCalls).toBe(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(toggle.textContent).toBe('Retry sound');
+    expect(toggle.getAttribute('aria-label')).toBe('Retry sound');
+    expect(toggle.dataset.audioStatus).toBe('unavailable');
+
+    toggle.dispatchEvent(new Event('click'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(toggle.textContent).toBe('Sound on');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(unlockCalls).toBe(2);
+
+    toggle.dispatchEvent(new Event('click'));
+    expect(toggle.textContent).toBe('Sound off');
+    expect(JSON.parse(stored.get('voxel-strike-audio-v1') ?? '{}')).toEqual({ muted: true, volume: 0.4 });
+
+    toggle.dispatchEvent(new Event('click'));
+    expect(toggle.textContent).toBe('Sound on');
+    expect(unlockCalls).toBe(2);
+  });
+
+  it('times out a pending browser resume so a later trusted gesture can retry', async () => {
+    vi.useFakeTimers();
+    const canvas = new FakeAudioControl();
+    const toggle = new FakeAudioControl();
+    const volume = new FakeAudioControl();
+    let unlocked = false;
+    let unlockCalls = 0;
+    const audio = {
+      get isUnlocked() {
+        return unlocked;
+      },
+      muted: false,
+      volume: 0.65,
+      unlock() {
+        unlockCalls += 1;
+        if (unlockCalls === 1) return new Promise<void>(() => undefined);
+        unlocked = true;
+        return Promise.resolve();
+      },
+      setMuted() {},
+      setVolume() {},
+    } as unknown as ReturnType<typeof createSortieAudio>;
+
+    connectAudioControls(
+      audio,
+      canvas as unknown as HTMLCanvasElement,
+      toggle as unknown as HTMLButtonElement,
+      volume as unknown as HTMLInputElement,
+      new AbortController().signal,
+    );
+    toggle.dispatchEvent(new Event('click'));
+    expect(toggle.dataset.audioStatus).toBe('starting');
+
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(toggle.dataset.audioStatus).toBe('unavailable');
+    toggle.dispatchEvent(new Event('click'));
+    await Promise.resolve();
+
+    expect(unlockCalls).toBe(2);
+    expect(toggle.dataset.audioStatus).toBe('running');
   });
 });
 
@@ -279,6 +410,20 @@ describe('lazy audio lifecycle', () => {
     expect(audio.isUnlocked).toBe(false);
     expect(context.resumeCalls).toBe(1);
 
+    await audio.unlock();
+    expect(audio.isUnlocked).toBe(true);
+    expect(context.resumeCalls).toBe(2);
+  });
+
+  it('reports a resolved resume that remains suspended and allows a later trusted retry', async () => {
+    const context = new FakeAudioContext('suspended');
+    context.resumeKeepsSuspended = true;
+    const audio = createSortieAudio({ contextFactory: () => context.asAudioContext() });
+
+    await expect(audio.unlock()).rejects.toThrow('remained suspended');
+    expect(audio.isUnlocked).toBe(false);
+
+    context.resumeKeepsSuspended = false;
     await audio.unlock();
     expect(audio.isUnlocked).toBe(true);
     expect(context.resumeCalls).toBe(2);
@@ -503,6 +648,27 @@ class FakeAudioParam {
   cancelScheduledValues(): void {}
 }
 
+class FakeAudioControl extends EventTarget {
+  readonly dataset: Record<string, string> = {};
+  readonly #attributes = new Map<string, string>();
+  textContent: string | null = null;
+  title = '';
+  value = '';
+  valueAsNumber = 0;
+
+  setAttribute(name: string, value: string): void {
+    this.#attributes.set(name, value);
+  }
+
+  getAttribute(name: string): string | null {
+    return this.#attributes.get(name) ?? null;
+  }
+
+  removeAttribute(name: string): void {
+    this.#attributes.delete(name);
+  }
+}
+
 class FakeAudioNode {
   readonly connections: FakeAudioNode[] = [];
   disconnectCalls = 0;
@@ -577,6 +743,7 @@ class FakeAudioContext {
   resumeCalls = 0;
   suspendCalls = 0;
   resumeFailures = 0;
+  resumeKeepsSuspended = false;
 
   constructor(public state: AudioContextState) {}
 
@@ -625,7 +792,7 @@ class FakeAudioContext {
       this.resumeFailures -= 1;
       throw new Error('resume rejected');
     }
-    this.state = 'running';
+    if (!this.resumeKeepsSuspended) this.state = 'running';
   }
 
   async suspend(): Promise<void> {
