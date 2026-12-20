@@ -13,3 +13,9 @@ All samples use the existing production lighting, SSAO, 2048-pixel shadows, Extr
 | [Extra fine strategic combat](baseline-extra-strategic.json) | 22 / 28 | 17 | 22–79 (11 samples) | 9,527 | 300 |
 
 The matched rockets spent 36/32 ms in simulation and edit, 40/33 ms in mesh and collider rebuild, and 18/11 ms spawning debris. The remaining 23/17 ms includes downstream presentation and render submission. The strategic scenario included 5,650- and 3,710-voxel rocket impacts and nine smaller cannon impacts. The first rocket sample discarded one 16.7 ms simulation tick; the other two runs discarded no simulation time. This establishes current exact-resolution gameplay timing and identifies synchronous destruction costs, with considerable variation even for the same edit. The response target refers to CPU-side render completion, and the frame interval is the browser render-loop observation.
+
+## Combat-frame ownership
+
+A large destruction commit was deeply cloned at the combat environment boundary, cloned again when returning the combat frame, and cloned at the mission boundary. Inspection confirmed that the second copy was of a frame-local collection already owned by the step. Returning that collection directly preserves isolation from the environment, and the mission boundary continues to copy externally supplied combat frames.
+
+An isolated container microbenchmark modeled 6,049 removed-voxel records plus a 512-voxel fragment. Across six alternating rounds of 100 commits, the median cost of the old two-copy path was 10.884 ms/commit; the single boundary copy cost 5.268 ms/commit (51.6% lower in this isolated phase). All 137 simulation tests passed, including an adversarial test of nested mutation by both the environment and caller between returned frames. Independent review traced these ownership boundaries and found no regression.

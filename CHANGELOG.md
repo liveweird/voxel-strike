@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- Avoid a redundant deep copy of each destruction commit when returning combat frames, preserving the existing ownership boundaries and mutation isolation.
+
 ## [0.31.0] - 2026-12-20
 
 ### Added

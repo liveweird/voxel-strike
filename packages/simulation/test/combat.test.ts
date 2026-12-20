@@ -209,6 +209,43 @@ describe('combat session', () => {
     expect(frame.dirtyChunks).toEqual(['0,0,0']);
   });
 
+  it('isolates returned destruction commits from environment reuse and mutation', () => {
+    const environment = new FakeEnvironment();
+    const reusedCommit: DestructionCommit = {
+      center: { x: 15, y: 2, z: 15 },
+      revision: 1,
+      dirtyChunks: ['0,0,0'],
+      removedVoxels: [{ coordinate: { x: 1, y: 2, z: 3 }, materialId: 4 }],
+      fragments: [
+        {
+          id: 'fragment-one',
+          sourceStructureId: 'structure-one',
+          voxels: [{ coordinate: { x: 5, y: 6, z: 7 }, materialId: 8 }],
+          bounds: { min: { x: 5, y: 6, z: 7 }, max: { x: 5, y: 6, z: 7 } },
+        },
+      ],
+      pendingStructureIds: ['structure-two'],
+    };
+    environment.continueDestruction = () => reusedCommit;
+    const session = createCombatSession(BASE_DEFINITION, environment);
+
+    const first = session.step(command(1));
+    (reusedCommit.center as { x: number }).x = 99;
+    (reusedCommit.removedVoxels[0]!.coordinate as { x: number }).x = 99;
+
+    expect(first.destructionCommits[0]?.center.x).toBe(15);
+    expect(first.destructionCommits[0]?.removedVoxels[0]?.coordinate.x).toBe(1);
+
+    (first.destructionCommits[0]!.center as { x: number }).x = -1;
+    (first.destructionCommits[0]!.fragments[0]!.voxels[0]!.coordinate as { x: number }).x = -1;
+
+    expect(reusedCommit.center.x).toBe(99);
+    expect(reusedCommit.fragments[0]?.voxels[0]?.coordinate.x).toBe(5);
+    const second = session.step(command(2));
+    expect(second.destructionCommits[0]?.center.x).toBe(99);
+    expect(second.destructionCommits[0]?.fragments[0]?.voxels[0]?.coordinate.x).toBe(5);
+  });
+
   it('fires at the nearest threat, orders events, and observes cooldown exactly', () => {
     const environment = new FakeEnvironment();
     const definition: CombatDefinition = {

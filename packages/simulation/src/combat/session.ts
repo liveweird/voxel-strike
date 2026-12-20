@@ -190,7 +190,7 @@ export function createCombatSession(
         snapshot: snapshotOf(state, sessionConfig.hostileWeapons !== undefined),
         events: events.map((event) => structuredClone(event)),
         dirtyChunks: [...dirtyChunks].sort(),
-        destructionCommits: destructionCommits.map(cloneCommit),
+        destructionCommits,
       };
     },
   };
