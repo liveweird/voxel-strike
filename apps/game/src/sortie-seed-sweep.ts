@@ -30,6 +30,7 @@ import {
   CURRENT_SAVE_FORMAT_VERSION,
   DIFFICULTIES,
   GROUND_SORTIE_RULES_VERSION,
+  STRATEGIC_SORTIE_RULES_VERSION,
   INERTIAL_SORTIE_RULES_VERSION,
   PATROL_SORTIE_RULES_VERSION,
   latestSortieDescriptor,
@@ -222,9 +223,10 @@ function parseOptions(arguments_: readonly string[]): Options {
     rulesVersion !== INERTIAL_SORTIE_RULES_VERSION &&
     rulesVersion !== COLLISION_SORTIE_RULES_VERSION &&
     rulesVersion !== AERIAL_SORTIE_RULES_VERSION &&
-    rulesVersion !== GROUND_SORTIE_RULES_VERSION
+    rulesVersion !== GROUND_SORTIE_RULES_VERSION &&
+    rulesVersion !== STRATEGIC_SORTIE_RULES_VERSION
   ) {
-    throw new Error('--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0 or 1.6.0.');
+    throw new Error('--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0 or 1.7.0.');
   }
   resolveSortieRules({ ...base, rulesVersion });
   return {
