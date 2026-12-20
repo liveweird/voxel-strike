@@ -8,6 +8,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Avoid a redundant deep copy of each destruction commit when returning combat frames, preserving the existing ownership boundaries and mutation isolation.
 - Reuse terrain meshes and registered static Havok bodies when updating nonempty dirty chunks, replacing collision shapes synchronously and disposing superseded resources.
+- Accelerate authoritative voxel blast scans and edit batches using bounded chunk traversal and precomputed write locations. Repeated Extra fine CPU roundtrips preserve exact removals and geometry while taking approximately half the previous blast time.
 
 ## [0.31.0] - 2026-12-20
 

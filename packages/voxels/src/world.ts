@@ -30,6 +30,12 @@ interface PendingEdit {
   readonly materialId: MaterialId;
 }
 
+interface PreparedEdit extends PendingEdit {
+  readonly chunkCoordinate: Readonly<VoxelCoordinate>;
+  readonly chunkKey: ChunkKey;
+  readonly localIndex: number;
+}
+
 const isPositiveSafeInteger = (value: number): boolean => Number.isSafeInteger(value) && value > 0;
 
 const freezeMaterial = (material: MaterialDefinition): Readonly<MaterialDefinition> =>
@@ -152,7 +158,7 @@ export class VoxelWorld implements VoxelReadView {
   }
 
   applyEdits(edits: readonly VoxelEdit[]): VoxelEditResult {
-    const pendingByVoxel = new Map<string, PendingEdit>();
+    const pendingByVoxel = new Map<number, PendingEdit>();
 
     for (const edit of edits) {
       if (!this.#isVoxelCoordinate(edit.coordinate)) {
@@ -163,15 +169,20 @@ export class VoxelWorld implements VoxelReadView {
       if (edit.materialId !== 0 && !this.#materialById.has(edit.materialId)) {
         throw new RangeError(`Voxel edit uses unknown material id ${edit.materialId}.`);
       }
-      pendingByVoxel.set(chunkKey(edit.coordinate), {
+      pendingByVoxel.set(this.#voxelIndex(edit.coordinate), {
         coordinate: { ...edit.coordinate },
         materialId: edit.materialId,
       });
     }
 
-    const changed = [...pendingByVoxel.values()].filter(
-      (edit) => this.getVoxel(edit.coordinate.x, edit.coordinate.y, edit.coordinate.z) !== edit.materialId,
-    );
+    const changed: PreparedEdit[] = [];
+    for (const edit of pendingByVoxel.values()) {
+      const chunkCoordinate = this.#chunkCoordinate(edit.coordinate);
+      const key = chunkKey(chunkCoordinate);
+      const localIndex = this.#localIndex(edit.coordinate);
+      if ((this.#chunks.get(key)?.materials[localIndex] ?? 0) === edit.materialId) continue;
+      changed.push({ ...edit, chunkCoordinate, chunkKey: key, localIndex });
+    }
     if (changed.length === 0) {
       return { revision: this.#revision, changedVoxelCount: 0, changedChunks: [], dirtyChunks: [] };
     }
@@ -179,15 +190,13 @@ export class VoxelWorld implements VoxelReadView {
     const changedChunkKeys = new Set<ChunkKey>();
     const dirtyChunkKeys = new Set<ChunkKey>();
     for (const edit of changed) {
-      const chunkCoordinate = this.#chunkCoordinate(edit.coordinate);
-      const key = chunkKey(chunkCoordinate);
-      changedChunkKeys.add(key);
-      dirtyChunkKeys.add(key);
-      this.#addBoundaryNeighbors(edit.coordinate, chunkCoordinate, dirtyChunkKeys);
+      changedChunkKeys.add(edit.chunkKey);
+      dirtyChunkKeys.add(edit.chunkKey);
+      this.#addBoundaryNeighbors(edit.coordinate, edit.chunkCoordinate, dirtyChunkKeys);
     }
 
     this.#revision += 1;
-    for (const edit of changed) this.#writeVoxel(edit.coordinate, edit.materialId);
+    for (const edit of changed) this.#writePreparedVoxel(edit);
     for (const key of dirtyChunkKeys) this.#chunkRevisions.set(key, this.#revision);
 
     return {
@@ -200,6 +209,50 @@ export class VoxelWorld implements VoxelReadView {
 
   getChunks(): readonly ChunkKey[] {
     return [...this.#chunks.keys()].sort(compareChunkKeys);
+  }
+
+  /**
+   * Visits occupied cells in one allocated chunk without exposing mutable chunk storage.
+   * Bounds are global voxel coordinates with an exclusive maximum.
+   */
+  visitOccupiedVoxelsInChunk(
+    key: ChunkKey,
+    minimum: Readonly<VoxelCoordinate>,
+    maximumExclusive: Readonly<VoxelCoordinate>,
+    visitor: (x: number, y: number, z: number, materialId: MaterialId) => void,
+  ): void {
+    for (const axis of ['x', 'y', 'z'] as const) {
+      if (!Number.isSafeInteger(minimum[axis]) || !Number.isSafeInteger(maximumExclusive[axis])) {
+        throw new RangeError('Occupied voxel visit bounds must use safe integer coordinates.');
+      }
+    }
+    const chunkCoordinate = parseChunkKey(key);
+    if (chunkCoordinate === undefined || !this.#isChunkCoordinate(chunkCoordinate)) return;
+    const chunk = this.#chunks.get(key);
+    if (chunk === undefined || chunk.occupiedVoxels === 0) return;
+
+    const size = this.chunkSize;
+    const originX = chunkCoordinate.x * size;
+    const originY = chunkCoordinate.y * size;
+    const originZ = chunkCoordinate.z * size;
+    const startX = Math.max(originX, minimum.x);
+    const startY = Math.max(originY, minimum.y);
+    const startZ = Math.max(originZ, minimum.z);
+    const endX = Math.min(originX + size, this.dimensions.x, maximumExclusive.x);
+    const endY = Math.min(originY + size, this.dimensions.y, maximumExclusive.y);
+    const endZ = Math.min(originZ + size, this.dimensions.z, maximumExclusive.z);
+    if (startX >= endX || startY >= endY || startZ >= endZ) return;
+
+    for (let z = startZ; z < endZ; z += 1) {
+      const localZ = z - originZ;
+      for (let y = startY; y < endY; y += 1) {
+        const rowOffset = size * (y - originY + size * localZ);
+        for (let x = startX; x < endX; x += 1) {
+          const materialId = chunk.materials[x - originX + rowOffset];
+          if (materialId !== 0) visitor(x, y, z, materialId);
+        }
+      }
+    }
   }
 
   getStats(): VoxelWorldStats {
@@ -322,25 +375,27 @@ export class VoxelWorld implements VoxelReadView {
     return x + this.chunkSize * (y + this.chunkSize * z);
   }
 
-  #writeVoxel(coordinate: Readonly<VoxelCoordinate>, materialId: MaterialId): void {
-    const key = chunkKey(this.#chunkCoordinate(coordinate));
-    let chunk = this.#chunks.get(key);
+  #voxelIndex(coordinate: Readonly<VoxelCoordinate>): number {
+    return coordinate.x + this.dimensions.x * (coordinate.y + this.dimensions.y * coordinate.z);
+  }
+
+  #writePreparedVoxel(edit: PreparedEdit): void {
+    let chunk = this.#chunks.get(edit.chunkKey);
     if (chunk === undefined) {
       chunk = { materials: new Uint8Array(this.chunkSize ** 3), occupiedVoxels: 0 };
-      this.#chunks.set(key, chunk);
+      this.#chunks.set(edit.chunkKey, chunk);
     }
 
-    const index = this.#localIndex(coordinate);
-    const previousMaterialId = chunk.materials[index];
-    chunk.materials[index] = materialId;
-    if (previousMaterialId === 0 && materialId !== 0) {
+    const previousMaterialId = chunk.materials[edit.localIndex];
+    chunk.materials[edit.localIndex] = edit.materialId;
+    if (previousMaterialId === 0 && edit.materialId !== 0) {
       chunk.occupiedVoxels += 1;
       this.#occupiedVoxels += 1;
-    } else if (previousMaterialId !== 0 && materialId === 0) {
+    } else if (previousMaterialId !== 0 && edit.materialId === 0) {
       chunk.occupiedVoxels -= 1;
       this.#occupiedVoxels -= 1;
     }
-    this.#invalidateSurfaceColumn(coordinate.x, coordinate.z);
+    this.#invalidateSurfaceColumn(edit.coordinate.x, edit.coordinate.z);
   }
 
   #chunkAt(x: number, y: number, z: number): VoxelChunk | undefined {

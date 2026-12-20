@@ -34,3 +34,17 @@ An isolated NullEngine/Havok profile alternated pre-captured before/after geomet
 | Extra fine | Collider rebuild | 93.258 | 75.870 / 73.693 |
 
 The 17 focused renderer tests passed with the real Havok adapter, including both collider topologies and chunk edges, fine physical scale, post-edit raycasts, support loss, repeated mesh/body identity reuse, merged shape removal and restoration, full chunk deletion/recreation, bounded scene-mesh counts and final disposal. Independent review found no actionable issue. The native browser and repeated-session measurements below validate the integrated path with physical debris.
+
+## Authoritative voxel edits and blast scan
+
+The voxel store now deduplicates edits with an exact numeric linear coordinate identity, calculates the chunk and local index once per changed cell, and reuses them for the write. The bounded blast scan traverses occupied cells directly within each intersecting chunk, without exporting mutable storage. It retains the existing distance, material resistance, global removal ordering, dirty-chunk/revision and debris sampling rules. The numeric key covers all supported dimensions without 32-bit truncation (maximum key is below 2³³). The visitor validates integer bounds and clips partial chunks.
+
+The `pnpm perf:cpu` bundled benchmark includes reproducible seed-42 Extra fine workloads at the same four-chunk boundary as the geometry profile. Each timed cycle restores the same authoritative occupancy, so the times include restoration. Generation is outside the measurement. Each blast removes 5,928 voxels. The combined workload evaluates structural support but produces zero collapsed voxels, zero fragments and zero pending structures. It does not establish a timing result for a large unsupported fragment.
+
+| Workload (mean roundtrip, ms) | Published implementation | Optimized run 1 | Optimized repeat |
+| --- | ---: | ---: | ---: |
+| Blast and restore | 15.4485 | 7.2003 | 7.7850 |
+| Edit remove and restore | 8.4231 | 4.4661 | 5.3091 |
+| Blast, support evaluation and restore | 20.5562 | 7.2691 | 11.0863 |
+
+The repeat confirms a 50% reduction in the measured blast roundtrip and 37% reduction in the edit roundtrip. Both runs show the improvement in the combined workload, with run-to-run variability. Structural support semantics are preserved. The 105 voxel tests, game type check and exact Fine/Extra geometry signature tests passed. New tests cover maximum-volume coordinate identity, a direct 2³² collision case, clipped occupied-cell traversal order and invalid bounds. Independent review confirmed the original edit, traversal and deterministic ordering behavior.

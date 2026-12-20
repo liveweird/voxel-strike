@@ -183,6 +183,89 @@ describe('VoxelWorld edits', () => {
       expect(world.getVoxel(x, y, z)).toBe(0);
     }
   });
+
+  it('keeps distinct edit identities above the unsigned 32-bit range', () => {
+    const world = createWorld({ x: 4096, y: 512, z: 4096 });
+    const result = world.applyEdits([
+      { coordinate: { x: 0, y: 0, z: 0 }, materialId: 2 },
+      { coordinate: { x: 0, y: 0, z: 2_048 }, materialId: 1 },
+      { coordinate: { x: 4_095, y: 511, z: 4_095 }, materialId: 2 },
+    ]);
+
+    expect(result.changedVoxelCount).toBe(3);
+    expect(world.getVoxel(0, 0, 0)).toBe(2);
+    expect(world.getVoxel(0, 0, 2_048)).toBe(1);
+    expect(world.getVoxel(4_095, 511, 4_095)).toBe(2);
+  });
+});
+
+describe('VoxelWorld occupied chunk visits', () => {
+  it.each([16, 32] as const)(
+    'matches clipped legacy reads in deterministic Z/Y/X order for partial %i chunks',
+    (chunkSize) => {
+      const world = createWorld({ x: chunkSize + 3, y: 5, z: chunkSize + 2 }, chunkSize);
+      const edits = [];
+      for (let z = 0; z < world.dimensions.z; z += 1) {
+        for (let y = 0; y < world.dimensions.y; y += 1) {
+          for (let x = 0; x < world.dimensions.x; x += 1) {
+            if ((x * 3 + y * 5 + z * 7) % 11 === 0) {
+              edits.push({ coordinate: { x, y, z }, materialId: (x + z) % 2 === 0 ? 1 : 2 });
+            }
+          }
+        }
+      }
+      world.applyEdits(edits);
+
+      const minimum = { x: chunkSize - 2, y: 1, z: 2 };
+      const maximumExclusive = { x: chunkSize + 3, y: 5, z: chunkSize + 2 };
+      for (const [key, chunkX, chunkZ] of [
+        ['0,0,0', 0, 0],
+        ['1,0,0', 1, 0],
+        ['1,0,1', 1, 1],
+      ] as const) {
+        const actual: string[] = [];
+        world.visitOccupiedVoxelsInChunk(key, minimum, maximumExclusive, (x, y, z, materialId) => {
+          actual.push(`${x},${y},${z}:${materialId}`);
+        });
+
+        const expected: string[] = [];
+        for (
+          let z = Math.max(minimum.z, chunkZ * chunkSize);
+          z < Math.min(maximumExclusive.z, (chunkZ + 1) * chunkSize);
+          z += 1
+        ) {
+          for (let y = minimum.y; y < maximumExclusive.y; y += 1) {
+            for (
+              let x = Math.max(minimum.x, chunkX * chunkSize);
+              x < Math.min(maximumExclusive.x, (chunkX + 1) * chunkSize);
+              x += 1
+            ) {
+              const materialId = world.getVoxel(x, y, z);
+              if (materialId !== 0) expected.push(`${x},${y},${z}:${materialId}`);
+            }
+          }
+        }
+        expect(actual).toEqual(expected);
+      }
+
+      const invalid: string[] = [];
+      world.visitOccupiedVoxelsInChunk('invalid', minimum, maximumExclusive, (x, y, z) => {
+        invalid.push(`${x},${y},${z}`);
+      });
+      expect(invalid).toEqual([]);
+      expect(() =>
+        world.visitOccupiedVoxelsInChunk('0,0,0', { ...minimum, x: 1.5 }, maximumExclusive, () => undefined),
+      ).toThrow(/safe integer/);
+      expect(() =>
+        world.visitOccupiedVoxelsInChunk(
+          '0,0,0',
+          minimum,
+          { ...maximumExclusive, z: Number.NaN },
+          () => undefined,
+        ),
+      ).toThrow(/safe integer/);
+    },
+  );
 });
 
 describe('VoxelWorld mesh snapshots', () => {

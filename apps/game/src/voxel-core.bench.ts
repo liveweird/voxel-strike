@@ -9,7 +9,16 @@ import {
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
   generateSortie,
 } from '@voxel-strike/generation';
-import { meshChunk, meshMergedSurface, type ChunkMeshSnapshot, type ChunkSize } from '@voxel-strike/voxels';
+import {
+  StructureSupport,
+  applyBlast,
+  meshChunk,
+  meshMergedSurface,
+  type BlastResult,
+  type ChunkMeshSnapshot,
+  type ChunkSize,
+  type VoxelWorld as AuthoritativeVoxelWorld,
+} from '@voxel-strike/voxels';
 import { test } from 'vitest';
 
 import { createSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
@@ -60,6 +69,7 @@ interface WorldFixture {
 
 const fixtures = new Map(CHUNK_SIZES.map((chunkSize) => [chunkSize, createFixture(chunkSize)]));
 const destructionGeometryFixtures = DESTRUCTION_GENERATORS.map(createDestructionGeometryFixture);
+const destructionCpuFixture = createDestructionCpuFixture();
 
 // Observable writes prevent a future optimizer from proving that benchmark results are unused.
 let blackhole = 0;
@@ -129,6 +139,74 @@ for (const fixture of destructionGeometryFixtures) {
     ).run();
   });
 }
+
+test('seed 42 extra-fine authoritative blast roundtrip throughput', async ({ bench }) => {
+  await bench(
+    `${destructionCpuFixture.removedVoxels} removals plus authoritative restore at the four-chunk boundary`,
+    () => {
+      const result = applyBlast(destructionCpuFixture.world, {
+        center: { x: 64, y: destructionCpuFixture.centerY, z: 64 },
+        radius: 5,
+        strength: 0.9,
+      });
+      if (result.removedCount !== destructionCpuFixture.removedVoxels) {
+        throw new Error(
+          `Blast removed ${result.removedCount} voxels; expected ${destructionCpuFixture.removedVoxels}.`,
+        );
+      }
+      restoreRemovedVoxels(destructionCpuFixture.world, result);
+      blackhole ^= result.revision + result.removedCount;
+    },
+  ).run();
+});
+
+test('seed 42 extra-fine authoritative edit roundtrip throughput', async ({ bench }) => {
+  await bench(
+    `applyEdits remove+restore for ${destructionCpuFixture.removedVoxels} sorted unique voxels`,
+    () => {
+      const result = destructionCpuFixture.world.applyEdits(
+        destructionCpuFixture.blast.removedVoxels.map(({ coordinate }) => ({ coordinate, materialId: 0 })),
+      );
+      if (result.changedVoxelCount !== destructionCpuFixture.removedVoxels) {
+        throw new Error(
+          `Edit changed ${result.changedVoxelCount} voxels; expected ${destructionCpuFixture.removedVoxels}.`,
+        );
+      }
+      restoreRemovedVoxels(destructionCpuFixture.world, destructionCpuFixture.blast);
+      blackhole ^= result.revision + result.changedVoxelCount;
+    },
+  ).run();
+});
+
+test('seed 42 extra-fine blast plus support evaluation roundtrip throughput', async ({ bench }) => {
+  await bench(
+    `${destructionCpuFixture.removedVoxels} blast removals evaluate support, collapse ${destructionCpuFixture.supportRemovedVoxels} voxels, leave ${destructionCpuFixture.supportPendingStructures} pending, then restore`,
+    () => {
+      const blast = applyBlast(destructionCpuFixture.world, {
+        center: { x: 64, y: destructionCpuFixture.centerY, z: 64 },
+        radius: 5,
+        strength: 0.9,
+      });
+      const result = destructionCpuFixture.support.collapseAffected(blast.removedVoxels);
+      if (
+        result.removedVoxels.length !== destructionCpuFixture.supportRemovedVoxels ||
+        result.fragments.length !== destructionCpuFixture.supportFragments ||
+        result.pendingStructureIds.length !== destructionCpuFixture.supportPendingStructures
+      ) {
+        throw new Error(
+          `Support evaluation collapsed ${result.removedVoxels.length} voxels in ${result.fragments.length} fragments with ${result.pendingStructureIds.length} pending structures.`,
+        );
+      }
+      destructionCpuFixture.world.applyEdits(
+        [...blast.removedVoxels, ...result.removedVoxels].map(({ coordinate, materialId }) => ({
+          coordinate,
+          materialId,
+        })),
+      );
+      blackhole ^= result.revision + result.removedVoxels.length + result.pendingStructureIds.length;
+    },
+  ).run();
+});
 
 test('authoritative fixed-tick sortie throughput', async ({ bench }) => {
   let runtime: SortieRuntime;
@@ -237,6 +315,45 @@ function createDestructionGeometryFixture(
     keys: destruction.dirtyChunks,
     snapshots,
   };
+}
+
+function createDestructionWorld() {
+  const generated = generateSortie(RUNTIME_SEED, DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION);
+  const terrain = new SortieTerrain(generated.world, generated.structures);
+  const centerY = terrain.surfaceHeight(64, 64);
+  if (centerY === undefined)
+    throw new Error(`Seed ${RUNTIME_SEED} has no terrain at the benchmark impact point.`);
+  return { world: generated.world, structures: generated.structures, centerY };
+}
+
+function createDestructionCpuFixture() {
+  const fixture = createDestructionWorld();
+  const support = new StructureSupport(fixture.world, fixture.structures);
+  const blast = applyBlast(fixture.world, {
+    center: { x: 64, y: fixture.centerY, z: 64 },
+    radius: 5,
+    strength: 0.9,
+  });
+  const supportResult = support.collapseAffected(blast.removedVoxels);
+  fixture.world.applyEdits(
+    [...blast.removedVoxels, ...supportResult.removedVoxels].map(({ coordinate, materialId }) => ({
+      coordinate,
+      materialId,
+    })),
+  );
+  return {
+    ...fixture,
+    support,
+    blast,
+    removedVoxels: blast.removedCount,
+    supportRemovedVoxels: supportResult.removedVoxels.length,
+    supportFragments: supportResult.fragments.length,
+    supportPendingStructures: supportResult.pendingStructureIds.length,
+  };
+}
+
+function restoreRemovedVoxels(world: AuthoritativeVoxelWorld, blast: BlastResult): void {
+  world.applyEdits(blast.removedVoxels.map(({ coordinate, materialId }) => ({ coordinate, materialId })));
 }
 
 function createColumnQueries(worldSize: number): readonly (readonly [number, number])[] {

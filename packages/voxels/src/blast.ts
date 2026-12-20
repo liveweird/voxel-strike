@@ -123,28 +123,26 @@ export const applyBlast = (
       world.voxelSize,
     );
 
-    for (let z = startZ; z < endZ; z += 1) {
-      for (let y = startY; y < endY; y += 1) {
-        for (let x = startX; x < endX; x += 1) {
-          const materialId = world.getVoxel(x, y, z);
-          if (materialId === 0) continue;
+    world.visitOccupiedVoxelsInChunk(
+      key,
+      { x: startX, y: startY, z: startZ },
+      { x: endX, y: endY, z: endZ },
+      (x, y, z, materialId) => {
+        const distance = Math.hypot(
+          (x + 0.5) * world.voxelSize - blast.center.x,
+          (y + 0.5) * world.voxelSize - blast.center.y,
+          (z + 0.5) * world.voxelSize - blast.center.z,
+        );
+        if (distance > blast.radius) return;
 
-          const distance = Math.hypot(
-            (x + 0.5) * world.voxelSize - blast.center.x,
-            (y + 0.5) * world.voxelSize - blast.center.y,
-            (z + 0.5) * world.voxelSize - blast.center.z,
-          );
-          if (distance > blast.radius) continue;
-
-          const resistance = world.getMaterial(materialId)?.blastResistance;
-          if (resistance === undefined) continue;
-          const availableDamage = blast.strength * Math.max(0, 1 - distance / blast.radius);
-          if (resistance <= availableDamage) {
-            removedVoxels.push({ coordinate: { x, y, z }, materialId });
-          }
+        const resistance = world.getMaterial(materialId)?.blastResistance;
+        if (resistance === undefined) return;
+        const availableDamage = blast.strength * Math.max(0, 1 - distance / blast.radius);
+        if (resistance <= availableDamage) {
+          removedVoxels.push({ coordinate: { x, y, z }, materialId });
         }
-      }
-    }
+      },
+    );
   }
 
   removedVoxels.sort((left, right) => compareCoordinatesZyx(left.coordinate, right.coordinate));
