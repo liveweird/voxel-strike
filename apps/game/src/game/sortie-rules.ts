@@ -11,10 +11,14 @@ import {
   type CombatConfig,
   type FlightConfig,
   type MissionConfig,
+  type ThreatAttackConfig,
+  type ThreatAttackProfileId,
 } from '@voxel-strike/simulation';
 import {
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
+  GROUND_EXTRA_FINE_GENERATOR_VERSION,
+  GROUND_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
@@ -36,7 +40,8 @@ export const PATROL_SORTIE_RULES_VERSION = '1.2.0';
 export const INERTIAL_SORTIE_RULES_VERSION = '1.3.0';
 export const COLLISION_SORTIE_RULES_VERSION = '1.4.0';
 export const AERIAL_SORTIE_RULES_VERSION = '1.5.0';
-export const LATEST_SORTIE_RULES_VERSION = AERIAL_SORTIE_RULES_VERSION;
+export const GROUND_SORTIE_RULES_VERSION = '1.6.0';
+export const LATEST_SORTIE_RULES_VERSION = GROUND_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -47,7 +52,8 @@ export type SortieRulesVersion =
   | typeof PATROL_SORTIE_RULES_VERSION
   | typeof INERTIAL_SORTIE_RULES_VERSION
   | typeof COLLISION_SORTIE_RULES_VERSION
-  | typeof LATEST_SORTIE_RULES_VERSION;
+  | typeof AERIAL_SORTIE_RULES_VERSION
+  | typeof GROUND_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -141,6 +147,47 @@ const AERIAL_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const GROUND_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => {
+      const base = AERIAL_COMBAT_BY_DIFFICULTY[difficulty];
+      return [difficulty, deepFreeze({ ...base, threatProfiles: groundThreatProfiles(base.threat) })];
+    }),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
+/** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
+function groundThreatProfiles(
+  base: Readonly<CombatConfig['threat']>,
+): Readonly<Partial<Record<ThreatAttackProfileId, Readonly<ThreatAttackConfig>>>> {
+  return deepFreeze({
+    infantry: {
+      detectionRange: 36,
+      windupTicks: Math.ceil(base.windupTicks * 1.25),
+      cooldownTicks: Math.ceil(base.cooldownTicks * 1.4),
+      projectileSpeedPerTick: 0.48,
+      projectileLifetimeTicks: base.projectileLifetimeTicks,
+      projectileDamage: Math.round(base.projectileDamage * 1.15),
+    },
+    armored: {
+      detectionRange: 42,
+      windupTicks: Math.ceil(base.windupTicks * 1.2),
+      cooldownTicks: Math.ceil(base.cooldownTicks * 1.4),
+      projectileSpeedPerTick: 0.72,
+      projectileLifetimeTicks: base.projectileLifetimeTicks,
+      projectileDamage: Math.round(base.projectileDamage * 1.2),
+    },
+    'air-defense': {
+      detectionRange: 54,
+      windupTicks: base.windupTicks + 10,
+      cooldownTicks: Math.ceil(base.cooldownTicks * 0.9),
+      projectileSpeedPerTick: 0.65,
+      projectileLifetimeTicks: base.projectileLifetimeTicks,
+      projectileDamage: Math.round(base.projectileDamage * 0.75),
+    },
+  });
+}
+
 export function legacySortieDescriptor(seed: number): SortieRuntimeDescriptor {
   return freezeDescriptor({
     saveFormatVersion: LEGACY_SAVE_FORMAT_VERSION,
@@ -201,7 +248,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
         descriptor.rulesVersion === COLLISION_SORTIE_RULES_VERSION) &&
         isDetailedGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === AERIAL_SORTIE_RULES_VERSION &&
-        isAerialGenerator(descriptor.generatorVersion));
+        isAerialGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === GROUND_SORTIE_RULES_VERSION &&
+        isGroundGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -220,6 +269,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = COLLISION_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === AERIAL_SORTIE_RULES_VERSION)
     combat = AERIAL_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === GROUND_SORTIE_RULES_VERSION)
+    combat = GROUND_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -234,14 +285,20 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === PATROL_SORTIE_RULES_VERSION ||
     value === INERTIAL_SORTIE_RULES_VERSION ||
     value === COLLISION_SORTIE_RULES_VERSION ||
-    value === LATEST_SORTIE_RULES_VERSION
+    value === AERIAL_SORTIE_RULES_VERSION ||
+    value === GROUND_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isGroundGenerator(version)) return GROUND_SORTIE_RULES_VERSION;
   if (isAerialGenerator(version)) return AERIAL_SORTIE_RULES_VERSION;
   if (isDetailedGenerator(version)) return COLLISION_SORTIE_RULES_VERSION;
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
+}
+
+function isGroundGenerator(version: SortieGeneratorVersion): boolean {
+  return version === GROUND_FINE_GENERATOR_VERSION || version === GROUND_EXTRA_FINE_GENERATOR_VERSION;
 }
 
 function isAerialGenerator(version: SortieGeneratorVersion): boolean {

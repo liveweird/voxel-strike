@@ -6,6 +6,7 @@ import {
   CURRENT_SAVE_FORMAT_VERSION,
   AERIAL_SORTIE_RULES_VERSION,
   COLLISION_SORTIE_RULES_VERSION,
+  GROUND_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -40,8 +41,8 @@ describe('versioned sortie rules', () => {
   ] as const)(
     'changes only the fixed threat pressure knobs for %s',
     (difficulty, projectileDamage, windupTicks, cooldownTicks) => {
-      const standard = resolveSortieRules(latestSortieDescriptor(7, 'standard')).combat;
-      const rules = resolveSortieRules(latestSortieDescriptor(7, difficulty));
+      const standard = resolveSortieRules(latestSortieDescriptor(7, 'standard', '1.8.0')).combat;
+      const rules = resolveSortieRules(latestSortieDescriptor(7, difficulty, '1.8.0'));
       expect(rules.combat).toEqual({
         ...standard,
         threat: { ...standard.threat, projectileDamage, windupTicks, cooldownTicks },
@@ -51,7 +52,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults aerial deployments to 1.8/1.5', () => {
+  it('keeps published generators on their rules family and defaults new ground encounters to 1.10/1.6', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -71,11 +72,12 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.8.0',
-      rulesVersion: '1.5.0',
+      generatorVersion: '1.10.0',
+      rulesVersion: '1.6.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
     expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.11.0').rulesVersion).toBe('1.6.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -112,6 +114,28 @@ describe('versioned sortie rules', () => {
     },
   );
 
+  it.each(DIFFICULTIES)(
+    'adds distinct frozen ground attack profiles within the previous %s damage budget',
+    (difficulty) => {
+      const historical = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.8.0'));
+      const modern = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.10.0'));
+      expect(modern.descriptor.rulesVersion).toBe(GROUND_SORTIE_RULES_VERSION);
+      expect(historical.combat.threatProfiles).toBeUndefined();
+      const profiles = modern.combat.threatProfiles!;
+      expect(Object.keys(profiles).sort()).toEqual(['air-defense', 'armored', 'infantry']);
+      expect(modern.combat).toEqual({ ...historical.combat, threatProfiles: profiles });
+      expect(profiles.infantry!.detectionRange).toBeLessThan(profiles.armored!.detectionRange);
+      expect(profiles.armored!.detectionRange).toBeLessThan(profiles['air-defense']!.detectionRange);
+      expect(profiles.armored!.projectileDamage).toBeGreaterThan(profiles['air-defense']!.projectileDamage);
+      for (const profile of Object.values(profiles)) {
+        expect(profile.projectileDamage / profile.cooldownTicks).toBeLessThanOrEqual(
+          historical.combat.threat.projectileDamage / historical.combat.threat.cooldownTicks,
+        );
+      }
+      expectRecursivelyFrozen(modern);
+    },
+  );
+
   it('accepts only the published modern generator and rules compatibility matrix', () => {
     const compatible = new Set([
       '1.0.0/1.1.0',
@@ -128,6 +152,8 @@ describe('versioned sortie rules', () => {
       '1.7.0/1.4.0',
       '1.8.0/1.5.0',
       '1.9.0/1.5.0',
+      '1.10.0/1.6.0',
+      '1.11.0/1.6.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -135,6 +161,7 @@ describe('versioned sortie rules', () => {
       '1.3.0',
       COLLISION_SORTIE_RULES_VERSION,
       AERIAL_SORTIE_RULES_VERSION,
+      GROUND_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

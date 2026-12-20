@@ -74,8 +74,8 @@ describe('versioned sortie runtime', () => {
     },
   );
 
-  it('creates, saves and deterministically continues the latest aerial identity', () => {
-    const runtime = createLatestSortieRuntime(8, 'standard');
+  it('creates, saves and deterministically continues the published aerial identity', () => {
+    const runtime = createLatestSortieRuntime(8, 'standard', '1.8.0');
     expect(runtime.descriptor).toEqual(latestSortieDescriptor(8, 'standard', '1.8.0'));
     expect(runtime.generated.mission.source.type).toBe('seeded');
     if (runtime.generated.mission.source.type !== 'seeded') {
