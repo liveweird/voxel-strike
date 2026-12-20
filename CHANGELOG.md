@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-20
+
 ### Added
 
 - Bounded combat effects add cannon flashes and tracers, impact sparks, rocket exhaust, fiery blasts with rising smoke and temporary wreck fires. Effects follow committed combat events, pause with flight and release their resources after expiry or redeployment.
@@ -260,7 +262,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.19.1...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.20.0...master
+[0.20.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.20.0
 [0.19.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.1
 [0.19.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.19.0
 [0.18.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.18.0
