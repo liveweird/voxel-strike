@@ -12,7 +12,7 @@ test('approaches the detailed service shelter using ordinary flight controls', a
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  const generator = process.env.VOXEL_STRIKE_DETAIL_GENERATOR === '1.4.0' ? '1.4.0' : '1.6.0';
+  const generator = process.env.VOXEL_STRIKE_DETAIL_GENERATOR === '1.4.0' ? '1.4.0' : '1.8.0';
   const ao = process.env.VOXEL_STRIKE_AO === '0' ? '0' : '1';
   await page.clock.install();
   await page.goto(`/?seed=43&generator=${generator}&difficulty=relaxed&ao=${ao}`);

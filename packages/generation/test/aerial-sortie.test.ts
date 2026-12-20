@@ -1,6 +1,7 @@
 import type { MissionDefinition } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
+import golden from './fixtures/aerial-generator-goldens.json';
 import { generatorSignature } from './generator-signature.test-helper.js';
 import {
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
@@ -11,7 +12,45 @@ import {
   type GeneratedSortie,
 } from '../src/index.js';
 
+const SIGNATURE_BRANCHES = [
+  { seed: 8, layout: 'crosswind' },
+  { seed: 11, layout: 'crescent' },
+  { seed: 5, layout: 'diagonal' },
+  { seed: 43, layout: 'ridge-outpost' },
+] as const;
+
 describe('aerial desert generation', () => {
+  it('pins full mission, combat, world, structure and initial-altitude signatures for every layout', () => {
+    expect(golden.provenance).toEqual({
+      baselineRelease: 'v0.22.0',
+      generatorId: 'desert-sortie-generator',
+      generatorVersions: ['1.8.0', '1.9.0'],
+      baseGeneratorVersions: ['1.6.0', '1.7.0'],
+      traversal: 'voxel-material-z-y-x',
+      numericNormalizationDigits: 9,
+      hash: 'fnv1a-uint32',
+    });
+    for (const generatorVersion of [
+      AERIAL_FINE_GENERATOR_VERSION,
+      AERIAL_EXTRA_FINE_GENERATOR_VERSION,
+    ] as const) {
+      for (const { seed, layout } of SIGNATURE_BRANCHES) {
+        const expected = golden.signatures.find(
+          (signature) =>
+            signature.generatorVersion === generatorVersion &&
+            signature.seed === seed &&
+            signature.layout === layout,
+        );
+        if (expected === undefined) {
+          throw new Error(`Missing aerial generator golden ${generatorVersion}/${seed}/${layout}.`);
+        }
+        expect(
+          aerialGeneratorSignature(generateSortie(seed, generatorVersion), generatorVersion, layout),
+        ).toEqual(expected);
+      }
+    }
+  }, 120_000);
+
   it.each([
     [AERIAL_FINE_GENERATOR_VERSION, DETAIL_HALF_GENERATOR_VERSION, 0.5, 'v18'],
     [AERIAL_EXTRA_FINE_GENERATOR_VERSION, DETAIL_QUARTER_GENERATOR_VERSION, 0.25, 'v19'],
@@ -110,4 +149,18 @@ function expectGroundCombatUnchanged(sortie: GeneratedSortie, base: GeneratedSor
   const { threats: baseThreats, ...baseCombat } = base.combat;
   expect(sortieCombat).toEqual(baseCombat);
   expect(sortieThreats?.filter(({ aerial }) => aerial === undefined)).toEqual(baseThreats);
+}
+
+function aerialGeneratorSignature(
+  sortie: GeneratedSortie,
+  generatorVersion: typeof AERIAL_FINE_GENERATOR_VERSION | typeof AERIAL_EXTRA_FINE_GENERATOR_VERSION,
+  layout: (typeof SIGNATURE_BRANCHES)[number]['layout'],
+) {
+  const aircraft = sortie.combat.threats?.find(({ aerial }) => aerial !== undefined);
+  if (aircraft?.aerial === undefined) throw new Error('Expected generated helicopter patrol.');
+  return {
+    generatorVersion,
+    ...generatorSignature(sortie, layout),
+    aircraftPosition: aircraft.position,
+  };
 }

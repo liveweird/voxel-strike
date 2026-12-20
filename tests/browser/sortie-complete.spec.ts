@@ -28,8 +28,8 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
       timeout: 45_000,
     });
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.6.0');
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.4.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.8.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.5.0');
     if (seed === 43) {
       const spawn = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
       expect(spawn.x).toBeGreaterThan(90);
@@ -41,16 +41,11 @@ for (const seed of [42, 43] as const) {
     const held = new Set<string>();
     let primary = false;
     let secondary = false;
-    let ridgePhotographed = false;
     try {
       for (let frame = 0; frame < 520; frame += 1) {
         const status = await page.locator('#sortie-status').getAttribute('data-sortie-status');
         if (status !== 'active') break;
         const position = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
-        if (seed === 43 && !ridgePhotographed && Math.hypot(position.x - 65, position.z - 52) < 24) {
-          await page.screenshot({ path: testInfo.outputPath('ridge-outpost-approach.png') });
-          ridgePhotographed = true;
-        }
         const threats = (await readThreatMarkers(page))
           .filter(({ armor }) => armor > 0)
           .sort((left, right) => distance(position, left.position) - distance(position, right.position));
@@ -105,7 +100,6 @@ for (const seed of [42, 43] as const) {
       if (secondary) await page.mouse.up({ button: 'right' });
       await page.clock.resume();
     }
-    if (seed === 43) expect(ridgePhotographed).toBe(true);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'succeeded');
     await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
     await expect(page.locator('#debrief-summary')).toContainText(`Seed ${seed} · Standard`);
@@ -120,7 +114,7 @@ for (const seed of [42, 43] as const) {
     );
     await expect(page.locator('#debrief-supplies')).toHaveText('0/2');
     await expect(page.locator('#debrief-scout-row')).toBeVisible();
-    await expect(page.locator('#debrief-threats')).toHaveText('4/4');
+    await expect(page.locator('#debrief-threats')).toHaveText('5/5');
     await expect(page.locator('#debrief-scout')).toHaveText('Disabled');
     const debriefScout = await page.locator('#debrief-scout').textContent();
     const debriefSupplies = await page.locator('#debrief-supplies').textContent();
@@ -133,8 +127,8 @@ for (const seed of [42, 43] as const) {
     await expect(page.getByRole('dialog', { name: 'Operation complete' })).toBeVisible();
     await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
     await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.6.0');
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.4.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.8.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.5.0');
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
     await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);
     await page.getByRole('button', { name: 'Restart sortie' }).click();
@@ -146,6 +140,46 @@ for (const seed of [42, 43] as const) {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 }
+
+test('retains the published detailed ridge approach through ordinary flight controls', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  await page.clock.install();
+  await page.goto('/?seed=43&difficulty=relaxed&generator=1.6.0&rules=1.4.0');
+  const status = page.locator('#sortie-status');
+  await expect(status).toHaveAttribute('data-sortie-status', 'active', { timeout: 45_000 });
+  await expect(status).toHaveAttribute('data-generator-version', '1.6.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.4.0');
+  await pauseFlightClock(page);
+
+  const held = new Set<string>();
+  const ridgeApproach = { x: 65, y: 12, z: 52 };
+  let reachedRidge = false;
+  try {
+    for (let frame = 0; frame < 160; frame += 1) {
+      const position = parsePosition(await page.locator('#position').getAttribute('data-flight-position'));
+      if (distance(position, ridgeApproach) < 24) {
+        reachedRidge = true;
+        break;
+      }
+      await updateKeys(page, held, movementKeys(position, ridgeApproach));
+      await page.clock.fastForward(140);
+    }
+    expect(reachedRidge).toBe(true);
+    await expect(status).toHaveAttribute('data-sortie-status', 'active');
+    await page.screenshot({ path: testInfo.outputPath('ridge-outpost-approach.png') });
+  } finally {
+    await updateKeys(page, held, []);
+    await page.clock.resume();
+  }
+  expect(errors, errors.join('\n')).toEqual([]);
+});
 
 function distance(from: Position, to: Position): number {
   return Math.hypot(to.x - from.x, to.z - from.z);

@@ -32,17 +32,33 @@ export interface ReferenceSortieMetrics {
   readonly collectedSupplies: readonly string[];
 }
 
+export interface ReferenceSortiePilotOptions {
+  /** Preserve the historical all-threat behavior unless a test explicitly exercises optional-aircraft pressure. */
+  readonly engageOptionalAircraft?: boolean;
+}
+
 /** A deterministic, deliberately simple pilot used only for generated-sortie balance checks. */
-export function flyReferenceSortie(runtime: SortieRuntime): {
+export function flyReferenceSortie(
+  runtime: SortieRuntime,
+  options: ReferenceSortiePilotOptions = {},
+): {
   readonly runtime: SortieRuntime;
   readonly metrics: ReferenceSortieMetrics;
 } {
   const combatConfig = resolveSortieRules(runtime.descriptor).combat;
+  const ignoredThreatIds =
+    options.engageOptionalAircraft === false
+      ? new Set(
+          (runtime.generated.combat.threats ?? [])
+            .filter(({ aerial }) => aerial !== undefined)
+            .map(({ id }) => id),
+        )
+      : undefined;
   let snapshot = runtime.snapshot;
   while (snapshot.status === 'active' && snapshot.combat.tick < MAX_REFERENCE_TICKS) {
     const position = snapshot.combat.flight.position;
     const threat = [...snapshot.combat.threats]
-      .filter(({ armor }) => armor > 0)
+      .filter(({ id, armor }) => armor > 0 && !ignoredThreatIds?.has(id))
       .sort(
         (first, second) =>
           horizontalDistance(first.position, position) - horizontalDistance(second.position, position),

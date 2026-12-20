@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 // generated cells and impact point vary with the terrain detail by design.
 for (const [generator, size, rules] of [
   ['1.3.0', 1, '1.2.0'],
-  ['1.6.0', 0.5, '1.4.0'],
-  ['1.7.0', 0.25, '1.4.0'],
+  ['1.8.0', 0.5, '1.5.0'],
+  ['1.9.0', 0.25, '1.5.0'],
 ] as const) {
   test(`renders, destroys and restores terrain at ${size}-unit resolution`, async ({ page }, testInfo) => {
     test.setTimeout(size === 0.25 ? 300_000 : 180_000);
@@ -75,8 +75,8 @@ for (const [generator, size, rules] of [
     await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', '0');
     if (size === 0.25) {
       const selector = page.getByLabel('Terrain detail');
-      await expect(selector).toHaveValue('1.7.0');
-      await selector.selectOption('1.6.0');
+      await expect(selector).toHaveValue('1.9.0');
+      await selector.selectOption('1.8.0');
       await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', '0.25');
       await page.getByRole('button', { name: 'Deploy', exact: true }).click();
       await expect(page.locator('#sortie-status')).toHaveAttribute('data-voxel-size', '0.5', {
