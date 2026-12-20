@@ -33,15 +33,37 @@ export type NonnegativeSafeInteger = number;
  * Positive interaction or collision radius in world units.
  */
 export type PositiveRadius = number;
+/**
+ * Authoritative state of one simulated projectile.
+ */
+export type ProjectileSnapshot = LegacyProjectileSnapshot | HostileProjectileSnapshot;
+export type HostileWeaponKind =
+  'machine-gun' | 'autocannon' | 'tank-shell' | 'manpad' | 'sam' | 'air-to-air-missile' | 'mortar';
+/**
+ * Authoritative player, combat actor, projectile, supply, and sortie status after a tick.
+ */
+export type CombatSnapshot = CombatSnapshotV1 | CombatSnapshotV2;
 export type FailureReason = 'armor-depleted' | 'fuel-exhausted';
 export type CombatEvent =
   WeaponFiredEvent | ImpactEvent | DamageAppliedEvent | ActorDestroyedEvent | SupplyCollectedEvent | SortieFailedEvent;
+/**
+ * Weapon discharge. Order combat events by tick and then sequence.
+ */
+export type WeaponFiredEvent = WeaponFiredEventV1 | HostileWeaponFiredEvent;
 export type WeaponKind = 'cannon' | 'rocket' | 'enemy-round';
 export type NullableStableId = StableId | null;
+/**
+ * Weapon impact. Order combat events by tick and then sequence.
+ */
+export type ImpactEvent = ImpactEventV1 | HostileImpactEvent;
 /**
  * Positive integer representable exactly by JavaScript and JSON consumers.
  */
 export type PositiveSafeInteger = number;
+/**
+ * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
+ */
+export type SortieSnapshot = SortieSnapshotV1 | SortieSnapshotV2;
 export type SortieEvent = CombatEvent | ObjectiveCompleted | SortieCompleted;
 /**
  * Number of consecutive ticks sharing one canonical sortie input.
@@ -69,7 +91,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.1.0 for the Voxel Strike simulation, with legacy and current sortie save formats.
+ * Schema revision 1.2.0 for the Voxel Strike simulation, with legacy and current sortie saves and typed hostile weapons.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -300,10 +322,21 @@ export interface ThreatSnapshot {
 /**
  * Authoritative state of one simulated projectile.
  */
-export interface ProjectileSnapshot {
+export interface LegacyProjectileSnapshot {
   id: StableId;
   ownerId: StableId;
   kind: 'rocket' | 'enemy-round';
+  position: WorldVector3;
+  velocity: WorldVector3;
+  ticksRemaining: NonnegativeSafeInteger;
+}
+/**
+ * Authoritative state of a typed hostile projectile.
+ */
+export interface HostileProjectileSnapshot {
+  id: StableId;
+  ownerId: StableId;
+  kind: HostileWeaponKind;
   position: WorldVector3;
   velocity: WorldVector3;
   ticksRemaining: NonnegativeSafeInteger;
@@ -321,8 +354,22 @@ export interface SupplySnapshot {
 /**
  * Authoritative player, combat actor, projectile, supply, and sortie status after a tick.
  */
-export interface CombatSnapshot {
+export interface CombatSnapshotV1 {
   formatVersion: FormatVersion;
+  tick: Tick;
+  flight: FlightSnapshot;
+  resources: PlayerResources;
+  threats: ThreatSnapshot[];
+  projectiles: LegacyProjectileSnapshot[];
+  supplies: SupplySnapshot[];
+  status: 'active' | 'failed';
+  failureReason: FailureReason | null;
+}
+/**
+ * Combat state with typed hostile projectile kinds.
+ */
+export interface CombatSnapshotV2 {
+  formatVersion: '2.0.0';
   tick: Tick;
   flight: FlightSnapshot;
   resources: PlayerResources;
@@ -335,7 +382,7 @@ export interface CombatSnapshot {
 /**
  * Weapon discharge. Order combat events by tick and then sequence.
  */
-export interface WeaponFiredEvent {
+export interface WeaponFiredEventV1 {
   formatVersion: FormatVersion;
   tick: Tick;
   sequence: EventSequence;
@@ -348,9 +395,24 @@ export interface WeaponFiredEvent {
   projectileId: NullableStableId;
 }
 /**
+ * Typed hostile weapon launch; a launched projectile always has an identity.
+ */
+export interface HostileWeaponFiredEvent {
+  formatVersion: '2.0.0';
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'weapon-fired';
+  shooterId: StableId;
+  weapon: HostileWeaponKind;
+  origin: WorldVector3;
+  direction: WorldVector3;
+  projectileId: StableId;
+}
+/**
  * Weapon impact. Order combat events by tick and then sequence.
  */
-export interface ImpactEvent {
+export interface ImpactEventV1 {
   formatVersion: FormatVersion;
   tick: Tick;
   sequence: EventSequence;
@@ -360,6 +422,22 @@ export interface ImpactEvent {
   position: WorldVector3;
   normal: WorldVector3;
   targetId: NullableStableId;
+}
+/**
+ * Typed hostile projectile impact with stable projectile and shooter attribution.
+ */
+export interface HostileImpactEvent {
+  formatVersion: '2.0.0';
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'impact';
+  weapon: HostileWeaponKind;
+  position: WorldVector3;
+  normal: WorldVector3;
+  targetId: NullableStableId;
+  shooterId: StableId;
+  projectileId: StableId;
 }
 /**
  * Applied armor damage. Order combat events by tick and then sequence.
@@ -422,10 +500,22 @@ export interface ObjectiveProgress {
 /**
  * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
  */
-export interface SortieSnapshot {
+export interface SortieSnapshotV1 {
   formatVersion: FormatVersion;
   missionId: StableId;
-  combat: CombatSnapshot;
+  combat: CombatSnapshotV1;
+  objectives: ObjectiveProgress[];
+  status: 'active' | 'failed' | 'succeeded';
+  extractionTicks: NonnegativeSafeInteger;
+  requiredExtractionTicks: PositiveSafeInteger;
+}
+/**
+ * Mission state with typed hostile projectile combat state.
+ */
+export interface SortieSnapshotV2 {
+  formatVersion: '2.0.0';
+  missionId: StableId;
+  combat: CombatSnapshotV2;
   objectives: ObjectiveProgress[];
   status: 'active' | 'failed' | 'succeeded';
   extractionTicks: NonnegativeSafeInteger;

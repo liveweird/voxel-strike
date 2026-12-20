@@ -108,9 +108,7 @@ sorties contain active combat state.
 
 ## Versioning and generation
 
-The package follows repository SemVer. Schema revision `1.1.0` adds the strict save union.
-Serialized payloads separately carry `formatVersion`.
-Commands, snapshots, and events continue to accept format `1.0.0` exactly. Sortie saves use their
+The package follows repository SemVer. Schema revision `1.2.0` adds typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. New combat and sortie snapshots use `2.0.0`, carrying typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, and nested flight snapshots retain their published `1.0.0` format. Sortie saves use their
 own format evolution: strict legacy `1.0.0` and current `2.0.0` variants are discriminated by
 `formatVersion`; unknown versions and fields are rejected. Generator and rules versions remain
 Semantic Versions that identify deterministic source behavior, not save-schema versions. Adding,
