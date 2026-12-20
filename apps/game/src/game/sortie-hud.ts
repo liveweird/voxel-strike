@@ -74,14 +74,18 @@ export class SortieHud {
         )
         .map(({ id }) => id),
     );
-    getElement('mission-brief').textContent =
+    const objectiveInstruction =
       launcherObjectives.size > 0
-        ? 'Disable the defense and launcher, secure the field objective and extract.'
+        ? 'Disable defense and launcher, secure the objective and extract.'
         : hasAircraft
-          ? 'Disable defenses, secure the field objective and extract. Watch for ground and air patrols.'
-          : hasScout
-            ? 'Disable air defenses, secure the field objective and extract. Watch for the mobile scout.'
-            : 'Disable air defenses, secure the field objective and extract.';
+          ? 'Disable defenses, secure the field objective and extract.'
+          : 'Disable air defenses, secure the field objective and extract.';
+    const patrolWarning = hasAircraft
+      ? ' Watch for ground and air patrols.'
+      : hasScout
+        ? ' Watch for the mobile scout.'
+        : '';
+    getElement('mission-brief').textContent = objectiveInstruction + patrolWarning;
     for (const objective of generated.mission.objectives) {
       const label =
         objective.type === 'destroy'
