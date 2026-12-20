@@ -100,6 +100,43 @@ describe('authored ground threat presentation', () => {
     }
   });
 
+  it.each(['scud-b', 'bm-21-grad'] as const)(
+    'presents a stationary passive %s objective and settles its wreck',
+    (equipment) => {
+      const { engine, scene, materials } = fixture();
+      const definition: ThreatDefinition = {
+        id: 'launcher',
+        position: { x: 8, y: 5.65, z: 12 },
+        radius: 1.65,
+        armor: 80,
+        attackProfile: 'passive',
+        groundFootprintRadius: 1.75,
+      };
+      let ground = 4;
+      const view = createGroundThreatView(scene, materials, definition, equipment, () => ground);
+      const state = snapshot(definition);
+      try {
+        const root = scene.getTransformNodeByName(`strategic-launcher-${equipment}-root`)!;
+        view.update(state, 1 / 60, 1);
+        expect(root.position.x).toBe(8);
+        expect(root.position.y).toBeCloseTo(4);
+        expect(root.position.z).toBe(12);
+        expect(scene.getMeshByName('ground-aim-launcher')!.isEnabled()).toBe(false);
+        expect(scene.getMeshByName('ground-windup-launcher')!.isEnabled()).toBe(false);
+        expect(view.shadowMeshes.length).toBeGreaterThan(0);
+        state.armor = 0;
+        ground = 3.5;
+        view.update(state, 1 / 60, 2);
+        expect(root.position.y).toBe(3.5);
+        expect(view.shadowMeshes.every((mesh) => mesh.material === materials.burned)).toBe(true);
+      } finally {
+        view.dispose();
+        scene.dispose();
+        engine.dispose();
+      }
+    },
+  );
+
   it('aims a stationary infantry miniature with its actual launcher tip and restores a fallen wreck', () => {
     const { engine, scene, materials } = fixture();
     const definition: ThreatDefinition = {

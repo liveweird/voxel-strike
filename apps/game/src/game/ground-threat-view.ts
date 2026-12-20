@@ -14,6 +14,7 @@ import {
 } from './models/ground-equipment';
 import { createScoutVehicle } from './models/scout-vehicles';
 import { createShoulderFiredSoldier } from './models/shoulder-fired-soldier';
+import { createStrategicEquipment } from './models/strategic-equipment';
 
 interface GroundThreatMaterials extends GroundEquipmentMaterials {
   readonly burned: Material;
@@ -67,6 +68,15 @@ function createAuthoredEquipment(
         if (!model.root.isDisposed()) model.root.dispose(false);
       },
     };
+  }
+  if (
+    variant === '9k33-osa' ||
+    variant === '9k37-buk' ||
+    variant === 's-300ps' ||
+    variant === 'scud-b' ||
+    variant === 'bm-21-grad'
+  ) {
+    return createStrategicEquipment(scene, materials, id, variant);
   }
   return createGroundEquipment(scene, materials, id, variant);
 }

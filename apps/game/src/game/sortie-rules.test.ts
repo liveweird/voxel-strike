@@ -7,6 +7,7 @@ import {
   AERIAL_SORTIE_RULES_VERSION,
   COLLISION_SORTIE_RULES_VERSION,
   GROUND_SORTIE_RULES_VERSION,
+  STRATEGIC_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -52,7 +53,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new ground encounters to 1.10/1.6', () => {
+  it('keeps published generators on their rules family and defaults new strategic encounters to 1.12/1.7', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -72,12 +73,14 @@ describe('versioned sortie rules', () => {
       });
     }
     expect(latestSortieDescriptor(1)).toMatchObject({
-      generatorVersion: '1.10.0',
-      rulesVersion: '1.6.0',
+      generatorVersion: '1.12.0',
+      rulesVersion: '1.7.0',
     });
     expect(latestSortieDescriptor(1, 'standard', '1.7.0').rulesVersion).toBe('1.4.0');
     expect(latestSortieDescriptor(1, 'standard', '1.9.0').rulesVersion).toBe('1.5.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.10.0').rulesVersion).toBe('1.6.0');
     expect(latestSortieDescriptor(1, 'standard', '1.11.0').rulesVersion).toBe('1.6.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.13.0').rulesVersion).toBe('1.7.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -136,6 +139,25 @@ describe('versioned sortie rules', () => {
     },
   );
 
+  it.each(DIFFICULTIES)('adds only the strategic defense profile on %s', (difficulty) => {
+    const historical = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.10.0'));
+    const modern = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.12.0'));
+    expect(modern.descriptor.rulesVersion).toBe(STRATEGIC_SORTIE_RULES_VERSION);
+    const profile = modern.combat.threatProfiles!['strategic-defense']!;
+    expect(modern.combat).toEqual({
+      ...historical.combat,
+      threatProfiles: { ...historical.combat.threatProfiles, 'strategic-defense': profile },
+    });
+    expect(profile.detectionRange).toBeGreaterThan(
+      historical.combat.threatProfiles!['air-defense']!.detectionRange,
+    );
+    expect(profile.windupTicks).toBeGreaterThan(historical.combat.threat.windupTicks);
+    expect(profile.projectileDamage / profile.cooldownTicks).toBeLessThanOrEqual(
+      historical.combat.threat.projectileDamage / historical.combat.threat.cooldownTicks,
+    );
+    expectRecursivelyFrozen(modern);
+  });
+
   it('accepts only the published modern generator and rules compatibility matrix', () => {
     const compatible = new Set([
       '1.0.0/1.1.0',
@@ -154,6 +176,8 @@ describe('versioned sortie rules', () => {
       '1.9.0/1.5.0',
       '1.10.0/1.6.0',
       '1.11.0/1.6.0',
+      '1.12.0/1.7.0',
+      '1.13.0/1.7.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -162,6 +186,7 @@ describe('versioned sortie rules', () => {
       COLLISION_SORTIE_RULES_VERSION,
       AERIAL_SORTIE_RULES_VERSION,
       GROUND_SORTIE_RULES_VERSION,
+      STRATEGIC_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
