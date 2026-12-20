@@ -32,9 +32,16 @@ export function updateThreats(
       advanceGroundPatrol(threat, environment, config);
     }
 
+    const attack = threat.attackConfig;
+    if (!attack) {
+      threat.aimingAt = null;
+      threat.windupTicksRemaining = 0;
+      continue;
+    }
+
     const playerPosition = state.flight.position;
     const canSeePlayer =
-      distanceBetween(threat.position, playerPosition) <= config.threat.detectionRange &&
+      distanceBetween(threat.position, playerPosition) <= attack.detectionRange &&
       hasExplosionLineOfSight(environment, threat.position, playerPosition);
     if (!canSeePlayer || (threat.aerial && threat.aerial.phase !== 'engage') || tick < threat.readyAtTick) {
       threat.aimingAt = null;
@@ -44,7 +51,7 @@ export function updateThreats(
 
     threat.aimingAt = { ...playerPosition };
     if (threat.windupTicksRemaining === 0) {
-      threat.windupTicksRemaining = config.threat.windupTicks;
+      threat.windupTicksRemaining = attack.windupTicks;
       continue;
     }
     threat.windupTicksRemaining -= 1;
@@ -61,10 +68,10 @@ export function updateThreats(
       ownerId: threat.id,
       kind: 'enemy-round',
       position: { ...threat.position },
-      velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, config.threat.projectileSpeedPerTick),
-      ticksRemaining: config.threat.projectileLifetimeTicks,
+      velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, attack.projectileSpeedPerTick),
+      ticksRemaining: attack.projectileLifetimeTicks,
     });
-    threat.readyAtTick = tick + config.threat.cooldownTicks;
+    threat.readyAtTick = tick + attack.cooldownTicks;
     threat.aimingAt = null;
     emit({
       type: 'weapon-fired',
@@ -244,13 +251,22 @@ function hasCurrentSupport(
   config: Readonly<CombatConfig>,
 ): boolean {
   if (!threat.patrol) {
+    if (threat.groundFootprintRadius !== undefined) {
+      return everyFootprintCell(
+        threat.position,
+        threat.position,
+        threat.groundFootprintRadius,
+        environment,
+        (surface) => surface >= threat.supportHeight - config.threat.supportTolerance,
+      );
+    }
     const surface = environment.surfaceHeight(threat.position.x, threat.position.z);
     return surface !== undefined && surface >= threat.supportHeight - config.threat.supportTolerance;
   }
   return everyFootprintCell(
     threat.position,
     threat.position,
-    threat.radius,
+    threat.groundFootprintRadius ?? threat.radius,
     environment,
     (surface) => surface >= threat.supportHeight - config.threat.supportTolerance,
   );
@@ -265,7 +281,7 @@ function hasFlatSweptSupport(
   return everyFootprintCell(
     threat.position,
     proposed,
-    threat.radius,
+    threat.groundFootprintRadius ?? threat.radius,
     environment,
     (surface) => Math.abs(surface - threat.supportHeight) <= config.threat.supportTolerance,
   );

@@ -54,6 +54,10 @@ export interface ThreatDefinition {
   readonly armor: number;
   readonly patrol?: GroundPatrolDefinition;
   readonly aerial?: AerialPatrolDefinition;
+  /** Optional fictional ground-actor attack profile; absent uses the published global tuning. */
+  readonly attackProfile?: ThreatAttackProfileId | 'passive';
+  /** Authoritative ground support footprint, independent of the spherical weapon-hit radius. */
+  readonly groundFootprintRadius?: number;
 }
 
 export interface ThreatConfig {
@@ -67,6 +71,18 @@ export interface ThreatConfig {
   readonly supportTolerance: number;
   readonly activeProjectileLimit: number;
 }
+
+export type ThreatAttackProfileId = 'infantry' | 'armored' | 'air-defense' | 'strategic-defense';
+
+export type ThreatAttackConfig = Pick<
+  ThreatConfig,
+  | 'detectionRange'
+  | 'windupTicks'
+  | 'cooldownTicks'
+  | 'projectileSpeedPerTick'
+  | 'projectileLifetimeTicks'
+  | 'projectileDamage'
+>;
 
 export interface SupplyDefinition {
   readonly id: StableId;
@@ -135,6 +151,7 @@ export interface CombatConfig {
   readonly supplyMaximumClearance: number;
   readonly collisionDamage?: Readonly<CollisionDamageConfig>;
   readonly aerial?: Readonly<AerialThreatConfig>;
+  readonly threatProfiles?: Readonly<Partial<Record<ThreatAttackProfileId, Readonly<ThreatAttackConfig>>>>;
 }
 
 export interface CombatFrame {
@@ -159,6 +176,9 @@ export interface MutableThreat {
   windupTicksRemaining: number;
   readyAtTick: number;
   supportHeight: number;
+  attackProfile?: ThreatAttackProfileId | 'passive';
+  attackConfig: ThreatAttackConfig | null;
+  groundFootprintRadius?: number;
   patrol?: {
     kind: 'scout-loop';
     waypoints: Array<{ x: number; z: number }>;

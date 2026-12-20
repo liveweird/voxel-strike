@@ -22,6 +22,9 @@ import type {
   CombatState,
   DestructionCommit,
   MutableProjectile,
+  ThreatAttackConfig,
+  ThreatAttackProfileId,
+  ThreatDefinition,
 } from './types.js';
 import {
   findPlayerOrTerrainImpact,
@@ -47,6 +50,7 @@ export function createCombatSession(
 ): CombatSession {
   validateDefinition(definition);
   validateConfig(config);
+  validateThreatProfileRequirements(definition, config);
   validateAerialRequirements(definition, environment, config);
   validateActorBounds(definition, environment, config);
   if (definition.flightSpawn.playerId !== definition.playerId) {
@@ -66,6 +70,7 @@ export function createCombatSession(
         windupTicksRemaining: 0,
         readyAtTick: 1,
         supportHeight: threat.position.y - threat.radius,
+        attackConfig: resolveThreatAttackConfig(threat.attackProfile, sessionConfig),
         patrol: threat.patrol
           ? {
               kind: threat.patrol.kind,
@@ -320,7 +325,8 @@ function advanceProjectiles(
       if (projectile.kind === 'rocket') {
         applyExplosion(state, environment, config, impact.point, emit, commitDestruction);
       } else if (impact.kind === 'player') {
-        damagePlayer(state, config.threat.projectileDamage, emit);
+        const shooter = state.threats.find(({ id }) => id === projectile.ownerId);
+        damagePlayer(state, shooter?.attackConfig?.projectileDamage ?? config.threat.projectileDamage, emit);
       }
       continue;
     }
@@ -542,6 +548,7 @@ function validateDefinition(definition: CombatDefinition): void {
       throw new RangeError(`Threat ${threat.id} armor must be positive and bounded.`);
     validateGroundPatrol(threat);
     validateAerialPatrol(threat);
+    validateGroundThreatExtensions(threat);
   }
   for (const supply of definition.supplies ?? []) {
     if (
@@ -656,6 +663,7 @@ function validateConfig(config: Readonly<CombatConfig>): void {
     throw new RangeError('Combat strength must be normalized and offsets practical.');
   }
   if (config.aerial) validateAerialConfig(config.aerial);
+  validateThreatProfileConfig(config.threatProfiles);
 }
 
 function validateActorBounds(
@@ -673,6 +681,17 @@ function validateActorBounds(
     ) {
       throw new RangeError(`Combat actor ${actor.id} lies outside the flight bounds.`);
     }
+    if ('groundFootprintRadius' in actor && actor.groundFootprintRadius !== undefined) {
+      const extent = Math.max(actor.radius, actor.groundFootprintRadius);
+      if (
+        actor.position.x - extent < minX ||
+        actor.position.x + extent > maxX ||
+        actor.position.z - extent < minZ ||
+        actor.position.z + extent > maxZ
+      ) {
+        throw new RangeError(`Threat ${actor.id} ground footprint lies outside the flight bounds.`);
+      }
+    }
   }
   for (const threat of definition.threats ?? []) {
     const route = threat.patrol?.waypoints ?? threat.aerial?.waypoints;
@@ -685,7 +704,9 @@ function validateActorBounds(
           aerialFlight.collision?.halfExtents.z ?? 0,
         )
       : 0;
-    const footprint = threat.aerial ? Math.max(threat.radius, aerialExtent) : threat.radius;
+    const footprint = threat.aerial
+      ? Math.max(threat.radius, aerialExtent)
+      : Math.max(threat.radius, threat.groundFootprintRadius ?? 0);
     for (const waypoint of route) {
       if (
         waypoint.x - footprint < minX ||
@@ -695,6 +716,19 @@ function validateActorBounds(
       ) {
         throw new RangeError(`Threat ${threat.id} patrol footprint lies outside the flight bounds.`);
       }
+    }
+  }
+}
+
+function validateThreatProfileRequirements(
+  definition: CombatDefinition,
+  config: Readonly<CombatConfig>,
+): void {
+  for (const threat of definition.threats ?? []) {
+    const profile = threat.attackProfile;
+    if (profile === undefined || profile === 'passive') continue;
+    if (!isThreatAttackProfileId(profile) || config.threatProfiles?.[profile] === undefined) {
+      throw new RangeError(`Threat ${threat.id} attack profile is missing from combat tuning.`);
     }
   }
 }
@@ -768,6 +802,87 @@ function validateAerialPatrol(threat: NonNullable<CombatDefinition['threats']>[n
       );
     }
   }
+}
+
+function validateGroundThreatExtensions(
+  threat: NonNullable<CombatDefinition['threats']>[number],
+): void {
+  if (
+    threat.groundFootprintRadius !== undefined &&
+    (!Number.isFinite(threat.groundFootprintRadius) ||
+      threat.groundFootprintRadius <= 0 ||
+      threat.groundFootprintRadius > 2)
+  ) {
+    throw new RangeError(`Threat ${threat.id} ground footprint radius must be within (0, 2].`);
+  }
+  if (threat.aerial && (threat.attackProfile !== undefined || threat.groundFootprintRadius !== undefined)) {
+    throw new RangeError(`Threat ${threat.id} cannot combine aerial movement with ground combat extensions.`);
+  }
+  if (
+    threat.attackProfile !== undefined &&
+    threat.attackProfile !== 'passive' &&
+    !isThreatAttackProfileId(threat.attackProfile)
+  ) {
+    throw new RangeError(`Threat ${threat.id} attack profile is unsupported.`);
+  }
+}
+
+function validateThreatProfileConfig(config: CombatConfig['threatProfiles']): void {
+  if (!config) return;
+  const known = new Set<ThreatAttackProfileId>([
+    'infantry',
+    'armored',
+    'air-defense',
+    'strategic-defense',
+  ]);
+  for (const [id, profile] of Object.entries(config)) {
+    if (!known.has(id as ThreatAttackProfileId) || !profile) {
+      throw new RangeError(`Threat attack profile ${id} is unsupported or missing.`);
+    }
+    const tickCounts = [profile.windupTicks, profile.cooldownTicks, profile.projectileLifetimeTicks];
+    if (
+      !Number.isFinite(profile.detectionRange) ||
+      profile.detectionRange <= 0 ||
+      profile.detectionRange > MAX_COMBAT_DISTANCE ||
+      !tickCounts.every(
+        (value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_COMBAT_TICKS,
+      ) ||
+      !Number.isFinite(profile.projectileSpeedPerTick) ||
+      profile.projectileSpeedPerTick <= 0 ||
+      profile.projectileSpeedPerTick > MAX_SPEED_PER_TICK ||
+      !Number.isSafeInteger(profile.projectileDamage) ||
+      profile.projectileDamage <= 0 ||
+      profile.projectileDamage > MAX_DAMAGE
+    ) {
+      throw new RangeError(`Threat attack profile ${id} tuning is invalid.`);
+    }
+  }
+}
+
+function isThreatAttackProfileId(value: string): value is ThreatAttackProfileId {
+  return (
+    value === 'infantry' ||
+    value === 'armored' ||
+    value === 'air-defense' ||
+    value === 'strategic-defense'
+  );
+}
+
+function resolveThreatAttackConfig(
+  profile: ThreatDefinition['attackProfile'],
+  config: Readonly<CombatConfig>,
+): ThreatAttackConfig | null {
+  if (profile === 'passive') return null;
+  const tuning = profile === undefined ? config.threat : config.threatProfiles?.[profile];
+  if (!tuning) throw new RangeError(`Threat attack profile ${profile} is unavailable.`);
+  return {
+    detectionRange: tuning.detectionRange,
+    windupTicks: tuning.windupTicks,
+    cooldownTicks: tuning.cooldownTicks,
+    projectileSpeedPerTick: tuning.projectileSpeedPerTick,
+    projectileLifetimeTicks: tuning.projectileLifetimeTicks,
+    projectileDamage: tuning.projectileDamage,
+  };
 }
 
 function validateAerialConfig(config: NonNullable<CombatConfig['aerial']>): void {
@@ -860,6 +975,16 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
                 : {}),
             },
           },
+        }
+      : {}),
+    ...(config.threatProfiles
+      ? {
+          threatProfiles: Object.fromEntries(
+            Object.entries(config.threatProfiles).map(([id, profile]) => [
+              id,
+              profile ? { ...profile } : profile,
+            ]),
+          ),
         }
       : {}),
   };

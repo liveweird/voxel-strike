@@ -18,6 +18,8 @@ export type {
   ResourceCapacities,
   RocketConfig,
   SupplyDefinition,
+  ThreatAttackConfig,
+  ThreatAttackProfileId,
   ThreatConfig,
   ThreatDefinition,
 } from './types.js';
