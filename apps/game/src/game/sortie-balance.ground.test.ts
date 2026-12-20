@@ -10,7 +10,6 @@ import { flyReferenceSortie } from './sortie-balance-pilot.js';
 import { createLatestSortieRuntime } from './sortie-replay.js';
 
 const GROUND_IDS = ['turret-north', 'turret-south', 'turret-watch', 'patrol-scout'] as const;
-type GroundId = (typeof GROUND_IDS)[number];
 type Layout = 'crosswind' | 'crescent' | 'diagonal' | 'ridge-outpost';
 type MobileRole = 'armored' | 'air-defense' | 'recon';
 
