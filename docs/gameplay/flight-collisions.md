@@ -37,3 +37,15 @@ The unchanged deterministic reference pilot completed four mission layouts (seed
 | 1.7 Extra fine | 12/12 | 923–1,124 | `8dfeee993c341a4a1131f44d7b612c59516d3735c9e5463108bbf1da8a92fada` |
 
 Raw [Fine](collision-results/pilot-1.6-rules-1.4.json) and [Extra fine](collision-results/pilot-1.7-rules-1.4.json) reports were captured before the package version bump. They demonstrate that ordinary approach, rescue and extraction remain possible with physical contacts. Historical rules keep their original reference-pilot and replay behavior.
+
+## Current warehouse calibration (v0.30)
+
+The new military warehouse in generator 1.20/1.21 was exercised at seed 43 with the published rules 1.9 flight and collision configuration. The test creates a combat session against the actual generated terrain, with hostile actors omitted so damage from the aircraft's terrain contact can be evaluated independently. A cruise pass from six units behind the warehouse clears it with full armor and forward velocity above 12 units per second in both terrain densities. A normal low-hover approach followed by acceleration into cruise also clears the warehouse with full armor.
+
+A separate close-wall run-up places a valid nonpenetrating flight box at the back wall with 12 units per second of inward velocity. The swept-flight step reports a solid contact normal, inward impact speed greater than the four-unit damage threshold, outward rebound and a center position outside the wall. The run-up is a controlled flight-state fixture for contact geometry; the earlier combat-session regressions continue to verify applied armor loss, grace periods and exact restored replay.
+
+Both current-density regressions pass with the actual half- and quarter-unit warehouse occupancy. Reproduce in the project container:
+
+```sh
+docker compose run --rm game pnpm --filter @voxel-strike/game exec vitest run src/game/sortie-collision.current.test.ts
+```
