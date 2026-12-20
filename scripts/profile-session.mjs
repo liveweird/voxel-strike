@@ -2,12 +2,23 @@ import { chromium, expect } from '@playwright/test';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const DEFAULT_CYCLES = 16;
 const DEFAULT_TIMEOUT_MS = 60_000;
 const SEED = 42;
 const INITIAL_RESOURCES = Object.freeze({ armor: 100, cannon: 500, rockets: 16 });
 const ROCKET_POINT = Object.freeze({ x: 605, y: 500 });
+const EFFECT_COUNTERS = [
+  'activeExplosions',
+  'activeImpacts',
+  'activeTracers',
+  'activeRocketTrails',
+  'activeWrecks',
+  'particleSystems',
+  'activeParticles',
+  'explosionParticles',
+];
 
 export function parseSessionOptions(arguments_, environment = process.env) {
   const values = new Map();
@@ -72,9 +83,51 @@ export function parseSessionOptions(arguments_, environment = process.env) {
     mode,
     output,
     timeoutMs,
-    baseUrl: parsedUrl.toString().replace(/\/$/, ''),
+    baseUrl:
+      parsedUrl.search || parsedUrl.hash ? parsedUrl.toString() : parsedUrl.toString().replace(/\/$/, ''),
     ...(generatorVersion && rulesVersion ? { generatorVersion, rulesVersion } : {}),
   };
+}
+
+export function buildSessionUrl(options) {
+  const url = new URL(options.baseUrl);
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  url.searchParams.set('seed', String(SEED));
+  url.searchParams.set('perf', '1');
+  if (options.generatorVersion && options.rulesVersion) {
+    url.searchParams.set('generator', options.generatorVersion);
+    url.searchParams.set('rules', options.rulesVersion);
+  }
+  return url.toString();
+}
+
+/** v0.20 introduced the complete presentation export. Older runtimes can omit it. */
+export function validatePresentationCounters(telemetry) {
+  const version = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(telemetry.runtime?.gameVersion ?? '');
+  if (!version) throw new Error('Missing or invalid game version in lifecycle telemetry.');
+  const expectedPresentation = Number(version[1]) > 0 || Number(version[2]) >= 20;
+  const presentation = telemetry.presentation;
+  if (!presentation && !expectedPresentation) return undefined;
+  if (!presentation || typeof presentation !== 'object') {
+    throw new Error('Missing scene presentation resources in lifecycle telemetry.');
+  }
+  const counts = [presentation.meshes, presentation.textures, presentation.particleSystems];
+  const shadowSize = presentation.shadowMapSize;
+  const effects = presentation.combatEffects;
+  if (
+    !counts.every(isNonNegativeInteger) ||
+    !shadowSize ||
+    ![shadowSize.width, shadowSize.height].every((value) => isNonNegativeInteger(value) && value > 0) ||
+    typeof effects?.supported !== 'boolean' ||
+    !EFFECT_COUNTERS.every((key) => isNonNegativeInteger(effects[key]))
+  ) {
+    throw new Error('Incomplete scene presentation resources in lifecycle telemetry.');
+  }
+  return presentation;
+}
+
+function isNonNegativeInteger(value) {
+  return Number.isSafeInteger(value) && value >= 0;
 }
 
 export function assertResetState(baseline, reset, cycle) {
@@ -108,8 +161,9 @@ export function assertResetState(baseline, reset, cycle) {
   ) {
     throw new Error(`Cycle ${cycle} reset tracked terrain or collision geometry differs from baseline.`);
   }
-  const presentation = baseline.telemetry.presentation;
-  if (presentation && JSON.stringify(reset.telemetry.presentation) !== JSON.stringify(presentation)) {
+  const presentation = validatePresentationCounters(baseline.telemetry);
+  const resetPresentation = validatePresentationCounters(reset.telemetry);
+  if (!isDeepStrictEqual(resetPresentation, presentation)) {
     throw new Error(`Cycle ${cycle} restart retained or changed scene presentation resources.`);
   }
   const work = reset.telemetry.measurements.work;
@@ -158,14 +212,7 @@ export async function runSessionProfile(options) {
     await cdp.send('Performance.enable');
     await cdp.send('HeapProfiler.enable');
 
-    const sortieUrl = new URL(`${options.baseUrl}/`);
-    sortieUrl.searchParams.set('seed', String(SEED));
-    sortieUrl.searchParams.set('perf', '1');
-    if (options.generatorVersion && options.rulesVersion) {
-      sortieUrl.searchParams.set('generator', options.generatorVersion);
-      sortieUrl.searchParams.set('rules', options.rulesVersion);
-    }
-    await page.goto(sortieUrl.toString(), {
+    await page.goto(buildSessionUrl(options), {
       waitUntil: 'domcontentloaded',
       timeout: options.timeoutMs,
     });
@@ -354,20 +401,8 @@ function assertInitialBaseline(baseline, options) {
   ) {
     throw new Error('Initial sortie does not match the explicitly requested generator and rules.');
   }
-  const effects = baseline.telemetry.presentation?.combatEffects;
-  if (
-    effects &&
-    [
-      effects.activeExplosions,
-      effects.activeImpacts,
-      effects.activeTracers,
-      effects.activeRocketTrails,
-      effects.activeWrecks,
-      effects.particleSystems,
-      effects.activeParticles,
-      effects.explosionParticles,
-    ].some((value) => value !== 0)
-  ) {
+  const effects = validatePresentationCounters(baseline.telemetry)?.combatEffects;
+  if (effects && EFFECT_COUNTERS.some((key) => effects[key] !== 0)) {
     throw new Error('Initial sortie already has active combat effects.');
   }
   for (const [name, expected] of Object.entries(INITIAL_RESOURCES)) {

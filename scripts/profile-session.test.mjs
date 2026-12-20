@@ -6,6 +6,8 @@ import { join } from 'node:path';
 
 import {
   assertLiveState,
+  buildSessionUrl,
+  validatePresentationCounters,
   assertResetState,
   parseSessionOptions,
   sessionResult,
@@ -46,6 +48,28 @@ describe('session profile options', () => {
     const options = parseSessionOptions(['--generator', '1.12.0', '--rules', '1.7.0'], {});
     assert.equal(options.generatorVersion, '1.12.0');
     assert.equal(options.rulesVersion, '1.7.0');
+  });
+
+  it('preserves routed base URLs and existing query parameters while pinning the workload', () => {
+    const options = parseSessionOptions(
+      [
+        '--url',
+        'https://example.test/game?context=abc%2F#start',
+        '--generator',
+        '1.12.0',
+        '--rules',
+        '1.7.0',
+      ],
+      {},
+    );
+    const url = new URL(buildSessionUrl(options));
+    assert.equal(url.pathname, '/game/');
+    assert.equal(url.searchParams.get('context'), 'abc/');
+    assert.equal(url.searchParams.get('seed'), '42');
+    assert.equal(url.searchParams.get('perf'), '1');
+    assert.equal(url.searchParams.get('generator'), '1.12.0');
+    assert.equal(url.searchParams.get('rules'), '1.7.0');
+    assert.equal(url.hash, '#start');
   });
 
   it('rejects ambiguous and unsafe inputs', () => {
@@ -90,6 +114,7 @@ describe('session reset validation', () => {
 
   it('requires exact reset of scene mesh, texture, shadow and combat-effect resources when observed', () => {
     const initial = state(resources);
+    initial.telemetry.runtime.gameVersion = '0.24.0';
     initial.telemetry.presentation = {
       shadowMapSize: { width: 2048, height: 2048 },
       meshes: 220,
@@ -116,7 +141,16 @@ describe('session reset validation', () => {
     const active = structuredClone(initial);
     active.telemetry.presentation.combatEffects.activeWrecks = 1;
     assert.throws(() => assertResetState(initial, active, 3), /scene presentation resources/);
-    assert.throws(() => assertResetState(initial, state(resources), 4), /scene presentation resources/);
+    const missing = structuredClone(initial);
+    delete missing.telemetry.presentation;
+    assert.throws(() => assertResetState(initial, missing, 4), /scene presentation resources/);
+    assert.throws(() => assertResetState(missing, missing, 5), /scene presentation resources/);
+    const incomplete = structuredClone(initial);
+    delete incomplete.telemetry.presentation.combatEffects;
+    assert.throws(() => validatePresentationCounters(incomplete.telemetry), /scene presentation resources/);
+    incomplete.telemetry.presentation.combatEffects = { supported: true };
+    assert.throws(() => validatePresentationCounters(incomplete.telemetry), /scene presentation resources/);
+    assert.equal(validatePresentationCounters(state(resources).telemetry), undefined);
   });
 
   it('rejects retained bodies, edits, resource loss and changed tracked geometry', () => {
@@ -243,6 +277,7 @@ function state(resourceOverrides, fuelTicks = 21_540, uiOverrides = {}) {
       ...uiOverrides,
     },
     telemetry: {
+      runtime: { gameVersion: '0.19.1' },
       startTick: 0,
       measurements: {
         work: {
