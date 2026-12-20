@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Four procedural ground roles introduce Igla/Strela infantry, recon vehicles, armored units and mobile air defenses. One optional vehicle uses the road loop and the other original objective slots remain intact.
+- Original BMP-2, T-72, T-80, ZSU-23-4 Shilka and Tunguska-M miniatures join the deployed UAZ-469, BTR-80 and infantry models, with equipment labels, pose-aware weapon attachments, caster shadows and wrecks.
+- Distinct deterministic attack profiles and full-footprint terrain support account for destruction and moving ground vehicles. Earlier sortie identities retain their exact generation and behavior.
+
+### Changed
+
+- New Fine and Extra fine sorties select generator 1.10 and 1.11 with rules 1.6. The HUD, tactical map, targeting markers and debrief show the actual generated equipment role. Target indicators and reticle render beneath the instrument panels to preserve HUD readability.
+
 ## [0.22.0] - 2026-12-20
 
 ### Added

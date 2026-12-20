@@ -4,18 +4,18 @@ This document maps the current implementation. The accepted decisions and detail
 
 ## Runtime and package map
 
-| Area | Public entry point | Responsibility |
-| --- | --- | --- |
-| Browser sortie | `apps/game/index.html` → `apps/game/src/game/sortie-main.ts` | Input sampling, fixed-step scheduling, save UI, Babylon scene, Havok, audio and presentation |
-| Flight range | `apps/game/flight.html` → `apps/game/src/game/main.ts` | Focused flight and low-hover training |
-| Technical range | `apps/game/benchmark.html` → `apps/game/src/main.ts` | Reproducible voxel, mesh, collider and debris workloads |
-| Contracts | `packages/contracts/src/index.ts` | Versioned commands, snapshots, events, missions and saves |
-| Simulation | `packages/simulation/src/index.ts` | Engine-independent flight, combat and mission rules at 60 ticks per second |
-| Voxels | `packages/voxels/src/index.ts` | Authoritative sparse voxel occupancy, queries, blasts, support collapse and pure meshing |
-| Generation | `packages/generation/src/index.ts` | Deterministic world, mission and combat setup from a seed and generator version |
-| Sortie composition | `apps/game/src/game/sortie-replay.ts` | Resolves a versioned descriptor, constructs the authoritative runtime, records commands and restores saves |
-| Terrain bridge | `apps/game/src/game/sortie-terrain.ts` | Connects simulation queries and destruction to voxel state and exposes chunk geometry |
-| Engine adapter | `apps/game/src/chunk-renderer.ts` | Replaces Babylon chunk meshes and matching static Havok colliders |
+| Area               | Public entry point                                           | Responsibility                                                                                             |
+| ------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Browser sortie     | `apps/game/index.html` → `apps/game/src/game/sortie-main.ts` | Input sampling, fixed-step scheduling, save UI, Babylon scene, Havok, audio and presentation               |
+| Flight range       | `apps/game/flight.html` → `apps/game/src/game/main.ts`       | Focused flight and low-hover training                                                                      |
+| Technical range    | `apps/game/benchmark.html` → `apps/game/src/main.ts`         | Reproducible voxel, mesh, collider and debris workloads                                                    |
+| Contracts          | `packages/contracts/src/index.ts`                            | Versioned commands, snapshots, events, missions and saves                                                  |
+| Simulation         | `packages/simulation/src/index.ts`                           | Engine-independent flight, combat and mission rules at 60 ticks per second                                 |
+| Voxels             | `packages/voxels/src/index.ts`                               | Authoritative sparse voxel occupancy, queries, blasts, support collapse and pure meshing                   |
+| Generation         | `packages/generation/src/index.ts`                           | Deterministic world, mission and combat setup from a seed and generator version                            |
+| Sortie composition | `apps/game/src/game/sortie-replay.ts`                        | Resolves a versioned descriptor, constructs the authoritative runtime, records commands and restores saves |
+| Terrain bridge     | `apps/game/src/game/sortie-terrain.ts`                       | Connects simulation queries and destruction to voxel state and exposes chunk geometry                      |
+| Engine adapter     | `apps/game/src/chunk-renderer.ts`                            | Replaces Babylon chunk meshes and matching static Havok colliders                                          |
 
 All three HTML entries load the small shared `apps/game/src/startup.ts` bootstrap, which checks graphics availability and dynamically imports the page-specific runtime. Failed initialization opens a modal recovery action while the game surface is inert. The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
 
@@ -57,6 +57,8 @@ Rules 1.4 separate the column-based altitude guidance from the swept physical ai
 
 The aerial threat uses its own immutable flight configuration through the same swept-voxel solver. Internal patrol, engagement, recovery and collision-grace state is regenerated through the ordinary fixed-tick command replay. Weapon intersection remains three-dimensional and authoritative. Presentation consumes snapshots and ordered events, and the right-stick assist records its selected aim point in the existing command.
 
+Ground combat definitions can include a typed attack profile and physical support footprint. Immutable rules configure the attack cadence and projectile damage; the round retains its shooter ID so damage resolves consistently after the shooter is destroyed. Footprint support queries use authoritative occupancy across stationary actors and swept patrol movement. The generator provides separate equipment metadata for presentation, which the runtime preserves on each deployment. [ADR 0013](adr/0013-versioned-ground-encounters.md).
+
 ## Diorama presentation
 
 The flight and sortie adapters assign a single repeatable 64² grayscale texture to terrain. UVs are projected by face normal from absolute physical world coordinates, so a merged rectangle, chunk seam or voxel resolution cannot change the texture scale. The visible geometry's UV bytes count toward tracked buffers; collision geometry keeps only position and index buffers. Babylon screen-space ambient occlusion uses scene depth and normals and is owned by the gameplay scene, independent of fixed-tick terrain and physics. The optional pause preference can release the postprocess and its owned prepass. The technical performance range retains its reference rendering path.
@@ -67,16 +69,17 @@ New generator 1.6/1.7 details remain ordinary occupied structure cells; old gene
 
 A save stores a versioned sortie descriptor and canonical run-length encoded `SortieInput` values. It does not store meshes, colliders, particles, cosmetic debris, camera or audio. Restore validates the record, selects an exact supported descriptor, regenerates the initial world and replays commands through the normal authoritative entry point. The live runtime is replaced only after reconstruction succeeds.
 
-| Save format | Generator versions | Rules version | Difficulty |
-| --- | --- | --- | --- |
-| `1.0.0` | `1.0.0` | `1.0.0` | Implicit Standard |
-| `2.0.0` | `1.0.0`, `1.1.0` | `1.1.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.2.0`–`1.7.0` | `1.2.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.6.0`, `1.7.0` | `1.3.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.6.0`, `1.7.0` | `1.4.0` | Explicit Relaxed, Standard or Veteran |
-| `2.0.0` | `1.8.0`, `1.9.0` | `1.5.0` | Explicit Relaxed, Standard or Veteran |
+| Save format | Generator versions | Rules version | Difficulty                            |
+| ----------- | ------------------ | ------------- | ------------------------------------- |
+| `1.0.0`     | `1.0.0`            | `1.0.0`       | Implicit Standard                     |
+| `2.0.0`     | `1.0.0`, `1.1.0`   | `1.1.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.2.0`–`1.7.0`    | `1.2.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.6.0`, `1.7.0`   | `1.3.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.6.0`, `1.7.0`   | `1.4.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.8.0`, `1.9.0`   | `1.5.0`       | Explicit Relaxed, Standard or Veteran |
+| `2.0.0`     | `1.10.0`, `1.11.0` | `1.6.0`       | Explicit Relaxed, Standard or Veteran |
 
-The current application emits format `2.0.0` and rules `1.5.0` for new aerial sorties and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. [ADR 0010](adr/0010-versioned-inertial-flight.md) records the flight tuning boundary; [ADR 0011](adr/0011-authoritative-aircraft-contact.md) records the physical contact response. Patrol route progress and the private aerial controller are reconstructed by normal command replay. [ADR 0012](adr/0012-versioned-aerial-encounters.md) records the aerial identity and presentation boundary. Unknown descriptor combinations are rejected before world generation.
+The current application emits format `2.0.0` and rules `1.6.0` for new ground encounters and retains strict support for published legacy records. Compatibility is guarded by the v0.5 fixtures under `apps/game/src/game/fixtures/` and versioned generator and replay fixtures documented beside them. [ADR 0007](adr/0007-versioned-ridge-outpost-generation.md) records independent generator 1.3 and rules 1.2 compatibility. [ADR 0010](adr/0010-versioned-inertial-flight.md) records the flight tuning boundary; [ADR 0011](adr/0011-authoritative-aircraft-contact.md) records the physical contact response. Patrol route progress and the private aerial controller are reconstructed by normal command replay. [ADR 0012](adr/0012-versioned-aerial-encounters.md) records the aerial identity and presentation boundary. Unknown descriptor combinations are rejected before world generation.
 
 Treat these versions independently.
 

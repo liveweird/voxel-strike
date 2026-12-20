@@ -6,16 +6,16 @@ Voxel Strike depicts a compact tactical desert operation from an elevated orthog
 
 New sorties use half-unit voxel edges by default, with quarter-unit Extra fine terrain available. Historical sorties retain one-unit voxel edges. Structures are volumetric assemblies of the same cells used by collision and destruction. The helicopter model, helipads, supply crates and turret emplacements use consistent world-space dimensions. The current gameplay camera frames approximately 44 vertical world units, allowing the pilot to read nearby cover and anticipate movement.
 
-| Surface or signal | Visual treatment |
-| --- | --- |
-| Sand | Warm ochre with small tonal variations and visible stepped relief |
-| Rock | Darker muted brown, irregular silhouettes and more resistant cells |
-| Concrete | Weathered gray-green, flat recognizable military structures |
-| Equipment and metal | Olive, slate and subdued green |
-| Hostile threat | Coral-red indicator and attack windup |
-| Field objective | Amber marker and explicit interaction/progress label |
-| Supply | Teal ring and crate silhouette |
-| Extraction | Green feedback with a distinct helipad marker |
+| Surface or signal   | Visual treatment                                                   |
+| ------------------- | ------------------------------------------------------------------ |
+| Sand                | Warm ochre with small tonal variations and visible stepped relief  |
+| Rock                | Darker muted brown, irregular silhouettes and more resistant cells |
+| Concrete            | Weathered gray-green, flat recognizable military structures        |
+| Equipment and metal | Olive, slate and subdued green                                     |
+| Hostile threat      | Coral-red indicator and attack windup                              |
+| Field objective     | Amber marker and explicit interaction/progress label               |
+| Supply              | Teal ring and crate silhouette                                     |
+| Extraction          | Green feedback with a distinct helipad marker                      |
 
 The directional sun supplies warm sunlight and filtering-softened shadows. Reduced, cooler sky fill and a matte terrain material increase the separation between illuminated faces and shade. Coplanar terrain faces share a normal-based tint regardless of greedy mesh partition; this avoids streaks across long merged rectangles. Aircraft cast sun-directed silhouettes from opaque geometry onto the live terrain and structures; the shadow displacement communicates height.
 
@@ -33,12 +33,9 @@ Deploy seed 42 for the normal staging scene and the full sortie. Seed 99 provide
 
 All game artwork is original procedural geometry or synthesized texture data. See [asset sources and runtime notices](../assets.md) for the corresponding source paths.
 
-
 The helicopter model includes restrained engine and side-panel detail plus translucent main and tail rotor sweeps. The sweep meshes are fixed presentation geometry and do not cast shadows. Gameplay explosions use soft procedural dust with warm translucent color and a fading alpha lifecycle. The technical range retains its fixed revision-2 particle appearance for controlled measurements. Player damage adds a short bounded edge vignette driven by authoritative damage events. Reduced-motion mode limits the effect and removes its CSS transition.
 
-
 Physical gameplay fragments now retain the authored sand, rock, concrete and equipment colors of the exact removed voxels. One opaque, shared thin-instance RGBA buffer reuses the bounded rigid-body pool, with up to 4,800 tracked color bytes for 300 fragments. Physical fragment geometry and collision shapes scale with the deployed voxel edge; movement and GPU dust remain in world units. The pool stays bounded at 300 bodies. The technical range retains its fixed material for comparable measurements. Production Chromium destruction screenshots show warm sand fragments and darker concrete/equipment fragments in the same blast, while actual Babylon/Havok tests verify ring reuse, shader instance colors and opaque material mode.
-
 
 ### Desktop viewport review
 
@@ -58,12 +55,12 @@ Version 0.18 adds half-resolution screen-space ambient occlusion, a seamless wor
 
 Model recognizable real-world military hardware as original, slightly simplified miniature diorama assets, with distinct silhouettes and a consistent scale. Use an AH-64D Longbow player aircraft and predominantly Russian/post-Soviet inspired enemy equipment. The model program favors identifiable shapes and characteristic equipment details at the ordinary isometric camera distance. Moving parts, weapon visual attachment points, shadow casters, collision envelopes and gameplay markers require corresponding validation. Balance fictional arcade weapon and damage profiles independently of visual reference details.
 
-| Target release | Planned equipment | Gameplay scope |
-| --- | --- | --- |
-| v0.21 | AH-64D Longbow; UAZ-469; BTR-80; Igla and Strela shoulder-fired missile soldiers | Player aircraft refresh, basic ground-actor models and reusable asset conventions. |
-| v0.22 | Mi-24 Hind; Mi-28 Havoc; Ka-50 | Flying enemies and air-to-air combat. Introduce one helicopter archetype first and expand variants in verified increments. |
-| v0.23 | BMP-2; T-72; T-80; ZSU-23-4 Shilka; 2K22 Tunguska (SA-19) | Armored patrols and mobile air-defense encounters. Share behavior and rendering components across appropriate variants. |
-| v0.24 | 9K33 Osa; 9K37 Buk; S-300PS; Scud-B; BM-21 Grad | Strategic defenses and missile/artillery objectives; broaden seeded mission variety. |
+| Target release | Planned equipment                                                                | Gameplay scope                                                                                                             |
+| -------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| v0.21          | AH-64D Longbow; UAZ-469; BTR-80; Igla and Strela shoulder-fired missile soldiers | Player aircraft refresh, basic ground-actor models and reusable asset conventions.                                         |
+| v0.22          | Mi-24 Hind; Mi-28 Havoc; Ka-50                                                   | Flying enemies and air-to-air combat. Introduce one helicopter archetype first and expand variants in verified increments. |
+| v0.23          | BMP-2; T-72; T-80; ZSU-23-4 Shilka; 2K22 Tunguska (SA-19)                        | Armored patrols and mobile air-defense encounters. Share behavior and rendering components across appropriate variants.    |
+| v0.24          | 9K33 Osa; 9K37 Buk; S-300PS; Scud-B; BM-21 Grad                                  | Strategic defenses and missile/artillery objectives; broaden seeded mission variety.                                       |
 
 The plan includes both the Mi-24 Hind and Mi-28 Havoc (the Hind designation belongs to the Mi-24 family). See the US Army equipment recognition references for [Mi-24](https://odin.t2com.army.mil/WEG/Asset/Mi-24_%28Hind%29_Russian_Attack_Helicopter) and [Mi-28](https://odin.t2com.army.mil/WEG/Asset/Mi-28_%28Havoc%29_Russian_Attack_Helicopter).
 
@@ -72,3 +69,5 @@ v0.20 revises directional aircraft shadows and combat effects. The [combat prese
 v0.21 delivers the original Longbow player miniature, BTR-80 and armed UAZ-469 scout variants, and reusable Igla/Strela soldier assets. The [first miniature batch](military-miniatures.md) records the silhouettes, attachment conventions, source references and matched browser screenshots. Infantry encounters follow the current roadmap.
 
 v0.22 delivers the three original hostile helicopter miniatures, with distinct tandem or single cockpits, rotor configurations, weapon attachments and opaque caster shadows. The [air-combat review](air-combat.md) includes the close-up model lineup and ordinary Fine/Extra fine engagement screenshots.
+
+v0.23 deploys all four ground roles with original BMP-2, T-72, T-80, ZSU-23-4 Shilka and Tunguska-M models and the earlier recon/infantry assets. The [ground-combat review](ground-combat.md) records the miniature lineup, recognizable silhouettes, physical support and browser scenarios.
