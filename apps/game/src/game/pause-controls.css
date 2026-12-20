@@ -100,3 +100,59 @@
     grid-template-columns: 1fr;
   }
 }
+
+.controller-status {
+  margin: 0 0 10px;
+  color: #f0b052;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.controller-status:empty {
+  display: none;
+}
+
+.controller-calibration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  border-top: 1px solid rgb(240 234 216 / 18%);
+  padding: 10px 2px 12px;
+  color: #eee7d4;
+  font-size: 11px;
+}
+
+.controller-calibration-item,
+.controller-calibration-label {
+  display: flex;
+  gap: 5px;
+}
+
+.controller-calibration-item {
+  flex-direction: column;
+}
+
+.controller-calibration-label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.controller-calibration output {
+  color: rgb(244 237 218 / 76%);
+  font-variant-numeric: tabular-nums;
+}
+
+.controller-calibration input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #efae4f;
+}
+
+@media (max-width: 520px) {
+  .controller-calibration {
+    grid-template-columns: 1fr;
+  }
+}

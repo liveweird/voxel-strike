@@ -105,6 +105,7 @@
           <label class="ambient-setting" for="ambient-occlusion">
             <input id="ambient-occlusion" type="checkbox" checked /> Ambient occlusion
           </label>
+          <p id="controller-status" class="controller-status" role="status" aria-live="polite"></p>
           <details class="pause-controls">
             <summary>Controls</summary>
             <div class="pause-control-groups">
@@ -136,6 +137,26 @@
                   <dd>Pause / resume</dd>
                 </dl>
               </section>
+            </div>
+            <div class="controller-calibration" aria-label="Controller deadzone calibration">
+              <div class="controller-calibration-item">
+                <div class="controller-calibration-label">
+                  <label for="controller-move-deadzone">Movement deadzone</label>
+                  <output id="controller-move-reading" for="controller-move-deadzone" aria-live="off"
+                    >18%</output
+                  >
+                </div>
+                <input id="controller-move-deadzone" type="range" min="5" max="40" step="1" value="18" />
+              </div>
+              <div class="controller-calibration-item">
+                <div class="controller-calibration-label">
+                  <label for="controller-aim-deadzone">Aim deadzone</label>
+                  <output id="controller-aim-reading" for="controller-aim-deadzone" aria-live="off"
+                    >18%</output
+                  >
+                </div>
+                <input id="controller-aim-deadzone" type="range" min="5" max="40" step="1" value="18" />
+              </div>
             </div>
           </details>
           <button id="resume-button" type="button">Resume flight</button>

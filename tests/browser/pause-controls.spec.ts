@@ -19,6 +19,7 @@ for (const entry of [
   test(`opens ${entry.weapon ? 'sortie' : 'training'} controls from the keyboard and resumes flight`, async ({
     page,
   }, testInfo) => {
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
     page.on('console', (message) => {
@@ -56,12 +57,25 @@ for (const entry of [
       await expect(controls).not.toContainText('Interact / rescue');
     }
 
-    await expect(resume).toBeInViewport({ ratio: 1 });
+    const movementDeadzone = page.getByRole('slider', { name: 'Movement deadzone' });
+    const aimDeadzone = page.getByRole('slider', { name: 'Aim deadzone' });
+    await expect(movementDeadzone).toHaveValue('18');
+    await expect(aimDeadzone).toHaveValue('18');
+    await page.keyboard.press('Tab');
+    await expect(movementDeadzone).toBeFocused();
+    await expect(movementDeadzone).toBeInViewport();
+    await page.keyboard.press('ArrowRight');
+    await expect(movementDeadzone).toHaveValue('19');
+    await page.keyboard.press('Tab');
+    await expect(aimDeadzone).toBeFocused();
+    await expect(aimDeadzone).toBeInViewport();
+    await page.keyboard.press('ArrowRight');
+    await expect(aimDeadzone).toHaveValue('19');
     await page.screenshot({ path: testInfo.outputPath('pause-controls-expanded.png') });
 
     await page.keyboard.press('Tab');
     await expect(resume).toBeFocused();
-    await expect(resume).toBeInViewport();
+    await expect(resume).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await expect(page.locator('#game')).toBeFocused();

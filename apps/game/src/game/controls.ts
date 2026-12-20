@@ -1,6 +1,11 @@
 import type { FlightInput, WorldVector2 } from '@voxel-strike/contracts';
+import {
+  DEFAULT_CONTROLLER_DEADZONE_PERCENT,
+  type ControllerDeadzonePreferences,
+  type ControllerDiagnostics,
+} from './controller-preferences';
 
-const GAMEPAD_DEADZONE = 0.18;
+const GAMEPAD_DEADZONE = DEFAULT_CONTROLLER_DEADZONE_PERCENT / 100;
 const GAMEPAD_START_BUTTON = 9;
 const GAMEPLAY_GAMEPAD_BUTTONS = [0, 1, 2, 4, 6, 7] as const;
 const ACTIVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyE', 'Escape', 'KeyP', 'KeyR']);
@@ -13,6 +18,7 @@ export interface CameraBasis {
 export interface FlightControlCallbacks {
   onPause: () => void;
   onRestart: () => void;
+  onControllerLost: () => void;
 }
 
 export interface GamepadActionState {
@@ -118,8 +124,19 @@ export class FlightControls {
   readonly #previousTabIndex: string | null;
   readonly #previousTouchAction: string;
   readonly #gamepadActions = new GamepadActionTracker();
+  readonly #diagnosticListeners = new Set<(diagnostics: ControllerDiagnostics) => void>();
   #pointerPosition: { x: number; y: number } | undefined;
   #aimSource: 'pointer' | 'gamepad' | 'none' = 'none';
+  #moveDeadzone = GAMEPAD_DEADZONE;
+  #aimDeadzone = GAMEPAD_DEADZONE;
+  #activeGameplayGamepad: string | undefined;
+  #controllerLossPending = false;
+  #diagnostics: ControllerDiagnostics = {
+    connected: false,
+    moveMagnitude: 0,
+    aimMagnitude: 0,
+    lossPending: false,
+  };
   #disposed = false;
 
   constructor(canvas: HTMLCanvasElement, callbacks: FlightControlCallbacks) {
@@ -140,6 +157,8 @@ export class FlightControls {
     document.addEventListener('visibilitychange', this.#onVisibilityChange);
     canvas.addEventListener('pointerdown', this.#onPointerDown);
     canvas.addEventListener('pointermove', this.#onPointerMove);
+    canvas.addEventListener('pointerenter', this.#onPointerMove);
+    canvas.addEventListener('pointerleave', this.#onPointerLeave);
     canvas.addEventListener('contextmenu', this.#onContextMenu);
     canvas.addEventListener('blur', this.#onCanvasBlur);
   }
@@ -152,15 +171,47 @@ export class FlightControls {
     return this.#aimSource;
   }
 
+  setControllerDeadzones(preferences: ControllerDeadzonePreferences): void {
+    this.#moveDeadzone = preferences.movePercent / 100;
+    this.#aimDeadzone = preferences.aimPercent / 100;
+  }
+
+  subscribeControllerDiagnostics(
+    listener: (diagnostics: ControllerDiagnostics) => void,
+    signal: AbortSignal,
+  ): void {
+    if (signal.aborted) return;
+    this.#diagnosticListeners.add(listener);
+    listener(this.#diagnostics);
+    signal.addEventListener('abort', () => this.#diagnosticListeners.delete(listener), { once: true });
+  }
+
+  /** Clear the disconnect explanation only after the player explicitly resumes. */
+  acknowledgeControllerLoss(): void {
+    if (!this.#controllerLossPending) return;
+    this.#controllerLossPending = false;
+    this.#publishDiagnostics({ ...this.#diagnostics, lossPending: false });
+  }
+
+  /** Begin a fresh flight without carrying controller ownership or a prior loss notice. */
+  resetControllerActivity(): void {
+    this.#activeGameplayGamepad = undefined;
+    this.#controllerLossPending = false;
+    this.#gamepadActions.reset();
+    this.#publishDiagnostics({ ...this.#diagnostics, lossPending: false });
+  }
+
   sample(basis: CameraBasis, pointerAim?: WorldVector2): FlightInput {
     const keyboardMove = normalizeVector({
       x: Number(this.#keys.has('KeyD')) - Number(this.#keys.has('KeyA')),
       z: Number(this.#keys.has('KeyW')) - Number(this.#keys.has('KeyS')),
     });
     const gamepad =
-      document.visibilityState === 'visible' && document.hasFocus() ? getActiveStandardGamepad() : undefined;
+      document.visibilityState === 'visible' && document.hasFocus()
+        ? selectPreferredGamepad(getStandardGamepads(), this.#activeGameplayGamepad)
+        : undefined;
     const gamepadMove = gamepad
-      ? applyRadialDeadzone({ x: gamepad.axes[0] ?? 0, z: -(gamepad.axes[1] ?? 0) })
+      ? applyRadialDeadzone({ x: gamepad.axes[0] ?? 0, z: -(gamepad.axes[1] ?? 0) }, this.#moveDeadzone)
       : { x: 0, z: 0 };
     const localMove = normalizeVector({
       x: keyboardMove.x + gamepadMove.x,
@@ -170,7 +221,7 @@ export class FlightControls {
 
     const stickAim = gamepad
       ? cameraRelativeVector(
-          applyRadialDeadzone({ x: gamepad.axes[2] ?? 0, z: -(gamepad.axes[3] ?? 0) }),
+          applyRadialDeadzone({ x: gamepad.axes[2] ?? 0, z: -(gamepad.axes[3] ?? 0) }, this.#aimDeadzone),
           basis,
         )
       : { x: 0, z: 0 };
@@ -201,18 +252,54 @@ export class FlightControls {
       this.#gamepadActions.disarmPause();
       return;
     }
-    const gamepad = getActiveStandardGamepad();
+    const gamepads = getStandardGamepads();
+    if (
+      this.#activeGameplayGamepad !== undefined &&
+      !gamepads.some((gamepad) => gamepadIdentity(gamepad) === this.#activeGameplayGamepad)
+    ) {
+      this.#activeGameplayGamepad = undefined;
+      this.#controllerLossPending = true;
+      this.#gamepadActions.poll(undefined);
+      this.#publishDiagnostics({
+        connected: false,
+        moveMagnitude: 0,
+        aimMagnitude: 0,
+        lossPending: true,
+      });
+      this.#callbacks.onControllerLost();
+      return;
+    }
+    const gamepad = selectPreferredGamepad(gamepads, this.#activeGameplayGamepad);
+    const moveMagnitude = gamepad ? Math.min(1, Math.hypot(gamepad.axes[0] ?? 0, gamepad.axes[1] ?? 0)) : 0;
+    const aimMagnitude = gamepad ? Math.min(1, Math.hypot(gamepad.axes[2] ?? 0, gamepad.axes[3] ?? 0)) : 0;
+    this.#publishDiagnostics({
+      connected: gamepad !== undefined,
+      moveMagnitude,
+      aimMagnitude,
+      lossPending: this.#controllerLossPending,
+    });
+    const gameplayPressed = GAMEPLAY_GAMEPAD_BUTTONS.some((index) => isGamepadButtonDown(gamepad, index));
+    const pausePressed = isGamepadButtonDown(gamepad, GAMEPAD_START_BUTTON);
     const pauseRequested = this.#gamepadActions.poll(
       gamepad
         ? {
             id: gamepad.id,
             index: gamepad.index,
             mapping: gamepad.mapping,
-            pausePressed: isGamepadButtonDown(gamepad, GAMEPAD_START_BUTTON),
-            gameplayPressed: GAMEPLAY_GAMEPAD_BUTTONS.some((index) => isGamepadButtonDown(gamepad, index)),
+            pausePressed,
+            gameplayPressed,
           }
         : undefined,
     );
+    if (
+      gamepad &&
+      (moveMagnitude > this.#moveDeadzone ||
+        aimMagnitude > this.#aimDeadzone ||
+        (gameplayPressed && !this.#gamepadActions.suppressGameplayButtons) ||
+        pauseRequested)
+    ) {
+      this.#activeGameplayGamepad = gamepadIdentity(gamepad);
+    }
     if (pauseRequested) this.#callbacks.onPause();
   }
 
@@ -240,6 +327,8 @@ export class FlightControls {
     document.removeEventListener('visibilitychange', this.#onVisibilityChange);
     this.#canvas.removeEventListener('pointerdown', this.#onPointerDown);
     this.#canvas.removeEventListener('pointermove', this.#onPointerMove);
+    this.#canvas.removeEventListener('pointerenter', this.#onPointerMove);
+    this.#canvas.removeEventListener('pointerleave', this.#onPointerLeave);
     this.#canvas.removeEventListener('contextmenu', this.#onContextMenu);
     this.#canvas.removeEventListener('blur', this.#onCanvasBlur);
     if (this.#previousTabIndex === null) {
@@ -283,6 +372,11 @@ export class FlightControls {
     this.#updatePointerPosition(event);
   };
 
+  readonly #onPointerLeave = (): void => {
+    this.#pointerPosition = undefined;
+    this.#aimSource = 'none';
+  };
+
   readonly #onPointerUp = (event: PointerEvent): void => {
     this.#mouseButtons.delete(event.button);
   };
@@ -316,6 +410,19 @@ export class FlightControls {
     const bounds = this.#canvas.getBoundingClientRect();
     this.#pointerPosition = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
   }
+
+  #publishDiagnostics(diagnostics: ControllerDiagnostics): void {
+    if (
+      diagnostics.connected === this.#diagnostics.connected &&
+      diagnostics.moveMagnitude === this.#diagnostics.moveMagnitude &&
+      diagnostics.aimMagnitude === this.#diagnostics.aimMagnitude &&
+      diagnostics.lossPending === this.#diagnostics.lossPending
+    ) {
+      return;
+    }
+    this.#diagnostics = diagnostics;
+    for (const listener of this.#diagnosticListeners) listener(diagnostics);
+  }
 }
 
 function normalizeVector(input: WorldVector2): WorldVector2 {
@@ -324,9 +431,15 @@ function normalizeVector(input: WorldVector2): WorldVector2 {
   return { x: input.x / magnitude, z: input.z / magnitude };
 }
 
-function getActiveStandardGamepad(): Gamepad | undefined {
-  if (typeof navigator.getGamepads !== 'function') return undefined;
-  return selectActiveStandardGamepad([...navigator.getGamepads()]);
+function getStandardGamepads(): Gamepad[] {
+  if (typeof navigator.getGamepads !== 'function') return [];
+  try {
+    return [...navigator.getGamepads()].filter(
+      (gamepad): gamepad is Gamepad => gamepad?.connected === true && gamepad.mapping === 'standard',
+    );
+  } catch {
+    return [];
+  }
 }
 
 /** Use the first connected standard-layout controller for both actions and flight input. */
@@ -334,8 +447,15 @@ export function selectActiveStandardGamepad(gamepads: readonly (Gamepad | null)[
   return gamepads.find((gamepad) => gamepad?.connected && gamepad.mapping === 'standard') ?? undefined;
 }
 
-function gamepadIdentity(state: GamepadActionState): string {
+function gamepadIdentity(state: Pick<GamepadActionState, 'index' | 'id' | 'mapping'>): string {
   return `${state.index}\0${state.id}\0${state.mapping}`;
+}
+
+function selectPreferredGamepad(
+  gamepads: readonly Gamepad[],
+  preferredIdentity: string | undefined,
+): Gamepad | undefined {
+  return gamepads.find((gamepad) => gamepadIdentity(gamepad) === preferredIdentity) ?? gamepads[0];
 }
 
 function isGamepadButtonDown(gamepad: Gamepad | undefined, index: number): boolean {

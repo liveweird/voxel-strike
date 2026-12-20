@@ -28,6 +28,7 @@ import { sweepVoxelBox } from '@voxel-strike/voxels';
 import { ChunkRenderer } from '../chunk-renderer';
 import { VoxelWorld } from '../voxel-world';
 import { FlightControls, isFormControlTarget } from './controls';
+import { connectControllerCalibration } from './controller-preferences';
 import {
   configureDesertScene,
   createDesertLights,
@@ -137,7 +138,19 @@ let cameraFraming: CameraFraming = DEFAULT_CAMERA_FRAMING;
 const controls = new FlightControls(canvas, {
   onPause: togglePause,
   onRestart: restart,
+  onControllerLost: handleControllerLost,
 });
+connectControllerCalibration(
+  controls,
+  {
+    status: getElement('controller-status'),
+    moveDeadzone: getElement<HTMLInputElement>('controller-move-deadzone'),
+    aimDeadzone: getElement<HTMLInputElement>('controller-aim-deadzone'),
+    moveReading: getElement<HTMLOutputElement>('controller-move-reading'),
+    aimReading: getElement<HTMLOutputElement>('controller-aim-reading'),
+  },
+  abortController.signal,
+);
 
 pauseButton.addEventListener('click', togglePause, { signal: abortController.signal });
 resumeButton.addEventListener('click', togglePause, { signal: abortController.signal });
@@ -222,6 +235,7 @@ function createSpawnSnapshot(): FlightSnapshot {
 
 function restart(): void {
   controls.clear();
+  controls.resetControllerActivity();
   currentSnapshot = createSpawnSnapshot();
   previousSnapshot = currentSnapshot;
   renderedSnapshot = currentSnapshot;
@@ -238,6 +252,10 @@ function restart(): void {
 
 function togglePause(): void {
   setPaused(!paused);
+}
+
+function handleControllerLost(): void {
+  if (!paused) setPaused(true);
 }
 
 function handlePausedShortcut(event: KeyboardEvent): void {
@@ -265,6 +283,7 @@ function setPaused(nextPaused: boolean): void {
   if (paused) {
     resumeButton.focus({ preventScroll: true });
   } else {
+    controls.acknowledgeControllerLoss();
     canvas.focus({ preventScroll: true });
   }
 }

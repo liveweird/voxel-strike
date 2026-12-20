@@ -28,7 +28,13 @@ export async function installMockGamepad(page: Page): Promise<void> {
     };
     Object.defineProperty(window, 'setMockGamepad', {
       configurable: true,
-      value: (patch: Partial<typeof state>) => Object.assign(state, patch),
+      value: (patch: Partial<typeof state>) => {
+        const wasConnected = state.connected;
+        Object.assign(state, patch);
+        if (state.connected !== wasConnected) {
+          window.dispatchEvent(new Event(state.connected ? 'gamepadconnected' : 'gamepaddisconnected'));
+        }
+      },
     });
     Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => state.focused });
     Object.defineProperty(navigator, 'getGamepads', {

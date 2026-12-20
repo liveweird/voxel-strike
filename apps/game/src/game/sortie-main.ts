@@ -29,6 +29,7 @@ import { getRuntimeMetadata } from '../runtime-metadata';
 import { GameplayTelemetry, type GameplayFrameTelemetrySample } from './game-telemetry';
 import { DebrisEffects, DEFAULT_FRAGMENT_SIZE, GAME_DEBRIS_BODY_LIMIT } from '../debris-effects';
 import { FlightControls, isFormControlTarget } from './controls';
+import { connectControllerCalibration } from './controller-preferences';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { selectAirAimTarget } from './air-targeting';
@@ -199,7 +200,22 @@ interface PointerTargetSelection {
 }
 let pointerTargetSelection: PointerTargetSelection = { point: null, reticleTarget: 'empty' };
 
-const controls = new FlightControls(canvas, { onPause: togglePause, onRestart: restart });
+const controls = new FlightControls(canvas, {
+  onPause: togglePause,
+  onRestart: restart,
+  onControllerLost: handleControllerLost,
+});
+connectControllerCalibration(
+  controls,
+  {
+    status: getElement('controller-status'),
+    moveDeadzone: getElement<HTMLInputElement>('controller-move-deadzone'),
+    aimDeadzone: getElement<HTMLInputElement>('controller-aim-deadzone'),
+    moveReading: getElement<HTMLOutputElement>('controller-move-reading'),
+    aimReading: getElement<HTMLOutputElement>('controller-aim-reading'),
+  },
+  abort.signal,
+);
 const audio = createSortieAudio();
 connectAudioControls(
   audio,
@@ -241,6 +257,7 @@ function deploySortie(descriptor: SortieRuntimeDescriptor): void {
 function installRuntime(next: SortieRuntime): void {
   resetAimFeedback();
   controls.clear();
+  controls.resetControllerActivity();
   visuals?.dispose();
   combatEffects?.dispose();
   if (debrisVoxelSize === next.generated.world.voxelSize) {
@@ -803,6 +820,7 @@ function finishSortie(): void {
   if (debriefDialog.open) return;
   resetAimFeedback();
   controls.clear();
+  controls.resetControllerActivity();
   accumulator = 0;
   pauseButton.disabled = true;
   scene.physicsEnabled = false;
@@ -861,6 +879,7 @@ function setPaused(next: boolean): void {
     getElement<HTMLButtonElement>('resume-button').focus();
   } else {
     audio.resume();
+    controls.acknowledgeControllerLoss();
     if (pauseDialog.open) pauseDialog.close();
     canvas.focus({ preventScroll: true });
   }
@@ -868,6 +887,9 @@ function setPaused(next: boolean): void {
 }
 function togglePause(): void {
   setPaused(!paused);
+}
+function handleControllerLost(): void {
+  if (!paused && current.status === 'active') setPaused(true);
 }
 function restart(): void {
   if (restoring || disposed) return;
