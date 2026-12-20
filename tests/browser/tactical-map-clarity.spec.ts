@@ -14,7 +14,7 @@ for (const viewport of [
       if (message.type() === 'error') errors.push(`console: ${message.text()}`);
     });
     await page.setViewportSize(viewport);
-    await page.goto('/?seed=43');
+    await page.goto('/?seed=67');
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
       timeout: 45_000,
     });
@@ -30,7 +30,7 @@ for (const viewport of [
     await expect(legend).toContainText('Extract');
     await expect(legend).toContainText('Supply');
     await expect(page.locator('#waypoint-name')).toHaveAttribute('data-waypoint-id', /turret-/);
-    await expect(page.locator('#waypoint-name')).toHaveText('UAZ-469');
+    await expect(page.locator('#waypoint-name')).toHaveText('Scud-B');
 
     const containment = await map.evaluate((element) => {
       const mapBounds = element.getBoundingClientRect();
