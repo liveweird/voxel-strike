@@ -4,11 +4,18 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-20
+
 ### Changed
 
 - Avoid a redundant deep copy of each destruction commit when returning combat frames, preserving the existing ownership boundaries and mutation isolation.
 - Reuse terrain meshes and registered static Havok bodies when updating nonempty dirty chunks, replacing collision shapes synchronously and disposing superseded resources.
-- Accelerate authoritative voxel blast scans and edit batches using bounded chunk traversal and precomputed write locations. Repeated Extra fine CPU roundtrips preserve exact removals and geometry while taking approximately half the previous blast time.
+- Accelerate authoritative voxel blast scans and edit batches using bounded chunk traversal and precomputed write locations. Repeated Extra fine CPU roundtrips preserve exact removals and geometry while taking approximately half the previous blast time. A synthetic 4,096-voxel detached structural fragment also collapses 12.6% faster at the median.
+
+### Validation
+
+- All 997 automated tests, contract and static checks, production build and dependency audit passed. Independent review, a focused production browser scenario and 16 repeated destruction/restart cycles confirm the geometry, collision and resource lifecycle invariants.
+- At native 1920 × 1080, matched 6,049-voxel Extra fine blasts complete in 76–83 ms versus 93–117 ms in v0.31.0. All 96 reference sorties retain their published deterministic digests. The measured combat workload and remaining frame-time calibration are recorded in the performance report.
 
 ## [0.31.0] - 2026-12-20
 
@@ -418,7 +425,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.31.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.32.0...master
+[0.32.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.32.0
 [0.31.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.31.0
 [0.30.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.1
 [0.30.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.30.0

@@ -48,3 +48,46 @@ The `pnpm perf:cpu` bundled benchmark includes reproducible seed-42 Extra fine w
 | Blast, support evaluation and restore | 20.5562 | 7.2691 | 11.0863 |
 
 The repeat confirms a 50% reduction in the measured blast roundtrip and 37% reduction in the edit roundtrip. Both runs show the improvement in the combined workload, with run-to-run variability. Structural support semantics are preserved. The 105 voxel tests, game type check and exact Fine/Extra geometry signature tests passed. New tests cover maximum-volume coordinate identity, a direct 2³² collision case, clipped occupied-cell traversal order and invalid bounds. Independent review confirmed the original edit, traversal and deterministic ordering behavior.
+
+## Synthetic structural collapse
+
+A separate matched container measurement detaches a real registered 4,096-voxel fragment. The fixture uses a 64 × 32 × 64 voxel world with 16³ chunks and one solid material (ID 1, stone, resistance 0.5). The external support cell is `(16, 0, 16)`; the owned root is `(16, 1, 16)`. The rest of the registered structure is a complete rectangular block of 4,096 cells (`x=8..39`, `y=2..9`, `z=8..23`, inclusive). Each iteration removes the root, calls `StructureSupport.collapseAffected` with that removed record, asserts 4,096 collapsed voxels, exactly one fragment and an empty pending queue, then restores the root and all fragment cells to their recorded materials. The same restored world and support registry run 20 untimed warmups and 100 measured iterations with the v0.31 implementation and the current implementation in the same container tooling. Percentiles use the sorted sample at index `floor(n × fraction)`.
+
+| Phase | v0.31 median / p75 / p95 (ms) | Candidate median / p75 / p95 (ms) |
+| --- | ---: | ---: |
+| Structural collapse | 13.5643 / 14.8177 / 18.6659 | 11.8505 / 13.5689 / 17.0743 |
+| Root removal, collapse and restore | 17.5476 / 19.0188 / 23.3145 | 14.3929 / 16.6605 / 20.0837 |
+
+The median collapse phase is 12.6% shorter and the full cycle is 18.0% shorter. The support evaluator implementation is byte-identical across versions, so the improvement reflects faster authoritative edit/removal and restoration. The scratch measurement used no timing assertion in the regular test gate. Actual generated camp collapse under native rendering and concurrent combat remains a distinct workload for further measurement.
+
+## Integrated candidate native gameplay
+
+The production-style optimized bundle contains the three reviewed implementation increments through commit `4a356bf`; it was built before the release version bump, so the exported game version remains 0.31.0. It ran on a second isolated loopback origin using the same Firefox responsive viewport and production image configuration. The candidate runs used the same pointer window coordinate (985, 805, including browser chrome). The first Extra fine click produced a slightly different impact, so only the two restarted 6,049-voxel runs form the exact Extra fine comparison. All exports report 1920 × 1080, the same lighting settings and the 300 peak moving bodies. The matched Fine baseline and candidate were measured in the same later native session, with autosave paused in both due to the prior incompatible density save. Extra fine seed 42 had autosave on in both builds. The strategic runs used the same manual input sequence with differing tick timing and impact locations; they are representative combat samples rather than deterministic timing pairs.
+
+| Scenario | Frame p95 / p99 (ms) | CPU p95 (ms) | Blast duration (ms) | Removed voxels | Dropped simulation time (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Extra candidate, exploratory](candidate-extra-1.json) | 18 / 25 | 15 | 99 | 6,047 | 33.3 |
+| [Extra candidate, exact repeat 1](candidate-extra-2.json) | 16 / 18 | 13 | 76 | 6,049 | 0 |
+| [Extra candidate, exact repeat 2](candidate-extra-3.json) | 15 / 16 | 13 | 83 | 6,049 | 0 |
+| [Fine baseline](baseline-fine.json) | 12 / 15 | 7 | 51 | 743 | 16.7 |
+| [Fine candidate](candidate-fine.json) | 11 / 17 | 7 | 52 | 743 | 72.7 |
+| [Extra candidate strategic combat](candidate-extra-strategic.json) | 13 / 16 | 11 | 23–77 (10 samples) | 11,721 | 115.7 |
+
+The matched Extra fine blast CPU times improved from 93–117 ms to 76–83 ms. The candidate simulation/edit phase took 20–22 ms versus 32–36 ms, synchronous rebuild took 28–30 ms versus 33–40 ms, and the final world had exactly 6,193,999 occupied voxels, 114,606 visible triangles, 112,718 collider triangles, 4,057,848 collision geometry bytes and 26,846,752 peak tracked bytes in all four matched runs. Fine retained 774,514 occupied voxels, 29,964 visible triangles, 28,800 collider triangles and 6,525,136 tracked bytes, with similar measured blast response. The two exact Extra fine candidate samples meet the proposed 100 ms response and 16.7/33.3 ms frame p95/p99 budgets, and both discard zero simulation time. The exploratory run also meets the response target but exceeds the p95 frame target.
+
+The candidate strategic run includes two rocket impacts (5,650/5,875 voxels) and eight smaller cannon impacts while the aircraft moves under fire, reaching 52/100 armor. Its largest blast response is 77 ms. The live panel during the active sequence showed frame p95/p99 of 18/29 ms; the exported later 600-frame window shows 13/16 ms. The session discarded 115.7 ms of simulation time, including startup; the samples cannot establish uninterrupted 60 fps throughout combat. The combined workload removed 11,721 voxels versus 9,527 in the baseline, so a direct percentage speedup for strategic gameplay would be misleading. The comparison supports retaining current detail, presentation and body budgets. Remaining acceptance work is profiling substantial unsupported fragments in generated camps during native rendering, active combat frame spikes and broader representative target-machine runs.
+
+## Deterministic reference sorties
+
+The same 16 seeds and three difficulty presets as the [published rules-1.10 reference validation](../../gameplay/balance-results/collision-1.10/README.md) completed 96/96 reference sorties on the optimized core (48 for each density). The full deterministic result digests are unchanged: [Fine](fine-48.json) `a48843d708d1ae9d845365f29dd9c408ac8b1cbe49e29674728a27a9aa35bf03`, [Extra fine](extra-48.json) `c25232dac5bec155095b14d7b5cea75a76d28461f77b0ad9456a294587049658`. All mission completions, resources, threats and recorded authoritative outcomes match the published reference. No new generator or rules identity is required.
+
+## Repeated destruction and restart lifecycle
+
+The candidate passed the focused production Chromium diagnostics scenario, including pause, retained samples and redeployment reset. Eight destruction/restart cycles in each density ran against the isolated candidate with seed 67 and rules 1.10. The two Chromium sessions and the full project gate ran concurrently. Both reports completed without browser errors or failures. Each live cycle removes the same 531 Fine or 4,227 Extra fine voxels in one/seven dirty chunks, with 300 peak allocated bodies and 298–300 observed moving bodies. The exact after-reset tracked data, collision geometry, zero bodies, zero destruction samples and saved tick zero pass every cycle, matching the prior v0.31 reports.
+
+| Density | Reset tracked data (bytes) | Reset collision geometry (bytes) | Candidate baseline → eighth post-GC heap (bytes) | v0.31 baseline → eighth post-GC heap (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| [Fine](candidate-fine-strategic-destruction-8.json) | 6,327,040 | 997,704 | 22,231,224 → 26,173,284 | 22,268,360 → 26,273,480 |
+| [Extra fine](candidate-extra-strategic-destruction-8.json) | 25,961,320 | 3,872,520 | 29,970,008 → 34,012,008 | 30,010,032 → 34,049,888 |
+
+The early page-heap increase is similar to the previous eight-cycle comparison. No growth in the tracked resource reset values was observed. These observations cover browser-visible tracked resources and a bounded heap window; they do not measure total native GPU or WASM memory nor establish long-duration leak freedom.
