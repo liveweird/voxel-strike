@@ -22,7 +22,15 @@ export function parseSessionOptions(arguments_, environment = process.env) {
     index += 1;
   }
 
-  const known = new Set(['--cycles', '--mode', '--output', '--timeout-ms', '--url']);
+  const known = new Set([
+    '--cycles',
+    '--mode',
+    '--output',
+    '--timeout-ms',
+    '--url',
+    '--generator',
+    '--rules',
+  ]);
   for (const option of values.keys()) {
     if (!known.has(option)) throw new Error(`Unknown option ${option}.`);
   }
@@ -46,6 +54,18 @@ export function parseSessionOptions(arguments_, environment = process.env) {
   if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
     throw new Error('--url must use HTTP or HTTPS.');
   }
+  const generatorVersion = values.get('--generator');
+  const rulesVersion = values.get('--rules');
+  const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+  if (
+    (generatorVersion !== undefined || rulesVersion !== undefined) &&
+    (!generatorVersion ||
+      !rulesVersion ||
+      !versionPattern.test(generatorVersion) ||
+      !versionPattern.test(rulesVersion))
+  ) {
+    throw new Error('--generator and --rules must be supplied together as exact semantic versions.');
+  }
   return {
     help: false,
     cycles,
@@ -53,6 +73,7 @@ export function parseSessionOptions(arguments_, environment = process.env) {
     output,
     timeoutMs,
     baseUrl: parsedUrl.toString().replace(/\/$/, ''),
+    ...(generatorVersion && rulesVersion ? { generatorVersion, rulesVersion } : {}),
   };
 }
 
@@ -86,6 +107,10 @@ export function assertResetState(baseline, reset, cycle) {
     resources.peakCollisionGeometryBytes !== resources.currentCollisionGeometryBytes
   ) {
     throw new Error(`Cycle ${cycle} reset tracked terrain or collision geometry differs from baseline.`);
+  }
+  const presentation = baseline.telemetry.presentation;
+  if (presentation && JSON.stringify(reset.telemetry.presentation) !== JSON.stringify(presentation)) {
+    throw new Error(`Cycle ${cycle} restart retained or changed scene presentation resources.`);
   }
   const work = reset.telemetry.measurements.work;
   if (
@@ -133,7 +158,14 @@ export async function runSessionProfile(options) {
     await cdp.send('Performance.enable');
     await cdp.send('HeapProfiler.enable');
 
-    await page.goto(`${options.baseUrl}/?seed=${SEED}&perf=1`, {
+    const sortieUrl = new URL(`${options.baseUrl}/`);
+    sortieUrl.searchParams.set('seed', String(SEED));
+    sortieUrl.searchParams.set('perf', '1');
+    if (options.generatorVersion && options.rulesVersion) {
+      sortieUrl.searchParams.set('generator', options.generatorVersion);
+      sortieUrl.searchParams.set('rules', options.rulesVersion);
+    }
+    await page.goto(sortieUrl.toString(), {
       waitUntil: 'domcontentloaded',
       timeout: options.timeoutMs,
     });
@@ -142,7 +174,7 @@ export async function runSessionProfile(options) {
     await waitForObservedFrame(page, options.timeoutMs);
     await pause(page);
     baseline = await capturePausedState(page, cdp);
-    assertInitialBaseline(baseline);
+    assertInitialBaseline(baseline, options);
     await writeSessionResult(
       options.output,
       sessionResult(options, baseline, cycles, browserErrors, false, null),
@@ -305,7 +337,7 @@ async function waitForObservedFrame(page, timeoutMs) {
     .toBeGreaterThan(0);
 }
 
-function assertInitialBaseline(baseline) {
+function assertInitialBaseline(baseline, options) {
   if (
     baseline.ui.status !== 'paused' ||
     baseline.ui.fuelTicks <= 0 ||
@@ -314,6 +346,29 @@ function assertInitialBaseline(baseline) {
     baseline.telemetry.descriptor.seed !== SEED
   ) {
     throw new Error('Initial paused seed-42 baseline is inconsistent.');
+  }
+  if (
+    options.generatorVersion &&
+    (baseline.telemetry.descriptor.generatorVersion !== options.generatorVersion ||
+      baseline.telemetry.descriptor.rulesVersion !== options.rulesVersion)
+  ) {
+    throw new Error('Initial sortie does not match the explicitly requested generator and rules.');
+  }
+  const effects = baseline.telemetry.presentation?.combatEffects;
+  if (
+    effects &&
+    [
+      effects.activeExplosions,
+      effects.activeImpacts,
+      effects.activeTracers,
+      effects.activeRocketTrails,
+      effects.activeWrecks,
+      effects.particleSystems,
+      effects.activeParticles,
+      effects.explosionParticles,
+    ].some((value) => value !== 0)
+  ) {
+    throw new Error('Initial sortie already has active combat effects.');
   }
   for (const [name, expected] of Object.entries(INITIAL_RESOURCES)) {
     if (baseline.ui[name] !== expected) {
@@ -375,9 +430,11 @@ export function sessionResult(options, baseline, cycles, browserErrors, complete
     complete,
     failure,
     workload: {
-      id: `seed-42-${options.mode}-restart-r3-durable`,
+      id: `seed-42-${options.mode}-restart-r4-presentation`,
       mode: options.mode,
       seed: SEED,
+      generatorVersion: baseline.telemetry.descriptor.generatorVersion,
+      rulesVersion: baseline.telemetry.descriptor.rulesVersion,
       requestedCycles: options.cycles,
       completedCycles: cycles.length,
       pointer: options.mode === 'destruction' ? ROCKET_POINT : null,
@@ -429,6 +486,7 @@ Options:
   --output /output/session-profile.json  Absolute path in a mounted output directory
   --timeout-ms 15000..180000              Per-navigation and UI timeout
   --url http://production:8080            Running production server
+  --generator 1.12.0 --rules 1.7.0        Pin the exact sortie identity (both required)
   --help                                  Show this help
 
 The diagnostic repeatedly fires a terrain rocket in seed 42, captures paused live

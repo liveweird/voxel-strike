@@ -42,6 +42,12 @@ describe('session profile options', () => {
     );
   });
 
+  it('accepts paired explicit generator and rules versions', () => {
+    const options = parseSessionOptions(['--generator', '1.12.0', '--rules', '1.7.0'], {});
+    assert.equal(options.generatorVersion, '1.12.0');
+    assert.equal(options.rulesVersion, '1.7.0');
+  });
+
   it('rejects ambiguous and unsafe inputs', () => {
     for (const arguments_ of [
       ['--cycles', '0'],
@@ -52,6 +58,10 @@ describe('session profile options', () => {
       ['--timeout-ms', '5000'],
       ['--url', 'file:///tmp/game'],
       ['--unknown', 'value'],
+      ['--generator', '1.12.0'],
+      ['--rules', '1.7.0'],
+      ['--generator', '01.12.0', '--rules', '1.7.0'],
+      ['--generator', '1.12.0', '--rules', 'latest'],
       ['--cycles'],
       ['--cycles', '12', '--cycles', '14'],
     ]) {
@@ -76,6 +86,37 @@ describe('session reset validation', () => {
 
   it('accepts an exact presentation reset with bounded fuel sampling drift', () => {
     assert.doesNotThrow(() => assertResetState(baseline, state(resources, 21_480), 1));
+  });
+
+  it('requires exact reset of scene mesh, texture, shadow and combat-effect resources when observed', () => {
+    const initial = state(resources);
+    initial.telemetry.presentation = {
+      shadowMapSize: { width: 2048, height: 2048 },
+      meshes: 220,
+      textures: 15,
+      particleSystems: 1,
+      combatEffects: {
+        supported: true,
+        activeExplosions: 0,
+        activeImpacts: 0,
+        activeTracers: 0,
+        activeRocketTrails: 0,
+        activeWrecks: 0,
+        particleSystems: 0,
+        activeParticles: 0,
+        explosionParticles: 0,
+      },
+    };
+    assert.doesNotThrow(() => assertResetState(initial, structuredClone(initial), 1));
+    for (const key of ['meshes', 'textures', 'particleSystems']) {
+      const reset = structuredClone(initial);
+      reset.telemetry.presentation[key] += 1;
+      assert.throws(() => assertResetState(initial, reset, 2), /scene presentation resources/);
+    }
+    const active = structuredClone(initial);
+    active.telemetry.presentation.combatEffects.activeWrecks = 1;
+    assert.throws(() => assertResetState(initial, active, 3), /scene presentation resources/);
+    assert.throws(() => assertResetState(initial, state(resources), 4), /scene presentation resources/);
   });
 
   it('rejects retained bodies, edits, resource loss and changed tracked geometry', () => {
@@ -169,7 +210,12 @@ describe('durable partial session output', () => {
     const directory = await mkdtemp(join(tmpdir(), 'voxel-strike-session-'));
     const output = join(directory, 'session.json');
     const options = { cycles: 2, mode: 'destruction' };
-    const baseline = { telemetry: { runtime: { gameVersion: '0.15.0' } } };
+    const baseline = {
+      telemetry: {
+        runtime: { gameVersion: '0.15.0' },
+        descriptor: { generatorVersion: '1.3.0', rulesVersion: '1.2.0' },
+      },
+    };
     const partial = sessionResult(options, baseline, [{ cycle: 1 }], [], false, null);
     await writeSessionResult(output, partial);
     assert.deepEqual(JSON.parse(await readFile(output, 'utf8')), partial);
