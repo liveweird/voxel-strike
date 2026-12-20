@@ -18,6 +18,7 @@ import type {
 import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
 
 import { DESERT_DETAIL_MATERIALS, decorateDesert } from './desert-vegetation.js';
+import { FOREST_MATERIALS, decorateForest } from './forest-vegetation.js';
 import { rebuildMilitaryInstallations } from './military-camps.js';
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 import type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId } from './types.js';
@@ -47,6 +48,8 @@ export const CAMP_FINE_GENERATOR_VERSION = '1.18.0';
 export const CAMP_EXTRA_FINE_GENERATOR_VERSION = '1.19.0';
 export const DESERT_DETAIL_FINE_GENERATOR_VERSION = '1.20.0';
 export const DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION = '1.21.0';
+export const FOREST_FINE_GENERATOR_VERSION = '1.22.0';
+export const FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.23.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -72,6 +75,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   CAMP_EXTRA_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -293,7 +298,11 @@ export function generateSortie(
   if (!isSortieGeneratorVersion(version)) {
     throw new RangeError(`Unsupported desert sortie generator version ${String(version)}.`);
   }
-  const materials = isDesertDetailGenerator(version) ? DESERT_DETAIL_PALETTE : MATERIALS;
+  const materials = isForestGenerator(version)
+    ? FOREST_MATERIALS
+    : isDesertDetailGenerator(version)
+      ? DESERT_DETAIL_PALETTE
+      : MATERIALS;
   return generateSortieInternal(seed, version, materials);
 }
 
@@ -346,6 +355,10 @@ function generateSortieInternal(
       return generateDesertDetailSortie(seed, version, CAMP_FINE_GENERATOR_VERSION, materials);
     case DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION:
       return generateDesertDetailSortie(seed, version, CAMP_EXTRA_FINE_GENERATOR_VERSION, materials);
+    case FOREST_FINE_GENERATOR_VERSION:
+      return generateForestSortie(seed, version, CAMP_FINE_GENERATOR_VERSION, materials);
+    case FOREST_EXTRA_FINE_GENERATOR_VERSION:
+      return generateForestSortie(seed, version, CAMP_EXTRA_FINE_GENERATOR_VERSION, materials);
   }
 }
 
@@ -955,6 +968,35 @@ function isDesertDetailGenerator(version: SortieGeneratorVersion): version is De
   return (
     version === DESERT_DETAIL_FINE_GENERATOR_VERSION || version === DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION
   );
+}
+
+type ForestGeneratorVersion =
+  typeof FOREST_FINE_GENERATOR_VERSION | typeof FOREST_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Identifies the opt-in forest generator family without changing historical defaults. */
+export function isForestGenerator(version: SortieGeneratorVersion): version is ForestGeneratorVersion {
+  return version === FOREST_FINE_GENERATOR_VERSION || version === FOREST_EXTRA_FINE_GENERATOR_VERSION;
+}
+
+/** Recolors the exact camp base, then adds bounded authoritative woodland. */
+function generateForestSortie(
+  seed: number,
+  version: ForestGeneratorVersion,
+  baseVersion: CampGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const sortie = decorateForest(generateSortieInternal(seed, baseVersion, materials));
+  if (sortie.mission.source.type !== 'seeded')
+    throw new Error('Forest sortie requires a seeded base mission.');
+  const suffix = version === FOREST_FINE_GENERATOR_VERSION ? 'v122' : 'v123';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `forest-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
 }
 
 function createStrategicRoster(seed: number): readonly StrategicAssignment[] {

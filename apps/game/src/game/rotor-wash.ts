@@ -47,6 +47,45 @@ export interface RotorWash {
   dispose(): void;
 }
 
+export type RotorWashBiome = 'desert' | 'forest';
+
+type ColorTuple = readonly [red: number, green: number, blue: number, alpha: number];
+
+export interface RotorWashDustProfile {
+  readonly color1: ColorTuple;
+  readonly color2: ColorTuple;
+  readonly colorDead: ColorTuple;
+  readonly textureStops: readonly (readonly [offset: number, color: string])[];
+}
+
+const ROTOR_WASH_DUST_PROFILES = {
+  desert: {
+    color1: [0.78, 0.56, 0.3, 0.15],
+    color2: [0.55, 0.39, 0.23, 0.08],
+    colorDead: [0.45, 0.32, 0.2, 0],
+    textureStops: [
+      [0, 'rgba(255,235,184,.9)'],
+      [0.45, 'rgba(209,151,82,.48)'],
+      [1, 'rgba(126,84,48,0)'],
+    ],
+  },
+  forest: {
+    color1: [0.58, 0.56, 0.45, 0.15],
+    color2: [0.42, 0.42, 0.34, 0.08],
+    colorDead: [0.34, 0.35, 0.29, 0],
+    textureStops: [
+      [0, 'rgba(239,239,218,.88)'],
+      [0.45, 'rgba(186,188,153,.44)'],
+      [1, 'rgba(96,101,78,0)'],
+    ],
+  },
+} as const satisfies Readonly<Record<RotorWashBiome, RotorWashDustProfile>>;
+
+/** Stable visual profile; particle count and emission policy stay biome-independent. */
+export function rotorWashDustProfile(biome: RotorWashBiome = 'desert'): RotorWashDustProfile {
+  return ROTOR_WASH_DUST_PROFILES[biome];
+}
+
 const NO_EMISSION: RotorWashEmission = Object.freeze({ emitRate: 0, radius: 0, power: 0, alpha: 0 });
 
 /** Pure visual policy: close, settled low hover produces the densest but still translucent wash. */
@@ -79,13 +118,13 @@ export function rotorWashEmission(input: RotorWashPolicyInput): RotorWashEmissio
 }
 
 /** Creates one reusable GPU system, or a harmless no-op when GPU particles are unavailable. */
-export function createRotorWash(scene: Scene): RotorWash {
+export function createRotorWash(scene: Scene, biome: RotorWashBiome = 'desert'): RotorWash {
   let texture: DynamicTexture | undefined;
   let particles: GPUParticleSystem | undefined;
   try {
     if (!GPUParticleSystem.IsSupported) return createUnsupportedRotorWash();
-    texture = createDustTexture(scene);
-    particles = createParticleSystem(scene, texture);
+    texture = createDustTexture(scene, biome);
+    particles = createParticleSystem(scene, texture, biome);
     return new BabylonRotorWash(particles, texture);
   } catch {
     particles?.dispose(false);
@@ -175,13 +214,18 @@ class BabylonRotorWash implements RotorWash {
   }
 }
 
-function createParticleSystem(scene: Scene, texture: DynamicTexture): GPUParticleSystem {
+function createParticleSystem(
+  scene: Scene,
+  texture: DynamicTexture,
+  biome: RotorWashBiome,
+): GPUParticleSystem {
   const particles = new GPUParticleSystem(
     'rotor-wash',
     { capacity: PARTICLE_CAPACITY, randomTextureSize: 256 },
     scene,
   );
   try {
+    const profile = rotorWashDustProfile(biome);
     particles.activeParticleCount = PARTICLE_CAPACITY;
     particles.particleTexture = texture;
     particles.emitRate = 0;
@@ -192,9 +236,9 @@ function createParticleSystem(scene: Scene, texture: DynamicTexture): GPUParticl
     particles.minEmitPower = 2;
     particles.maxEmitPower = 5;
     particles.gravity = new Vector3(0, 0.18, 0);
-    particles.color1 = new Color4(0.78, 0.56, 0.3, 0.15);
-    particles.color2 = new Color4(0.55, 0.39, 0.23, 0.08);
-    particles.colorDead = new Color4(0.45, 0.32, 0.2, 0);
+    particles.color1 = new Color4(...profile.color1);
+    particles.color2 = new Color4(...profile.color2);
+    particles.colorDead = new Color4(...profile.colorDead);
     particles.minAngularSpeed = -1.2;
     particles.maxAngularSpeed = 1.2;
     particles.blendMode = ParticleSystem.BLENDMODE_STANDARD;
@@ -205,15 +249,14 @@ function createParticleSystem(scene: Scene, texture: DynamicTexture): GPUParticl
   }
 }
 
-function createDustTexture(scene: Scene): DynamicTexture {
+function createDustTexture(scene: Scene, biome: RotorWashBiome): DynamicTexture {
   const texture = new DynamicTexture('rotor-wash-dust', { width: 48, height: 48 }, scene, false);
   try {
+    const profile = rotorWashDustProfile(biome);
     texture.hasAlpha = true;
     const context = texture.getContext();
     const gradient = context.createRadialGradient(24, 24, 3, 24, 24, 22);
-    gradient.addColorStop(0, 'rgba(255,235,184,.9)');
-    gradient.addColorStop(0.45, 'rgba(209,151,82,.48)');
-    gradient.addColorStop(1, 'rgba(126,84,48,0)');
+    for (const [offset, color] of profile.textureStops) gradient.addColorStop(offset, color);
     context.clearRect(0, 0, 48, 48);
     context.fillStyle = gradient;
     context.fillRect(0, 0, 48, 48);

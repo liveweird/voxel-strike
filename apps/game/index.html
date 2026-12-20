@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#25291f" />
-    <title>Voxel Strike — desert sorties</title>
+    <title>Voxel Strike — tactical sorties</title>
   </head>
   <body data-startup-entry="sortie">
     <main id="app">
@@ -51,6 +51,13 @@
             </select>
           </div>
           <div class="difficulty-row">
+            <label for="biome-select">Biome</label>
+            <select id="biome-select" name="biome" title="Applies when deploying a new sortie">
+              <option value="desert" selected>Desert</option>
+              <option value="forest">Forest</option>
+            </select>
+          </div>
+          <div class="difficulty-row">
             <label for="terrain-detail">Terrain detail</label>
             <select id="terrain-detail" name="terrain-detail" title="Applies when deploying a new sortie">
               <option value="1.20.0" selected>Fine (0.5)</option>
@@ -77,7 +84,7 @@
       </header>
       <section class="mission-panel" aria-labelledby="mission-title">
         <div class="panel-kicker">
-          <span id="mission-mode">Desert operations</span
+          <span id="mission-mode">Tactical operations</span
           ><strong id="sortie-status" data-sortie-status="loading">Loading</strong>
         </div>
         <h2 id="mission-title">Field operation</h2>
@@ -209,7 +216,7 @@
         <span><kbd>WASD</kbd> fly</span><span><kbd>LMB</kbd> cannon</span><span><kbd>RMB</kbd> rocket</span
         ><span><kbd>Space + E</kbd> interact</span><span><kbd>P</kbd> pause</span>
       </p>
-      <div id="loading" class="loading" role="status">Preparing desert operation…</div>
+      <div id="loading" class="loading" role="status">Preparing tactical operation…</div>
       <dialog id="pause-dialog" class="overlay" aria-labelledby="pause-title">
         <div class="dialog-card pause-card">
           <p>Sortie suspended</p>

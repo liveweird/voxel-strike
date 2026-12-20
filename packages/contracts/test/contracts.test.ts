@@ -68,6 +68,11 @@ describe('contract boundary validation', () => {
     ).toBe(false);
   });
 
+  it('accepts forest missions and rejects unknown biome identities', () => {
+    expect(validateContract('MissionDefinition', { ...mission, biome: 'forest' })).toBe(true);
+    expect(validateContract('MissionDefinition', { ...mission, biome: 'tundra' })).toBe(false);
+  });
+
   it('rejects missions without an authored or seeded source', () => {
     const missionWithoutSource: Partial<typeof mission> = { ...mission };
     delete missionWithoutSource.source;

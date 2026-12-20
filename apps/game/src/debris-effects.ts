@@ -25,7 +25,7 @@ const MOVING_SPEED_SQUARED = 0.04;
 export const GAME_DEBRIS_BODY_LIMIT = 300;
 export const BENCHMARK_DEBRIS_BODY_LIMIT = 1_000;
 
-export type DebrisDustStyle = 'technical' | 'desert';
+export type DebrisDustStyle = 'technical' | 'desert' | 'forest';
 
 export interface DebrisEffectsOptions {
   maxBodies: number;
@@ -389,6 +389,10 @@ export class DebrisEffects {
       particles.color1 = new Color4(0.96, 0.78, 0.52, 0.68);
       particles.color2 = new Color4(0.68, 0.48, 0.3, 0.42);
       particles.colorDead = new Color4(0.5, 0.36, 0.24, 0);
+    } else if (this.#dustStyle === 'forest') {
+      particles.color1 = new Color4(0.67, 0.65, 0.52, 0.6);
+      particles.color2 = new Color4(0.42, 0.41, 0.32, 0.38);
+      particles.colorDead = new Color4(0.32, 0.33, 0.27, 0);
     } else {
       particles.color1 = new Color4(1, 0.63, 0.18, 1);
       particles.color2 = new Color4(0.45, 0.31, 0.2, 0.75);
@@ -439,6 +443,11 @@ function createBurstTexture(scene: Scene, dustStyle: DebrisDustStyle): DynamicTe
     gradient.addColorStop(0.38, 'rgba(255,255,255,.58)');
     gradient.addColorStop(0.72, 'rgba(255,255,255,.16)');
     gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  } else if (dustStyle === 'forest') {
+    gradient.addColorStop(0, 'rgba(242,241,222,.78)');
+    gradient.addColorStop(0.4, 'rgba(203,205,177,.46)');
+    gradient.addColorStop(0.74, 'rgba(151,155,126,.14)');
+    gradient.addColorStop(1, 'rgba(101,105,83,0)');
   } else {
     gradient.addColorStop(0, 'rgba(255,235,185,1)');
     gradient.addColorStop(0.4, 'rgba(233,143,54,.9)');

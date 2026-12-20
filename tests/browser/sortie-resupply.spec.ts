@@ -21,6 +21,15 @@ for (const scenario of [
     resuppliedRockets: 8,
     supply: { x: 94.5, y: 12.25, z: 92.5 },
   },
+  {
+    name: 'forest standard',
+    url: '/?seed=2&difficulty=standard&generator=1.22.0&rules=1.11.0',
+    initialCannon: 120,
+    cannonCapacity: 180,
+    cannonSupply: 50,
+    resuppliedRockets: 8,
+    supply: { x: 94.5, y: 12.25, z: 92.5 },
+  },
 ] as const) {
   test(`collects the ${scenario.name} resupply once and restores its consumed state`, async ({ page }) => {
     test.setTimeout(150_000);

@@ -109,7 +109,7 @@ docker compose run --rm -v "$PWD/artifacts/performance:/output" game \
 
 ## Desktop calibration session
 
-Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The current baseline uses generators 1.20/1.21 and rules 1.11, with the player-confirmed flight tuning and recalibrated economy. The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Replace `rules=1.11.0` with `rules=1.10.0` to compare the published v0.32 balance. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
+Use the checked production entry (`http://localhost:4173`) on the intended desktop hardware. The current desert baseline uses generators 1.20/1.21 and rules 1.11, with the player-confirmed flight tuning and recalibrated economy. The following explicit links pin the exact content and rules so every comparison exercises the same encounter. Replace `rules=1.11.0` with `rules=1.10.0` to compare the published v0.32 balance. Export or finish any saved sortie you want to keep before deploying another. Record the release, seed, difficulty, input device, render resolution and browser. Use ordinary flight, aiming and hover interactions, with separate results for keyboard/pointer and a physical gamepad when available.
 
 | Scenario | Standard baseline |
 | --- | --- |
@@ -117,6 +117,8 @@ Use the checked production entry (`http://localhost:4173`) on the intended deskt
 | Ridge outpost and rebuilt warehouse, Fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.20.0&rules=1.11.0) |
 | Osa and Scud-B, Fine | [Seed 67](http://localhost:4173/?seed=67&difficulty=standard&generator=1.20.0&rules=1.11.0) |
 | S-300PS and Grad, Extra fine | [Seed 10](http://localhost:4173/?seed=10&difficulty=standard&generator=1.21.0&rules=1.11.0) |
+| Forest ground encounter, Fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.22.0&rules=1.11.0) |
+| Forest ridge outpost, Extra fine | [Seed 43](http://localhost:4173/?seed=43&difficulty=standard&generator=1.23.0&rules=1.11.0) |
 | Mortar encounter, Extra fine | [Seed 42](http://localhost:4173/?seed=42&difficulty=standard&generator=1.21.0&rules=1.11.0) |
 
 Use the [flight range](http://localhost:4173/flight.html) for a short isolated controller check before combat. Accelerate, release movement, countersteer into a turn, hold low hover and steer past obstacles. During combat compare the cannon on an unarmored target with a rocket against heavy armor, watch the hit-point bars fade and identify the different hostile fire and warning cues.

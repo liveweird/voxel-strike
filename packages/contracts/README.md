@@ -19,7 +19,7 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
   `velocity`, `yawRadians`, independent `aimRadians`, and `hoverActive`.
 - `MaterialDefinition` assigns voxel IDs `1..255`; ID `0` is reserved for empty space. It also
   defines solidity, normalized blast resistance, and a linear RGBA fallback color.
-- `MissionDefinition` describes a deterministic authored or seeded desert sortie, its voxel
+- `MissionDefinition` describes a deterministic authored or seeded desert or forest sortie, its voxel
   dimensions, spawn and extraction positions, and destroy, rescue, or retrieve objectives. A
   seeded source identifies the exact generator and semantic version; an authored source
   identifies immutable content and its semantic version. Together with `seed`, that identity
@@ -108,7 +108,7 @@ sorties contain active combat state.
 
 ## Versioning and generation
 
-The package follows repository SemVer. Schema revision `1.2.0` adds typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. New combat and sortie snapshots use `2.0.0`, carrying typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, and nested flight snapshots retain their published `1.0.0` format. Sortie saves use their
+The package follows repository SemVer. Schema revision `1.3.0` extends the mission biome enum with `forest`; serialized payload formats remain unchanged. Revision `1.2.0` added typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. New combat and sortie snapshots use `2.0.0`, carrying typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, and nested flight snapshots retain their published `1.0.0` format. Sortie saves use their
 own format evolution: strict legacy `1.0.0` and current `2.0.0` variants are discriminated by
 `formatVersion`; unknown versions and fields are rejected. Generator and rules versions remain
 Semantic Versions that identify deterministic source behavior, not save-schema versions. Adding,

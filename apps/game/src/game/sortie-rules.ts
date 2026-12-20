@@ -41,6 +41,7 @@ import {
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
   isSortieGeneratorVersion,
+  isForestGenerator,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import { hostileWeaponProfiles, recalibratedHostileWeaponProfiles } from './hostile-weapon-tuning.js';
@@ -387,7 +388,7 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === STABILIZED_COLLISION_SORTIE_RULES_VERSION &&
         isDesertDetailGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION &&
-        isDesertDetailGenerator(descriptor.generatorVersion));
+        isCalibratedDifficultyGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -448,7 +449,7 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
-  if (isDesertDetailGenerator(version)) return CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
+  if (isCalibratedDifficultyGenerator(version)) return CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
   if (isHostileGenerator(version)) return HOSTILE_SORTIE_RULES_VERSION;
   if (isArmorGenerator(version)) return ARMOR_SORTIE_RULES_VERSION;
   if (isStrategicGenerator(version)) return STRATEGIC_SORTIE_RULES_VERSION;
@@ -456,6 +457,10 @@ export function defaultRulesForGenerator(version: SortieGeneratorVersion): Sorti
   if (isAerialGenerator(version)) return AERIAL_SORTIE_RULES_VERSION;
   if (isDetailedGenerator(version)) return COLLISION_SORTIE_RULES_VERSION;
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
+}
+
+function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
+  return isDesertDetailGenerator(version) || isForestGenerator(version);
 }
 
 function isHostileGenerator(version: SortieGeneratorVersion): boolean {

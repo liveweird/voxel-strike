@@ -10,8 +10,12 @@ import {
   type Position,
 } from './flight-driver';
 
-for (const seed of [42, 43] as const) {
-  test(`completes seed ${seed} through visible controls and restores the success debrief`, async ({
+for (const { seed, generator, biome } of [
+  { seed: 42, generator: '1.20.0', biome: 'desert' },
+  { seed: 43, generator: '1.20.0', biome: 'desert' },
+  { seed: 42, generator: '1.22.0', biome: 'forest' },
+] as const) {
+  test(`completes ${biome} seed ${seed} through visible controls and restores the success debrief`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(240_000);
@@ -24,11 +28,11 @@ for (const seed of [42, 43] as const) {
     // Control browser time so the same input sequence can run on slow software renderers.
     // Every clock advance runs the ordinary render loop and its bounded fixed-tick catch-up.
     await page.clock.install();
-    await page.goto(`/?seed=${seed}`);
+    await page.goto(biome === 'desert' ? `/?seed=${seed}` : `/?seed=${seed}&generator=${generator}`);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-sortie-status', 'active', {
       timeout: 45_000,
     });
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.20.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', generator);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.11.0');
     const patrolName = await page
       .locator('.target-indicator[data-threat-id="patrol-scout"]')
@@ -133,7 +137,7 @@ for (const seed of [42, 43] as const) {
     await expect(page.locator('#debrief-scout')).toHaveText(debriefScout!);
     await expect(page.locator('#debrief-scout-label')).toHaveText(`${patrolName} patrol`);
     await expect(page.locator('#debrief-supplies')).toHaveText(debriefSupplies!);
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.20.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', generator);
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.11.0');
     await expect(page.locator('#objective-list li[data-objective-status="complete"]')).toHaveCount(3);
     await expect(page.locator('#save-state')).toHaveAttribute('data-saved-tick', terminalTick!);

@@ -1,6 +1,6 @@
 # Voxel Strike seeded sortie generation
 
-`@voxel-strike/generation` builds a complete, engine-independent desert sortie from one unsigned
+`@voxel-strike/generation` builds a complete, engine-independent sortie from one unsigned
 32-bit seed. Generator identity `desert-sortie-generator` and its version fix the terrain,
 placements, materials, mission and combat setup needed to reproduce a sortie. Legacy version
 `1.0.0` retains its published layout and random consumption. Version `1.1.0` introduces a three-layout
@@ -68,6 +68,22 @@ identifies 1.5. `DETAIL_HALF_GENERATOR_VERSION` identifies 1.6 and
 1.13. `LATEST_GENERATOR_VERSION` selects the strategic-family-capable half-unit 1.12 world while 1.13 remains
 the explicit extra-fine comparison.
 Immutable compatibility fixtures protect previous behavior.
+
+Versions `1.22.0` (Fine) and `1.23.0` (Extra fine) are opt-in forest deployments. They wrap the
+exact `1.18.0`/`1.19.0` camp layouts, equipment and mission positions with a woodland palette,
+then add fourteen deterministic grove clusters, including two staging-area groves. The initial bounded
+budget is 88 stepped conifers and 32 low shrubs. Placement uses a finite deterministic attempt
+budget and gracefully retains the accepted detail on unusually constrained seeds rather than
+invalidating the sortie. Coherent lighter understory patches distinguish grove floors from
+the brighter mossy terrain without changing terrain geometry or protected operational routes.
+Each plant is a separate rooted, face-connected authoritative structure: Fine trees are limited
+to 512 cells and Extra-fine trees to 4,096, while shrubs are limited to 32/256 cells. Spawn,
+extraction, objectives, supplies, camp bounds, patrol roads and direct mission/combat approaches
+remain clear. Forest mission IDs use `forest-sortie-v122-*` or `forest-sortie-v123-*`; seeded
+source identity retains the compatibility generator ID and pins the new version. The exported
+`isForestGenerator` helper identifies these versions. Historical latest aliases deliberately
+remain the desert-detail `1.20.0`/`1.21.0` pair until forest performance and playability evidence
+supports changing deployment defaults.
 
 Run checks through the repository container workflow after integration:
 

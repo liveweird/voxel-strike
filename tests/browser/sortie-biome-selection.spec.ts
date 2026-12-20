@@ -1,0 +1,64 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+
+async function exportSave(page: Page): Promise<Record<string, unknown>> {
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  return JSON.parse(await readFile(await (await pending).path(), 'utf8')) as Record<string, unknown>;
+}
+
+test('deploys, restarts and restores independently selected biome and terrain detail', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto('/?seed=42&difficulty=standard&generator=1.20.0&rules=1.11.0');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
+
+  const status = page.locator('#sortie-status');
+  const biome = page.getByLabel('Biome');
+  const detail = page.getByLabel('Terrain detail');
+  await expect(biome).toHaveValue('desert');
+  await expect(detail).toHaveValue('1.20.0');
+  await biome.selectOption('forest');
+  await detail.selectOption('1.21.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.20.0');
+  await expect(status).toHaveAttribute('data-biome', 'desert');
+
+  await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(status).toHaveAttribute('data-generator-version', '1.23.0', { timeout: 90_000 });
+  await expect(status).toHaveAttribute('data-biome', 'forest');
+  await expect(status).toHaveAttribute('data-voxel-size', '0.25');
+  await expect(page).toHaveURL(/generator=1\.23\.0/);
+  await expect(page).not.toHaveURL(/[?&]biome=/);
+  await expect(page.locator('#mission-mode')).toContainText('Forest');
+  await expect(page.locator('#mission-title')).toHaveText('Forest operation');
+
+  await biome.selectOption('desert');
+  await detail.selectOption('1.20.0');
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect(biome).toHaveValue('forest');
+  await expect(detail).toHaveValue('1.21.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.23.0');
+
+  const saved = await exportSave(page);
+  expect(saved).toMatchObject({ generatorVersion: '1.23.0', rulesVersion: '1.11.0' });
+  expect(saved).not.toHaveProperty('biome');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
+  await expect(biome).toHaveValue('forest');
+  await expect(detail).toHaveValue('1.21.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.23.0');
+
+  await biome.selectOption('forest');
+  await detail.selectOption('1.20.0');
+  await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(status).toHaveAttribute('data-generator-version', '1.22.0', { timeout: 90_000 });
+  await expect(status).toHaveAttribute('data-voxel-size', '0.5');
+
+  await biome.selectOption('desert');
+  await detail.selectOption('1.21.0');
+  await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(status).toHaveAttribute('data-generator-version', '1.21.0', { timeout: 90_000 });
+  await expect(status).toHaveAttribute('data-biome', 'desert');
+  await expect(status).toHaveAttribute('data-voxel-size', '0.25');
+});

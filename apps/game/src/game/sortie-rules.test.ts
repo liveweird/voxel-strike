@@ -57,7 +57,7 @@ describe('versioned sortie rules', () => {
     },
   );
 
-  it('keeps published generators on their rules family and defaults new desert detail to 1.20/1.11', () => {
+  it('keeps published generators on their rules family and defaults current biomes to rules 1.11', () => {
     for (const generatorVersion of ['1.0.0', '1.1.0'] as const) {
       expect(
         resolveSortieRules(latestSortieDescriptor(1, 'standard', generatorVersion)).descriptor,
@@ -91,6 +91,8 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.19.0').rulesVersion).toBe('1.9.0');
     expect(latestSortieDescriptor(1, 'standard', '1.20.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.22.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.23.0').rulesVersion).toBe('1.11.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -301,6 +303,8 @@ describe('versioned sortie rules', () => {
       '1.21.0/1.10.0',
       '1.20.0/1.11.0',
       '1.21.0/1.11.0',
+      '1.22.0/1.11.0',
+      '1.23.0/1.11.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,

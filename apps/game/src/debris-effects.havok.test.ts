@@ -9,6 +9,7 @@ import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { GPUParticleSystem } from '@babylonjs/core/Particles/gpuParticleSystem.js';
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js';
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent.js';
 import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
@@ -16,7 +17,7 @@ import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DebrisEffects } from './debris-effects.js';
+import { DebrisEffects, type DebrisDustStyle } from './debris-effects.js';
 
 const require = createRequire(import.meta.url);
 const havokWasmPath = require.resolve('@babylonjs/havok/lib/esm/HavokPhysics.wasm');
@@ -119,9 +120,28 @@ describe('DebrisEffects material colors', () => {
     expect(launched.rigidDebrisSetupMs).toBeGreaterThanOrEqual(0);
     expect(launched.dustSetupMs).toBeGreaterThanOrEqual(0);
   });
+
+  it('uses a cooler, less saturated soil cloud for forest blasts', async () => {
+    const desert = await createFixture(false, 'desert');
+    const forest = await createFixture(false, 'forest');
+    desert.debris.spawnBlast({ x: 0, y: 0, z: 0 }, []);
+    forest.debris.spawnBlast({ x: 0, y: 0, z: 0 }, []);
+
+    const desertParticles = particleSystem(desert.scene);
+    const forestParticles = particleSystem(forest.scene);
+    const desertWarmth = desertParticles.color1.r - desertParticles.color1.b;
+    const forestWarmth = forestParticles.color1.r - forestParticles.color1.b;
+
+    expect(forestWarmth).toBeLessThan(desertWarmth);
+    expect(forestParticles.color1.r - forestParticles.color1.g).toBeLessThan(
+      desertParticles.color1.r - desertParticles.color1.g,
+    );
+    expect(forestParticles.getCapacity()).toBe(desertParticles.getCapacity());
+    expect(forestParticles.emitRate).toBe(desertParticles.emitRate);
+  });
 });
 
-async function createFixture(fragmentColors: boolean): Promise<Fixture> {
+async function createFixture(fragmentColors: boolean, dustStyle?: DebrisDustStyle): Promise<Fixture> {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   const wasmBinary = new Uint8Array(await readFile(havokWasmPath)).buffer;
@@ -133,10 +153,19 @@ async function createFixture(fragmentColors: boolean): Promise<Fixture> {
     maxBodies: 3,
     maxParticleBursts: 1,
     fragmentColors,
+    dustStyle,
   });
   const fixture = { engine, scene, debris };
   fixtures.push(fixture);
   return fixture;
+}
+
+function particleSystem(scene: Scene): GPUParticleSystem {
+  const particles = scene.particleSystems.find((candidate) => candidate.name === 'blast-dust');
+  expect(particles).toBeInstanceOf(GPUParticleSystem);
+  if (!(particles instanceof GPUParticleSystem))
+    throw new Error('Blast dust particle system was not created.');
+  return particles;
 }
 
 function rounded(buffer: ArrayLike<number> | null): number[] {

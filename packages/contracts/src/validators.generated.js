@@ -2012,7 +2012,7 @@ return errors === 0;
 validate150.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const MissionDefinition = validate151;
-const schema36 = {"description":"Deterministic authored or procedurally seeded sortie definition.","type":"object","additionalProperties":false,"required":["formatVersion","id","source","seed","biome","worldSize","spawnPosition","extractionPosition","objectives"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"id":{"$ref":"#/$defs/StableId"},"source":{"$ref":"#/$defs/MissionSource"},"seed":{"description":"Unsigned 32-bit deterministic seed; authored sorties use it for any procedural details.","type":"integer","minimum":0,"maximum":4294967295},"biome":{"const":"desert"},"worldSize":{"description":"Physical mission extent in world units, independent of voxel grid density.","type":"object","additionalProperties":false,"required":["x","y","z"],"properties":{"x":{"type":"integer","minimum":16,"maximum":4096},"y":{"type":"integer","minimum":16,"maximum":512},"z":{"type":"integer","minimum":16,"maximum":4096}}},"spawnPosition":{"$ref":"#/$defs/WorldVector3"},"extractionPosition":{"$ref":"#/$defs/WorldVector3"},"objectives":{"type":"array","minItems":1,"maxItems":32,"items":{"$ref":"#/$defs/MissionObjective"}}}};
+const schema36 = {"description":"Deterministic authored or procedurally seeded sortie definition.","type":"object","additionalProperties":false,"required":["formatVersion","id","source","seed","biome","worldSize","spawnPosition","extractionPosition","objectives"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"id":{"$ref":"#/$defs/StableId"},"source":{"$ref":"#/$defs/MissionSource"},"seed":{"description":"Unsigned 32-bit deterministic seed; authored sorties use it for any procedural details.","type":"integer","minimum":0,"maximum":4294967295},"biome":{"type":"string","enum":["desert","forest"]},"worldSize":{"description":"Physical mission extent in world units, independent of voxel grid density.","type":"object","additionalProperties":false,"required":["x","y","z"],"properties":{"x":{"type":"integer","minimum":16,"maximum":4096},"y":{"type":"integer","minimum":16,"maximum":512},"z":{"type":"integer","minimum":16,"maximum":4096}}},"spawnPosition":{"$ref":"#/$defs/WorldVector3"},"extractionPosition":{"$ref":"#/$defs/WorldVector3"},"objectives":{"type":"array","minItems":1,"maxItems":32,"items":{"$ref":"#/$defs/MissionObjective"}}}};
 const func1 = Object.prototype.hasOwnProperty;
 const schema39 = {"oneOf":[{"$ref":"#/$defs/SeededMissionSource"},{"$ref":"#/$defs/AuthoredMissionSource"}]};
 const schema40 = {"description":"Identity of the exact procedural generator needed with the seed to reconstruct a sortie.","type":"object","additionalProperties":false,"required":["type","generatorId","generatorVersion"],"properties":{"type":{"const":"seeded"},"generatorId":{"$ref":"#/$defs/StableId"},"generatorVersion":{"$ref":"#/$defs/SemanticVersion"}}};
@@ -3560,8 +3560,9 @@ errors++;
 }
 }
 if(data.biome !== undefined){
-if("desert" !== data.biome){
-const err19 = {instancePath:instancePath+"/biome",schemaPath:"#/properties/biome/const",keyword:"const",params:{allowedValue: "desert"},message:"must be equal to constant"};
+let data4 = data.biome;
+if(typeof data4 !== "string"){
+const err19 = {instancePath:instancePath+"/biome",schemaPath:"#/properties/biome/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -3570,12 +3571,8 @@ vErrors.push(err19);
 }
 errors++;
 }
-}
-if(data.worldSize !== undefined){
-let data5 = data.worldSize;
-if(data5 && typeof data5 == "object" && !Array.isArray(data5)){
-if(data5.x === undefined){
-const err20 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
+if(!((data4 === "desert") || (data4 === "forest"))){
+const err20 = {instancePath:instancePath+"/biome",schemaPath:"#/properties/biome/enum",keyword:"enum",params:{allowedValues: schema36.properties.biome.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -3584,8 +3581,12 @@ vErrors.push(err20);
 }
 errors++;
 }
-if(data5.y === undefined){
-const err21 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+}
+if(data.worldSize !== undefined){
+let data5 = data.worldSize;
+if(data5 && typeof data5 == "object" && !Array.isArray(data5)){
+if(data5.x === undefined){
+const err21 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -3594,8 +3595,8 @@ vErrors.push(err21);
 }
 errors++;
 }
-if(data5.z === undefined){
-const err22 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/required",keyword:"required",params:{missingProperty: "z"},message:"must have required property '"+"z"+"'"};
+if(data5.y === undefined){
+const err22 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -3604,9 +3605,8 @@ vErrors.push(err22);
 }
 errors++;
 }
-for(const key1 in data5){
-if(!(((key1 === "x") || (key1 === "y")) || (key1 === "z"))){
-const err23 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(data5.z === undefined){
+const err23 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/required",keyword:"required",params:{missingProperty: "z"},message:"must have required property '"+"z"+"'"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -3615,11 +3615,9 @@ vErrors.push(err23);
 }
 errors++;
 }
-}
-if(data5.x !== undefined){
-let data6 = data5.x;
-if(!(((typeof data6 == "number") && (!(data6 % 1) && !isNaN(data6))) && (isFinite(data6)))){
-const err24 = {instancePath:instancePath+"/worldSize/x",schemaPath:"#/properties/worldSize/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+for(const key1 in data5){
+if(!(((key1 === "x") || (key1 === "y")) || (key1 === "z"))){
+const err24 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -3628,9 +3626,11 @@ vErrors.push(err24);
 }
 errors++;
 }
-if((typeof data6 == "number") && (isFinite(data6))){
-if(data6 > 4096 || isNaN(data6)){
-const err25 = {instancePath:instancePath+"/worldSize/x",schemaPath:"#/properties/worldSize/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 4096},message:"must be <= 4096"};
+}
+if(data5.x !== undefined){
+let data6 = data5.x;
+if(!(((typeof data6 == "number") && (!(data6 % 1) && !isNaN(data6))) && (isFinite(data6)))){
+const err25 = {instancePath:instancePath+"/worldSize/x",schemaPath:"#/properties/worldSize/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err25];
 }
@@ -3639,8 +3639,9 @@ vErrors.push(err25);
 }
 errors++;
 }
-if(data6 < 16 || isNaN(data6)){
-const err26 = {instancePath:instancePath+"/worldSize/x",schemaPath:"#/properties/worldSize/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 16},message:"must be >= 16"};
+if((typeof data6 == "number") && (isFinite(data6))){
+if(data6 > 4096 || isNaN(data6)){
+const err26 = {instancePath:instancePath+"/worldSize/x",schemaPath:"#/properties/worldSize/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 4096},message:"must be <= 4096"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -3649,12 +3650,8 @@ vErrors.push(err26);
 }
 errors++;
 }
-}
-}
-if(data5.y !== undefined){
-let data7 = data5.y;
-if(!(((typeof data7 == "number") && (!(data7 % 1) && !isNaN(data7))) && (isFinite(data7)))){
-const err27 = {instancePath:instancePath+"/worldSize/y",schemaPath:"#/properties/worldSize/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(data6 < 16 || isNaN(data6)){
+const err27 = {instancePath:instancePath+"/worldSize/x",schemaPath:"#/properties/worldSize/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 16},message:"must be >= 16"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -3663,9 +3660,12 @@ vErrors.push(err27);
 }
 errors++;
 }
-if((typeof data7 == "number") && (isFinite(data7))){
-if(data7 > 512 || isNaN(data7)){
-const err28 = {instancePath:instancePath+"/worldSize/y",schemaPath:"#/properties/worldSize/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 512},message:"must be <= 512"};
+}
+}
+if(data5.y !== undefined){
+let data7 = data5.y;
+if(!(((typeof data7 == "number") && (!(data7 % 1) && !isNaN(data7))) && (isFinite(data7)))){
+const err28 = {instancePath:instancePath+"/worldSize/y",schemaPath:"#/properties/worldSize/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -3674,8 +3674,9 @@ vErrors.push(err28);
 }
 errors++;
 }
-if(data7 < 16 || isNaN(data7)){
-const err29 = {instancePath:instancePath+"/worldSize/y",schemaPath:"#/properties/worldSize/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 16},message:"must be >= 16"};
+if((typeof data7 == "number") && (isFinite(data7))){
+if(data7 > 512 || isNaN(data7)){
+const err29 = {instancePath:instancePath+"/worldSize/y",schemaPath:"#/properties/worldSize/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 512},message:"must be <= 512"};
 if(vErrors === null){
 vErrors = [err29];
 }
@@ -3684,12 +3685,8 @@ vErrors.push(err29);
 }
 errors++;
 }
-}
-}
-if(data5.z !== undefined){
-let data8 = data5.z;
-if(!(((typeof data8 == "number") && (!(data8 % 1) && !isNaN(data8))) && (isFinite(data8)))){
-const err30 = {instancePath:instancePath+"/worldSize/z",schemaPath:"#/properties/worldSize/properties/z/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(data7 < 16 || isNaN(data7)){
+const err30 = {instancePath:instancePath+"/worldSize/y",schemaPath:"#/properties/worldSize/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 16},message:"must be >= 16"};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -3698,9 +3695,12 @@ vErrors.push(err30);
 }
 errors++;
 }
-if((typeof data8 == "number") && (isFinite(data8))){
-if(data8 > 4096 || isNaN(data8)){
-const err31 = {instancePath:instancePath+"/worldSize/z",schemaPath:"#/properties/worldSize/properties/z/maximum",keyword:"maximum",params:{comparison: "<=", limit: 4096},message:"must be <= 4096"};
+}
+}
+if(data5.z !== undefined){
+let data8 = data5.z;
+if(!(((typeof data8 == "number") && (!(data8 % 1) && !isNaN(data8))) && (isFinite(data8)))){
+const err31 = {instancePath:instancePath+"/worldSize/z",schemaPath:"#/properties/worldSize/properties/z/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err31];
 }
@@ -3709,8 +3709,9 @@ vErrors.push(err31);
 }
 errors++;
 }
-if(data8 < 16 || isNaN(data8)){
-const err32 = {instancePath:instancePath+"/worldSize/z",schemaPath:"#/properties/worldSize/properties/z/minimum",keyword:"minimum",params:{comparison: ">=", limit: 16},message:"must be >= 16"};
+if((typeof data8 == "number") && (isFinite(data8))){
+if(data8 > 4096 || isNaN(data8)){
+const err32 = {instancePath:instancePath+"/worldSize/z",schemaPath:"#/properties/worldSize/properties/z/maximum",keyword:"maximum",params:{comparison: "<=", limit: 4096},message:"must be <= 4096"};
 if(vErrors === null){
 vErrors = [err32];
 }
@@ -3719,11 +3720,8 @@ vErrors.push(err32);
 }
 errors++;
 }
-}
-}
-}
-else {
-const err33 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data8 < 16 || isNaN(data8)){
+const err33 = {instancePath:instancePath+"/worldSize/z",schemaPath:"#/properties/worldSize/properties/z/minimum",keyword:"minimum",params:{comparison: ">=", limit: 16},message:"must be >= 16"};
 if(vErrors === null){
 vErrors = [err33];
 }
@@ -3733,11 +3731,10 @@ vErrors.push(err33);
 errors++;
 }
 }
-if(data.spawnPosition !== undefined){
-let data9 = data.spawnPosition;
-if(data9 && typeof data9 == "object" && !Array.isArray(data9)){
-if(data9.x === undefined){
-const err34 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
+}
+}
+else {
+const err34 = {instancePath:instancePath+"/worldSize",schemaPath:"#/properties/worldSize/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err34];
 }
@@ -3746,8 +3743,12 @@ vErrors.push(err34);
 }
 errors++;
 }
-if(data9.y === undefined){
-const err35 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+}
+if(data.spawnPosition !== undefined){
+let data9 = data.spawnPosition;
+if(data9 && typeof data9 == "object" && !Array.isArray(data9)){
+if(data9.x === undefined){
+const err35 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
 if(vErrors === null){
 vErrors = [err35];
 }
@@ -3756,8 +3757,8 @@ vErrors.push(err35);
 }
 errors++;
 }
-if(data9.z === undefined){
-const err36 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "z"},message:"must have required property '"+"z"+"'"};
+if(data9.y === undefined){
+const err36 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
 if(vErrors === null){
 vErrors = [err36];
 }
@@ -3766,9 +3767,8 @@ vErrors.push(err36);
 }
 errors++;
 }
-for(const key2 in data9){
-if(!(((key2 === "x") || (key2 === "y")) || (key2 === "z"))){
-const err37 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
+if(data9.z === undefined){
+const err37 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "z"},message:"must have required property '"+"z"+"'"};
 if(vErrors === null){
 vErrors = [err37];
 }
@@ -3777,11 +3777,9 @@ vErrors.push(err37);
 }
 errors++;
 }
-}
-if(data9.x !== undefined){
-let data10 = data9.x;
-if(!((typeof data10 == "number") && (isFinite(data10)))){
-const err38 = {instancePath:instancePath+"/spawnPosition/x",schemaPath:"#/$defs/WorldVector3/properties/x/type",keyword:"type",params:{type: "number"},message:"must be number"};
+for(const key2 in data9){
+if(!(((key2 === "x") || (key2 === "y")) || (key2 === "z"))){
+const err38 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err38];
 }
@@ -3791,10 +3789,10 @@ vErrors.push(err38);
 errors++;
 }
 }
-if(data9.y !== undefined){
-let data11 = data9.y;
-if(!((typeof data11 == "number") && (isFinite(data11)))){
-const err39 = {instancePath:instancePath+"/spawnPosition/y",schemaPath:"#/$defs/WorldVector3/properties/y/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(data9.x !== undefined){
+let data10 = data9.x;
+if(!((typeof data10 == "number") && (isFinite(data10)))){
+const err39 = {instancePath:instancePath+"/spawnPosition/x",schemaPath:"#/$defs/WorldVector3/properties/x/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err39];
 }
@@ -3804,10 +3802,10 @@ vErrors.push(err39);
 errors++;
 }
 }
-if(data9.z !== undefined){
-let data12 = data9.z;
-if(!((typeof data12 == "number") && (isFinite(data12)))){
-const err40 = {instancePath:instancePath+"/spawnPosition/z",schemaPath:"#/$defs/WorldVector3/properties/z/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(data9.y !== undefined){
+let data11 = data9.y;
+if(!((typeof data11 == "number") && (isFinite(data11)))){
+const err40 = {instancePath:instancePath+"/spawnPosition/y",schemaPath:"#/$defs/WorldVector3/properties/y/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err40];
 }
@@ -3817,9 +3815,10 @@ vErrors.push(err40);
 errors++;
 }
 }
-}
-else {
-const err41 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data9.z !== undefined){
+let data12 = data9.z;
+if(!((typeof data12 == "number") && (isFinite(data12)))){
+const err41 = {instancePath:instancePath+"/spawnPosition/z",schemaPath:"#/$defs/WorldVector3/properties/z/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err41];
 }
@@ -3829,11 +3828,9 @@ vErrors.push(err41);
 errors++;
 }
 }
-if(data.extractionPosition !== undefined){
-let data13 = data.extractionPosition;
-if(data13 && typeof data13 == "object" && !Array.isArray(data13)){
-if(data13.x === undefined){
-const err42 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
+}
+else {
+const err42 = {instancePath:instancePath+"/spawnPosition",schemaPath:"#/$defs/WorldVector3/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err42];
 }
@@ -3842,8 +3839,12 @@ vErrors.push(err42);
 }
 errors++;
 }
-if(data13.y === undefined){
-const err43 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+}
+if(data.extractionPosition !== undefined){
+let data13 = data.extractionPosition;
+if(data13 && typeof data13 == "object" && !Array.isArray(data13)){
+if(data13.x === undefined){
+const err43 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
 if(vErrors === null){
 vErrors = [err43];
 }
@@ -3852,8 +3853,8 @@ vErrors.push(err43);
 }
 errors++;
 }
-if(data13.z === undefined){
-const err44 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "z"},message:"must have required property '"+"z"+"'"};
+if(data13.y === undefined){
+const err44 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
 if(vErrors === null){
 vErrors = [err44];
 }
@@ -3862,9 +3863,8 @@ vErrors.push(err44);
 }
 errors++;
 }
-for(const key3 in data13){
-if(!(((key3 === "x") || (key3 === "y")) || (key3 === "z"))){
-const err45 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties"};
+if(data13.z === undefined){
+const err45 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/required",keyword:"required",params:{missingProperty: "z"},message:"must have required property '"+"z"+"'"};
 if(vErrors === null){
 vErrors = [err45];
 }
@@ -3873,11 +3873,9 @@ vErrors.push(err45);
 }
 errors++;
 }
-}
-if(data13.x !== undefined){
-let data14 = data13.x;
-if(!((typeof data14 == "number") && (isFinite(data14)))){
-const err46 = {instancePath:instancePath+"/extractionPosition/x",schemaPath:"#/$defs/WorldVector3/properties/x/type",keyword:"type",params:{type: "number"},message:"must be number"};
+for(const key3 in data13){
+if(!(((key3 === "x") || (key3 === "y")) || (key3 === "z"))){
+const err46 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err46];
 }
@@ -3887,10 +3885,10 @@ vErrors.push(err46);
 errors++;
 }
 }
-if(data13.y !== undefined){
-let data15 = data13.y;
-if(!((typeof data15 == "number") && (isFinite(data15)))){
-const err47 = {instancePath:instancePath+"/extractionPosition/y",schemaPath:"#/$defs/WorldVector3/properties/y/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(data13.x !== undefined){
+let data14 = data13.x;
+if(!((typeof data14 == "number") && (isFinite(data14)))){
+const err47 = {instancePath:instancePath+"/extractionPosition/x",schemaPath:"#/$defs/WorldVector3/properties/x/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err47];
 }
@@ -3900,10 +3898,10 @@ vErrors.push(err47);
 errors++;
 }
 }
-if(data13.z !== undefined){
-let data16 = data13.z;
-if(!((typeof data16 == "number") && (isFinite(data16)))){
-const err48 = {instancePath:instancePath+"/extractionPosition/z",schemaPath:"#/$defs/WorldVector3/properties/z/type",keyword:"type",params:{type: "number"},message:"must be number"};
+if(data13.y !== undefined){
+let data15 = data13.y;
+if(!((typeof data15 == "number") && (isFinite(data15)))){
+const err48 = {instancePath:instancePath+"/extractionPosition/y",schemaPath:"#/$defs/WorldVector3/properties/y/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err48];
 }
@@ -3913,9 +3911,10 @@ vErrors.push(err48);
 errors++;
 }
 }
-}
-else {
-const err49 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data13.z !== undefined){
+let data16 = data13.z;
+if(!((typeof data16 == "number") && (isFinite(data16)))){
+const err49 = {instancePath:instancePath+"/extractionPosition/z",schemaPath:"#/$defs/WorldVector3/properties/z/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err49];
 }
@@ -3925,11 +3924,9 @@ vErrors.push(err49);
 errors++;
 }
 }
-if(data.objectives !== undefined){
-let data17 = data.objectives;
-if(Array.isArray(data17)){
-if(data17.length > 32){
-const err50 = {instancePath:instancePath+"/objectives",schemaPath:"#/properties/objectives/maxItems",keyword:"maxItems",params:{limit: 32},message:"must NOT have more than 32 items"};
+}
+else {
+const err50 = {instancePath:instancePath+"/extractionPosition",schemaPath:"#/$defs/WorldVector3/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err50];
 }
@@ -3938,13 +3935,27 @@ vErrors.push(err50);
 }
 errors++;
 }
-if(data17.length < 1){
-const err51 = {instancePath:instancePath+"/objectives",schemaPath:"#/properties/objectives/minItems",keyword:"minItems",params:{limit: 1},message:"must NOT have fewer than 1 items"};
+}
+if(data.objectives !== undefined){
+let data17 = data.objectives;
+if(Array.isArray(data17)){
+if(data17.length > 32){
+const err51 = {instancePath:instancePath+"/objectives",schemaPath:"#/properties/objectives/maxItems",keyword:"maxItems",params:{limit: 32},message:"must NOT have more than 32 items"};
 if(vErrors === null){
 vErrors = [err51];
 }
 else {
 vErrors.push(err51);
+}
+errors++;
+}
+if(data17.length < 1){
+const err52 = {instancePath:instancePath+"/objectives",schemaPath:"#/properties/objectives/minItems",keyword:"minItems",params:{limit: 1},message:"must NOT have fewer than 1 items"};
+if(vErrors === null){
+vErrors = [err52];
+}
+else {
+vErrors.push(err52);
 }
 errors++;
 }
@@ -3957,24 +3968,24 @@ errors = vErrors.length;
 }
 }
 else {
-const err52 = {instancePath:instancePath+"/objectives",schemaPath:"#/properties/objectives/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err53 = {instancePath:instancePath+"/objectives",schemaPath:"#/properties/objectives/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
-vErrors = [err52];
+vErrors = [err53];
 }
 else {
-vErrors.push(err52);
+vErrors.push(err53);
 }
 errors++;
 }
 }
 }
 else {
-const err53 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err54 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
-vErrors = [err53];
+vErrors = [err54];
 }
 else {
-vErrors.push(err53);
+vErrors.push(err54);
 }
 errors++;
 }

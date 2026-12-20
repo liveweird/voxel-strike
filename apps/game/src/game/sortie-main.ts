@@ -1,4 +1,9 @@
-import { LATEST_GENERATOR_VERSION, LATEST_EXTRA_FINE_GENERATOR_VERSION } from '@voxel-strike/generation';
+import {
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  LATEST_EXTRA_FINE_GENERATOR_VERSION,
+  LATEST_GENERATOR_VERSION,
+} from '@voxel-strike/generation';
 import './sortie.css';
 import './pause-controls.css';
 
@@ -16,6 +21,7 @@ import {
   ContractValidationError,
   SIMULATION_TICKS_PER_SECOND,
   assertContract,
+  type MissionDefinition,
   type SortieSave,
   type SortieCommand,
   type SortieSnapshot,
@@ -42,8 +48,11 @@ import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
 import {
   configureDesertScene,
-  createDesertLights,
+  configureFlightLighting,
+  configureFlightScene,
+  configureTerrainAppearance,
   createFlightCamera,
+  createFlightLighting,
   createTerrainMaterial,
   getCameraBasis,
   interpolateFlightSnapshot,
@@ -104,6 +113,7 @@ const canvas = getElement<HTMLCanvasElement>('game');
 const loading = getElement('loading');
 const seedInput = getElement<HTMLInputElement>('seed-input');
 const difficultySelect = getElement<HTMLSelectElement>('difficulty-select');
+const biomeSelect = getElement<HTMLSelectElement>('biome-select');
 const terrainDetailSelect = getElement<HTMLSelectElement>('terrain-detail');
 const seedError = getElement('seed-error');
 const saveState = getElement('save-state');
@@ -146,8 +156,10 @@ const ambientOcclusion = connectAmbientOcclusion(
   canvas,
   abort.signal,
 );
-const shadows = createDesertLights(scene);
-const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), shadows, {
+const flightLighting = createFlightLighting(scene);
+const shadows = flightLighting.shadows;
+const terrainMaterial = createTerrainMaterial(scene);
+const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadows, {
   physicsColliders: true,
   colliderTopology: 'merged',
   shadeVoxelColors: true,
@@ -155,17 +167,18 @@ const chunkRenderer = new ChunkRenderer(scene, createTerrainMaterial(scene), sha
 });
 const helicopter = createHelicopter(scene);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
-function createDebrisEffects(voxelSize: number): DebrisEffects {
+function createDebrisEffects(voxelSize: number, biome: MissionDefinition['biome']): DebrisEffects {
   return new DebrisEffects(scene, shadows, {
     maxBodies: GAME_DEBRIS_BODY_LIMIT,
     fragmentSize: DEFAULT_FRAGMENT_SIZE * voxelSize,
-    dustStyle: 'desert',
+    dustStyle: biome,
     fragmentColors: true,
   });
 }
 let debrisVoxelSize = 1;
-let debris = createDebrisEffects(debrisVoxelSize);
-const rotorWash = createRotorWash(scene);
+let presentationBiome: MissionDefinition['biome'] = 'desert';
+let debris = createDebrisEffects(debrisVoxelSize, presentationBiome);
+let rotorWash = createRotorWash(scene, presentationBiome);
 
 let runtime: SortieRuntime;
 let generated: SortiePresentation;
@@ -240,13 +253,15 @@ connectAudioControls(
 );
 
 function startSortie(seed: number): void {
-  deploySortie(latestSortieDescriptor(seed, selectedDifficulty(), selectedTerrainDetail()));
+  deploySortie(latestSortieDescriptor(seed, selectedDifficulty(), selectedGeneratorVersion()));
 }
 
-function selectedTerrainDetail() {
-  return terrainDetailSelect.value === LATEST_EXTRA_FINE_GENERATOR_VERSION
-    ? LATEST_EXTRA_FINE_GENERATOR_VERSION
-    : LATEST_GENERATOR_VERSION;
+function selectedGeneratorVersion() {
+  const extraFine = terrainDetailSelect.value === LATEST_EXTRA_FINE_GENERATOR_VERSION;
+  if (biomeSelect.value === 'forest') {
+    return extraFine ? FOREST_EXTRA_FINE_GENERATOR_VERSION : FOREST_FINE_GENERATOR_VERSION;
+  }
+  return extraFine ? LATEST_EXTRA_FINE_GENERATOR_VERSION : LATEST_GENERATOR_VERSION;
 }
 
 function selectedDifficulty() {
@@ -274,14 +289,25 @@ function installRuntime(next: SortieRuntime): void {
   controls.resetControllerActivity();
   visuals?.dispose();
   combatEffects?.dispose();
-  if (debrisVoxelSize === next.generated.world.voxelSize) {
+  const nextBiome = next.generated.mission.biome;
+  const biomeChanged = nextBiome !== presentationBiome;
+  if (debrisVoxelSize === next.generated.world.voxelSize && !biomeChanged) {
     debris.reset();
   } else {
     debris.dispose();
     debrisVoxelSize = next.generated.world.voxelSize;
-    debris = createDebrisEffects(debrisVoxelSize);
+    debris = createDebrisEffects(debrisVoxelSize, nextBiome);
   }
-  rotorWash.reset();
+  if (biomeChanged) {
+    rotorWash.dispose();
+    rotorWash = createRotorWash(scene, nextBiome);
+    configureFlightScene(scene, nextBiome);
+    configureFlightLighting(flightLighting, nextBiome);
+    configureTerrainAppearance(terrainMaterial, nextBiome);
+    presentationBiome = nextBiome;
+  } else {
+    rotorWash.reset();
+  }
   damageFeedback.reset();
   chunkRenderer.dispose();
   runtime = next;
@@ -318,9 +344,11 @@ function installRuntime(next: SortieRuntime): void {
   pauseButton.textContent = 'Pause';
   seedInput.value = String(generated.mission.seed);
   difficultySelect.value = next.descriptor.difficulty;
+  biomeSelect.value = generated.mission.biome;
   terrainDetailSelect.value =
     next.generated.world.voxelSize === 0.25 ? LATEST_EXTRA_FINE_GENERATOR_VERSION : LATEST_GENERATOR_VERSION;
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
+  const biomeName = generated.mission.biome === 'forest' ? 'Forest' : 'Desert';
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   const terrainName =
     generated.world.voxelSize === 1
@@ -335,8 +363,11 @@ function installRuntime(next: SortieRuntime): void {
         ? 'Inertial steering'
         : 'Classic steering';
   getElement('mission-mode').textContent =
-    `${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName} · ${steering}`;
+    `${biomeName} · ${modeName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName} · ${steering}`;
+  getElement('mission-title').textContent =
+    generated.mission.biome === 'forest' ? 'Forest operation' : 'Field operation';
   const statusElement = getElement('sortie-status');
+  statusElement.dataset.biome = generated.mission.biome;
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;
   statusElement.dataset.voxelSize = String(generated.world.voxelSize);
@@ -758,6 +789,7 @@ function exportPerformance(): void {
       },
       measurements: telemetry.snapshot(),
       presentation: {
+        biome: presentationBiome,
         shadowMapSize: shadows.getShadowMap()?.getSize(),
         meshes: scene.meshes.length,
         textures: scene.textures.length,
@@ -967,7 +999,7 @@ function randomSortie(): void {
     latestSortieDescriptor(
       seed,
       debriefDialog.open ? runtime.descriptor.difficulty : selectedDifficulty(),
-      selectedTerrainDetail(),
+      selectedGeneratorVersion(),
     ),
   );
 }

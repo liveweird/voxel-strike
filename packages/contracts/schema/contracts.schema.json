@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.2.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.3.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.2.0 for the Voxel Strike simulation, with legacy and current sortie saves and typed hostile weapons.",
+  "description": "Schema revision 1.3.0 for the Voxel Strike simulation, adding versioned forest missions.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -288,7 +288,7 @@
           "minimum": 0,
           "maximum": 4294967295
         },
-        "biome": { "const": "desert" },
+        "biome": { "type": "string", "enum": ["desert", "forest"] },
         "worldSize": {
           "description": "Physical mission extent in world units, independent of voxel grid density.",
           "type": "object",

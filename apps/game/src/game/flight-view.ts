@@ -10,7 +10,7 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Scene } from '@babylonjs/core/scene.js';
-import type { FlightSnapshot, WorldVector2, WorldVector3 } from '@voxel-strike/contracts';
+import type { FlightSnapshot, MissionDefinition, WorldVector2, WorldVector3 } from '@voxel-strike/contracts';
 import { createTerrainGrainTexture } from './terrain-material';
 
 export interface FlightCameraBasis {
@@ -18,16 +18,36 @@ export interface FlightCameraBasis {
   forward: WorldVector2;
 }
 
+export interface FlightLighting {
+  readonly sky: HemisphericLight;
+  readonly sun: DirectionalLight;
+  readonly shadows: ShadowGenerator;
+}
+
 export function configureDesertScene(scene: Scene): void {
+  configureFlightScene(scene, 'desert');
+}
+
+export function configureFlightScene(scene: Scene, biome: MissionDefinition['biome']): void {
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(0.71, 0.64, 0.48, 1);
-  scene.ambientColor = Color3.FromHexString('#51493f');
   scene.fogMode = Scene.FOGMODE_LINEAR;
-  scene.fogColor = Color3.FromHexString('#b5a378');
-  scene.fogStart = 72;
-  scene.fogEnd = 145;
-  scene.imageProcessingConfiguration.contrast = 1.18;
-  scene.imageProcessingConfiguration.exposure = 1;
+  if (biome === 'forest') {
+    scene.clearColor = new Color4(0.63, 0.71, 0.68, 1);
+    scene.ambientColor = Color3.FromHexString('#526756');
+    scene.fogColor = Color3.FromHexString('#94aaa0');
+    scene.fogStart = 74;
+    scene.fogEnd = 145;
+    scene.imageProcessingConfiguration.contrast = 1.16;
+    scene.imageProcessingConfiguration.exposure = 1.06;
+  } else {
+    scene.clearColor = new Color4(0.71, 0.64, 0.48, 1);
+    scene.ambientColor = Color3.FromHexString('#51493f');
+    scene.fogColor = Color3.FromHexString('#b5a378');
+    scene.fogStart = 72;
+    scene.fogEnd = 145;
+    scene.imageProcessingConfiguration.contrast = 1.18;
+    scene.imageProcessingConfiguration.exposure = 1;
+  }
 }
 
 export function createFlightCamera(scene: Scene, spawn: WorldVector3): ArcRotateCamera {
@@ -84,17 +104,13 @@ export function resizeFlightCamera(engine: Engine, camera: ArcRotateCamera, view
 }
 
 export function createDesertLights(scene: Scene): ShadowGenerator {
-  const sky = new HemisphericLight('desert-sky', new Vector3(0.25, 1, -0.18), scene);
-  sky.intensity = 0.68;
-  sky.diffuse = Color3.FromHexString('#fff0dd');
-  sky.groundColor = Color3.FromHexString('#665f5a');
+  return createFlightLighting(scene).shadows;
+}
 
+export function createFlightLighting(scene: Scene): FlightLighting {
+  const sky = new HemisphericLight('desert-sky', new Vector3(0.25, 1, -0.18), scene);
   const sun = new DirectionalLight('desert-sun', new Vector3(-0.72, -1.2, 0.48), scene);
   sun.position.set(45, 80, 16);
-  sun.intensity = 1.42;
-  sun.diffuse = Color3.FromHexString('#ffd39a');
-  sun.specular = Color3.FromHexString('#ffe8c8');
-
   const shadows = new ShadowGenerator(2048, sun);
   shadows.usePercentageCloserFiltering = true;
   // Keep the low-poly airframe and rotor silhouette readable at the full-world shadow extent.
@@ -103,17 +119,45 @@ export function createDesertLights(scene: Scene): ShadowGenerator {
   shadows.normalBias = 0.015;
   // Babylon defines 0 as the strongest shadow and 1 as no shadow.
   shadows.setDarkness(0.04);
-  return shadows;
+  const lighting = { sky, sun, shadows };
+  configureFlightLighting(lighting, 'desert');
+  return lighting;
+}
+
+export function configureFlightLighting(lighting: FlightLighting, biome: MissionDefinition['biome']): void {
+  const { sky, sun } = lighting;
+  if (biome === 'forest') {
+    sky.intensity = 0.9;
+    sky.diffuse = Color3.FromHexString('#e2eee6');
+    sky.groundColor = Color3.FromHexString('#586050');
+    sun.intensity = 1.38;
+    sun.diffuse = Color3.FromHexString('#f6edce');
+    sun.specular = Color3.FromHexString('#e9eee2');
+  } else {
+    sky.intensity = 0.68;
+    sky.diffuse = Color3.FromHexString('#fff0dd');
+    sky.groundColor = Color3.FromHexString('#665f5a');
+    sun.intensity = 1.42;
+    sun.diffuse = Color3.FromHexString('#ffd39a');
+    sun.specular = Color3.FromHexString('#ffe8c8');
+  }
 }
 
 export function createTerrainMaterial(scene: Scene): StandardMaterial {
   const material = new StandardMaterial('desert-voxel-material', scene);
   material.diffuseColor = Color3.White();
   material.diffuseTexture = createTerrainGrainTexture(scene);
-  material.specularColor = Color3.FromHexString('#17140e');
-  material.specularPower = 24;
-  material.ambientColor = Color3.FromHexString('#6b5438');
+  configureTerrainAppearance(material, 'desert');
   return material;
+}
+
+export function configureTerrainAppearance(
+  material: StandardMaterial,
+  biome: MissionDefinition['biome'],
+): void {
+  material.specularColor = Color3.FromHexString(biome === 'forest' ? '#141d18' : '#17140e');
+  material.specularPower = biome === 'forest' ? 18 : 24;
+  material.ambientColor = Color3.FromHexString(biome === 'forest' ? '#687f60' : '#6b5438');
 }
 
 export function interpolateFlightSnapshot(

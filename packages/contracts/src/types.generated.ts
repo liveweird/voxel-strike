@@ -91,7 +91,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.2.0 for the Voxel Strike simulation, with legacy and current sortie saves and typed hostile weapons.
+ * Schema revision 1.3.0 for the Voxel Strike simulation, adding versioned forest missions.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -146,7 +146,7 @@ export interface MissionDefinition {
    * Unsigned 32-bit deterministic seed; authored sorties use it for any procedural details.
    */
   seed: number;
-  biome: 'desert';
+  biome: 'desert' | 'forest';
   /**
    * Physical mission extent in world units, independent of voxel grid density.
    */

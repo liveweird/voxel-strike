@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { rotorWashEmission, type RotorWashPolicyInput } from './rotor-wash.js';
+import { rotorWashDustProfile, rotorWashEmission, type RotorWashPolicyInput } from './rotor-wash.js';
 
 const LOW_HOVER: RotorWashPolicyInput = {
   active: true,
@@ -60,5 +60,20 @@ describe('rotor wash emission policy', () => {
     expect(maximum.radius).toBeLessThanOrEqual(6);
     expect(maximum.power).toBeLessThanOrEqual(8.1);
     expect(maximum.alpha).toBeLessThanOrEqual(0.17);
+  });
+});
+
+describe('rotor wash biome presentation', () => {
+  it('keeps forest wash equally subtle while removing the desert-yellow cast', () => {
+    const desert = rotorWashDustProfile();
+    const forest = rotorWashDustProfile('forest');
+    const desertWarmth = desert.color1[0] - desert.color1[2];
+    const forestWarmth = forest.color1[0] - forest.color1[2];
+
+    expect(forestWarmth).toBeLessThan(desertWarmth);
+    expect(forest.color1[0] - forest.color1[1]).toBeLessThan(desert.color1[0] - desert.color1[1]);
+    expect(forest.color1[3]).toBe(desert.color1[3]);
+    expect(forest.color2[3]).toBe(desert.color2[3]);
+    expect(forest.textureStops).toHaveLength(desert.textureStops.length);
   });
 });
