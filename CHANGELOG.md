@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-20
+
 ### Added
 
 - New seeded strategic encounter family with a required longer-range defense and passive launcher objective, infantry, road patrol and optional airborne enemy. The existing varied ground family remains available.
@@ -308,7 +310,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.23.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.24.0...master
+[0.24.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.24.0
 [0.23.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.23.0
 [0.22.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.22.0
 [0.21.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.21.0
