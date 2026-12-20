@@ -20,9 +20,10 @@ export interface ExpandedInfrastructureAnchors {
 export function expandedRoadRoutes(
   anchors: ExpandedInfrastructureAnchors,
 ): readonly (readonly InfrastructurePoint[])[] {
-  const warehouseApproach = anchors.warehouse && anchors.deepSupply
-    ? cardinalApproach(anchors.warehouse, anchors.deepSupply, 20)
-    : undefined;
+  const warehouseApproach =
+    anchors.warehouse && anchors.deepSupply
+      ? cardinalApproach(anchors.warehouse, anchors.deepSupply, 20)
+      : undefined;
   return [
     definedRoute(anchors.spawn, anchors.service, anchors.forwardSupply, anchors.wall, anchors.bunker),
     definedRoute(anchors.wall, anchors.deepSupply, warehouseApproach, anchors.warehouse),

@@ -29,6 +29,8 @@ describe.each([
     const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(8, 'relaxed', generatorVersion));
     const { world, structures, landmarks } = runtime.generated;
     expect(runtime.generated.mission.worldSize).toEqual({ x: 256, y: 32, z: 256 });
+    expect(world.occupiedHeightUpperBound).toBeGreaterThan(0);
+    expect(world.occupiedHeightUpperBound).toBeLessThanOrEqual(32);
     const warehouse = landmarks.find(({ id }) => id === 'warehouse-hammer')!.position;
     const start = runtime.snapshot.combat.flight.position;
     const fences = structures.filter(({ id }) => id.startsWith('perimeter-fence-'));
@@ -71,6 +73,7 @@ describe.each([
     expect(restored.snapshot).toEqual(runtime.snapshot);
     expect(restored.removedVoxels).toBe(runtime.removedVoxels);
     expect(restored.generated.world.getStats()).toEqual(world.getStats());
+    expect(restored.generated.world.occupiedHeightUpperBound).toBe(world.occupiedHeightUpperBound);
     expect(restored.terrain.meshChunk(chunk)).toEqual(runtime.terrain.meshChunk(chunk));
     expect(restored.terrain.meshCollisionChunk(chunk)).toEqual(runtime.terrain.meshCollisionChunk(chunk));
     for (let tick = 0; tick < 30; tick += 1) {

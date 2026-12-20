@@ -108,6 +108,7 @@ describe('ChunkResidency', () => {
     f.residency.sync(point(1, 1), []);
     // The second optional layer crosses the deadline and the next column waits.
     expect(f.builds).toHaveLength(4);
+    expect(f.builds.slice(2)).toEqual(['1,0,0', '1,1,0']);
     expect(f.residency.getDiagnostics().lastSyncMs).toBe(6);
   });
 

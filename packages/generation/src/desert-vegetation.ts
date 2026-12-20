@@ -312,8 +312,7 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
     const supplies = sortie.landmarks.filter(({ kind }) => kind === 'supply').map(({ position }) => position);
     const forward = supplies[0];
     const deep = supplies[1];
-    const patrolAccess = sortie.combat.threats
-      ?.find(({ patrol: candidate }) => candidate !== undefined)
+    const patrolAccess = sortie.combat.threats?.find(({ patrol: candidate }) => candidate !== undefined)
       ?.patrol?.waypoints[0];
     segments.push(
       ...expandedRoadSegments({
@@ -343,7 +342,6 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
   }
   return segments;
 }
-
 
 function hasClearApproach(
   point: Point2,

@@ -312,7 +312,8 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
     const bunker = find('bunker-redoubt');
     const warehouse = find('warehouse-hammer');
     const tower = find('watchtower-kite');
-    const patrolAccess = threats.find(({ patrol: candidate }) => candidate !== undefined)?.patrol?.waypoints[0];
+    const patrolAccess = threats.find(({ patrol: candidate }) => candidate !== undefined)?.patrol
+      ?.waypoints[0];
     segments.push(
       ...expandedRoadSegments({
         spawn,
@@ -342,7 +343,6 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
   }
   return segments;
 }
-
 
 function hasClearApproach(
   sortie: GeneratedSortie,

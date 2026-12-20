@@ -56,13 +56,17 @@ describe('expanded 256-unit sortie generation', () => {
     assertRoadSurface(sortie, 'checkpoint-wall', 'bunker-redoubt');
   }, 90_000);
 
-  it.each([11, 5, 43])('keeps roads and the cardinal warehouse gate open for layout seed %i', (seed) => {
-    const sortie = generateSortie(seed, EXPANDED_DESERT_FINE_GENERATOR_VERSION);
-    assertRoadSurface(sortie, 'checkpoint-wall', 'bunker-redoubt');
-    assertWarehouseGate(sortie);
-    assertWarehousePerimeter(sortie);
-    assertExtractionPad(sortie);
-  }, 30_000);
+  it.each([11, 5, 43])(
+    'keeps roads and the cardinal warehouse gate open for layout seed %i',
+    (seed) => {
+      const sortie = generateSortie(seed, EXPANDED_DESERT_FINE_GENERATOR_VERSION);
+      assertRoadSurface(sortie, 'checkpoint-wall', 'bunker-redoubt');
+      assertWarehouseGate(sortie);
+      assertWarehousePerimeter(sortie);
+      assertExtractionPad(sortie);
+    },
+    30_000,
+  );
 });
 
 function assertExpandedWorld(sortie: GeneratedSortie, voxelSize: 0.5 | 0.25, biome: 'desert' | 'forest') {
@@ -143,8 +147,8 @@ function assertWarehousePerimeter(sortie: GeneratedSortie): void {
     sortie.structures
       .filter(({ id }) => id.startsWith('perimeter-fence-'))
       .flatMap(({ cells }) =>
-        cells.map(({ x, z }) =>
-          `${Math.floor(x * sortie.world.voxelSize)},${Math.floor(z * sortie.world.voxelSize)}`,
+        cells.map(
+          ({ x, z }) => `${Math.floor(x * sortie.world.voxelSize)},${Math.floor(z * sortie.world.voxelSize)}`,
         ),
       ),
   );

@@ -343,9 +343,23 @@ function generateSortieInternal(
     case QUARTER_RESOLUTION_GENERATOR_VERSION:
       return generateFineSortie(seed, version, 0.25, materials, context);
     case DETAIL_HALF_GENERATOR_VERSION:
-      return generateDetailedFineSortie(seed, version, HALF_RESOLUTION_GENERATOR_VERSION, 0.5, materials, context);
+      return generateDetailedFineSortie(
+        seed,
+        version,
+        HALF_RESOLUTION_GENERATOR_VERSION,
+        0.5,
+        materials,
+        context,
+      );
     case DETAIL_QUARTER_GENERATOR_VERSION:
-      return generateDetailedFineSortie(seed, version, QUARTER_RESOLUTION_GENERATOR_VERSION, 0.25, materials, context);
+      return generateDetailedFineSortie(
+        seed,
+        version,
+        QUARTER_RESOLUTION_GENERATOR_VERSION,
+        0.25,
+        materials,
+        context,
+      );
     case AERIAL_FINE_GENERATOR_VERSION:
       return generateAerialSortie(seed, version, DETAIL_HALF_GENERATOR_VERSION, materials, context);
     case AERIAL_EXTRA_FINE_GENERATOR_VERSION:
@@ -418,14 +432,15 @@ function generateAerialSortie(
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Generated aerial sortie requires a seeded base mission.');
   }
-  const aerialPatrolWaypoints = context === undefined
-    ? AERIAL_PATROL_WAYPOINTS
-    : Object.freeze([
-        Object.freeze({ x: 3, z: 3 }),
-        Object.freeze({ x: EXPANDED_WORLD_SIZE - 3, z: 3 }),
-        Object.freeze({ x: EXPANDED_WORLD_SIZE - 3, z: EXPANDED_WORLD_SIZE - 3 }),
-        Object.freeze({ x: 3, z: EXPANDED_WORLD_SIZE - 3 }),
-      ]);
+  const aerialPatrolWaypoints =
+    context === undefined
+      ? AERIAL_PATROL_WAYPOINTS
+      : Object.freeze([
+          Object.freeze({ x: 3, z: 3 }),
+          Object.freeze({ x: EXPANDED_WORLD_SIZE - 3, z: 3 }),
+          Object.freeze({ x: EXPANDED_WORLD_SIZE - 3, z: EXPANDED_WORLD_SIZE - 3 }),
+          Object.freeze({ x: 3, z: EXPANDED_WORLD_SIZE - 3 }),
+        ]);
   const initial = aerialPatrolWaypoints[0]!;
   const supportHeight = surfaceHeight(sortie.world, initial.x, initial.z);
   if (supportHeight === undefined) throw new Error('Generated aerial patrol lacks initial terrain support.');
@@ -1068,13 +1083,13 @@ function generateForestSortie(
 function generateExpandedDesertSortie(
   seed: number,
   version:
-    | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
-    | typeof EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION | typeof EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const baseVersion = version === EXPANDED_DESERT_FINE_GENERATOR_VERSION
-    ? CAMP_FINE_GENERATOR_VERSION
-    : CAMP_EXTRA_FINE_GENERATOR_VERSION;
+  const baseVersion =
+    version === EXPANDED_DESERT_FINE_GENERATOR_VERSION
+      ? CAMP_FINE_GENERATOR_VERSION
+      : CAMP_EXTRA_FINE_GENERATOR_VERSION;
   const sortie = decorateDesert(generateSortieInternal(seed, baseVersion, materials, { expanded: true }));
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Expanded desert sortie requires a seeded base mission.');
@@ -1093,13 +1108,13 @@ function generateExpandedDesertSortie(
 function generateExpandedForestSortie(
   seed: number,
   version:
-    | typeof EXPANDED_FOREST_FINE_GENERATOR_VERSION
-    | typeof EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    typeof EXPANDED_FOREST_FINE_GENERATOR_VERSION | typeof EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   materials: readonly MaterialDefinition[],
 ): GeneratedSortie {
-  const baseVersion = version === EXPANDED_FOREST_FINE_GENERATOR_VERSION
-    ? CAMP_FINE_GENERATOR_VERSION
-    : CAMP_EXTRA_FINE_GENERATOR_VERSION;
+  const baseVersion =
+    version === EXPANDED_FOREST_FINE_GENERATOR_VERSION
+      ? CAMP_FINE_GENERATOR_VERSION
+      : CAMP_EXTRA_FINE_GENERATOR_VERSION;
   const sortie = decorateForest(generateSortieInternal(seed, baseVersion, materials, { expanded: true }));
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Expanded forest sortie requires a seeded base mission.');
@@ -1154,9 +1169,10 @@ function generateFineSortie(
   materials: readonly MaterialDefinition[],
   context?: GenerationContext,
 ): GeneratedSortie {
-  const coarse = context === undefined
-    ? generatePatrolSortie(seed, RIDGE_GENERATOR_VERSION)
-    : generateExpandedPatrolSortie(seed);
+  const coarse =
+    context === undefined
+      ? generatePatrolSortie(seed, RIDGE_GENERATOR_VERSION)
+      : generateExpandedPatrolSortie(seed);
   const scale = 1 / voxelSize;
   const world = new VoxelWorld({
     dimensions: {
@@ -1494,9 +1510,8 @@ function identifyNaturalColumns(sortie: GeneratedSortie): Uint8Array {
   const width = sortie.world.dimensions.x;
   const depth = sortie.world.dimensions.z;
   const result = new Uint8Array(width * depth);
-  const connectedRoadSegments = sortie.mission.worldSize.x > WORLD_SIZE
-    ? collectExpandedRoadSegments(sortie)
-    : [];
+  const connectedRoadSegments =
+    sortie.mission.worldSize.x > WORLD_SIZE ? collectExpandedRoadSegments(sortie) : [];
   for (let z = 0; z < depth; z += 1) {
     for (let x = 0; x < width; x += 1) {
       if (!isAuthoredColumn(sortie, x, z, connectedRoadSegments) && matchesGeneratedTerrain(sortie, x, z)) {
@@ -1870,9 +1885,8 @@ function assembleSortie({
     placeWatchTower(world, occupiedStructureCells, 'watchtower-kite', towerCenter),
     placeLowWall(world, occupiedStructureCells, 'checkpoint-wall', wallCenter, contentRandom.boolean()),
   ];
-  const perimeterStructures = connectedRoads === undefined
-    ? []
-    : placePerimeterFence(world, occupiedStructureCells, warehouseCenter);
+  const perimeterStructures =
+    connectedRoads === undefined ? [] : placePerimeterFence(world, occupiedStructureCells, warehouseCenter);
   const structures = [...placements.map(({ definition }) => definition), ...perimeterStructures];
 
   const threatPoints = [
@@ -2184,12 +2198,15 @@ function gradeConnectedRoadSegment(
     for (let x = minimumX; x <= maximumX; x += 1) {
       const point = { x: x + 0.5, z: z + 0.5 };
       if (distanceToSegment(point, start, end) > CONNECTED_ROAD_RADIUS) continue;
-      if (protectedPads.some(([center, radius]) => Math.hypot(point.x - center.x, point.z - center.z) <= radius)) {
+      if (
+        protectedPads.some(([center, radius]) => Math.hypot(point.x - center.x, point.z - center.z) <= radius)
+      ) {
         continue;
       }
-      const progress = lengthSquared === 0
-        ? 0
-        : Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.z - start.z) * dz) / lengthSquared));
+      const progress =
+        lengthSquared === 0
+          ? 0
+          : Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.z - start.z) * dz) / lengthSquared));
       const elevation = Math.round(startElevation + (endElevation - startElevation) * progress);
       for (let y = 0; y < world.dimensions.y; y += 1) {
         edits.push({

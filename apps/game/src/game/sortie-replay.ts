@@ -72,6 +72,7 @@ export interface SortieWorldView {
   readonly dimensions: Readonly<VoxelCoordinate>;
   readonly chunkSize: ChunkSize;
   readonly voxelSize: VoxelWorld['voxelSize'];
+  readonly occupiedHeightUpperBound: number;
   getVoxel(x: number, y: number, z: number): MaterialId;
   getMaterial(id: MaterialId): ReturnType<VoxelWorld['getMaterial']>;
   isSolidMaterial(id: MaterialId): boolean;
@@ -367,6 +368,9 @@ function createWorldView(world: VoxelWorld): SortieWorldView {
     dimensions: deepFreeze({ ...world.dimensions }),
     chunkSize: world.chunkSize,
     voxelSize: world.voxelSize,
+    get occupiedHeightUpperBound() {
+      return world.occupiedHeightUpperBound;
+    },
     getVoxel: (x: number, y: number, z: number) => world.getVoxel(x, y, z),
     getMaterial: (id: MaterialId) => world.getMaterial(id),
     isSolidMaterial: (id: MaterialId) => world.isSolidMaterial(id),
