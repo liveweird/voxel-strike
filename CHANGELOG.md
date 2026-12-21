@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-22
+
 ### Added
 
 - Four expanded hydrology generator versions (1.28–1.31) introduce continuous rivers, separate lakes, graded voxel banks and connected, destructible road bridges with physical piers. Both biomes and voxel densities retain their physical scale and older sortie identities.
@@ -13,6 +15,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Changed
 
 - New Expanded deployments select the water generators. Restart and saved or linked sorties retain their exact prior generator.
+
+### Validation
+
+- All 1,113 automated package and tooling tests, static checks, contract verification, production build and dependency audit passed. All 96 new and 48 paired historical reference sorties passed; historical outcome records match v0.36 exactly.
+- Four historical suites have explicit bounded execution time allowances after whole-world hash tests exceeded five seconds under concurrent CPU workloads. Their compatibility assertions are unchanged.
+- Final production-style Chromium verifies the actual rendered water surface, tactical map, ordinary flight, deployment selection, saved restoration and CSP. Native Firefox confirms the desert river appearance and bounded water geometry. [Evidence](docs/performance-results/2026-12-21-v037-water/README.md).
 
 ## [0.36.1] - 2026-12-20
 

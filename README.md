@@ -20,7 +20,7 @@ Run the checked production build locally with `docker compose --profile producti
 
 ## Play a sortie
 
-Choose **Biome**, **Battlefield size** and **Terrain detail** before deploying a new sortie. Compact Desert remains the initial selection. Choose Expanded for a 256×32×256 battlefield with connected roads, destructible perimeter fences and gates, rivers, lakes and destructible bridges. Compact worlds are 128×32×128; Fine uses 0.5-unit cells and Extra fine uses 0.25-unit cells at either size. Desert and Forest each support both sizes and densities. Choose Deploy to start a water-enabled expanded sortie. Restart, links and saved records retain the original generator identity. Fine is recommended for expanded playtesting. Try seed 42 in [Compact Desert](http://localhost:5173/?seed=42&generator=1.20.0), [Expanded Desert Fine](http://localhost:5173/?seed=42&generator=1.28.0) or [Expanded Forest Fine](http://localhost:5173/?seed=42&generator=1.30.0). See the [forest biome guide](docs/gameplay/forest-biome.md) and [battlefield scaling measurements](docs/performance-results/2026-12-20-v036-expanded/README.md).
+Choose **Biome**, **Battlefield size** and **Terrain detail** before deploying a new sortie. Compact Desert remains the initial selection. Choose Expanded for a 256×32×256 battlefield with connected roads, destructible perimeter fences and gates, rivers, lakes and destructible bridges. Compact worlds are 128×32×128; Fine uses 0.5-unit cells and Extra fine uses 0.25-unit cells at either size. Desert and Forest each support both sizes and densities. Choose Deploy to start a water-enabled expanded sortie. Restart, links and saved records retain the original generator identity. Fine is recommended for expanded playtesting. Try seed 42 in [Compact Desert](http://localhost:5173/?seed=42&generator=1.20.0), [Expanded Desert Fine](http://localhost:5173/?seed=42&generator=1.28.0) or [Expanded Forest Fine](http://localhost:5173/?seed=42&generator=1.30.0). See the [forest biome guide](docs/gameplay/forest-biome.md), [battlefield scaling measurements](docs/performance-results/2026-12-20-v036-expanded/README.md) and [water and crossing measurements](docs/performance-results/2026-12-21-v037-water/README.md).
 
 - **WASD** — camera-relative flight and automatic terrain clearance. New sorties use inertial steering, with longer coasting and drift when changing direction.
 - **Pointer** — independent aiming against terrain, ground threats and airborne enemies. A dashed circle marks an empty ray, an amber square marks terrain, and a coral diamond marks a selected live threat. The cannon cue reports the current line of fire and range. **Left click** fires the cannon, **right click** launches a rocket.
@@ -96,6 +96,7 @@ docker compose run --rm game pnpm install
 - [Independent generator evolution and ridge-outpost layout](docs/adr/0007-versioned-ridge-outpost-generation.md)
 - [Versioned resource calibration](docs/adr/0015-versioned-resource-calibration.md)
 - [Versioned forest biome](docs/adr/0016-versioned-forest-biome.md)
+- [Versioned battlefield hydrology](docs/adr/0019-versioned-battlefield-hydrology.md)
 - [Bounded terrain presentation residency](docs/adr/0017-bounded-terrain-residency.md)
 - [Difficulty and balance evidence](docs/gameplay/difficulty.md)
 - [Production container and release artifact](docs/production-release.md)
