@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Eight original voxel installation modules, including hangars, barracks, command and radar buildings, depots, watchtowers, hardened shelters and perimeter panels. Each supports localized damage and independent structural collapse.
+
 ## [0.37.0] - 2026-12-22
 
 ### Added
