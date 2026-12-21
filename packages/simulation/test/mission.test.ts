@@ -189,7 +189,7 @@ describe('mission objective progression', () => {
   });
 
   it('requires dry support for helicopter pickup interactions', () => {
-    let water: number | undefined = 2;
+    let water: number | undefined;
     const mission: MissionDefinition = {
       ...BASE_MISSION,
       objectives: [
@@ -206,6 +206,15 @@ describe('mission objective progression', () => {
       },
       FAST_CONFIG,
     );
+    water = 2;
+    expect(() =>
+      createSortieSession(
+        mission,
+        new FakeCombatSession(),
+        { ...FLAT_ENVIRONMENT, waterLevel: () => water },
+        FAST_CONFIG,
+      ),
+    ).toThrow('dry ground');
     expect(
       session.step(command(1, { hover: true, interact: true })).snapshot.objectives[0]?.interactionTicks,
     ).toBe(0);

@@ -531,22 +531,23 @@ describe('combat session', () => {
       }
     }
     const environment = new FloodedEnvironment();
-    const session = createCombatSession(
-      {
-        ...BASE_DEFINITION,
-        supplies: [
-          {
-            id: 'supply-one',
-            position: { x: 10, y: 10, z: 10 },
-            radius: 5,
-            interactionTicks: 1,
-            resources: { armor: 1 },
-          },
-        ],
-      },
-      environment,
-      config({ supplyMaximumSpeed: 100, supplyMaximumClearance: 20 }),
-    );
+    const definition = {
+      ...BASE_DEFINITION,
+      supplies: [
+        {
+          id: 'supply-one',
+          position: { x: 10, y: 10, z: 10 },
+          radius: 5,
+          interactionTicks: 1,
+          resources: { armor: 1 },
+        },
+      ],
+    };
+    const tuning = config({ supplyMaximumSpeed: 100, supplyMaximumClearance: 20 });
+    expect(() => createCombatSession(definition, environment, tuning)).toThrow('dry ground');
+    environment.surface = 3;
+    const session = createCombatSession(definition, environment, tuning);
+    environment.surface = 0;
     expect(session.step(command(1, { hover: true, interact: true })).snapshot.supplies[0]?.collected).toBe(
       false,
     );

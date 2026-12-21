@@ -56,6 +56,12 @@ export function createCombatSession(
   validateThreatProfileRequirements(definition, config);
   validateAerialRequirements(definition, environment, config);
   validateActorBounds(definition, environment, config);
+  for (const { id, position: { x, z } } of definition.supplies ?? []) {
+    const water = environment.waterLevel?.(x, z);
+    if (water !== undefined && (environment.surfaceHeight(x, z) ?? -Infinity) < water) {
+      throw new RangeError(`Supply ${id} must start on dry ground.`);
+    }
+  }
   if (definition.flightSpawn.playerId !== definition.playerId) {
     throw new RangeError('Combat player identity must match the flight spawn.');
   }

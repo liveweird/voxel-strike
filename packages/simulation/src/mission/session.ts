@@ -266,6 +266,10 @@ function validateMissionEnvironment(
         'Mission pickup and extraction positions must start on the authoritative ground surface.',
       );
     }
+    const water = environment.waterLevel?.(target.x, target.z);
+    if (water !== undefined && surface < water) {
+      throw new RangeError('Mission pickup and extraction positions must start on dry ground.');
+    }
   }
 }
 
