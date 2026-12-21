@@ -22,6 +22,10 @@ import {
   EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_FINE_GENERATOR_VERSION,
+  WATER_DESERT_FINE_GENERATOR_VERSION,
+  WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  WATER_FOREST_FINE_GENERATOR_VERSION,
+  WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   generateSortie,
   isExpandedGenerator,
   type SortieGeneratorVersion,
@@ -107,6 +111,30 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 1,
   },
+  {
+    id: 'water-desert-fine-256',
+    version: WATER_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'water-desert-extra-fine-256',
+    version: WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'water-forest-fine-256',
+    version: WATER_FOREST_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'water-forest-extra-fine-256',
+    version: WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -119,7 +147,7 @@ const results = [];
 for (const benchmarkCase of selected) {
   const generatedAt = performance.now();
   const generated = generateSortie(8, benchmarkCase.version);
-  const terrain = new SortieTerrain(generated.world, generated.structures);
+  const terrain = new SortieTerrain(generated.world, generated.structures, generated.waterBodies);
   const generationMs = performance.now() - generatedAt;
   const worldStats = generated.world.getStats();
   const basePhysicalSize = generated.mission.worldSize.x;
@@ -280,7 +308,7 @@ function tileSource(terrain: SortieTerrain, tilesPerAxis: number, pairedGeometry
 
 async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
   const generated = generateSortie(8, benchmarkCase.version);
-  const terrain = new SortieTerrain(generated.world, generated.structures);
+  const terrain = new SortieTerrain(generated.world, generated.structures, generated.waterBodies);
   const source = tileSource(terrain, benchmarkCase.tilesPerAxis, true);
   const engine = createBenchmarkEngine();
   const scene = new Scene(engine);

@@ -90,12 +90,14 @@ export interface SortiePresentation {
   readonly materials: DeepReadonly<GeneratedSortie['materials']>;
   readonly landmarks: DeepReadonly<GeneratedSortie['landmarks']>;
   readonly equipment?: DeepReadonly<NonNullable<GeneratedSortie['equipment']>>;
+  readonly waterBodies?: DeepReadonly<NonNullable<GeneratedSortie['waterBodies']>>;
 }
 
 /** Presentation terrain capability; destructive combat methods are intentionally absent. */
 export interface SortieTerrainView {
   readonly bounds: Readonly<SortieTerrain['bounds']>;
   surfaceHeight(x: number, z: number): number | undefined;
+  waterSurfaceHeight?(x: number, z: number): number | undefined;
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined;
   getChunks(): readonly string[];
   hasAllocatedChunk(key: string): boolean;
@@ -218,7 +220,7 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
     const combatDefinition = applySortieResourceBudget(generated.combat, rules.resourceBudget);
     const effectiveGenerated =
       combatDefinition === generated.combat ? generated : { ...generated, combat: combatDefinition };
-    const terrain = new SortieTerrain(generated.world, generated.structures);
+    const terrain = new SortieTerrain(generated.world, generated.structures, generated.waterBodies);
     this.#combat = createCombatSession(combatDefinition, terrain, rules.combat);
     this.#session = createSortieSession(generated.mission, this.#combat, terrain, rules.mission);
     this.#recorder = new RuntimeSortieRecorder({
@@ -360,6 +362,9 @@ function createPresentation(generated: GeneratedSortie): SortiePresentation {
     ...(generated.equipment === undefined
       ? {}
       : { equipment: deepFreeze(structuredClone(generated.equipment)) }),
+    ...(generated.waterBodies === undefined
+      ? {}
+      : { waterBodies: deepFreeze(structuredClone(generated.waterBodies)) }),
   });
 }
 
@@ -387,6 +392,9 @@ function createTerrainView(terrain: SortieTerrain): SortieTerrainView {
   return Object.freeze({
     bounds: deepFreeze({ ...terrain.bounds }),
     surfaceHeight: (x: number, z: number) => terrain.surfaceHeight(x, z),
+    ...(terrain.waterLevel === undefined
+      ? {}
+      : { waterSurfaceHeight: (x: number, z: number) => terrain.waterSurfaceHeight(x, z) }),
     traceTerrain: (start: Readonly<WorldVector3>, end: Readonly<WorldVector3>) => {
       const hit = terrain.traceTerrain(start, end);
       return hit ? deepFreeze(structuredClone(hit)) : undefined;

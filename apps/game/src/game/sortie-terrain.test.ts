@@ -7,6 +7,34 @@ import { createSortieRuntime } from './sortie-replay';
 import { SortieTerrain } from './sortie-terrain';
 
 describe('authoritative sortie integration', () => {
+  it('reveals fixed-level water when a destructible crossing disappears', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 16, y: 8, z: 16 },
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-earth',
+          solid: true,
+          blastResistance: 0,
+          color: { r: 0.6, g: 0.5, b: 0.3, a: 1 },
+        },
+      ],
+    });
+    world.applyEdits([0, 1, 2, 3].map((y) => ({ coordinate: { x: 5, y, z: 5 }, materialId: 1 })));
+    const terrain = new SortieTerrain(
+      world,
+      [],
+      [{ id: 'river', kind: 'river', level: 2.5, spans: [{ z: 5, minX: 4, maxX: 8 }] }],
+    );
+    expect(terrain.waterSurfaceHeight(4.5, 5.5)).toBe(2.5);
+    expect(terrain.waterSurfaceHeight(5.5, 5.5)).toBeUndefined();
+    expect(terrain.waterSurfaceHeight(8, 5.5)).toBeUndefined();
+    expect(terrain.traceTerrain({ x: 4.5, y: 4, z: 5.5 }, { x: 4.5, y: 0, z: 5.5 })).toBeUndefined();
+    terrain.destroyTerrain({ center: { x: 5.5, y: 3.5, z: 5.5 }, radius: 1.6, strength: 1 });
+    expect(terrain.surfaceHeight(5.5, 5.5)).toBeLessThan(2.5);
+    expect(terrain.waterSurfaceHeight(5.5, 5.5)).toBe(2.5);
+  });
   it('updates committed blast and collapse occupancy before rendering and sightlines', () => {
     const world = new VoxelWorld({
       dimensions: { x: 32, y: 16, z: 16 },

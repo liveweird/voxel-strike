@@ -102,6 +102,10 @@ describe('generator 1.2 patrol roads', () => {
       '1.25.0',
       '1.26.0',
       '1.27.0',
+      '1.28.0',
+      '1.29.0',
+      '1.30.0',
+      '1.31.0',
     ]);
     expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
@@ -131,6 +135,10 @@ describe('generator 1.2 patrol roads', () => {
     expect(isSortieGeneratorVersion('1.25.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.26.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.27.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.28.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.29.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.30.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.31.0')).toBe(true);
     expect(generateSortie(8).mission.source).toEqual(generateSortie(8, '1.0.0').mission.source);
     expect(findPatrol(generateSortie(8, '1.0.0'))).toBeUndefined();
     expect(findPatrol(generateSortie(8, '1.1.0'))).toBeUndefined();

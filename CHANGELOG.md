@@ -6,7 +6,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Added
 
-- Water-aware flight clearance and dry-ground interaction rules for upcoming expanded hydrology generators. Water supplies an altitude reference while voxel terrain and bridges remain the solid collision and structural support authority.
+- Four expanded hydrology generator versions (1.28–1.31) introduce continuous rivers, separate lakes, graded voxel banks and connected, destructible road bridges with physical piers. Both biomes and voxel densities retain their physical scale and older sortie identities.
+- Water-aware flight clearance and dry-ground interaction rules. Water supplies an altitude reference while voxel terrain and bridges remain the solid collision and structural support authority.
+- Animated biome-specific water surfaces, curved highlights, shoreline accents, low-hover ripples and live tactical-map water shading. Performance exports include surface mesh and buffer counts.
+
+### Changed
+
+- New Expanded deployments select the water generators. Restart and saved or linked sorties retain their exact prior generator.
 
 ## [0.36.1] - 2026-12-20
 

@@ -36,9 +36,10 @@ export class TacticalMap {
     snapshot: SortieSnapshot,
     nowMs: number,
     resourceAdvisory: ResourceAdvisory | undefined,
+    waterSurfaceHeight?: (x: number, z: number) => number | undefined,
   ): void {
     if (this.#terrainDirty && (this.#lastRebuild === 0 || nowMs - this.#lastRebuild > 500)) {
-      this.#drawTerrain(generated);
+      this.#drawTerrain(generated, waterSurfaceHeight);
       this.#terrainDirty = false;
       this.#lastRebuild = nowMs;
     }
@@ -158,7 +159,10 @@ export class TacticalMap {
     this.#terrainDirty = true;
   }
 
-  #drawTerrain(generated: SortiePresentation): void {
+  #drawTerrain(
+    generated: SortiePresentation,
+    waterSurfaceHeight?: (x: number, z: number) => number | undefined,
+  ): void {
     const context = this.#backgroundContext;
     const gridWidth = Math.min(
       MAX_GRID_SIZE,
@@ -176,6 +180,15 @@ export class TacticalMap {
         const worldX = ((x + 0.5) * generated.mission.worldSize.x) / gridWidth;
         const worldZ = ((z + 0.5) * generated.mission.worldSize.z) / gridHeight;
         const top = surfaceHeight(world, worldX, worldZ) ?? 0;
+        const water = waterSurfaceHeight?.(worldX, worldZ);
+        if (water !== undefined) {
+          const depthShade = Math.min(1, Math.max(0, water - top) / 3);
+          context.fillStyle = `rgb(${Math.round(43 - depthShade * 8)},${Math.round(
+            112 - depthShade * 12,
+          )},${Math.round(128 - depthShade * 9)})`;
+          context.fillRect(x * width, (gridHeight - z - 1) * height, width + 0.5, height + 0.5);
+          continue;
+        }
         const material = world.getMaterial(
           world.getVoxel(
             Math.floor(worldX / world.voxelSize),

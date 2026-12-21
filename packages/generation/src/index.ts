@@ -17,6 +17,10 @@ export {
   EXPANDED_DESERT_FINE_GENERATOR_VERSION,
   EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   EXPANDED_FOREST_FINE_GENERATOR_VERSION,
+  WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  WATER_DESERT_FINE_GENERATOR_VERSION,
+  WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  WATER_FOREST_FINE_GENERATOR_VERSION,
   GENERATOR_ID,
   GENERATOR_VERSION,
   HALF_RESOLUTION_GENERATOR_VERSION,
@@ -39,4 +43,11 @@ export {
   type SortieGeneratorVersion,
 } from './sortie.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
-export type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId, LandmarkKind } from './types.js';
+export type {
+  GeneratedLandmark,
+  GeneratedSortie,
+  GroundEquipmentId,
+  LandmarkKind,
+  WaterBody,
+  WaterSpan,
+} from './types.js';

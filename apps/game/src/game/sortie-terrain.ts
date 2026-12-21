@@ -1,4 +1,5 @@
 import type { WorldVector3 } from '@voxel-strike/contracts';
+import type { WaterBody } from '@voxel-strike/generation';
 import type { CombatEnvironment, DestructionCommit, Explosion } from '@voxel-strike/simulation';
 import {
   applyBlast,
@@ -26,6 +27,7 @@ import type { ChunkGeometrySource } from '../chunk-renderer';
 export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
   readonly bounds;
   readonly terrainCellSize;
+  readonly waterLevel?: (x: number, z: number) => number | undefined;
   readonly #support: StructureSupport;
   #pendingStructureIds: readonly string[] = [];
   #lastBlastCenter: WorldVector3 = { x: 0, y: 0, z: 0 };
@@ -33,6 +35,7 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
   constructor(
     readonly world: VoxelWorld,
     structures: readonly StructureDefinition[],
+    waterBodies: readonly WaterBody[] = [],
   ) {
     this.terrainCellSize = world.voxelSize;
     this.bounds = {
@@ -45,6 +48,21 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     const supportOptions =
       world.voxelSize === 0.25 ? { maxCellsPerStructure: 65_536, maxCellsPerEvaluation: 262_144 } : undefined;
     this.#support = new StructureSupport(world, structures, supportOptions);
+    if (waterBodies.length > 0) {
+      // One physical-unit column per cell, independent of voxel density. Zero denotes dry land.
+      const width = Math.ceil(this.bounds.maxX);
+      const depth = Math.ceil(this.bounds.maxZ);
+      const levels = new Float32Array(width * depth);
+      for (const body of waterBodies) {
+        for (const { z, minX, maxX } of body.spans) {
+          levels.fill(body.level, z * width + minX, z * width + maxX);
+        }
+      }
+      this.waterLevel = (x, z) => {
+        if (x < 0 || z < 0 || x >= width || z >= depth) return undefined;
+        return levels[Math.floor(z) * width + Math.floor(x)] || undefined;
+      };
+    }
   }
 
   getChunks(): readonly string[] {
@@ -76,6 +94,12 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
 
   surfaceHeight(x: number, z: number): number | undefined {
     return surfaceHeight(this.world, x, z);
+  }
+
+  /** Exposed water follows the live terrain and reappears when a bridge is destroyed. */
+  waterSurfaceHeight(x: number, z: number): number | undefined {
+    const level = this.waterLevel?.(x, z);
+    return level !== undefined && (this.surfaceHeight(x, z) ?? 0) < level ? level : undefined;
   }
 
   sweepTerrain(

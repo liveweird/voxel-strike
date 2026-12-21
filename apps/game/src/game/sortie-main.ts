@@ -100,6 +100,7 @@ import { generatorVersionForSelection, type BattlefieldSize } from './sortie-sel
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { TacticalMap } from './tactical-map';
 import { TargetIndicators } from './target-indicators';
+import { createWaterView, type WaterView } from './water-view';
 
 const FIXED_STEP_SECONDS = 1 / SIMULATION_TICKS_PER_SECOND;
 const MAX_FRAME_SECONDS = 0.2;
@@ -185,6 +186,7 @@ let debrisVoxelSize = 1;
 let presentationBiome: MissionDefinition['biome'] = 'desert';
 let debris = createDebrisEffects(debrisVoxelSize, presentationBiome);
 let rotorWash = createRotorWash(scene, presentationBiome);
+let waterView: WaterView = createWaterView(scene);
 
 let runtime: SortieRuntime;
 let residency: ChunkResidency;
@@ -296,6 +298,7 @@ function installRuntime(next: SortieRuntime): void {
   controls.resetControllerActivity();
   visuals?.dispose();
   combatEffects?.dispose();
+  waterView.dispose();
   const nextBiome = next.generated.mission.biome;
   const biomeChanged = nextBiome !== presentationBiome;
   if (debrisVoxelSize === next.generated.world.voxelSize && !biomeChanged) {
@@ -345,6 +348,7 @@ function installRuntime(next: SortieRuntime): void {
     chunkWidth: generated.world.chunkSize * generated.world.voxelSize,
   });
   syncTerrainResidency(true);
+  waterView = createWaterView(scene, generated.waterBodies ?? [], generated.mission.biome);
   visuals = createSortieVisuals(scene, shadows, generated);
   combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
@@ -638,7 +642,7 @@ function updateHud(nowMs: number): void {
     runtime.removedVoxels,
     resourceAdvisory,
   );
-  map.draw(generated, current, nowMs, resourceAdvisory);
+  map.draw(generated, current, nowMs, resourceAdvisory, terrain.waterSurfaceHeight);
   lastHudAt = nowMs;
 }
 
@@ -835,6 +839,7 @@ function exportPerformance(): void {
         meshes: scene.meshes.length,
         textures: scene.textures.length,
         particleSystems: scene.particleSystems.length,
+        water: waterView.diagnostics(),
         combatEffects: combatEffects?.diagnostics(),
       },
     },
@@ -1264,8 +1269,13 @@ if (!disposed) {
     helicopter.update(rendered, visualDelta);
     updateFollowCamera(camera, rendered, visualDelta);
     const active = !paused && current.status === 'active';
+    const waterSurfaceY =
+      active && rendered.hoverActive
+        ? terrain.waterSurfaceHeight?.(rendered.position.x, rendered.position.z)
+        : undefined;
+    waterView.update({ flight: rendered, waterSurfaceY, active }, visualDelta);
     const surfaceY =
-      rotorWash.supported && active && rendered.hoverActive
+      rotorWash.supported && active && rendered.hoverActive && waterSurfaceY === undefined
         ? terrain.surfaceHeight(rendered.position.x, rendered.position.z)
         : undefined;
     rotorWash.update({
@@ -1344,6 +1354,7 @@ function dispose(): void {
   visuals?.dispose();
   combatEffects?.dispose();
   rotorWash.dispose();
+  waterView.dispose();
   damageFeedback.reset();
   debris.dispose();
   chunkRenderer.dispose();

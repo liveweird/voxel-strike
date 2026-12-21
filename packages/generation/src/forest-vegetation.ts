@@ -352,6 +352,18 @@ function hasClearApproach(
   bounds: readonly Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number }>[],
 ): boolean {
   const protectedRadius = radius + sortie.world.voxelSize;
+  if (
+    sortie.waterBodies?.some(({ spans }) =>
+      spans.some(
+        (span) =>
+          span.z + 1 > point.z - protectedRadius &&
+          span.z < point.z + protectedRadius &&
+          span.maxX > point.x - protectedRadius &&
+          span.minX < point.x + protectedRadius,
+      ),
+    )
+  )
+    return false;
   const edge = EDGE_CLEARANCE + protectedRadius;
   if (
     point.x < edge ||

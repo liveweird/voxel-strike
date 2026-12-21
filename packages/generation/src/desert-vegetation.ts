@@ -88,7 +88,14 @@ export function decorateDesert(sortie: GeneratedSortie): GeneratedSortie {
       };
       const variant = random.integer(0, 3);
       if (
-        !hasClearApproach(anchor, target.spacing, sortie.landmarks, protectedSegments, structureBounds) ||
+        !hasClearApproach(
+          anchor,
+          target.spacing,
+          sortie.landmarks,
+          protectedSegments,
+          structureBounds,
+          sortie.waterBodies,
+        ) ||
         !hasGentleTerrain(sortie.world, anchor) ||
         accepted.some((plan) => distance(plan.anchor, anchor) < target.spacing)
       ) {
@@ -349,7 +356,9 @@ function hasClearApproach(
   landmarks: readonly GeneratedLandmark[],
   segments: readonly ProtectedSegment[],
   structures: readonly Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number }>[],
+  waterBodies: GeneratedSortie['waterBodies'],
 ): boolean {
+  if (waterBodies?.some(({ spans }) => intersectsWater(anchorBox(point, spacing), spans))) return false;
   if (landmarks.some((landmark) => distance(point, landmark.position) < landmark.radius + spacing + 1.5)) {
     return false;
   }
@@ -366,6 +375,20 @@ function hasClearApproach(
       point.x <= maxX + spacing &&
       point.z >= minZ - spacing &&
       point.z <= maxZ + spacing,
+  );
+}
+
+function anchorBox(point: Point2, radius: number) {
+  return { minX: point.x - radius, maxX: point.x + radius, minZ: point.z - radius, maxZ: point.z + radius };
+}
+
+function intersectsWater(
+  bounds: Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number }>,
+  spans: NonNullable<GeneratedSortie['waterBodies']>[number]['spans'],
+): boolean {
+  return spans.some(
+    (span) =>
+      span.z + 1 > bounds.minZ && span.z < bounds.maxZ && span.maxX > bounds.minX && span.minX < bounds.maxX,
   );
 }
 

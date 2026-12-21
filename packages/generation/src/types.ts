@@ -40,4 +40,21 @@ export interface GeneratedSortie {
   readonly materials: readonly MaterialDefinition[];
   readonly landmarks: readonly GeneratedLandmark[];
   readonly equipment?: Readonly<Record<StableId, GroundEquipmentId>>;
+  /** Fixed-level visual water derived from authoritative solid banks and beds. */
+  readonly waterBodies?: readonly WaterBody[];
+}
+
+export interface WaterSpan {
+  /** Integer world-space row covering [z, z + 1). */
+  readonly z: number;
+  /** Half-open world-space interval [minX, maxX). */
+  readonly minX: number;
+  readonly maxX: number;
+}
+
+export interface WaterBody {
+  readonly id: StableId;
+  readonly kind: 'river' | 'lake';
+  readonly level: number;
+  readonly spans: readonly WaterSpan[];
 }

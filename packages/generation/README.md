@@ -98,11 +98,13 @@ a cardinal gate. The warehouse perimeter consists of short, separately owned and
 panels, leaving four broad open gates with one connected warehouse approach. Roads, gate approaches, mission pads and patrol
 corridors are protected from later desert or forest vegetation placement. Generator version remains the
 sole persisted size identity, so existing compact save and link contracts require no migration. The
-`isExpandedGenerator` helper identifies all four expanded versions, while historical latest aliases and all
+`isExpandedGenerator` helper identifies the expanded versions, while historical latest aliases and all
 published compact outputs remain unchanged.
 Expanded vegetation uses a bounded two-times compact budget: forest deployments place up to 176 trees and
 64 shrubs across 24 groves, while desert shrubs, grass and rock targets retain their seeded ranges at twice
 the compact count.
+
+Versions `1.28.0`–`1.31.0` extend expanded desert Fine, desert Extra fine, forest Fine and forest Extra fine respectively with fixed-level hydrology. `GeneratedSortie.waterBodies` contains immutable `WaterBody` descriptors with integer world-space row spans. The generation pass protects operational sites, creates solid beds and banks, installs supported destructible bridges along roads, and reserves water footprints during vegetation placement. Only these versions generate water. Save restoration regenerates the exact water metadata from the seed and generator version. See [ADR 0019](../../docs/adr/0019-versioned-battlefield-hydrology.md).
 
 Run checks through the repository container workflow after integration:
 

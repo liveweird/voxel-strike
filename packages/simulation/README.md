@@ -94,3 +94,7 @@ and stable horizontal/vertical motion. Their clearance uses the combat session's
 query. The mission definition stores original ground positions; interactions follow the current
 authoritative terrain after edits. Once all required objectives complete, hold the extraction
 interaction to succeed. Combat failure takes precedence and both terminal outcomes stop future ticks.
+
+### Water-aware terrain
+
+The optional `FlightEnvironment.waterLevel(x, z)` query returns a fixed water level in physical units. Flight clearance samples the maximum of solid `surfaceHeight` and that level. Swept solid collisions and projectile traces retain their voxel authority. Ground actors, supplies and pickup/extraction interaction require dry solid support. Environments without water preserve published behavior.
