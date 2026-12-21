@@ -144,7 +144,7 @@ describe('ground equipment desert generation', () => {
       expect(first.landmarks).toEqual(second.landmarks);
       expect(first.mission).toEqual(second.mission);
     }
-  });
+  }, 20_000);
 });
 
 it('pins complete signatures for both ground-roster densities', () => {

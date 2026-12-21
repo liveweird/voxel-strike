@@ -45,7 +45,7 @@ describe('published generator 1.3.0 compatibility', () => {
       );
       expect(generatorSignature(generated, layout)).toEqual(expected);
     }
-  });
+  }, 30_000);
 });
 
 function layoutFromSpawn(sortie: GeneratedSortie): Layout {

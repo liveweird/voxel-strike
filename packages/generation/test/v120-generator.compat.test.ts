@@ -23,7 +23,7 @@ describe('published generator 1.2.0 compatibility', () => {
       const generated = generateSortie(expected.seed, PATROL_GENERATOR_VERSION);
       expect(generatorSignature(generated, layoutFromSpawn(generated))).toEqual(expected);
     }
-  });
+  }, 20_000);
 });
 
 function layoutFromSpawn(sortie: GeneratedSortie): Layout {

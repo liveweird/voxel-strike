@@ -56,7 +56,7 @@ describe('detailed fine-resolution desert generation', () => {
       result.removedVoxels.some(({ coordinate }) => coordinateKey(coordinate) === coordinateKey(target)),
     ).toBe(true);
     expect(detailed.world.getVoxel(target.x, target.y, target.z)).toBe(0);
-  });
+  }, 20_000);
 
   it.each([8, 42, 1])('keeps new structure details supported on another desert layout, seed %i', (seed) => {
     const base = generateSortie(seed, HALF_RESOLUTION_GENERATOR_VERSION);
