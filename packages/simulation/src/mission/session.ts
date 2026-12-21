@@ -204,6 +204,8 @@ function stableInteraction(
   const { flight } = combat;
   const surface = environment.surfaceHeight(flight.position.x, flight.position.z);
   if (surface === undefined || !Number.isFinite(surface)) return false;
+  const water = environment.waterLevel?.(flight.position.x, flight.position.z);
+  if (water !== undefined && surface < water) return false;
   const horizontalDistance = Math.hypot(flight.position.x - target.x, flight.position.z - target.z);
   const horizontalSpeed = Math.hypot(flight.velocity.x, flight.velocity.z);
   return (

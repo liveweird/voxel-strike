@@ -524,6 +524,38 @@ describe('combat session', () => {
     expect(after.events.filter(({ type }) => type === 'supply-collected')).toHaveLength(0);
   });
 
+  it('prevents resupply above submerged terrain', () => {
+    class FloodedEnvironment extends FakeEnvironment {
+      waterLevel(): number {
+        return 2;
+      }
+    }
+    const environment = new FloodedEnvironment();
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        supplies: [
+          {
+            id: 'supply-one',
+            position: { x: 10, y: 10, z: 10 },
+            radius: 5,
+            interactionTicks: 1,
+            resources: { armor: 1 },
+          },
+        ],
+      },
+      environment,
+      config({ supplyMaximumSpeed: 100, supplyMaximumClearance: 20 }),
+    );
+    expect(session.step(command(1, { hover: true, interact: true })).snapshot.supplies[0]?.collected).toBe(
+      false,
+    );
+    environment.surface = 3;
+    expect(session.step(command(2, { hover: true, interact: true })).snapshot.supplies[0]?.collected).toBe(
+      true,
+    );
+  });
+
   it('does not collect supplies during fast vertical descent', () => {
     const environment = new FakeEnvironment();
     const session = createCombatSession(

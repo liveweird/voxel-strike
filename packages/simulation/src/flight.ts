@@ -118,17 +118,25 @@ export function getFlightClearance(
     if (highestBroadphaseSurface <= boxBottom) return Math.max(0, y - highestBroadphaseSurface);
 
     const floorCenterY = config.collision.halfExtents.y;
+    // At low clearance the solid sweep refines the conservative column bound.
+    // Water is not part of that sweep, so account for its level independently.
+    const waterClearance = environment.waterLevel
+      ? Math.max(
+          0,
+          y - highestSurfaceInSweptFootprint(x, z, x, z, environment, physicalRadius, new Set(), true),
+        )
+      : Number.POSITIVE_INFINITY;
     const hit = environment.sweepTerrain(
       snapshot.position,
       { x, y: floorCenterY, z },
       config.collision.halfExtents,
       config.collision.contactPolicy,
     );
-    if (!hit) return Math.max(0, y);
+    if (!hit) return Math.min(waterClearance, Math.max(0, y));
     assertValidSweepHit(hit);
     if (hit.startsInside) return 0;
     const hitCenterY = y + (floorCenterY - y) * hit.fraction;
-    return Math.max(0, y - hitCenterY + config.collision.halfExtents.y);
+    return Math.min(waterClearance, Math.max(0, y - hitCenterY + config.collision.halfExtents.y));
   }
   const surface = highestSurfaceAlongPath(x, z, x, z, environment, config);
   return Math.max(0, y - surface);
@@ -712,6 +720,7 @@ function highestSurfaceInSweptFootprint(
   environment: FlightEnvironment,
   radius: number,
   queriedColumns: Set<string>,
+  waterOnly = false,
 ): number {
   let highest = Number.NEGATIVE_INFINITY;
   const cellSize = environment.terrainCellSize ?? 1;
@@ -740,11 +749,15 @@ function highestSurfaceInSweptFootprint(
       );
       if (sampleZ === undefined) continue;
       queriedColumns.add(key);
-      const queriedHeight = environment.surfaceHeight(sampleX, sampleZ);
+      const queriedHeight = waterOnly ? undefined : environment.surfaceHeight(sampleX, sampleZ);
       if (queriedHeight !== undefined && !Number.isFinite(queriedHeight)) {
         throw new RangeError('surfaceHeight must return a finite number or undefined');
       }
-      highest = Math.max(highest, queriedHeight ?? 0);
+      const waterLevel = environment.waterLevel?.(sampleX, sampleZ);
+      if (waterLevel !== undefined && !Number.isFinite(waterLevel)) {
+        throw new RangeError('waterLevel must return a finite number or undefined');
+      }
+      highest = Math.max(highest, queriedHeight ?? 0, waterLevel ?? Number.NEGATIVE_INFINITY);
     }
   }
   return highest;

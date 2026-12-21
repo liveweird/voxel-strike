@@ -188,6 +188,33 @@ describe('mission objective progression', () => {
     );
   });
 
+  it('requires dry support for helicopter pickup interactions', () => {
+    let water: number | undefined = 2;
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        { id: 'rescue-scout', type: 'rescue', personId: 'scout-one', pickupPosition: { x: 10, y: 0, z: 10 } },
+      ],
+      extractionPosition: { x: 80, y: 0, z: 80 },
+    };
+    const session = createSortieSession(
+      mission,
+      new FakeCombatSession(),
+      {
+        ...FLAT_ENVIRONMENT,
+        waterLevel: () => water,
+      },
+      FAST_CONFIG,
+    );
+    expect(
+      session.step(command(1, { hover: true, interact: true })).snapshot.objectives[0]?.interactionTicks,
+    ).toBe(0);
+    water = undefined;
+    expect(
+      session.step(command(2, { hover: true, interact: true })).snapshot.objectives[0]?.interactionTicks,
+    ).toBe(1);
+  });
+
   it('does not progress extraction before every objective is complete', () => {
     const mission: MissionDefinition = {
       ...BASE_MISSION,

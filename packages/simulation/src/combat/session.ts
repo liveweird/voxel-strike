@@ -567,6 +567,10 @@ function processSupplies(
 ): void {
   const speed = Math.hypot(state.flight.velocity.x, state.flight.velocity.y, state.flight.velocity.z);
   const clearance = getFlightClearance(state.flight, environment, config.flight);
+  const waterLevel = environment.waterLevel?.(state.flight.position.x, state.flight.position.z);
+  const drySupport =
+    waterLevel === undefined ||
+    (environment.surfaceHeight(state.flight.position.x, state.flight.position.z) ?? -Infinity) >= waterLevel;
   for (const supply of state.supplies) {
     if (supply.collected) continue;
     const inRange = distanceBetween(state.flight.position, supply.position) <= supply.radius;
@@ -575,6 +579,7 @@ function processSupplies(
       state.flight.hoverActive &&
       speed <= config.supplyMaximumSpeed &&
       clearance <= config.supplyMaximumClearance &&
+      drySupport &&
       inRange;
     supply.interactionTicks = stable ? supply.interactionTicks + 1 : 0;
     if (supply.interactionTicks < supply.requiredInteractionTicks) continue;

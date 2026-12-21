@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Water-aware flight clearance and dry-ground interaction rules for upcoming expanded hydrology generators. Water supplies an altitude reference while voxel terrain and bridges remain the solid collision and structural support authority.
+
 ## [0.36.1] - 2026-12-20
 
 ### Fixed

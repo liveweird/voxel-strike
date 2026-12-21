@@ -59,6 +59,29 @@ class PatrolEnvironment implements CombatEnvironment {
 }
 
 describe('ground scout patrols', () => {
+  it('rejects submerged ground without rejecting a dry bridge above the same water domain', () => {
+    class Crossing extends PatrolEnvironment {
+      deck = false;
+      waterLevel(x: number): number | undefined {
+        return x >= 21 ? 0.125 : undefined;
+      }
+      override surfaceHeight(x: number, z: number): number | undefined {
+        return this.deck && x >= 21 ? 0.25 : super.surfaceHeight(x, z);
+      }
+    }
+    const environment = new Crossing();
+    const session = createCombatSession(
+      definitionWithPatrol([
+        { x: 20.5, z: 20.5 },
+        { x: 22.5, z: 20.5 },
+      ]),
+      environment,
+      quietConfig(),
+    );
+    expect(step(session, 1).position.x).toBe(20.5);
+    environment.deck = true;
+    expect(step(session, 2).position.x).toBe(20.75);
+  });
   it('loops deterministically, snaps exactly to waypoints and discards leftover movement', () => {
     const session = createCombatSession(
       definitionWithPatrol([

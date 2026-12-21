@@ -19,6 +19,8 @@ export interface FlightEnvironment {
   /** World-space width of terrain columns used by conservative rotor clearance. */
   readonly terrainCellSize?: 1 | 0.5 | 0.25;
   readonly surfaceHeight: (x: number, z: number) => number | undefined;
+  /** Fixed water level at this point, including beneath a bridge. Water is never solid support. */
+  readonly waterLevel?: (x: number, z: number) => number | undefined;
   /** Authoritative solid-voxel query required by collision-enabled flight tuning. */
   readonly sweepTerrain?: (
     start: Readonly<WorldVector3>,

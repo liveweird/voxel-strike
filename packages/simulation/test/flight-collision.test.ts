@@ -38,6 +38,27 @@ const CRUISE_INPUT: FlightInput = {
   interact: false,
 };
 
+describe('water clearance', () => {
+  it('hovers above water without turning the water into a collision surface', () => {
+    const environment: FlightEnvironment = {
+      ...emptyEnvironment(),
+      surfaceHeight: () => 1,
+      waterLevel: () => 4,
+    };
+    const config = STABILIZED_COLLISION_FLIGHT_CONFIG;
+    let flight = snapshot({ x: 20, y: 4 + config.normalClearance, z: 20 });
+    const hover = { ...CRUISE_INPUT, move: { x: 0, z: 0 }, hover: true };
+    for (let tick = 0; tick < 240; tick += 1) {
+      const result = stepFlightWithImpact(flight, hover, environment, config);
+      expect(result.impact).toBeUndefined();
+      flight = result.snapshot;
+    }
+    expect(flight.position.y).toBeCloseTo(4 + config.hoverClearance, 5);
+    expect(getFlightClearance(flight, environment, config)).toBeCloseTo(config.hoverClearance, 5);
+    expect(getFlightClearance(snapshot({ x: 20, y: 4.1, z: 20 }), environment, config)).toBeCloseTo(0.1);
+  });
+});
+
 function snapshot(
   position: FlightSnapshot['position'],
   velocity: FlightSnapshot['velocity'] = { x: 0, y: 0, z: 0 },

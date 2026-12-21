@@ -360,7 +360,12 @@ function hasCurrentSupport(
       );
     }
     const surface = environment.surfaceHeight(threat.position.x, threat.position.z);
-    return surface !== undefined && surface >= threat.supportHeight - config.threat.supportTolerance;
+    const water = environment.waterLevel?.(threat.position.x, threat.position.z);
+    return (
+      surface !== undefined &&
+      surface >= (water ?? -Infinity) &&
+      surface >= threat.supportHeight - config.threat.supportTolerance
+    );
   }
   return everyFootprintCell(
     threat.position,
@@ -408,8 +413,11 @@ function everyFootprintCell(
   const cellSize = environment.terrainCellSize ?? 1;
   for (let z = Math.floor(minZ / cellSize); z < Math.ceil(maxZ / cellSize); z += 1) {
     for (let x = Math.floor(minX / cellSize); x < Math.ceil(maxX / cellSize); x += 1) {
-      const surface = environment.surfaceHeight((x + 0.5) * cellSize, (z + 0.5) * cellSize);
-      if (surface === undefined || !acceptsSurface(surface)) return false;
+      const sampleX = (x + 0.5) * cellSize;
+      const sampleZ = (z + 0.5) * cellSize;
+      const surface = environment.surfaceHeight(sampleX, sampleZ);
+      const water = environment.waterLevel?.(sampleX, sampleZ);
+      if (surface === undefined || surface < (water ?? -Infinity) || !acceptsSurface(surface)) return false;
     }
   }
   return true;

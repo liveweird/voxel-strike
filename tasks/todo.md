@@ -256,6 +256,14 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: reproduce the v0.36 overlap, verify tactical map and HUD panels at relevant viewport sizes and both battlefield settings, and rerun the training layout scenario. Complete the patch checks, annotated tag and packaging without changing the published v0.36.0 tag.
   - Evidence: the deployed v0.36.0 reproduces the hosted failure at 1280×720; the patch passes both tactical-map tests (both battlefield sizes at both viewports) and the training scenario. All 1,081 automated tests, static checks, build and dependency audit pass. [Patch evidence](../docs/gameplay/calibration-results/v0361/README.md).
 
+- [ ] **6.26 Expanded river, lake and crossing generation (VS-032, v0.37)**
+  - Introduce four explicit expanded hydrology generator identities, fixed-level connected water bodies, carved solid beds and banks, and destructible voxel bridge decks and supports. Preserve all published generator identities and the compact selection. Reserve dry operational footprints and maintain level patrol support.
+  - Acceptance: determinism, coherent spans, dry objective/structure/vegetation clearances, bridge ownership and localized destruction at both densities and biomes. Validate ordinary flight over water, dry interaction support and save reconstruction.
+
+- [ ] **6.27 Water presentation and validation (VS-032, v0.37)**
+  - Render bounded animated water surfaces and shore feedback, reflect exposed water on the tactical map, and provide water-specific hover feedback. Dispose all water resources on redeployment. Use voxel collision authority for destructible crossings and static water domains regenerated from the seed.
+  - Acceptance: browser deployment, traversal, bridge damage and restoration; matched CPU residency comparisons and native GPU observations, independent reviews and release gates.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
