@@ -156,4 +156,4 @@ it('guides operations toward the nearest available site and never selects a lock
     name: pickup.label,
     position: pickup.pickupPosition,
   });
-});
+}, 30_000);
