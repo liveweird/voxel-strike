@@ -53,6 +53,7 @@ import {
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
   isExpandedGenerator,
+  isCargoGenerator,
   isLargeBattlefieldGenerator,
   isSortieGeneratorVersion,
   isForestGenerator,
@@ -78,7 +79,8 @@ export const EXPLOSIVE_SORTIE_RULES_VERSION = '1.12.0';
 export const OPERATIONS_SORTIE_RULES_VERSION = '1.13.0';
 export const CONVOY_SORTIE_RULES_VERSION = '1.14.0';
 export const LARGE_BATTLEFIELD_SORTIE_RULES_VERSION = '1.15.0';
-export const LATEST_SORTIE_RULES_VERSION = LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
+export const CARGO_SORTIE_RULES_VERSION = '1.16.0';
+export const LATEST_SORTIE_RULES_VERSION = CARGO_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -99,7 +101,8 @@ export type SortieRulesVersion =
   | typeof EXPLOSIVE_SORTIE_RULES_VERSION
   | typeof OPERATIONS_SORTIE_RULES_VERSION
   | typeof CONVOY_SORTIE_RULES_VERSION
-  | typeof LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
+  | typeof LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
+  | typeof CARGO_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -473,7 +476,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === CONVOY_SORTIE_RULES_VERSION &&
         isConvoyGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION &&
-        isLargeBattlefieldGenerator(descriptor.generatorVersion));
+        isLargeBattlefieldGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === CARGO_SORTIE_RULES_VERSION &&
+        isCargoGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -509,6 +514,7 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   if (
     resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === CARGO_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
   )
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
@@ -516,7 +522,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
       ? LARGE_BATTLEFIELD_RESOURCE_BUDGETS[resolved.difficulty]
       : resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION
+          resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === CARGO_SORTIE_RULES_VERSION
         ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
         : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
             resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -547,11 +554,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === EXPLOSIVE_SORTIE_RULES_VERSION ||
     value === OPERATIONS_SORTIE_RULES_VERSION ||
     value === CONVOY_SORTIE_RULES_VERSION ||
-    value === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
+    value === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION ||
+    value === CARGO_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isCargoGenerator(version)) return CARGO_SORTIE_RULES_VERSION;
   if (isLargeBattlefieldGenerator(version)) return LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
   if (isConvoyGenerator(version)) return CONVOY_SORTIE_RULES_VERSION;
   if (isOperationsGenerator(version)) return OPERATIONS_SORTIE_RULES_VERSION;
@@ -595,6 +604,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isCargoGenerator(version) &&
     !isLargeBattlefieldGenerator(version) &&
     !isConvoyGenerator(version) &&
     !isOperationsGenerator(version) &&

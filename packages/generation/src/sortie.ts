@@ -29,6 +29,7 @@ import { EXPLOSIVE_INSTALLATION_MATERIALS, addExplosiveInstallations } from './e
 import { INSTALLATION_MATERIALS } from './installation-modules.js';
 import { addMilitaryInstallations } from './military-installations.js';
 import { addRoadConvoy, captureRoadNetwork } from './road-convoys.js';
+import { addConvoyCargo } from './convoy-cargo.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -88,6 +89,10 @@ export const CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.45.0';
 export const CONVOY_FOREST_FINE_GENERATOR_VERSION = '1.46.0';
 export const CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.47.0';
 export const LARGE_DESERT_FINE_GENERATOR_VERSION = '1.48.0';
+export const CARGO_DESERT_FINE_GENERATOR_VERSION = '1.49.0';
+export const CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.50.0';
+export const CARGO_FOREST_FINE_GENERATOR_VERSION = '1.51.0';
+export const CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.52.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -140,6 +145,10 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   CONVOY_FOREST_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
+  CARGO_DESERT_FINE_GENERATOR_VERSION,
+  CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  CARGO_FOREST_FINE_GENERATOR_VERSION,
+  CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -391,7 +400,9 @@ export function generateSortie(
     version === OPERATIONS_FOREST_FINE_GENERATOR_VERSION ||
     version === OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
-    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
       ? EXPLOSIVE_FOREST_PALETTE
       : version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
@@ -399,6 +410,8 @@ export function generateSortie(
           version === OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === CONVOY_DESERT_FINE_GENERATOR_VERSION ||
           version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+          version === CARGO_DESERT_FINE_GENERATOR_VERSION ||
+          version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -518,6 +531,11 @@ function generateSortieInternal(
       return generateConvoySortie(seed, version, materials);
     case LARGE_DESERT_FINE_GENERATOR_VERSION:
       return generateLargeDesertSortie(seed, materials);
+    case CARGO_DESERT_FINE_GENERATOR_VERSION:
+    case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
+    case CARGO_FOREST_FINE_GENERATOR_VERSION:
+    case CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION:
+      return generateCargoSortie(seed, version, materials);
   }
 }
 
@@ -1173,7 +1191,9 @@ type ForestGeneratorVersion =
   | typeof OPERATIONS_FOREST_FINE_GENERATOR_VERSION
   | typeof OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof CONVOY_FOREST_FINE_GENERATOR_VERSION
-  | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof CARGO_FOREST_FINE_GENERATOR_VERSION
+  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 type ExpandedGeneratorVersion =
   | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
@@ -1200,7 +1220,11 @@ type ExpandedGeneratorVersion =
   | typeof CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof CONVOY_FOREST_FINE_GENERATOR_VERSION
   | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
-  | typeof LARGE_DESERT_FINE_GENERATOR_VERSION;
+  | typeof LARGE_DESERT_FINE_GENERATOR_VERSION
+  | typeof CARGO_DESERT_FINE_GENERATOR_VERSION
+  | typeof CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof CARGO_FOREST_FINE_GENERATOR_VERSION
+  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1228,7 +1252,11 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
-    version === LARGE_DESERT_FINE_GENERATOR_VERSION
+    version === LARGE_DESERT_FINE_GENERATOR_VERSION ||
+    version === CARGO_DESERT_FINE_GENERATOR_VERSION ||
+    version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1255,7 +1283,19 @@ export function isForestGenerator(version: SortieGeneratorVersion): version is F
     version === OPERATIONS_FOREST_FINE_GENERATOR_VERSION ||
     version === OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
-    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  );
+}
+
+/** Identifies convoy profiles which carry one finite recoverable supply cache. */
+export function isCargoGenerator(version: SortieGeneratorVersion): version is CargoGeneratorVersion {
+  return (
+    version === CARGO_DESERT_FINE_GENERATOR_VERSION ||
+    version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1490,6 +1530,12 @@ type ConvoyGeneratorVersion =
   | typeof CONVOY_FOREST_FINE_GENERATOR_VERSION
   | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
+type CargoGeneratorVersion =
+  | typeof CARGO_DESERT_FINE_GENERATOR_VERSION
+  | typeof CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof CARGO_FOREST_FINE_GENERATOR_VERSION
+  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+
 function generateConvoySortie(
   seed: number,
   version: ConvoyGeneratorVersion,
@@ -1525,6 +1571,43 @@ function generateConvoySortie(
         : version === CONVOY_FOREST_FINE_GENERATOR_VERSION
           ? 'v146'
           : 'v147';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+function generateCargoSortie(
+  seed: number,
+  version: CargoGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const convoyVersion =
+    version === CARGO_DESERT_FINE_GENERATOR_VERSION
+      ? CONVOY_DESERT_FINE_GENERATOR_VERSION
+      : version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        : version === CARGO_FOREST_FINE_GENERATOR_VERSION
+          ? CONVOY_FOREST_FINE_GENERATOR_VERSION
+          : CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  const sortie = addConvoyCargo(generateConvoySortie(seed, convoyVersion, materials));
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Convoy-cargo sortie requires a seeded base mission.');
+  }
+  const forest =
+    version === CARGO_FOREST_FINE_GENERATOR_VERSION || version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  const suffix =
+    version === CARGO_DESERT_FINE_GENERATOR_VERSION
+      ? 'v149'
+      : version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? 'v150'
+        : version === CARGO_FOREST_FINE_GENERATOR_VERSION
+          ? 'v151'
+          : 'v152';
   return {
     ...sortie,
     mission: {
