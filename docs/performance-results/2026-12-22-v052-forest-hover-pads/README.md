@@ -38,8 +38,8 @@ The seed-42 Forest Fine Chromium candidate cleared all three airfield defenders 
 The project container uses Linux arm64, Node 24.24.0, Babylon NullEngine and Havok WASM. Both actual seed-42 Forest Fine fixtures use the same eager geometry and residency traversal, reference pilot and explosive-chain seed.
 
 | Generator | Generation and adapter | Eager startup | Occupied voxels | Reference step p95 / p99 |
-| --- | --- | --- | --- | --- |
-| 1.55 | 4,089 ms | 907 ms | 2,831,465 | 1.59 / 2.64 ms |
-| 1.62 | 4,089 ms | 886 ms | 2,832,079 | 1.52 / 2.66 ms |
+| --------- | ---------------------- | ------------- | --------------- | ------------------------ |
+| 1.55      | 4,089 ms               | 907 ms        | 2,831,465       | 1.59 / 2.64 ms           |
+| 1.62      | 4,089 ms               | 886 ms        | 2,832,079       | 1.52 / 2.66 ms           |
 
 Both allocate 8,388,608 authoritative voxel bytes and 356,352 surface-cache bytes with 294 structures. Seed 42 adds 614 occupied voxels, retains 100 initial and 116 returned resident meshes, 12 initial threats and a peak of four projectiles in both reference flights. Both seed-42 explosive pairs detonated. These single observations demonstrate bounded geometry impact and similar CPU step timing on the container workload. Native GPU performance validation remains open. [Full CPU report](forest-wide-hover-pads-cpu.json).
