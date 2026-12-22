@@ -259,3 +259,7 @@ Reuse the established wide-pad geometry and unchanged Expanded resource tuning f
 ### v0.52 Expanded Forest Fine hover-pad increment
 
 Apply the same physical pad dimensions and bounded grading to the existing Expanded Forest Fine world. Reserve owned vegetation and protected mission assets, retain exact previous woodland and desert generation identities and the existing Expanded tuning, then calibrate ordinary off-center recovery, reference seeds, replay and matched working-set/geometry measurements. Extra fine remains a separately scaled density and edit-budget increment. [Evidence](../docs/performance-results/2026-12-22-v052-forest-hover-pads/README.md).
+
+### v0.53 Expanded Desert Extra fine hover-pad increment
+
+Resolve the same physical pad and rotor-clearance geometry at 0.25-unit voxel density, scaling the deterministic maximum edit count with voxel volume while retaining the two-unit grading height and exact reservations. Preserve all prior Fine and Extra fine generation/save identities and the Expanded resource tuning. Verify actual 16-site placement and bounded edits, ordinary off-center recovery and replay, reference sortie viability, and matched Extra fine generation, geometry, collider and residency workload. Extra fine forest remains a separately measured extension. [Evidence](../docs/performance-results/2026-12-22-v053-extra-fine-hover-pads/README.md).

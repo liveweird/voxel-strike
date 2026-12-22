@@ -348,6 +348,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Extend the existing bounded grading planner to the exact Expanded woodland profile, retaining existing vegetation ownership, protected route/mission assets and historical world identity.
   - Evidence: 16/16 sites, exact 1.55 baseline and preserved vegetation cells, all three ordinary off-center runtime cases, all 24 forest reference sorties, real browser woodland rescue and matched CPU/geometry workloads. [Evidence](../docs/performance-results/2026-12-22-v052-forest-hover-pads/README.md).
 
+- [x] **6.47 Expanded Desert Extra fine wide hover pads (VS-037, v0.53)**
+  - Resolve the existing physical hover-pad geometry at 0.25-unit voxels, scale the edit limit with cell volume, preserve all earlier profiles and protect the complete installation and route reservations.
+  - Evidence: 16/16 sites, exact earlier profile compatibility, all four ordinary off-center runtime cases, all 24 Extra fine reference sorties and real browser recovery. Matched Extra fine CPU, geometry, collider and residency workload also completed; native GPU validation remains open. [Evidence](../docs/performance-results/2026-12-22-v053-extra-fine-hover-pads/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
