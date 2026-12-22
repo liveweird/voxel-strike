@@ -5,12 +5,14 @@ import {
   type SortieCommand,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { findWeaponImpact } from '@voxel-strike/simulation';
+import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation';
 
 import type { SortieRuntime } from './sortie-replay.js';
-import { resolveSortieRules } from './sortie-rules.js';
+import { isOperationsGenerator, resolveSortieRules } from './sortie-rules.js';
 
 const MAX_REFERENCE_TICKS = 9_000;
+const MAX_OPERATIONS_REFERENCE_TICKS = 12_000;
+type PilotMissionObjective = SortieRuntime['generated']['mission']['objectives'][number];
 
 const IDLE: FlightInput = {
   move: { x: 0, z: 0 },
@@ -30,6 +32,7 @@ export interface ReferenceSortieMetrics {
   readonly cannonRemaining: number;
   readonly rocketsRemaining: number;
   readonly collectedSupplies: readonly string[];
+  readonly disabledTargets?: readonly string[];
 }
 
 export interface ReferenceSortiePilotOptions {
@@ -37,6 +40,8 @@ export interface ReferenceSortiePilotOptions {
   readonly engageOptionalAircraft?: boolean;
   /** Skip the authored optional road patrol when exercising required objectives. */
   readonly engageOptionalPatrol?: boolean;
+  /** Bound only the installation-operations pilot for deterministic mid-sortie save coverage. */
+  readonly maximumTicks?: number;
 }
 
 /** A deterministic, deliberately simple pilot used only for generated-sortie balance checks. */
@@ -47,6 +52,9 @@ export function flyReferenceSortie(
   readonly runtime: SortieRuntime;
   readonly metrics: ReferenceSortieMetrics;
 } {
+  if (isOperationsGenerator(runtime.descriptor.generatorVersion)) {
+    return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);
+  }
   const combatConfig = resolveSortieRules(runtime.descriptor).combat;
   const ignoredThreatIds =
     options.engageOptionalAircraft === false || options.engageOptionalPatrol === false
@@ -136,6 +144,178 @@ export function flyReferenceSortie(
       collectedSupplies: snapshot.combat.supplies.filter(({ collected }) => collected).map(({ id }) => id),
     },
   };
+}
+
+/** A site-aware pilot that exercises gated objectives and deliberate resupply through ordinary inputs. */
+function flyOperationsReferenceSortie(
+  runtime: SortieRuntime,
+  maximumTicks: number,
+): {
+  readonly runtime: SortieRuntime;
+  readonly metrics: ReferenceSortieMetrics;
+} {
+  const combatConfig = resolveSortieRules(runtime.descriptor).combat;
+  const protectionById = new Map(
+    (runtime.generated.combat.threats ?? []).map(({ id, protectionClass }) => [id, protectionClass]),
+  );
+  const requiredTargetIds = new Set(
+    runtime.generated.mission.objectives.flatMap((objective) =>
+      objective.type === 'destroy' ? objective.targetIds : [],
+    ),
+  );
+  let snapshot = runtime.snapshot;
+  while (snapshot.status === 'active' && snapshot.combat.tick < maximumTicks) {
+    const position = snapshot.combat.flight.position;
+    const availableObjectives = runtime.generated.mission.objectives.filter((objective) => {
+      const progress = snapshot.objectives.find(({ id }) => id === objective.id);
+      return progress?.status !== 'complete' && isObjectiveAvailable(objective, snapshot.objectives);
+    });
+    const availableTargetIds = objectiveTargets(availableObjectives);
+    const requiredThreats = snapshot.combat.threats.filter(
+      ({ id, armor }) => armor > 0 && requiredTargetIds.has(id) && availableTargetIds.has(id),
+    );
+    const heavyThreatRemains = requiredThreats.some(({ id }) => protectionById.get(id) === 'heavy');
+    const supply = shouldResupply(snapshot.combat.resources, heavyThreatRemains)
+      ? nearest(
+          snapshot.combat.supplies.filter(({ collected }) => !collected),
+          position,
+        )
+      : undefined;
+    const interactionObjectives = availableObjectives.filter(
+      (objective): objective is Exclude<PilotMissionObjective, { readonly type: 'destroy' }> =>
+        objective.type !== 'destroy',
+    );
+    const operationDestination =
+      supply === undefined
+        ? nearest<OperationsDestination>(
+            [
+              ...requiredThreats.map((threat): OperationsDestination => ({
+                kind: 'threat',
+                id: threat.id,
+                position: threat.position,
+                threat,
+              })),
+              ...interactionObjectives.map((objective): OperationsDestination => ({
+                kind: 'interaction',
+                id: objective.id,
+                position: objective.pickupPosition,
+              })),
+            ],
+            position,
+          )
+        : undefined;
+    const input: FlightInput = { ...IDLE };
+    let aimPoint: WorldVector3 | null = null;
+
+    if (supply) {
+      moveToInteraction(input, position, supply.position);
+    } else if (operationDestination?.kind === 'threat') {
+      const { threat } = operationDestination;
+      const distance = horizontalDistance(threat.position, position);
+      aimPoint = threat.position;
+      input.aim = direction(position, aimPoint);
+      if (distance > 30) input.move = direction(position, threat.position);
+      if (distance < 14) input.move = direction(threat.position, position);
+      const muzzle = { ...position, y: position.y + combatConfig.muzzleOffsetY };
+      const impact = findWeaponImpact(runtime.terrain, muzzle, threat.position, snapshot.combat.threats);
+      if (distance < 55) {
+        const heavy = protectionById.get(threat.id) === 'heavy';
+        input.fireSecondary =
+          snapshot.combat.resources.rockets > 0 && distance > 12 && (heavy || impact?.kind === 'terrain');
+        input.firePrimary = !heavy || !input.fireSecondary;
+        if (impact?.kind === 'terrain' && distance > 14) input.move = direction(position, threat.position);
+      }
+    } else if (operationDestination?.kind === 'interaction') {
+      moveToInteraction(input, position, operationDestination.position);
+    } else {
+      moveToInteraction(input, position, runtime.generated.mission.extractionPosition);
+    }
+
+    snapshot = runtime.step(sortieCommand(snapshot, input, aimPoint)).snapshot;
+  }
+
+  return {
+    runtime,
+    metrics: {
+      seed: runtime.descriptor.seed,
+      difficulty: runtime.descriptor.difficulty,
+      completionTick: snapshot.combat.tick,
+      armorRemaining: snapshot.combat.resources.armor,
+      fuelRemaining: snapshot.combat.resources.fuelTicks,
+      cannonRemaining: snapshot.combat.resources.cannonAmmo,
+      rocketsRemaining: snapshot.combat.resources.rockets,
+      collectedSupplies: snapshot.combat.supplies.filter(({ collected }) => collected).map(({ id }) => id),
+      disabledTargets: snapshot.combat.threats
+        .filter(({ id, armor }) => armor === 0 && requiredTargetIds.has(id))
+        .map(({ id }) => id),
+    },
+  };
+}
+
+type OperationsDestination =
+  | {
+      readonly kind: 'threat';
+      readonly id: string;
+      readonly position: WorldVector3;
+      readonly threat: SortieRuntime['snapshot']['combat']['threats'][number];
+    }
+  | { readonly kind: 'interaction'; readonly id: string; readonly position: WorldVector3 };
+
+function objectiveTargets(objectives: readonly PilotMissionObjective[]): ReadonlySet<string> {
+  return new Set(
+    objectives.flatMap((objective) => (objective.type === 'destroy' ? objective.targetIds : [])),
+  );
+}
+
+function shouldResupply(
+  resources: Readonly<{ fuelTicks: number; cannonAmmo: number; rockets: number }>,
+  heavyThreatRemains: boolean,
+): boolean {
+  return (
+    resources.fuelTicks <= 3_600 ||
+    resources.cannonAmmo <= 24 ||
+    (heavyThreatRemains && resources.rockets <= 1)
+  );
+}
+
+function moveToInteraction(input: FlightInput, position: WorldVector3, target: WorldVector3): void {
+  const distance = horizontalDistance(target, position);
+  input.hover = distance < 15;
+  input.move = direction(position, target, input.hover ? Math.min(1, distance / 4) : 1);
+  input.interact = input.hover;
+}
+
+function sortieCommand(
+  snapshot: SortieRuntime['snapshot'],
+  input: FlightInput,
+  aimPoint: WorldVector3 | null,
+): SortieCommand {
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'sortie-input',
+    tick: snapshot.combat.tick + 1,
+    playerId: snapshot.combat.flight.playerId,
+    input: { flight: input, aimPoint },
+  };
+}
+
+function nearest<T>(
+  values: readonly T[],
+  position: WorldVector3,
+  positionOf: (value: T) => WorldVector3 = (value) => (value as { readonly position: WorldVector3 }).position,
+): T | undefined {
+  return [...values].sort((first, second) => {
+    const distance =
+      horizontalDistance(positionOf(first), position) - horizontalDistance(positionOf(second), position);
+    if (distance !== 0) return distance;
+    return stableCandidateId(first).localeCompare(stableCandidateId(second));
+  })[0];
+}
+
+function stableCandidateId(value: unknown): string {
+  return typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string'
+    ? value.id
+    : '';
 }
 
 function direction(from: WorldVector3, to: WorldVector3, scale = 1): { x: number; z: number } {
