@@ -17,6 +17,7 @@ import {
   isForestGenerator,
   type GeneratedSortie,
 } from '../src/index.js';
+import { isAirfieldPatrolRouteClear } from '../src/airfield-response.js';
 
 const VERSION_PAIRS = [
   [AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION, CARGO_DESERT_FINE_GENERATOR_VERSION],
@@ -103,8 +104,37 @@ describe('airfield response generation', () => {
       const sortie = generateSortie(seed, AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION);
       if (sortie.combat.airfieldResponse) responses += 1;
     }
-    expect(responses).toBeGreaterThanOrEqual(6);
+    expect(responses).toBe(8);
   }, 300_000);
+
+  it('rejects a diagonal voxel corner overlapped by the authoritative collision AABB', () => {
+    const cargo = generateSortie(42, CARGO_DESERT_FINE_GENERATOR_VERSION);
+    const staged = addAirfieldResponse(cargo);
+    const response = staged.combat.airfieldResponse;
+    const airfield = staged.installations?.find(({ kind }) => kind === 'airfield');
+    const aircraft = staged.combat.threats?.find(({ id }) => id === response?.aircraftId);
+    if (!response || !airfield || !aircraft?.aerial) throw new Error('Expected staged aircraft fixture.');
+    const [origin, , corner] = aircraft.aerial.waypoints;
+    if (!origin || !corner) throw new Error('Expected rectangular airfield patrol.');
+    const voxelSize = staged.world.voxelSize;
+    const offset = voxelSize === 0.5 ? 1.75 : 1.875;
+    const center = {
+      x: corner.x + Math.sign(corner.x - origin.x) * offset,
+      z: corner.z + Math.sign(corner.z - origin.z) * offset,
+    };
+    expect(Math.hypot(center.x - corner.x, center.z - corner.z)).toBeGreaterThan(2);
+    staged.world.applyEdits([
+      {
+        coordinate: {
+          x: Math.floor(center.x / voxelSize),
+          y: Math.round(response.launchPad.position.y / voxelSize),
+          z: Math.floor(center.z / voxelSize),
+        },
+        materialId: 4,
+      },
+    ]);
+    expect(isAirfieldPatrolRouteClear(staged, airfield, aircraft.aerial.waypoints)).toBe(false);
+  }, 120_000);
 
   it('repeats response metadata, aircraft placement, route and all authoritative allocation', () => {
     const first = generateSortie(0xffff_ffff, AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION);

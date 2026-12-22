@@ -9,7 +9,7 @@ const LAUNCH_PAD_RADIUS = 3;
 const PARKED_CENTER_OFFSET = 1.1;
 const LAUNCH_DELAY_TICKS = 360;
 const CRUISE_CLEARANCE = 7;
-const AIRCRAFT_HALF_WIDTH = 2;
+const AIRCRAFT_COLLISION_HALF_WIDTH = 1.8;
 const PATROL_OFFSET = 10;
 const CANDIDATE_SALT = 0xa1f1_e1d5;
 const PAVED_MATERIALS = new Set([20, 21, 24]);
@@ -95,7 +95,7 @@ function collectCandidates(
       if (
         !waypoints ||
         !hasExactPavedSupport(sortie, position) ||
-        !hasClearRoute(sortie, airfield, waypoints) ||
+        !isAirfieldPatrolRouteClear(sortie, airfield, waypoints) ||
         !isClearOfCircles(position, LAUNCH_PAD_RADIUS, reserved) ||
         !isClearOfConvoy(position, LAUNCH_PAD_RADIUS, sortie.combat.roadRoutes ?? [])
       ) {
@@ -158,7 +158,7 @@ function hasExactPavedSupport(sortie: GeneratedSortie, position: Readonly<WorldV
   return sampled;
 }
 
-function hasClearRoute(
+export function isAirfieldPatrolRouteClear(
   sortie: GeneratedSortie,
   airfield: GeneratedInstallation,
   waypoints: readonly Point2[],
@@ -166,43 +166,77 @@ function hasClearRoute(
   for (let index = 0; index < waypoints.length; index += 1) {
     const start = waypoints[index]!;
     const end = waypoints[(index + 1) % waypoints.length]!;
+    if (
+      !isInset(start, airfield, AIRCRAFT_COLLISION_HALF_WIDTH) ||
+      !isInset(end, airfield, AIRCRAFT_COLLISION_HALF_WIDTH) ||
+      !hasSweptHullClearance(sortie, start, end, airfield.position.y)
+    )
+      return false;
     const distance = Math.hypot(end.x - start.x, end.z - start.z);
     const steps = Math.max(1, Math.ceil(distance / sortie.world.voxelSize));
     for (let step = 0; step <= steps; step += 1) {
       const ratio = step / steps;
-      const point = {
-        x: start.x + (end.x - start.x) * ratio,
-        z: start.z + (end.z - start.z) * ratio,
-      };
-      if (!isInset(point, airfield, AIRCRAFT_HALF_WIDTH)) return false;
-      if (!hasVerticalHullClearance(sortie, point, airfield.position.y)) return false;
-      if (!isClearOfConvoy(point, AIRCRAFT_HALF_WIDTH, sortie.combat.roadRoutes ?? [])) return false;
+      const point = { x: start.x + (end.x - start.x) * ratio, z: start.z + (end.z - start.z) * ratio };
+      if (!isClearOfConvoy(point, AIRCRAFT_COLLISION_HALF_WIDTH, sortie.combat.roadRoutes ?? []))
+        return false;
     }
   }
   return true;
 }
 
-function hasVerticalHullClearance(
+function hasSweptHullClearance(
   sortie: GeneratedSortie,
-  point: Readonly<Point2>,
+  start: Readonly<Point2>,
+  end: Readonly<Point2>,
   groundY: number,
 ): boolean {
   const scale = 1 / sortie.world.voxelSize;
-  const radiusCells = Math.ceil(AIRCRAFT_HALF_WIDTH * scale);
-  const centerX = Math.floor(point.x * scale);
-  const centerZ = Math.floor(point.z * scale);
+  const minX = Math.floor((Math.min(start.x, end.x) - AIRCRAFT_COLLISION_HALF_WIDTH) * scale);
+  const maxX = Math.ceil((Math.max(start.x, end.x) + AIRCRAFT_COLLISION_HALF_WIDTH) * scale);
+  const minZ = Math.floor((Math.min(start.z, end.z) - AIRCRAFT_COLLISION_HALF_WIDTH) * scale);
+  const maxZ = Math.ceil((Math.max(start.z, end.z) + AIRCRAFT_COLLISION_HALF_WIDTH) * scale);
   const topY = Math.ceil((groundY + CRUISE_CLEARANCE + 1) * scale);
-  for (let z = centerZ - radiusCells; z <= centerZ + radiusCells; z += 1) {
-    for (let x = centerX - radiusCells; x <= centerX + radiusCells; x += 1) {
-      const sampleX = (x + 0.5) / scale;
-      const sampleZ = (z + 0.5) / scale;
-      if (Math.hypot(sampleX - point.x, sampleZ - point.z) > AIRCRAFT_HALF_WIDTH) continue;
+  for (let z = minZ; z < maxZ; z += 1) {
+    for (let x = minX; x < maxX; x += 1) {
+      if (!segmentIntersectsExpandedVoxel(start, end, x, z, sortie.world.voxelSize)) continue;
       const surface = sortie.world.getColumnSurfaceHeight(x, z);
       if (surface === undefined || surface > groundY * scale) return false;
       for (let y = groundY * scale; y < topY; y += 1) {
         if (sortie.world.getVoxel(x, y, z) !== 0) return false;
       }
     }
+  }
+  return true;
+}
+
+function segmentIntersectsExpandedVoxel(
+  start: Readonly<Point2>,
+  end: Readonly<Point2>,
+  voxelX: number,
+  voxelZ: number,
+  voxelSize: number,
+): boolean {
+  const bounds = {
+    minX: voxelX * voxelSize - AIRCRAFT_COLLISION_HALF_WIDTH,
+    maxX: (voxelX + 1) * voxelSize + AIRCRAFT_COLLISION_HALF_WIDTH,
+    minZ: voxelZ * voxelSize - AIRCRAFT_COLLISION_HALF_WIDTH,
+    maxZ: (voxelZ + 1) * voxelSize + AIRCRAFT_COLLISION_HALF_WIDTH,
+  };
+  let minimum = 0;
+  let maximum = 1;
+  for (const [origin, delta, min, max] of [
+    [start.x, end.x - start.x, bounds.minX, bounds.maxX],
+    [start.z, end.z - start.z, bounds.minZ, bounds.maxZ],
+  ] as const) {
+    if (delta === 0) {
+      if (origin < min || origin > max) return false;
+      continue;
+    }
+    const first = (min - origin) / delta;
+    const second = (max - origin) / delta;
+    minimum = Math.max(minimum, Math.min(first, second));
+    maximum = Math.min(maximum, Math.max(first, second));
+    if (minimum > maximum) return false;
   }
   return true;
 }
