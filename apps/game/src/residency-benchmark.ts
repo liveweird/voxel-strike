@@ -45,6 +45,7 @@ import {
   WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   generateSortie,
   isExpandedGenerator,
+  isLargeBattlefieldGenerator,
   type GeneratedSortie,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
@@ -342,6 +343,8 @@ for (const benchmarkCase of selected) {
       tilesPerAxis: benchmarkCase.tilesPerAxis,
       basePhysicalSize,
       allocatedVoxelBytes: worldStats.allocatedVoxelBytes,
+      surfaceCacheBytes: generated.world.getSurfaceCacheBytes(),
+      waterSpanCount: generated.waterBodies?.reduce((count, body) => count + body.spans.length, 0) ?? 0,
       occupiedVoxels: worldStats.occupiedVoxels,
       allocatedChunks: worldStats.chunkCount,
       structures: generated.structures.length,
@@ -402,10 +405,10 @@ const output = {
   },
   caveats: [
     'NullEngine measures CPU geometry, Babylon buffer bookkeeping and real Havok-WASM collider construction; it does not measure native GPU rasterization or VRAM residency.',
-    'Tiled fixtures replicate seed-8 geometry for reproducible presentation/collider comparisons; expanded fixtures generate actual 256-unit authoritative worlds.',
+    'Tiled fixtures replicate seed-8 geometry for reproducible presentation/collider comparisons; expanded and large fixtures generate actual 256- and 512-unit authoritative worlds.',
     'The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles.',
     'Residency always uses the production paired render/collision path; eagerGeometryMode controls only the eager comparison.',
-    'Explosive chain fixture uses seed 42, normal deterministic combat commands and a warmed camera footprint centered on the selected installation. Post-ignition ticks are processed in eight-tick batches before synchronous dirty rebuild.',
+    'Explosive chain fixture uses seed 42 for 256-unit maps and seed 0 for Large, normal deterministic combat commands and a warmed camera footprint centered on the selected installation. Post-ignition ticks are processed in eight-tick batches before synchronous dirty rebuild.',
     'Reference flight measures seed 42 Standard authoritative step wall time excluding the pilot policy and Babylon rendering. Historical and operations pilots follow their respective mission objectives.',
   ],
   results,
@@ -514,7 +517,8 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
 }
 
 async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
-  const runtime = createLatestSortieRuntime(42, 'relaxed', version);
+  const seed = isLargeBattlefieldGenerator(version) ? 0 : 42;
+  const runtime = createLatestSortieRuntime(seed, 'relaxed', version);
   const initialCombat = runtime.snapshot.combat;
   if (initialCombat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION)
     throw new Error('Explosive workload requires format-3 combat.');
@@ -640,7 +644,7 @@ async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
     }
     if (!completed) throw new Error(`Generated chain ${version} did not detonate both props.`);
     return {
-      seed: 42,
+      seed,
       siteId: site.id,
       ignition,
       ignitionWallMs,
