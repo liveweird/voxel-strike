@@ -325,16 +325,16 @@ for (const benchmarkCase of selected) {
   const seed = benchmarkCase.seed ?? 8;
   const generatedAt = performance.now();
   const generated = generateSortie(seed, benchmarkCase.version);
-  const generationMs = performance.now() - generatedAt;
-  const airfieldResponse = benchmarkCase.airfieldBaselineVersion
-    ? benchmarkAirfieldResponse(benchmarkCase.version, benchmarkCase.airfieldBaselineVersion, generated)
-    : undefined;
   const terrain = new SortieTerrain(
     generated.world,
     generated.structures,
     generated.waterBodies,
     generated.combat.explosives?.map(({ id }) => id),
   );
+  const generationMs = performance.now() - generatedAt;
+  const airfieldResponse = benchmarkCase.airfieldBaselineVersion
+    ? benchmarkAirfieldResponse(benchmarkCase.version, benchmarkCase.airfieldBaselineVersion, generated)
+    : undefined;
   const worldStats = generated.world.getStats();
   const basePhysicalSize = generated.mission.worldSize.x;
   if (basePhysicalSize * benchmarkCase.tilesPerAxis !== benchmarkCase.physicalSize) {
@@ -456,7 +456,7 @@ const output = {
   recordedAt: new Date().toISOString(),
   runtime: { node: process.version, platform: process.platform, arch: process.arch },
   benchmark: {
-    seed: 8,
+    ...(selected.every(({ seed }) => (seed ?? 8) === 8) ? { seed: 8 } : {}),
     fixtureSeeds: Object.fromEntries(selected.map(({ id, seed }) => [id, seed ?? 8])),
     eagerGeometryMode: options.eagerGeometryMode,
     fixtureIds: selected.map(({ id }) => id),
