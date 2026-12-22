@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-22
+
 ### Added
 
 - Eight original voxel installation modules, including hangars, barracks, command and radar buildings, depots, watchtowers, hardened shelters and perimeter panels. Each supports localized damage and independent structural collapse.
@@ -12,6 +14,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Changed
 
 - New Expanded deployments select installations while previous saved or linked generator identities retain their established content.
+
+### Validation
+
+- All 1,149 automated tests, static checks, generated contract verification, production build and production dependency audit passed. All 96 reference sorties passed with the four new generator identities. Three production-style Chromium scenarios passed, including ordinary site approach and save restoration. [Evidence](docs/performance-results/2026-12-22-v038-installations/README.md).
 
 ## [0.37.0] - 2026-12-22
 

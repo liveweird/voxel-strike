@@ -266,13 +266,15 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: browser deployment, traversal, bridge damage and restoration; comparative CPU residency measurements and native GPU observations, independent reviews and release gates.
   - Evidence: 1,113 automated tests, static/contract checks, build and dependency audit pass. Three production-style Chromium scenarios include an actual rendered-water pixel assertion. Native desert Fine crossing reports 272,568 bytes of surface buffers, 154/256 peak admitted chunks, and exploratory 31/44 ms frame p95/p99 during concurrent workloads. Extra fine remains optional due startup and fast traversal tails. [Full report](../docs/performance-results/2026-12-21-v037-water/README.md).
 
-- [ ] **6.28 Destructible installation modules and dry site planning (VS-034, v0.38)**
+- [x] **6.28 Destructible installation modules and dry site planning (VS-034, v0.38)**
   - Implement modular military architecture, paved runways and access roads on dry reserved terrain, with deterministic site placement and independently rooted structures. Keep previous operational clearances and hydrology intact.
   - Acceptance: both densities and biomes generate recognizable installations with valid ownership, support, paving, road connections and vegetation exclusions across representative seeds. Local blasts edit the authoritative structures and do not leave unsupported pieces.
+  - Evidence: eight module tests, 23 installation-generation tests and ordinary-command rocket/replay regression pass. Review findings on watchtower support, placement fallback and road grading were resolved. [Evidence](../docs/performance-results/2026-12-22-v038-installations/README.md).
 
-- [ ] **6.29 Versioned deployment and installation validation (VS-034, v0.38)**
+- [x] **6.29 Versioned deployment and installation validation (VS-034, v0.38)**
   - Route new expanded deployments to 1.32–1.35, preserve old links and saves, validate site traversal and replay. Measure generation, residency and practical browser rendering; check reference-sortie completion and publish the verified static preview.
   - Acceptance: version selection, historical compatibility, ordinary deployment/flyover, replay reconstruction, comparative workloads, focused tests and full release checks pass. Record remaining playtest and performance items in the backlog.
+  - Evidence: 1,149 automated tests and static/build/audit gates, all 96 reference sorties, three production-style Chromium scenarios and comparative CPU site blast/residency measurements passed. Native startup was verified; controlled site flyover measurements remain VS-007. [Evidence](../docs/performance-results/2026-12-22-v038-installations/README.md).
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
