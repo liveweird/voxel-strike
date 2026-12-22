@@ -244,11 +244,14 @@ button:disabled {
   border-color: #9c9b8a;
 }
 #objective-list[data-operations='true'] li {
-  padding: 5px 0;
+  padding: 4px 0;
 }
 .mission-panel:has(#objective-list[data-operations='true']) {
   padding-top: 10px;
   padding-bottom: 10px;
+}
+.mission-panel:has(#objective-list[data-operations='true']) #mission-brief {
+  margin-bottom: 6px;
 }
 .mission-panel:has(#objective-list[data-operations='true']) h2 {
   margin-top: 6px;

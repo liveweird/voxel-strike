@@ -56,9 +56,7 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
   const issues: string[] = [];
   const objectiveIds = new Set<string>();
   const destroyObjectiveIds = new Set(
-    mission.objectives
-      .filter((objective) => objective.type === 'destroy')
-      .map((objective) => objective.id),
+    mission.objectives.filter((objective) => objective.type === 'destroy').map((objective) => objective.id),
   );
 
   const checkPosition = (path: string, position: MissionPosition): void => {

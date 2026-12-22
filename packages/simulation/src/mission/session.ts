@@ -43,9 +43,7 @@ export type ObjectiveAvailabilityInput =
       readonly prerequisiteIds?: readonly string[];
     };
 
-export type ObjectiveAvailabilityProgress = Readonly<
-  Pick<ObjectiveProgress, 'id' | 'status'>
->;
+export type ObjectiveAvailabilityProgress = Readonly<Pick<ObjectiveProgress, 'id' | 'status'>>;
 
 /** Returns whether an objective may progress from the supplied authoritative objective state. */
 export function isObjectiveAvailable(

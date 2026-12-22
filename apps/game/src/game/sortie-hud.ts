@@ -234,7 +234,9 @@ export class SortieHud {
         : supply
           ? 'Hold Space + E to resupply'
           : nearInteraction
-            ? 'Hold Space + E and stabilize'
+            ? this.#objectives.dataset.operations === 'true'
+              ? 'Center over marker · hold Space + E'
+              : 'Hold Space + E and stabilize'
             : '';
     if (this.#hint.textContent !== hint) this.#hint.textContent = hint;
   }
