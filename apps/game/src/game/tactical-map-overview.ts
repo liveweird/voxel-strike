@@ -63,6 +63,8 @@ export class TacticalMapOverview {
   readonly #originParent: ParentNode;
   readonly #originNextSibling: ChildNode | null;
   #active = false;
+  #overviewSize: number | undefined;
+  #overviewPixelRatio: number | undefined;
 
   constructor(
     private readonly elements: TacticalMapOverviewElements,
@@ -96,8 +98,8 @@ export class TacticalMapOverview {
     this.elements.waypointDistance.textContent = summary.distance;
   }
 
-  resize(): void {
-    if (!this.#active) return;
+  resize(): boolean {
+    if (!this.#active) return false;
     const cardRect = this.elements.pauseCard.getBoundingClientRect();
     const canvasRect = this.elements.mapCanvas.getBoundingClientRect();
     const mapMountRect = this.elements.mapMount.getBoundingClientRect();
@@ -114,11 +116,17 @@ export class TacticalMapOverview {
         this.viewport.innerHeight - DIALOG_MARGIN - nonMapHeight,
       ),
     );
+    const size = Math.floor(logicalSize);
+    const pixelRatio = Math.min(2, Math.max(1, this.viewport.devicePixelRatio || 1));
+    if (size === this.#overviewSize && pixelRatio === this.#overviewPixelRatio) return false;
+    this.#overviewSize = size;
+    this.#overviewPixelRatio = pixelRatio;
     this.renderer.setViewport({
-      logicalSize: { width: Math.floor(logicalSize), height: Math.floor(logicalSize) },
-      pixelRatio: Math.min(2, Math.max(1, this.viewport.devicePixelRatio || 1)),
+      logicalSize: { width: size, height: size },
+      pixelRatio,
       mode: 'overview',
     });
+    return true;
   }
 
   close(): void {
@@ -132,6 +140,8 @@ export class TacticalMapOverview {
     this.elements.panel.hidden = true;
     delete this.elements.pauseCard.dataset.pauseView;
     this.elements.pauseTitle.textContent = 'Paused';
+    this.#overviewSize = undefined;
+    this.#overviewPixelRatio = undefined;
     this.renderer.setViewport({
       logicalSize: { width: MINIMAP_SIZE, height: MINIMAP_SIZE },
       pixelRatio: 1,

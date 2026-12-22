@@ -39,6 +39,8 @@
 }
 
 .tactical-map-mount {
+  display: grid;
+  justify-items: center;
   min-width: 0;
 }
 
@@ -58,12 +60,26 @@
 }
 
 #pause-dialog .map-title {
+  justify-content: flex-end;
   margin-bottom: 5px;
+}
+
+#pause-dialog .map-title h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#pause-dialog #map {
+  margin-inline: auto;
 }
 
 #pause-dialog .map-legend,
 #pause-dialog .tactical-map:has(#explosive-key:not([hidden])) .map-legend {
-  justify-content: flex-start;
+  justify-content: center;
   gap: 3px 8px;
   margin-top: 5px;
 }

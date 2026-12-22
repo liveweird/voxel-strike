@@ -1149,7 +1149,7 @@ function resize(): void {
   canvas.dataset.cameraFraming = cameraFraming;
   resizeFlightCamera(engine, camera, viewHeight);
   canvas.dataset.cameraViewHeight = ((camera.orthoTop ?? 0) - (camera.orthoBottom ?? 0)).toFixed(2);
-  mapOverview.resize();
+  if (mapOverview.resize()) updateHud(performance.now());
 }
 
 getElement<HTMLFormElement>('seed-form').addEventListener(

@@ -71,6 +71,7 @@ describe('tactical map overview', () => {
       pixelRatio: 2,
       mode: 'overview',
     });
+    expect(overview.resize()).toBe(false);
 
     overview.close();
 
@@ -122,7 +123,7 @@ describe('tactical map overview', () => {
 
     viewport.innerWidth = 1_024;
     viewport.innerHeight = 600;
-    overview.resize();
+    expect(overview.resize()).toBe(true);
 
     expect(canvasSize).toBe(367);
     expect(setViewport).toHaveBeenLastCalledWith({
