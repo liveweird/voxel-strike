@@ -122,9 +122,9 @@ Versions `1.44.0`–`1.47.0` add one optional two- or three-vehicle road convoy 
 operation biome and density combinations. Generation captures the original connected road network
 before operation objectives replace its historical landmark, including the exact half-unit-corrected
 installation access roads. It then validates 48–160 world-unit open runs against the completed terrain,
-water, actors, site reservations, modules and vegetation using the same support evaluator as runtime.
+water, actors, player and interaction pads, site reservations, modules and vegetation using the same support evaluator as runtime.
 Unsafe or overly steep spans split the network; water is accepted only where an intact dry deck supports
 the full vehicle footprint, and safe river crossings rank ahead of ordinary road runs. The convoy uses
 existing UAZ-469, BTR-80 and BMP-2 equipment and combat profiles, remains outside mission targets and
-does not alter supplies or player resources. No feasible minimum run is a generation error rather than
-an unsafe fallback. Published `1.40.0`–`1.43.0` output remains unchanged.
+does not alter supplies or player resources. When no feasible minimum run exists, the operation
+remains playable without a convoy. Published `1.40.0`–`1.43.0` output remains unchanged.

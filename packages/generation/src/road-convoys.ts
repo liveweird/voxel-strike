@@ -16,7 +16,6 @@ export type CapturedRoadNetwork = readonly (readonly InfrastructurePoint[])[];
 
 const ROUTE_ID = 'road-convoy-route';
 const CONVOY_SALT = 0xc04f_0a42;
-const MINIMUM_ROUTE_LENGTH = 48;
 // Keep emitted paths safely above the public minimum after floating-point interpolation.
 const MINIMUM_AUTHORED_ROUTE_LENGTH = 48.01;
 const MAXIMUM_ROUTE_LENGTH = 160;
@@ -126,6 +125,7 @@ export function captureRoadNetwork(sortie: GeneratedSortie): CapturedRoadNetwork
 export function addRoadConvoy(sortie: GeneratedSortie, roads: CapturedRoadNetwork): GeneratedSortie {
   const environment = createEnvironment(sortie);
   const route = selectRoute(sortie, roads, environment);
+  if (!route) return sortie;
   const prepared = prepareRoadConvoyRoute(route, environment);
   const random = new SeededRandom((sortie.mission.seed ^ CONVOY_SALT) >>> 0);
   const count = random.boolean() ? 3 : 2;
@@ -173,7 +173,7 @@ function selectRoute(
   sortie: GeneratedSortie,
   roads: CapturedRoadNetwork,
   environment: FlightEnvironment,
-): RoadConvoyRouteDefinition {
+): RoadConvoyRouteDefinition | undefined {
   const candidates: RouteCandidate[] = [];
   const reservations = createReservationIndex(sortie);
   for (const [roadIndex, road] of roads.entries()) {
@@ -200,9 +200,7 @@ function selectRoute(
       if (!(error instanceof RangeError)) throw error;
     }
   }
-  throw new Error(
-    `Unable to find a ${MINIMUM_ROUTE_LENGTH}m safe road-convoy route for seed ${sortie.mission.seed}.`,
-  );
+  return undefined;
 }
 
 function collectRunCandidates(
@@ -297,6 +295,9 @@ function createReservationIndex(sortie: GeneratedSortie): ReservationIndex {
       radius: groundFootprintRadius ?? radius,
     })),
     ...(sortie.combat.supplies ?? []).map(({ position, radius }) => ({ position, radius })),
+    ...sortie.landmarks
+      .filter(({ kind }) => kind === 'spawn' || kind === 'extraction' || kind === 'objective')
+      .map(({ position, radius }) => ({ position, radius })),
   ];
   const occupiedColumns = new Set<string>();
   for (const structure of sortie.structures) {
