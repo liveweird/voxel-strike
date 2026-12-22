@@ -15,6 +15,7 @@ import {
 
 import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
+import { cloneCargoDrops, updateCargoDrops } from './cargo.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
 import { updateThreats } from './threats.js';
@@ -52,6 +53,7 @@ const MAX_SPEED_PER_TICK = 256;
 const MAX_EXPLOSIVES = 16;
 const MAX_EXPLOSIVE_VOXELS = 4_096;
 const MAX_ROAD_ROUTES = 64;
+const MAX_CARGO_EXCLUDED_AREAS = 64;
 
 export function createCombatSession(
   definition: CombatDefinition,
@@ -156,6 +158,7 @@ export function createCombatSession(
         resources: { ...supply.resources },
       }))
       .sort((a, b) => a.id.localeCompare(b.id)),
+    cargoDrops: cloneCargoDrops(definition.cargoDrops ?? []),
     explosives: [...(definition.explosives ?? [])]
       .map((explosive) => {
         const initialVoxelCount = environment.structureVoxelCount!(explosive.id)!;
@@ -241,6 +244,7 @@ export function createCombatSession(
       processExplosiveDetonation(state, command.tick, environment, sessionConfig, emit, commitDestruction);
       processRocketLaunch(state, command, environment, sessionConfig, emit);
       updateThreats(state, command.tick, environment, sessionConfig, emit);
+      updateCargoDrops(state, environment, sessionConfig, command.tick, destructionCommits);
       processSupplies(state, command, environment, sessionConfig, capacities, emit);
       applyFailure(state, emit);
 
@@ -745,6 +749,7 @@ function processSupplies(
     (environment.surfaceHeight(state.flight.position.x, state.flight.position.z) ?? -Infinity) >= waterLevel;
   for (const supply of state.supplies) {
     if (supply.collected) continue;
+    if (supply.availableAfterTick !== undefined && command.tick <= supply.availableAfterTick) continue;
     const inRange = distanceBetween(state.flight.position, supply.position) <= supply.radius;
     const stable =
       command.input.flight.interact &&
@@ -872,7 +877,13 @@ function validateDefinition(definition: CombatDefinition): void {
     if (routeIds.has(route.id)) throw new RangeError(`Duplicate road convoy route ${route.id}.`);
     routeIds.add(route.id);
   }
-  const actorCount = (definition.threats?.length ?? 0) + (definition.supplies?.length ?? 0);
+  if ((definition.cargoDrops?.length ?? 0) > 1) {
+    throw new RangeError('Combat definitions support at most one cargo drop.');
+  }
+  const actorCount =
+    (definition.threats?.length ?? 0) +
+    (definition.supplies?.length ?? 0) +
+    (definition.cargoDrops?.length ?? 0);
   if (actorCount > MAX_ACTORS)
     throw new RangeError(`Combat definitions support at most ${MAX_ACTORS} actors.`);
   const ids = new Set<string>([definition.playerId]);
@@ -929,6 +940,61 @@ function validateDefinition(definition: CombatDefinition): void {
     for (const value of Object.values(supply.resources))
       if (!Number.isSafeInteger(value) || value < 0 || value > MAX_RESOURCE)
         throw new RangeError(`Supply ${supply.id} resources must be nonnegative bounded safe integers.`);
+  }
+  for (const cargo of definition.cargoDrops ?? []) {
+    if (!validateContract('StableId', cargo.carrierId)) {
+      throw new RangeError(`Cargo carrier id ${cargo.carrierId} is invalid.`);
+    }
+    if (!validateContract('StableId', cargo.supplyId)) {
+      throw new RangeError(`Cargo supply id ${cargo.supplyId} is invalid.`);
+    }
+    if (ids.has(cargo.supplyId)) throw new RangeError(`Duplicate combat identity ${cargo.supplyId}.`);
+    ids.add(cargo.supplyId);
+    const carrier = definition.threats?.find(({ id }) => id === cargo.carrierId);
+    if (!carrier?.roadTravel || carrier.aerial) {
+      throw new RangeError(`Cargo carrier ${cargo.carrierId} must be an existing ground convoy actor.`);
+    }
+    if (!Number.isFinite(cargo.radius) || cargo.radius <= 0 || cargo.radius > MAX_COMBAT_DISTANCE) {
+      throw new RangeError(`Cargo supply ${cargo.supplyId} must have a finite positive radius.`);
+    }
+    if (
+      !Number.isSafeInteger(cargo.interactionTicks) ||
+      cargo.interactionTicks <= 0 ||
+      cargo.interactionTicks > MAX_COMBAT_TICKS
+    ) {
+      throw new RangeError(`Cargo supply ${cargo.supplyId} interaction ticks must be positive and bounded.`);
+    }
+    if (
+      Object.keys(cargo.resources).some(
+        (key) => !RESOURCE_KEYS.includes(key as (typeof RESOURCE_KEYS)[number]),
+      )
+    ) {
+      throw new RangeError(`Cargo supply ${cargo.supplyId} resources contain an unsupported key.`);
+    }
+    for (const value of Object.values(cargo.resources)) {
+      if (!Number.isSafeInteger(value) || value < 0 || value > MAX_RESOURCE) {
+        throw new RangeError(
+          `Cargo supply ${cargo.supplyId} resources must be nonnegative bounded safe integers.`,
+        );
+      }
+    }
+    if (cargo.excludedAreas.length > MAX_CARGO_EXCLUDED_AREAS) {
+      throw new RangeError(
+        `Cargo supply ${cargo.supplyId} supports at most ${MAX_CARGO_EXCLUDED_AREAS} excluded areas.`,
+      );
+    }
+    for (const area of cargo.excludedAreas) {
+      if (
+        ![area.position.x, area.position.y, area.position.z, area.radius].every(Number.isFinite) ||
+        Math.abs(area.position.x) > MAX_COMBAT_DISTANCE ||
+        Math.abs(area.position.y) > MAX_COMBAT_DISTANCE ||
+        Math.abs(area.position.z) > MAX_COMBAT_DISTANCE ||
+        area.radius <= 0 ||
+        area.radius > MAX_COMBAT_DISTANCE
+      ) {
+        throw new RangeError(`Cargo supply ${cargo.supplyId} excluded areas must have finite geometry.`);
+      }
+    }
   }
 }
 

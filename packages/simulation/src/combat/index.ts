@@ -11,6 +11,7 @@ export {
 export { findWeaponImpact, resolveAimDirection, weaponMuzzlePosition, type WeaponImpact } from './weapons.js';
 export type {
   CannonConfig,
+  CargoDropDefinition,
   AerialPatrolDefinition,
   AerialThreatConfig,
   CollisionDamageConfig,
