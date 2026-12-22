@@ -18,6 +18,7 @@ import { airfieldMarkerCue } from './target-indicators.js';
 function response(
   phase: AirfieldResponseSnapshot['phase'],
   launchTicksRemaining = 0,
+  lifted = false,
 ): AirfieldResponseSnapshot {
   return {
     formatVersion: '1.0.0',
@@ -25,6 +26,47 @@ function response(
     installationId: 'airfield-installation',
     phase,
     launchTicksRemaining,
+    lifted,
+  };
+}
+
+function createAircraftPresentation() {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
+  const runtime = createSortieRuntimeFromDescriptor(
+    latestSortieDescriptor(0, 'relaxed', AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION),
+  );
+  const snapshot = structuredClone(runtime.snapshot);
+  const aircraft = snapshot.combat.threats.find(({ id }) => id === 'helicopter-patrol');
+  if (!aircraft) throw new Error('Expected generated airfield response aircraft');
+  const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+  const root = scene.getTransformNodeByName('enemy-helicopter-patrol-root');
+  if (!root) throw new Error('Expected airfield aircraft root');
+  return {
+    engine,
+    scene,
+    runtime,
+    snapshot,
+    aircraft,
+    visuals,
+    root,
+    dispose(): void {
+      visuals.dispose();
+      scene.dispose();
+      engine.dispose();
+    },
+  };
+}
+
+function destroyAircraft(targetId: string) {
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    eventId: `${targetId}-destroyed`,
+    sequence: 0,
+    tick: 1,
+    type: 'actor-destroyed' as const,
+    targetId,
   };
 }
 
@@ -59,22 +101,13 @@ describe('airfield response cues', () => {
 
 describe('airfield response aircraft presentation', () => {
   it('holds parked rotors, spools during warning, takes off, and settles a grounded wreck immediately', () => {
-    const engine = new NullEngine();
-    const scene = new Scene(engine);
-    const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
-    const runtime = createSortieRuntimeFromDescriptor(
-      latestSortieDescriptor(0, 'relaxed', AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION),
-    );
-    const snapshot = structuredClone(runtime.snapshot);
-    const aircraft = snapshot.combat.threats.find(({ id }) => id === 'helicopter-patrol');
-    if (!aircraft) throw new Error('Expected generated airfield response aircraft');
-    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    const presentation = createAircraftPresentation();
+    const { aircraft, root, runtime, scene, snapshot, visuals } = presentation;
 
     try {
       const rotor = scene.getTransformNodeByName('enemy-helicopter-patrol-mi24-main-rotor');
-      const root = scene.getTransformNodeByName('enemy-helicopter-patrol-root');
       const coil = scene.getMeshByName('aircraft-windup-helicopter-patrol');
-      if (!rotor || !root || !coil) throw new Error('Expected airfield aircraft presentation');
+      if (!rotor || !coil) throw new Error('Expected airfield aircraft presentation');
       const blur = root.getChildMeshes().filter(({ name }) => name.endsWith('-blur'));
       const parkedRotor = rotor.rotation.y;
 
@@ -94,16 +127,7 @@ describe('airfield response aircraft presentation', () => {
       expect(coil.isEnabled()).toBe(false);
 
       aircraft.armor = 0;
-      visuals.consumeEvents([
-        {
-          formatVersion: CONTRACT_FORMAT_VERSION,
-          eventId: 'parked-aircraft-destroyed',
-          sequence: 0,
-          tick: 1,
-          type: 'actor-destroyed',
-          targetId: aircraft.id,
-        },
-      ]);
+      visuals.consumeEvents([destroyAircraft(aircraft.id)]);
       visuals.update(snapshot, 0, 3, 0, response('destroyed'));
       const ground = runtime.terrain.surfaceHeight(aircraft.position.x, aircraft.position.z) ?? 0;
       expect(root.position.y).toBeCloseTo(ground + 1.1);
@@ -114,9 +138,51 @@ describe('airfield response aircraft presentation', () => {
       expect(root.isDisposed()).toBe(true);
       expect(visuals.aerialWreckPositions.size).toBe(0);
     } finally {
-      visuals.dispose();
-      scene.dispose();
-      engine.dispose();
+      presentation.dispose();
+    }
+  }, 30_000);
+
+  it.each([
+    ['just after liftoff', 0.05],
+    ['during active flight', 7],
+  ])(
+    'keeps ordinary crash animation for a response aircraft destroyed %s',
+    (_label, altitude) => {
+      const presentation = createAircraftPresentation();
+      const { aircraft, root, runtime, snapshot, visuals } = presentation;
+      try {
+        const ground = runtime.terrain.surfaceHeight(aircraft.position.x, aircraft.position.z) ?? 0;
+        aircraft.position.y = ground + 1.1 + altitude;
+        aircraft.armor = 0;
+        visuals.consumeEvents([destroyAircraft(aircraft.id)]);
+
+        visuals.update(snapshot, 0, 0, 0, response('destroyed', 0, true));
+        const deathHeight = aircraft.position.y;
+        expect(root.position.y).toBeCloseTo(deathHeight);
+        expect(root.position.y).toBeGreaterThan(ground + 1.1);
+
+        visuals.update(snapshot, 0, 0, 0.1, response('destroyed', 0, true));
+        expect(root.position.y).toBeLessThan(deathHeight);
+        expect(root.position.y).toBeGreaterThanOrEqual(ground + 1.1);
+      } finally {
+        presentation.dispose();
+      }
+    },
+    30_000,
+  );
+
+  it('restores a previously lifted destroyed response aircraft as an already settled wreck', () => {
+    const presentation = createAircraftPresentation();
+    const { aircraft, root, runtime, snapshot, visuals } = presentation;
+    try {
+      const ground = runtime.terrain.surfaceHeight(aircraft.position.x, aircraft.position.z) ?? 0;
+      aircraft.position.y = ground + 8;
+      aircraft.armor = 0;
+
+      visuals.update(snapshot, 0, 0, 0, response('destroyed', 0, true));
+      expect(root.position.y).toBeCloseTo(ground + 1.1);
+    } finally {
+      presentation.dispose();
     }
   }, 30_000);
 });

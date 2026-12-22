@@ -110,11 +110,7 @@ export function createAerialThreatView(
           crashed = true;
           const ground = surfaceHeight(snapshot.position.x, snapshot.position.z) ?? 0;
           const restingHeight = ground + WRECK_CLEARANCE;
-          const groundedResponseWreck =
-            response !== undefined &&
-            (response.phase === 'ready' ||
-              response.phase === 'warning' ||
-              (response.phase === 'destroyed' && snapshot.position.y <= restingHeight + 0.35));
+          const groundedResponseWreck = response?.phase === 'destroyed' && !response.lifted;
           root.position.set(
             snapshot.position.x,
             groundedResponseWreck ? restingHeight : snapshot.position.y,
