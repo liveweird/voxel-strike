@@ -21,7 +21,7 @@ export interface CheckpointStructureShot {
   readonly voxel: { readonly x: number; readonly y: number; readonly z: number };
 }
 
-/** Finds a reachable owned roadside structure cell using only ordinary movement and weapon queries. */
+/** Finds a reachable owned structure cell using only ordinary movement and weapon queries. */
 export function approachCheckpointStructure(
   runtime: SortieRuntime,
   targetStructureId?: string,
@@ -29,9 +29,8 @@ export function approachCheckpointStructure(
   const { world, structures } = runtime.generated;
   const spawn = runtime.snapshot.combat.flight.position;
   const candidates = structures
-    .filter(
-      ({ id }) =>
-        id.startsWith('large-checkpoint-') && (targetStructureId === undefined || id === targetStructureId),
+    .filter(({ id }) =>
+      targetStructureId === undefined ? id.startsWith('large-checkpoint-') : id === targetStructureId,
     )
     .map(({ id, cells }) => {
       const points = cells.map(({ x, y, z }) => ({
@@ -51,7 +50,7 @@ export function approachCheckpointStructure(
     })
     .sort((left, right) => distance(spawn, left.center) - distance(spawn, right.center));
   const target = candidates[0];
-  if (!target) throw new Error('Expected generated roadside checkpoint infrastructure.');
+  if (!target) throw new Error('Expected the generated owned structure.');
   const owned = new Set(target.cells.map(({ x, y, z }) => `${x},${y},${z}`));
   const muzzleOffset = resolveSortieRules(runtime.descriptor).combat.muzzleOffsetY;
   for (let tick = 0; tick < 2400 && runtime.snapshot.status === 'active'; tick += 1) {
@@ -81,7 +80,7 @@ export function approachCheckpointStructure(
       },
     });
   }
-  throw new Error('No visible roadside checkpoint structure reached using ordinary flight.');
+  throw new Error('No visible owned structure reached using ordinary flight.');
 }
 
 export function fireCheckpointRocket(runtime: SortieRuntime, shot: CheckpointStructureShot) {

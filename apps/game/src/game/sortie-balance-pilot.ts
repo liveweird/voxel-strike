@@ -11,6 +11,7 @@ import {
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
+  isStrategicBatteryGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
 } from '@voxel-strike/generation';
@@ -74,6 +75,7 @@ export function flyReferenceSortie(
     isCargoGenerator(runtime.descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) ||
     isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
+    isStrategicBatteryGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);
@@ -199,7 +201,8 @@ function flyOperationsReferenceSortie(
   const handlesLargeCheckpoints =
     isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) ||
-    isWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
+    isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
+    isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
   let snapshot = runtime.snapshot;
   while (snapshot.status === 'active' && snapshot.combat.tick < maximumTicks) {
     const position = snapshot.combat.flight.position;

@@ -29,6 +29,7 @@ import {
   AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
   WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
@@ -54,6 +55,7 @@ import {
   isExpandedGenerator,
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
+  isStrategicBatteryGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   type GeneratedSortie,
@@ -314,6 +316,12 @@ const CASES: readonly BenchmarkCase[] = [
     tilesPerAxis: 1,
   },
   {
+    id: 'strategic-battery-desert-fine-512',
+    version: STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 512,
+    tilesPerAxis: 1,
+  },
+  {
     id: 'cargo-desert-fine-256',
     version: CARGO_DESERT_FINE_GENERATOR_VERSION,
     physicalSize: 256,
@@ -482,7 +490,10 @@ for (const benchmarkCase of selected) {
     ? benchmarkCargoRecovery(benchmarkCase.version)
     : undefined;
   const checkpointDamage = isCheckpointInfrastructureGenerator(benchmarkCase.version)
-    ? await benchmarkCheckpointDamage(benchmarkCase.version)
+    ? await benchmarkOwnedStructureDamage(benchmarkCase.version)
+    : undefined;
+  const strategicRadarDamage = isStrategicBatteryGenerator(benchmarkCase.version)
+    ? await benchmarkOwnedStructureDamage(benchmarkCase.version, 'large-missile-site-radar')
     : undefined;
   results.push({
     ...result,
@@ -491,6 +502,7 @@ for (const benchmarkCase of selected) {
     ...(referenceFlight === undefined ? {} : { referenceFlight }),
     ...(airfieldResponse === undefined ? {} : { airfieldResponse }),
     ...(checkpointDamage === undefined ? {} : { checkpointDamage }),
+    ...(strategicRadarDamage === undefined ? {} : { strategicRadarDamage }),
   });
   console.log(JSON.stringify(results.at(-1)));
 }
@@ -517,15 +529,17 @@ const output = {
 };
 await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
 
-/** Measures one real guard-hut rocket impact through ordinary flight and weapon commands. */
-async function benchmarkCheckpointDamage(version: SortieGeneratorVersion) {
+/** Measures one real owned-structure rocket impact through ordinary flight and weapon commands. */
+async function benchmarkOwnedStructureDamage(version: SortieGeneratorVersion, structureId?: string) {
   const runtime = createLatestSortieRuntime(42, 'relaxed', version);
-  const hut = runtime.generated.structures.find(
-    ({ id }) => id.startsWith('large-checkpoint-') && id.endsWith('-guard-hut'),
+  const structure = runtime.generated.structures.find(({ id }) =>
+    structureId === undefined
+      ? id.startsWith('large-checkpoint-') && id.endsWith('-guard-hut')
+      : id === structureId,
   );
-  if (!hut) throw new Error(`Checkpoint CPU fixture ${version} has no guard hut.`);
-  const owned = new Set(hut.cells.map(({ x, y, z }) => `${x},${y},${z}`));
-  const initialOwnedCells = hut.cells.filter(
+  if (!structure) throw new Error(`Owned structure CPU fixture ${version} has no requested structure.`);
+  const owned = new Set(structure.cells.map(({ x, y, z }) => `${x},${y},${z}`));
+  const initialOwnedCells = structure.cells.filter(
     ({ x, y, z }) => runtime.generated.world.getVoxel(x, y, z) !== 0,
   ).length;
   const approachSamples: number[] = [];
@@ -596,12 +610,12 @@ async function benchmarkCheckpointDamage(version: SortieGeneratorVersion) {
     },
   };
 
-  const shot = approachCheckpointStructure(measured, hut.id);
-  const center = hut.cells.reduce(
+  const shot = approachCheckpointStructure(measured, structure.id);
+  const center = structure.cells.reduce(
     (sum, { x, y, z }) => ({
-      x: sum.x + ((x + 0.5) * runtime.generated.world.voxelSize) / hut.cells.length,
-      y: sum.y + ((y + 0.5) * runtime.generated.world.voxelSize) / hut.cells.length,
-      z: sum.z + ((z + 0.5) * runtime.generated.world.voxelSize) / hut.cells.length,
+      x: sum.x + ((x + 0.5) * runtime.generated.world.voxelSize) / structure.cells.length,
+      y: sum.y + ((y + 0.5) * runtime.generated.world.voxelSize) / structure.cells.length,
+      z: sum.z + ((z + 0.5) * runtime.generated.world.voxelSize) / structure.cells.length,
     }),
     { x: 0, y: 0, z: 0 },
   );
@@ -653,14 +667,15 @@ async function benchmarkCheckpointDamage(version: SortieGeneratorVersion) {
     ) {
       stepCheckpoint(measured);
     }
-    if (!damageStep) throw new Error(`Checkpoint CPU fixture ${version} did not damage ${hut.id}.`);
-    const finalOwnedCells = hut.cells.filter(
+    if (!damageStep)
+      throw new Error(`Owned structure CPU fixture ${version} did not damage ${structure.id}.`);
+    const finalOwnedCells = structure.cells.filter(
       ({ x, y, z }) => runtime.generated.world.getVoxel(x, y, z) !== 0,
     ).length;
     return {
       seed: 42,
-      structureId: hut.id,
-      authoredCells: hut.cells.length,
+      structureId: structure.id,
+      authoredCells: structure.cells.length,
       initialOwnedCells,
       finalOwnedCells,
       outcome: finalOwnedCells === 0 ? 'demolished' : 'damaged',
@@ -1129,7 +1144,8 @@ async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
     isLargeBattlefieldGenerator(version) ||
     isLargeOperationsGenerator(version) ||
     isCheckpointInfrastructureGenerator(version) ||
-    isWideHoverPadsGenerator(version)
+    isWideHoverPadsGenerator(version) ||
+    isStrategicBatteryGenerator(version)
       ? 0
       : 42;
   const runtime = createLatestSortieRuntime(seed, 'relaxed', version);

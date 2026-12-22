@@ -7,9 +7,10 @@ import {
   AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION,
   LATEST_EXTRA_FINE_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
-  WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
+  isStrategicBatteryGenerator,
   isExpandedGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
@@ -28,7 +29,7 @@ export function generatorVersionForSelection(
     if (biome !== 'desert' || extraFine) {
       throw new RangeError('The experimental Large battlefield requires the Desert biome and Fine terrain.');
     }
-    return WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION;
+    return STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION;
   }
   if (biome === 'forest') {
     if (battlefieldSize === 'expanded') {
@@ -51,7 +52,8 @@ export function battlefieldSizeForGenerator(version: SortieGeneratorVersion): Ba
     isLargeBattlefieldGenerator(version) ||
     isLargeOperationsGenerator(version) ||
     isCheckpointInfrastructureGenerator(version) ||
-    isWideHoverPadsGenerator(version)
+    isWideHoverPadsGenerator(version) ||
+    isStrategicBatteryGenerator(version)
   )
     return 'large';
   return isExpandedGenerator(version) ? 'expanded' : 'compact';

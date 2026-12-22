@@ -245,7 +245,11 @@ export class TacticalMap {
       context.font = `bold ${metrics.installationFontSize}px sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'bottom';
-      context.fillText(site.kind === 'airfield' ? 'AIRFIELD' : 'BASE', (left + right) / 2, top - marker(1));
+      context.fillText(
+        site.label ?? (site.kind === 'airfield' ? 'AIRFIELD' : 'BASE'),
+        (left + right) / 2,
+        top - marker(1),
+      );
       context.restore();
     }
     const threatDefinitions = new Map((generated.combat.threats ?? []).map((threat) => [threat.id, threat]));

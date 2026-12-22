@@ -17,6 +17,7 @@ import {
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   isWideHoverPadsGenerator,
+  isStrategicBatteryGenerator,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -35,6 +36,11 @@ import {
   type SweepGeneratorVersion,
   type SweepRulesVersion,
 } from './sortie-seed-sweep-options.js';
+import {
+  strategicBatterySweepEvidence,
+  validateStrategicBatterySweep,
+  type StrategicBatterySweepEvidence,
+} from './sortie-seed-sweep-strategic-battery.js';
 
 const WORKLOAD_ID = 'sortie-reference-pilot-seed-sweep-v2';
 const DEFAULT_SEQUENTIAL_SEEDS = 100;
@@ -72,6 +78,7 @@ interface SweepCaseResult {
     readonly authoredCells: number;
     readonly removedCells: number;
   };
+  readonly strategicBattery?: StrategicBatterySweepEvidence;
 }
 
 interface SweepFailure {
@@ -107,7 +114,9 @@ for (const seed of options.seeds) {
         }),
       );
       const snapshot = runtime.snapshot;
-      const hasWideHoverPads = isWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
+      const hasStrategicBattery = isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
+      const hasWideHoverPads =
+        isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) || hasStrategicBattery;
       const hasCheckpointInfrastructure =
         isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) || hasWideHoverPads;
       const hasCheckpoints =
@@ -146,6 +155,9 @@ for (const seed of options.seeds) {
                 objectiveId ? [{ objectiveId, position, radius }] : [],
               ),
             }
+          : {}),
+        ...(hasStrategicBattery
+          ? { strategicBattery: strategicBatterySweepEvidence(runtime.generated, snapshot) }
           : {}),
         ...(checkpointStructures === undefined
           ? {}
@@ -335,6 +347,13 @@ function validateCompletedResult(
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
   }
+  if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
+    const batteryIssue =
+      result.strategicBattery === undefined
+        ? 'Missing strategic battery sweep evidence.'
+        : validateStrategicBatterySweep(result.strategicBattery);
+    if (batteryIssue !== undefined) return batteryIssue;
+  }
   if (
     isOperationsGenerator(descriptor.generatorVersion) ||
     isConvoyGenerator(descriptor.generatorVersion) ||
@@ -343,7 +362,8 @@ function validateCompletedResult(
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
-    isWideHoverPadsGenerator(descriptor.generatorVersion)
+    isWideHoverPadsGenerator(descriptor.generatorVersion) ||
+    isStrategicBatteryGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

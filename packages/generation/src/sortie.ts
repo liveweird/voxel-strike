@@ -34,6 +34,7 @@ import { addAirfieldResponse } from './airfield-response.js';
 import { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 import { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';
 import { addWideInstallationHoverPads } from './wide-installation-hover-pads.js';
+import { addStrategicFieldBattery } from './strategic-field-battery.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -104,6 +105,7 @@ export const AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.56.0';
 export const LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION = '1.57.0';
 export const CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION = '1.58.0';
 export const WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION = '1.59.0';
+export const STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION = '1.60.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -167,6 +169,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
   WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -437,6 +440,7 @@ export function generateSortie(
           version === LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION ||
           version === CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION ||
           version === WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
+          version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -562,6 +566,8 @@ function generateSortieInternal(
       return generateCheckpointInfrastructureDesertSortie(seed, materials);
     case WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION:
       return generateWideHoverPadsDesertSortie(seed, materials);
+    case STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION:
+      return generateStrategicBatteryDesertSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
     case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
@@ -1269,7 +1275,8 @@ type ExpandedGeneratorVersion =
   | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION
   | typeof CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION
-  | typeof WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION;
+  | typeof WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION
+  | typeof STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1305,6 +1312,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION ||
     version === CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION ||
     version === WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
+    version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1335,6 +1343,13 @@ export function isWideHoverPadsGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION {
   return version === WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the exact Large strategic battery profile. */
+export function isStrategicBatteryGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION {
+  return version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the opt-in forest generator family without changing historical defaults. */
@@ -1840,10 +1855,10 @@ function generateCheckpointInfrastructureDesertSortie(
 }
 
 /** Grades eligible pickup areas only after every original Large encounter is authored. */
-function generateWideHoverPadsDesertSortie(
+function buildWideHoverPadsDesertSortie(
   seed: number,
   materials: readonly MaterialDefinition[],
-): GeneratedSortie {
+): { readonly sortie: GeneratedSortie; readonly roads: CapturedRoadNetwork } {
   const { sortie: base, roads } = buildCheckpointInfrastructureDesertSortie(seed, materials);
   const upgraded = addWideInstallationHoverPads(base, roads);
   const sortie = upgraded === base ? base : refreshConvoyCargoExclusions(upgraded);
@@ -1851,13 +1866,47 @@ function generateWideHoverPadsDesertSortie(
     throw new Error('Large wide hover pads require a seeded base mission.');
   }
   return {
+    roads,
+    sortie: {
+      ...sortie,
+      mission: {
+        ...sortie.mission,
+        id: `desert-sortie-v159-${seed.toString(16).padStart(8, '0')}`,
+        source: {
+          ...sortie.mission.source,
+          generatorVersion: WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+        },
+      },
+    },
+  };
+}
+
+function generateWideHoverPadsDesertSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  return buildWideHoverPadsDesertSortie(seed, materials).sortie;
+}
+
+/** Adds a complete optional strategic battery after all prior site builders finish. */
+function generateStrategicBatteryDesertSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const { sortie: base, roads } = buildWideHoverPadsDesertSortie(seed, materials);
+  const battery = addStrategicFieldBattery(base, roads);
+  const sortie = battery === base ? base : refreshConvoyCargoExclusions(battery);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Large strategic battery requires a seeded base mission.');
+  }
+  return {
     ...sortie,
     mission: {
       ...sortie.mission,
-      id: `desert-sortie-v159-${seed.toString(16).padStart(8, '0')}`,
+      id: `desert-sortie-v160-${seed.toString(16).padStart(8, '0')}`,
       source: {
         ...sortie.mission.source,
-        generatorVersion: WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+        generatorVersion: STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
       },
     },
   };

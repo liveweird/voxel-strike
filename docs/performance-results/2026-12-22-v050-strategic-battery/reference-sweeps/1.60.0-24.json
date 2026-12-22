@@ -1,0 +1,1972 @@
+{
+  "schemaVersion": 1,
+  "workload": {
+    "id": "sortie-reference-pilot-seed-sweep-v2",
+    "seeds": [
+      0,
+      5,
+      8,
+      11,
+      42,
+      43,
+      67,
+      4294967295
+    ],
+    "difficulties": [
+      "relaxed",
+      "standard",
+      "veteran"
+    ],
+    "generatorVersion": "1.60.0",
+    "seedCount": 8,
+    "runCount": 24
+  },
+  "identity": {
+    "gameVersion": "0.50.0",
+    "nodeVersion": "v24.24.0",
+    "platform": "linux",
+    "architecture": "arm64",
+    "saveFormatVersion": "2.0.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.60.0",
+    "rulesVersion": "1.21.0"
+  },
+  "summary": {
+    "succeeded": 24,
+    "failed": 0,
+    "elapsedMs": 355583.608,
+    "perRunMs": {
+      "minimum": 12908.133,
+      "p50": 14460.174,
+      "p95": 17022.879,
+      "maximum": 17895.83
+    },
+    "ticks": {
+      "minimum": 2115,
+      "p50": 3099,
+      "p95": 4431,
+      "maximum": 4604
+    },
+    "armorRemaining": {
+      "minimum": 62,
+      "p50": 100,
+      "p95": 100,
+      "maximum": 100
+    },
+    "fuelRemaining": {
+      "minimum": 8917,
+      "p50": 11591,
+      "p95": 19144,
+      "maximum": 19485
+    }
+  },
+  "deterministicResultSha256": "1216540051892730aca79aed25ba77e85c03aefe1429e01dc3012eb398fa6a0b",
+  "failures": [],
+  "results": [
+    {
+      "seed": 0,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2687,
+      "elapsedMs": 14342.218,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 15,
+      "removedVoxels": 1738,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 18913,
+        "cannonAmmo": 448,
+        "rockets": 13
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 322.5,
+            "y": 5,
+            "z": 322.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 66.5,
+            "y": 4.5,
+            "z": 224.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 312,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 0,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2687,
+      "elapsedMs": 13288.414,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 15,
+      "removedVoxels": 1738,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 10513,
+        "cannonAmmo": 38,
+        "rockets": 1
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 322.5,
+            "y": 5,
+            "z": 322.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 66.5,
+            "y": 4.5,
+            "z": 224.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 312,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 0,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3429,
+      "elapsedMs": 13813.343,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 15,
+      "removedVoxels": 1738,
+      "resources": {
+        "armor": 96,
+        "fuelTicks": 9771,
+        "cannonAmmo": 78,
+        "rockets": 2
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 322.5,
+            "y": 5,
+            "z": 322.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 66.5,
+            "y": 4.5,
+            "z": 224.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 312,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 5,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2676,
+      "elapsedMs": 15178.613,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 551,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 18924,
+        "cannonAmmo": 446,
+        "rockets": 11
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 128.5,
+            "y": 4,
+            "z": 160.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 292.5,
+            "y": 6.5,
+            "z": 362.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 5,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3132,
+      "elapsedMs": 17022.879,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 1179,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 12768,
+        "cannonAmmo": 106,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 128.5,
+            "y": 4,
+            "z": 160.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 292.5,
+            "y": 6.5,
+            "z": 362.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 5,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3101,
+      "elapsedMs": 16847.708,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 1159,
+      "resources": {
+        "armor": 96,
+        "fuelTicks": 10099,
+        "cannonAmmo": 76,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 128.5,
+            "y": 4,
+            "z": 160.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 292.5,
+            "y": 6.5,
+            "z": 362.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 8,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2456,
+      "elapsedMs": 12908.133,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 13,
+      "threatsTotal": 17,
+      "removedVoxels": 1281,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19144,
+        "cannonAmmo": 431,
+        "rockets": 5
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 380.5,
+            "y": 7,
+            "z": 232.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 300.5,
+            "y": 6.5,
+            "z": 304.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 6,
+        "authoredCells": 593,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 4,
+        "disabled": 4
+      }
+    },
+    {
+      "seed": 8,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2885,
+      "elapsedMs": 13602.835,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 13,
+      "threatsTotal": 17,
+      "removedVoxels": 1033,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 13015,
+        "cannonAmmo": 101,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 380.5,
+            "y": 7,
+            "z": 232.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 300.5,
+            "y": 6.5,
+            "z": 304.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 6,
+        "authoredCells": 593,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 4,
+        "disabled": 4
+      }
+    },
+    {
+      "seed": 8,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2932,
+      "elapsedMs": 13702.506,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 13,
+      "threatsTotal": 17,
+      "removedVoxels": 969,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 10268,
+        "cannonAmmo": 68,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 380.5,
+            "y": 7,
+            "z": 232.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 300.5,
+            "y": 6.5,
+            "z": 304.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 6,
+        "authoredCells": 593,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 4,
+        "disabled": 4
+      }
+    },
+    {
+      "seed": 11,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3158,
+      "elapsedMs": 15826.905,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 516,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 18442,
+        "cannonAmmo": 434,
+        "rockets": 11
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 301.5,
+            "y": 5,
+            "z": 57.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 194.5,
+            "y": 5,
+            "z": 344.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 283,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 11,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 4431,
+      "elapsedMs": 16446.095,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 445,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 11469,
+        "cannonAmmo": 94,
+        "rockets": 3
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 301.5,
+            "y": 5,
+            "z": 57.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 194.5,
+            "y": 5,
+            "z": 344.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 283,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 11,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 4283,
+      "elapsedMs": 16270.46,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 14,
+      "threatsTotal": 16,
+      "removedVoxels": 536,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 8917,
+        "cannonAmmo": 49,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": true,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 301.5,
+            "y": 5,
+            "z": 57.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 194.5,
+            "y": 5,
+            "z": 344.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 283,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 42,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2115,
+      "elapsedMs": 14460.174,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 837,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19485,
+        "cannonAmmo": 441,
+        "rockets": 10
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 142.5,
+            "y": 7,
+            "z": 192.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 222.5,
+            "y": 5,
+            "z": 364.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 303,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 42,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2115,
+      "elapsedMs": 13095.614,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 757,
+      "resources": {
+        "armor": 82,
+        "fuelTicks": 11085,
+        "cannonAmmo": 31,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 142.5,
+            "y": 7,
+            "z": 192.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 222.5,
+            "y": 5,
+            "z": 364.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 303,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 42,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3038,
+      "elapsedMs": 14294.847,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 16,
+      "removedVoxels": 747,
+      "resources": {
+        "armor": 62,
+        "fuelTicks": 9562,
+        "cannonAmmo": 56,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 142.5,
+            "y": 7,
+            "z": 192.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 222.5,
+            "y": 5,
+            "z": 364.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 3,
+        "authoredCells": 303,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 43,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2939,
+      "elapsedMs": 15189.721,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 15,
+      "removedVoxels": 1781,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 18661,
+        "cannonAmmo": 442,
+        "rockets": 10
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 276.5,
+            "y": 5,
+            "z": 418.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 368.5,
+            "y": 7,
+            "z": 226.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 43,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3275,
+      "elapsedMs": 15258.668,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 15,
+      "removedVoxels": 1730,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 12625,
+        "cannonAmmo": 102,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 276.5,
+            "y": 5,
+            "z": 418.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 368.5,
+            "y": 7,
+            "z": 226.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 43,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3497,
+      "elapsedMs": 14528.465,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 11,
+      "threatsTotal": 15,
+      "removedVoxels": 561,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 9103,
+        "cannonAmmo": 54,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 276.5,
+            "y": 5,
+            "z": 418.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 368.5,
+            "y": 7,
+            "z": 226.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 67,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3123,
+      "elapsedMs": 13690.669,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 9,
+      "threatsTotal": 13,
+      "removedVoxels": 352,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 18477,
+        "cannonAmmo": 433,
+        "rockets": 9
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 294.5,
+            "y": 4,
+            "z": 436.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 158.5,
+            "y": 6,
+            "z": 222.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 0,
+        "disabled": 0
+      }
+    },
+    {
+      "seed": 67,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 4309,
+      "elapsedMs": 15732.25,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 9,
+      "threatsTotal": 13,
+      "removedVoxels": 257,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 11591,
+        "cannonAmmo": 93,
+        "rockets": 3
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 294.5,
+            "y": 4,
+            "z": 436.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 158.5,
+            "y": 6,
+            "z": 222.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 0,
+        "disabled": 0
+      }
+    },
+    {
+      "seed": 67,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 4604,
+      "elapsedMs": 17895.83,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 9,
+      "threatsTotal": 13,
+      "removedVoxels": 1208,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 9796,
+        "cannonAmmo": 101,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 294.5,
+            "y": 4,
+            "z": 436.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 158.5,
+            "y": 6,
+            "z": 222.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": "neutralize-missile-site",
+        "targetIds": [
+          "large-missile-site-sam",
+          "large-missile-site-launcher"
+        ],
+        "authoredTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "disabledTargetIds": [
+          "large-missile-site-launcher",
+          "large-missile-site-sam"
+        ],
+        "installationIds": [
+          "large-missile-site"
+        ],
+        "structureIds": [
+          "large-missile-site-barrier-1",
+          "large-missile-site-barrier-2",
+          "large-missile-site-radar"
+        ]
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 0,
+        "disabled": 0
+      }
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2557,
+      "elapsedMs": 13085.967,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 9,
+      "threatsTotal": 13,
+      "removedVoxels": 1476,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19043,
+        "cannonAmmo": 461,
+        "rockets": 7
+      },
+      "collectedSupplies": [],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 192.5,
+            "y": 5,
+            "z": 400.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 332.5,
+            "y": 6,
+            "z": 216.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": null,
+        "targetIds": [],
+        "authoredTargetIds": [],
+        "disabledTargetIds": [],
+        "installationIds": [],
+        "structureIds": []
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3099,
+      "elapsedMs": 14773.077,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 9,
+      "threatsTotal": 13,
+      "removedVoxels": 2101,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 11901,
+        "cannonAmmo": 96,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 192.5,
+            "y": 5,
+            "z": 400.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 332.5,
+            "y": 6,
+            "z": 216.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": null,
+        "targetIds": [],
+        "authoredTargetIds": [],
+        "disabledTargetIds": [],
+        "installationIds": [],
+        "structureIds": []
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3604,
+      "elapsedMs": 14311.548,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 9,
+      "threatsTotal": 13,
+      "removedVoxels": 1487,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 10796,
+        "cannonAmmo": 105,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": true,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 192.5,
+            "y": 5,
+            "z": 400.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 332.5,
+            "y": 6,
+            "z": 216.5
+          },
+          "radius": 9.25
+        }
+      ],
+      "strategicBattery": {
+        "objectiveId": null,
+        "targetIds": [],
+        "authoredTargetIds": [],
+        "disabledTargetIds": [],
+        "installationIds": [],
+        "structureIds": []
+      },
+      "checkpointInfrastructure": {
+        "structures": 0,
+        "authoredCells": 0,
+        "removedCells": 0
+      },
+      "checkpoints": {
+        "actors": 2,
+        "disabled": 2
+      }
+    }
+  ]
+}
