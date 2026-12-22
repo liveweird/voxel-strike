@@ -28,6 +28,7 @@ import {
   AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
   AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
+  LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
@@ -50,6 +51,7 @@ import {
   generateSortie,
   isExpandedGenerator,
   isLargeBattlefieldGenerator,
+  isLargeOperationsGenerator,
   type GeneratedSortie,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
@@ -281,6 +283,12 @@ const CASES: readonly BenchmarkCase[] = [
   {
     id: 'large-desert-fine-512',
     version: LARGE_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 512,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'large-operations-desert-fine-512',
+    version: LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
     physicalSize: 512,
     tilesPerAxis: 1,
   },
@@ -913,7 +921,7 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
 }
 
 async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
-  const seed = isLargeBattlefieldGenerator(version) ? 0 : 42;
+  const seed = isLargeBattlefieldGenerator(version) || isLargeOperationsGenerator(version) ? 0 : 42;
   const runtime = createLatestSortieRuntime(seed, 'relaxed', version);
   const initialCombat = runtime.snapshot.combat;
   if (initialCombat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION)
