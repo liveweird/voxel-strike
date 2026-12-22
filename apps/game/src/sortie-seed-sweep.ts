@@ -14,6 +14,7 @@ import {
   isWideHoverPadsGenerator,
   isStrategicBatteryGenerator,
   isExpandedWideHoverPadsGenerator,
+  isExpandedForestWideHoverPadsGenerator,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -112,7 +113,9 @@ for (const seed of options.seeds) {
       );
       const snapshot = runtime.snapshot;
       const hasStrategicBattery = isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
-      const hasExpandedWideHoverPads = isExpandedWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
+      const hasExpandedWideHoverPads =
+        isExpandedWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
+        isExpandedForestWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
       const hasWideHoverPads =
         isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) || hasStrategicBattery;
       const hasCheckpointInfrastructure =
@@ -356,7 +359,10 @@ function validateCompletedResult(
         : validateStrategicBatterySweep(result.strategicBattery);
     if (batteryIssue !== undefined) return batteryIssue;
   }
-  if (isExpandedWideHoverPadsGenerator(descriptor.generatorVersion)) {
+  if (
+    isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) ||
+    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion)
+  ) {
     const padIssue =
       result.pickupPads === undefined
         ? 'Missing Expanded hover pad sweep evidence.'
@@ -373,7 +379,8 @@ function validateCompletedResult(
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
     isWideHoverPadsGenerator(descriptor.generatorVersion) ||
     isStrategicBatteryGenerator(descriptor.generatorVersion) ||
-    isExpandedWideHoverPadsGenerator(descriptor.generatorVersion)
+    isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) ||
+    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

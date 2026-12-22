@@ -255,3 +255,7 @@ Broaden experimental Large sorties with one complete third operation where a bou
 ### v0.51 Expanded hover-pad increment
 
 Reuse the established wide-pad geometry and unchanged Expanded resource tuning for the Desert Fine 256-unit profile. Retain the original captured road network through the generation pipeline, preserve original published profiles, verify per-site safe fallback and cargo exclusion correspondence, and calibrate the actual generated placements, ordinary interactions, reference sorties, replay and measured residency workload. The remaining forest and Extra fine profiles need independent feasibility and resource checks. [Evidence](../docs/performance-results/2026-12-22-v051-expanded-hover-pads/README.md).
+
+### v0.52 Expanded Forest Fine hover-pad increment
+
+Apply the same physical pad dimensions and bounded grading to the existing Expanded Forest Fine world. Reserve owned vegetation and protected mission assets, retain exact previous woodland and desert generation identities and the existing Expanded tuning, then calibrate ordinary off-center recovery, reference seeds, replay and matched working-set/geometry measurements. Extra fine remains a separately scaled density and edit-budget increment. [Evidence](../docs/performance-results/2026-12-22-v052-forest-hover-pads/README.md).

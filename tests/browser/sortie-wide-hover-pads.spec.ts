@@ -31,6 +31,16 @@ const PROFILES = [
       { label: 'Retrieve base intelligence', position: { x: 232.5, y: 5.5, z: 114.5 } },
     ],
   },
+  {
+    name: 'Expanded Forest',
+    generator: '1.62.0',
+    rules: '1.23.0',
+    width: '256',
+    pickups: [
+      { label: 'Rescue airfield crew', position: { x: 40.5, y: 6, z: 88.5 } },
+      { label: 'Retrieve base intelligence', position: { x: 220.5, y: 6.5, z: 114.5 } },
+    ],
+  },
 ] as const;
 const DESIRED_OFFSET = 2.1;
 

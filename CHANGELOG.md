@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-22
+
+### Added
+
+- Expanded Forest Fine generator 1.62 with rules 1.23 brings the wider installation recovery pads to woodland battlefields. The deterministic grading and full rotor clearance reserve existing destructible vegetation, structures, water and routes, with safe per-site omission when necessary. Existing Expanded flight and resource tuning is retained.
+- Earlier Forest, Desert, Large and Compact generator and save identities remain supported.
+
 ## [0.51.0] - 2026-12-22
 
 ### Added

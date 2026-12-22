@@ -8,6 +8,7 @@ import type { GeneratedInstallation, GeneratedSortie } from './types.js';
 
 const LARGE_INPUT_GENERATOR_VERSION = '1.58.0';
 const EXPANDED_INPUT_GENERATOR_VERSION = '1.53.0';
+const EXPANDED_FOREST_INPUT_GENERATOR_VERSION = '1.55.0';
 const CORE_HALF_WIDTH = 4.5;
 const ROTOR_HALF_WIDTH = 6.5;
 const LANDMARK_RADIUS = 9.25;
@@ -67,7 +68,7 @@ interface ReservationIndex {
 }
 
 /**
- * Widens the two supported Fine installation interactions into square, terrain-authored hover pads.
+ * Widens supported Fine installation interactions into square, terrain-authored hover pads.
  * A site is independently omitted when no bounded candidate satisfies every gameplay reservation.
  */
 export function addWideInstallationHoverPads(
@@ -114,7 +115,6 @@ export function addWideInstallationHoverPads(
 function eligibleSites(sortie: GeneratedSortie): readonly Site[] | undefined {
   if (
     sortie.mission.source.type !== 'seeded' ||
-    sortie.mission.biome !== 'desert' ||
     sortie.world.voxelSize !== 0.5 ||
     sortie.mission.worldSize.y !== 32 ||
     sortie.world.dimensions.y !== 64 ||
@@ -152,18 +152,21 @@ function eligibleSites(sortie: GeneratedSortie): readonly Site[] | undefined {
 function isSupportedInputProfile(sortie: GeneratedSortie): boolean {
   if (sortie.mission.source.type !== 'seeded') return false;
   const version = sortie.mission.source.generatorVersion;
-  const physicalSize =
+  const profile =
     version === LARGE_INPUT_GENERATOR_VERSION
-      ? 512
+      ? { biome: 'desert', physicalSize: 512 }
       : version === EXPANDED_INPUT_GENERATOR_VERSION
-        ? 256
-        : undefined;
+        ? { biome: 'desert', physicalSize: 256 }
+        : version === EXPANDED_FOREST_INPUT_GENERATOR_VERSION
+          ? { biome: 'forest', physicalSize: 256 }
+          : undefined;
   return (
-    physicalSize !== undefined &&
-    sortie.mission.worldSize.x === physicalSize &&
-    sortie.mission.worldSize.z === physicalSize &&
-    sortie.world.dimensions.x === physicalSize * 2 &&
-    sortie.world.dimensions.z === physicalSize * 2
+    profile !== undefined &&
+    sortie.mission.biome === profile.biome &&
+    sortie.mission.worldSize.x === profile.physicalSize &&
+    sortie.mission.worldSize.z === profile.physicalSize &&
+    sortie.world.dimensions.x === profile.physicalSize * 2 &&
+    sortie.world.dimensions.z === profile.physicalSize * 2
   );
 }
 
