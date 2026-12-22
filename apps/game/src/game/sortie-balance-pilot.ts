@@ -163,6 +163,11 @@ function flyOperationsReferenceSortie(
   const protectionById = new Map(
     (runtime.generated.combat.threats ?? []).map(({ id, protectionClass }) => [id, protectionClass]),
   );
+  const hostileWeapons = new Map(
+    (runtime.generated.combat.threats ?? [])
+      .filter(({ hostileWeapon }) => hostileWeapon !== undefined)
+      .map(({ id, hostileWeapon }) => [id, hostileWeapon!] as const),
+  );
   const convoyWeapons = new Map(
     (runtime.generated.combat.threats ?? [])
       .filter(({ roadTravel, hostileWeapon }) => roadTravel !== undefined && hostileWeapon !== undefined)
@@ -185,12 +190,40 @@ function flyOperationsReferenceSortie(
       ({ id, armor }) => armor > 0 && requiredTargetIds.has(id) && availableTargetIds.has(id),
     );
     const heavyThreatRemains = requiredThreats.some(({ id }) => protectionById.get(id) === 'heavy');
-    const supply = shouldResupply(snapshot.combat.resources, heavyThreatRemains)
-      ? nearest(
-          snapshot.combat.supplies.filter(({ collected }) => !collected),
-          position,
-        )
-      : undefined;
+    const immediateRequiredThreat =
+      convoyWeapons.size > 0
+        ? nearest(
+            requiredThreats.filter((threat) => {
+              const weapon = hostileWeapons.get(threat.id);
+              if (!weapon) return false;
+              const heavy = protectionById.get(threat.id) === 'heavy';
+              if (
+                (heavy && snapshot.combat.resources.rockets <= 0) ||
+                (!heavy && snapshot.combat.resources.cannonAmmo <= 0)
+              ) {
+                return false;
+              }
+              const range = combatConfig.hostileWeapons?.[weapon].detectionRange ?? 0;
+              if (horizontalDistance(threat.position, position) > range) return false;
+              const muzzle = { ...position, y: position.y + combatConfig.muzzleOffsetY };
+              const impact = findWeaponImpact(
+                runtime.terrain,
+                muzzle,
+                threat.position,
+                snapshot.combat.threats,
+              );
+              return impact?.kind === 'threat' && impact.threatId === threat.id;
+            }),
+            position,
+          )
+        : undefined;
+    const supply =
+      immediateRequiredThreat === undefined && shouldResupply(snapshot.combat.resources, heavyThreatRemains)
+        ? nearest(
+            snapshot.combat.supplies.filter(({ collected }) => !collected),
+            position,
+          )
+        : undefined;
     const interactionObjectives = availableObjectives.filter(
       (objective): objective is Exclude<PilotMissionObjective, { readonly type: 'destroy' }> =>
         objective.type !== 'destroy',
@@ -216,31 +249,38 @@ function flyOperationsReferenceSortie(
           )
         : undefined;
     const operationDestination =
-      nearbyConvoy !== undefined
+      immediateRequiredThreat !== undefined
         ? {
             kind: 'threat' as const,
-            id: nearbyConvoy.id,
-            position: nearbyConvoy.position,
-            threat: nearbyConvoy,
+            id: immediateRequiredThreat.id,
+            position: immediateRequiredThreat.position,
+            threat: immediateRequiredThreat,
           }
-        : supply === undefined
-          ? nearest<OperationsDestination>(
-              [
-                ...requiredThreats.map((threat): OperationsDestination => ({
-                  kind: 'threat',
-                  id: threat.id,
-                  position: threat.position,
-                  threat,
-                })),
-                ...interactionObjectives.map((objective): OperationsDestination => ({
-                  kind: 'interaction',
-                  id: objective.id,
-                  position: objective.pickupPosition,
-                })),
-              ],
-              position,
-            )
-          : undefined;
+        : nearbyConvoy !== undefined
+          ? {
+              kind: 'threat' as const,
+              id: nearbyConvoy.id,
+              position: nearbyConvoy.position,
+              threat: nearbyConvoy,
+            }
+          : supply === undefined
+            ? nearest<OperationsDestination>(
+                [
+                  ...requiredThreats.map((threat): OperationsDestination => ({
+                    kind: 'threat',
+                    id: threat.id,
+                    position: threat.position,
+                    threat,
+                  })),
+                  ...interactionObjectives.map((objective): OperationsDestination => ({
+                    kind: 'interaction',
+                    id: objective.id,
+                    position: objective.pickupPosition,
+                  })),
+                ],
+                position,
+              )
+            : undefined;
     const input: FlightInput = { ...IDLE };
     let aimPoint: WorldVector3 | null = null;
 
