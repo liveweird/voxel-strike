@@ -24,6 +24,10 @@ import {
   CAMP_EXTRA_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
   HOSTILE_FINE_GENERATOR_VERSION,
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
@@ -61,7 +65,8 @@ export const ARMOR_SORTIE_RULES_VERSION = '1.8.0';
 export const HOSTILE_SORTIE_RULES_VERSION = '1.9.0';
 export const STABILIZED_COLLISION_SORTIE_RULES_VERSION = '1.10.0';
 export const CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION = '1.11.0';
-export const LATEST_SORTIE_RULES_VERSION = CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
+export const EXPLOSIVE_SORTIE_RULES_VERSION = '1.12.0';
+export const LATEST_SORTIE_RULES_VERSION = EXPLOSIVE_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -78,7 +83,8 @@ export type SortieRulesVersion =
   | typeof ARMOR_SORTIE_RULES_VERSION
   | typeof HOSTILE_SORTIE_RULES_VERSION
   | typeof STABILIZED_COLLISION_SORTIE_RULES_VERSION
-  | typeof CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
+  | typeof CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
+  | typeof EXPLOSIVE_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -266,6 +272,36 @@ const CALIBRATED_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const EXPLOSIVE_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      deepFreeze({
+        ...CALIBRATED_COMBAT_BY_DIFFICULTY[difficulty],
+        explosives: {
+          minimumDetonationIntervalTicks: 8,
+          profiles: {
+            'fuel-tank': {
+              ignitionLossPercent: 20,
+              ignitionDelayTicks: 60,
+              blastRadius: 6,
+              blastStrength: 1,
+              maximumDamage: 110,
+            },
+            'ammunition-store': {
+              ignitionLossPercent: 25,
+              ignitionDelayTicks: 30,
+              blastRadius: 6.5,
+              blastStrength: 1,
+              maximumDamage: 150,
+            },
+          },
+        },
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 const CALIBRATED_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieResourceBudget>>> = deepFreeze({
   standard: {
     initial: { armor: 100, fuelTicks: 10_800, cannonAmmo: 120, rockets: 6 },
@@ -389,7 +425,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === STABILIZED_COLLISION_SORTIE_RULES_VERSION &&
         isDesertDetailGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION &&
-        isCalibratedDifficultyGenerator(descriptor.generatorVersion));
+        isCalibratedDifficultyGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION &&
+        isExplosiveGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -420,8 +458,11 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = STABILIZED_COLLISION_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION)
     combat = CALIBRATED_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION)
+    combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
-    resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
+    resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
       ? CALIBRATED_RESOURCE_BUDGETS[resolved.difficulty]
       : undefined;
   return Object.freeze({
@@ -445,11 +486,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === ARMOR_SORTIE_RULES_VERSION ||
     value === HOSTILE_SORTIE_RULES_VERSION ||
     value === STABILIZED_COLLISION_SORTIE_RULES_VERSION ||
-    value === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
+    value === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
+    value === EXPLOSIVE_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isExplosiveGenerator(version)) return EXPLOSIVE_SORTIE_RULES_VERSION;
   if (isCalibratedDifficultyGenerator(version)) return CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
   if (isHostileGenerator(version)) return HOSTILE_SORTIE_RULES_VERSION;
   if (isArmorGenerator(version)) return ARMOR_SORTIE_RULES_VERSION;
@@ -460,8 +503,20 @@ export function defaultRulesForGenerator(version: SortieGeneratorVersion): Sorti
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
 }
 
+function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
+  return (
+    version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  );
+}
+
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
-  return isDesertDetailGenerator(version) || isForestGenerator(version) || isExpandedGenerator(version);
+  return (
+    !isExplosiveGenerator(version) &&
+    (isDesertDetailGenerator(version) || isForestGenerator(version) || isExpandedGenerator(version))
+  );
 }
 
 function isHostileGenerator(version: SortieGeneratorVersion): boolean {

@@ -80,6 +80,94 @@ describe('authoritative sortie integration', () => {
     expect(terrain.continueDestruction()).toBeUndefined();
   });
 
+  it('removes a registered source exactly once and preserves collapse commit details', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 16, y: 8, z: 16 },
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-structure',
+          solid: true,
+          blastResistance: 0.5,
+          color: { r: 0.6, g: 0.5, b: 0.3, a: 1 },
+        },
+      ],
+    });
+    const source = { x: 5, y: 0, z: 5 };
+    const unsupported = { x: 5, y: 1, z: 5 };
+    world.applyEdits([source, unsupported].map((coordinate) => ({ coordinate, materialId: 1 })));
+    const terrain = new SortieTerrain(
+      world,
+      [
+        { id: 'fuel-source', cells: [source] },
+        { id: 'unsupported-stack', cells: [unsupported] },
+      ],
+      [],
+      ['fuel-source', 'unsupported-stack'],
+    );
+
+    expect(terrain.structureVoxelCount('fuel-source')).toBe(1);
+    expect(terrain.structureVoxelCount('unsupported-stack')).toBe(1);
+    expect(terrain.structureVoxelCount('unknown-source')).toBeUndefined();
+
+    const commit = terrain.destroyStructure('fuel-source');
+    expect(commit).toMatchObject({
+      center: { x: 5.5, y: 0.5, z: 5.5 },
+      dirtyChunks: ['0,0,0'],
+      removedVoxels: [
+        { coordinate: source, materialId: 1 },
+        { coordinate: unsupported, materialId: 1 },
+      ],
+      pendingStructureIds: [],
+    });
+    expect(commit.fragments).toMatchObject([
+      { sourceStructureId: 'unsupported-stack', voxels: [{ coordinate: unsupported, materialId: 1 }] },
+    ]);
+    expect(terrain.structureVoxelCount('fuel-source')).toBe(0);
+    expect(terrain.structureVoxelCount('unsupported-stack')).toBe(0);
+
+    expect(terrain.destroyStructure('fuel-source')).toEqual({
+      center: { x: 5.5, y: 0.5, z: 5.5 },
+      revision: commit.revision,
+      dirtyChunks: [],
+      removedVoxels: [],
+      fragments: [],
+      pendingStructureIds: [],
+    });
+    expect(() => terrain.destroyStructure('unknown-source')).toThrow(/Unknown structure/);
+  });
+
+  it('keeps constant-time registered counts exact across blast and source removal', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 16, y: 8, z: 16 },
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-counted-structure',
+          solid: true,
+          blastResistance: 0,
+          color: { r: 0.6, g: 0.5, b: 0.3, a: 1 },
+        },
+      ],
+    });
+    const cells = [
+      { x: 5, y: 0, z: 5 },
+      { x: 6, y: 0, z: 5 },
+    ];
+    world.applyEdits(cells.map((coordinate) => ({ coordinate, materialId: 1 })));
+    const terrain = new SortieTerrain(world, [{ id: 'counted-source', cells }], [], ['counted-source']);
+
+    expect(terrain.structureVoxelCount('counted-source')).toBe(2);
+    terrain.destroyTerrain({ center: { x: 5.5, y: 0.5, z: 5.5 }, radius: 0.6, strength: 1 });
+    expect(terrain.structureVoxelCount('counted-source')).toBe(1);
+    expect(terrain.destroyStructure('counted-source').removedVoxels).toEqual([
+      { coordinate: cells[1], materialId: 1 },
+    ]);
+    expect(terrain.structureVoxelCount('counted-source')).toBe(0);
+  });
+
   it('forwards stable contact policy to authoritative voxel occupancy', () => {
     const world = new VoxelWorld({
       dimensions: { x: 32, y: 16, z: 16 },
