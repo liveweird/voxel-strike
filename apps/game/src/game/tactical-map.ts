@@ -13,6 +13,25 @@ import { cargoPresentationStatus } from './target-indicators';
 const TERRAIN_SAMPLE_SPACING = 4;
 const MAX_GRID_SIZE = 64;
 
+export interface CargoMapCue {
+  readonly color: string;
+  readonly label: string;
+  readonly filled: boolean;
+}
+
+export function cargoMapCue(status: ReturnType<typeof cargoPresentationStatus>): CargoMapCue {
+  switch (status) {
+    case 'carrying':
+      return { color: '#f7d686', label: 'C', filled: true };
+    case 'available':
+      return { color: '#b8fff0', label: 'A', filled: false };
+    case 'collected':
+      return { color: '#8fb98a', label: '✓', filled: false };
+    case 'lost':
+      return { color: '#d27d6d', label: '×', filled: false };
+  }
+}
+
 /** Small north-up map derived from the same authoritative world and actor snapshots. */
 export class TacticalMap {
   readonly #context: CanvasRenderingContext2D;
@@ -150,13 +169,17 @@ export class TacticalMap {
           supplyId === undefined
             ? undefined
             : cargoPresentationStatus(threat.armor, supplyId, snapshot.combat.supplies);
-        const cargoColor =
-          cargoStatus === 'available'
-            ? '#b8fff0'
-            : cargoStatus === 'lost' || cargoStatus === 'collected'
-              ? color
-              : '#f7d686';
-        patrol(threat.position, cargoColor, active, supplyId === undefined ? undefined : 'C');
+        const cue = cargoStatus === undefined ? undefined : cargoMapCue(cargoStatus);
+        const cargoSupply =
+          supplyId === undefined ? undefined : snapshot.combat.supplies.find(({ id }) => id === supplyId);
+        patrol(
+          cargoStatus === 'available' || cargoStatus === 'collected'
+            ? (cargoSupply?.position ?? threat.position)
+            : threat.position,
+          cue?.color ?? color,
+          cue?.filled ?? active,
+          cue?.label,
+        );
       } else circle(threat.position, 3.2, color, active);
     }
     if (snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION) {

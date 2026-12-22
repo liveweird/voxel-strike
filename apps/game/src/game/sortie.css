@@ -987,6 +987,13 @@ kbd {
   border-color: #817f73;
   color: #aaa99d;
 }
+.target-indicator[data-marker-role='cargo-status']::before {
+  display: none;
+}
+.target-indicator[data-marker-role='cargo-status']::after {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
 .target-indicator[data-threat-kind='helicopter'] {
   width: 35px;
   height: 23px;

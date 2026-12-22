@@ -1,7 +1,11 @@
 import type { SortieEvent } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { cargoPresentationStatus, ThreatHealthBarPolicy } from './target-indicators.js';
+import {
+  cargoPresentationStatus,
+  targetMarkerShouldBeVisible,
+  ThreatHealthBarPolicy,
+} from './target-indicators.js';
 
 function damageEvent(
   targetId: string,
@@ -88,5 +92,13 @@ describe('convoy cargo presentation status', () => {
     expect(cargoPresentationStatus(0, cargo.id, [cargo])).toBe('available');
     expect(cargoPresentationStatus(0, cargo.id, [{ ...cargo, collected: true }])).toBe('collected');
     expect(cargoPresentationStatus(0, cargo.id, [])).toBe('lost');
+  });
+
+  it('keeps only terminal cargo cues visible after destruction', () => {
+    expect(targetMarkerShouldBeVisible(45, 'carrying')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0, 'available')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0, 'collected')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0, 'lost')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0)).toBe(false);
   });
 });
