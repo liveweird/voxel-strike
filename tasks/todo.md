@@ -336,9 +336,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Use a versioned post-generation pass to reserve and grade two independent pickup areas, preserve previous generator identities, and support ordinary off-center low-hover interactions while protecting operation routes and targets.
   - Evidence: all 16 actual pickup placements, exact previous voxel/metadata fingerprints, cargo exclusion consistency, ordinary off-center authoritative simulation and all 24 reference sorties. Ordinary off-center browser retrieval and matched CPU/geometry workloads also passed. [Evidence](../docs/performance-results/2026-12-22-v049-wide-hover-pads/README.md).
 
-- [ ] **6.44 Large strategic battery operation (VS-036, v0.50)**
+- [x] **6.44 Large strategic battery operation (VS-036, v0.50)**
   - Add at most one complete seeded S-300PS/Scud-B operation with an independently owned radar and barriers, protecting original installations, roads, actor routes and mission assets. Omit the site atomically when unsafe.
-  - Evidence: seven of eight sites, exact prior-world additive compatibility, ordinary battery completion and mid-operation replay, corrected omission validation, all 24 reference cases and measured CPU/radar destruction. Integrated browser HUD/layout and combat acceptance in progress. [Evidence](../docs/performance-results/2026-12-22-v050-strategic-battery/README.md).
+  - Evidence: seven of eight sites, exact prior-world additive compatibility, ordinary battery completion and mid-operation replay, corrected omission validation, all 24 reference cases and measured CPU/radar destruction. Integrated ordinary browser combat, tactical map, replay and responsive six-row HUD acceptance also passed. [Evidence](../docs/performance-results/2026-12-22-v050-strategic-battery/README.md).
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
