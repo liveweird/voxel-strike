@@ -2,7 +2,7 @@ import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { ExplosiveSnapshot, SortieEvent, ThreatSnapshot } from '@voxel-strike/contracts';
+import type { ExplosiveSnapshot, SortieEvent, SupplySnapshot, ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
@@ -12,6 +12,21 @@ interface TargetView {
   health: HTMLElement;
   healthFill: HTMLElement;
   capacity: number;
+  baseTitle: string;
+  cargoSupplyId?: string;
+}
+
+export type CargoPresentationStatus = 'carrying' | 'available' | 'collected' | 'lost';
+
+export function cargoPresentationStatus(
+  armor: number,
+  supplyId: string,
+  supplies: readonly Readonly<SupplySnapshot>[],
+): CargoPresentationStatus {
+  if (armor > 0) return 'carrying';
+  const supply = supplies.find(({ id }) => id === supplyId);
+  if (!supply) return 'lost';
+  return supply.collected ? 'collected' : 'available';
 }
 
 const HEALTH_HOLD_SECONDS = 2.5;
@@ -63,6 +78,9 @@ export class TargetIndicators {
     this.#infrastructureViews.clear();
     this.#healthPolicy.reset();
     this.container.replaceChildren();
+    const cargoByCarrier = new Map(
+      (generated.combat.cargoDrops ?? []).map(({ carrierId, supplyId }) => [carrierId, supplyId]),
+    );
     for (const threat of generated.combat.threats ?? []) {
       const element = document.createElement('span');
       element.className = 'target-indicator';
@@ -83,13 +101,16 @@ export class TargetIndicators {
               ? 'scout'
               : 'turret';
       if (equipment) element.dataset.equipment = equipment;
-      element.title = aerial
+      const baseTitle = aerial
         ? enemyHelicopterName(generated.mission.seed)
         : equipment
           ? GROUND_EQUIPMENT_PRESENTATION[equipment].name
           : mobile
             ? 'Mobile scout'
             : 'Defense turret';
+      const cargoSupplyId = cargoByCarrier.get(threat.id);
+      element.title = cargoSupplyId ? `${baseTitle}, carrying supplies` : baseTitle;
+      if (cargoSupplyId) element.dataset.cargoStatus = 'carrying';
       element.setAttribute('aria-label', element.title);
       element.hidden = true;
       const health = document.createElement('span');
@@ -105,7 +126,14 @@ export class TargetIndicators {
       health.append(healthFill);
       element.append(health);
       this.container.append(element);
-      this.#views.set(threat.id, { element, health, healthFill, capacity: threat.armor });
+      this.#views.set(threat.id, {
+        element,
+        health,
+        healthFill,
+        capacity: threat.armor,
+        baseTitle,
+        ...(cargoSupplyId === undefined ? {} : { cargoSupplyId }),
+      });
     }
     for (const prop of generated.combat.explosives ?? []) {
       const marker = document.createElement('span');
@@ -132,6 +160,7 @@ export class TargetIndicators {
     timeSeconds: number,
     lockedAirThreatId?: string,
     explosives: readonly ExplosiveSnapshot[] = [],
+    supplies: readonly SupplySnapshot[] = [],
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -140,6 +169,20 @@ export class TargetIndicators {
       const view = this.#views.get(threat.id);
       if (!view) continue;
       view.element.dataset.armor = String(threat.armor);
+      if (view.cargoSupplyId) {
+        const status = cargoPresentationStatus(threat.armor, view.cargoSupplyId, supplies);
+        const label =
+          status === 'carrying'
+            ? 'carrying supplies'
+            : status === 'available'
+              ? 'cargo available'
+              : status === 'collected'
+                ? 'cargo collected'
+                : 'cargo lost';
+        view.element.dataset.cargoStatus = status;
+        view.element.title = `${view.baseTitle}, ${label}`;
+        view.element.setAttribute('aria-label', view.element.title);
+      }
       view.health.setAttribute('aria-valuenow', String(threat.armor));
       view.health.setAttribute('aria-valuetext', `${threat.armor} of ${view.capacity} armor`);
       view.element.toggleAttribute('data-air-lock', lockedAirThreatId === threat.id && threat.armor > 0);

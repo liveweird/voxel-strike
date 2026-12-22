@@ -14,6 +14,7 @@ const definitions: ResourceGuidanceDefinition = {
     { id: 'near', resources: { fuelTicks: 600, cannonAmmo: 100, rockets: 2 } },
     { id: 'far', resources: { armor: 20, fuelTicks: 600, cannonAmmo: 100, rockets: 2 } },
   ],
+  cargoDrops: [{ supplyId: 'cargo', resources: { fuelTicks: 1_800, cannonAmmo: 30, rockets: 1 } }],
 };
 
 describe('resource guidance', () => {
@@ -66,6 +67,23 @@ describe('resource guidance', () => {
     expect(selectResourceAdvisory({ resourceCapacities: capacities }, state({ rockets: 2 }))).toMatchObject({
       resource: 'rockets',
       supply: undefined,
+    });
+  });
+
+  it('guides only to cargo that has become an available supply snapshot', () => {
+    const pending = state({ fuelTicks: 3_600 }, [supply('near', 5), supply('far', 20)]);
+    expect(selectResourceAdvisory(definitions, pending)?.supply?.id).toBe('near');
+
+    const available = state({ fuelTicks: 3_600 }, [supply('cargo', 4), supply('near', 5)]);
+    expect(selectResourceAdvisory(definitions, available)?.supply).toMatchObject({
+      id: 'cargo',
+      distance: 4,
+    });
+
+    const collected = state({ fuelTicks: 3_600 }, [{ ...supply('cargo', 4), collected: true }]);
+    expect(selectResourceAdvisory(definitions, collected)).toMatchObject({
+      supply: undefined,
+      message: 'Low fuel · Resupply unavailable',
     });
   });
 

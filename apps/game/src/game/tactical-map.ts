@@ -8,6 +8,7 @@ import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { selectWaypoint } from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
+import { cargoPresentationStatus } from './target-indicators';
 
 const TERRAIN_SAMPLE_SPACING = 4;
 const MAX_GRID_SIZE = 64;
@@ -81,7 +82,12 @@ export class TacticalMap {
       context.strokeRect(-radius, -radius, radius * 2, radius * 2);
       context.restore();
     };
-    const patrol = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
+    const patrol = (
+      point: Readonly<WorldVector3>,
+      color: string,
+      active: boolean,
+      label = generated.equipment ? 'P' : 'S',
+    ): void => {
       const [x, y] = project(point);
       context.save();
       context.translate(x, y);
@@ -99,7 +105,7 @@ export class TacticalMap {
       context.font = 'bold 6px sans-serif';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText(generated.equipment ? 'P' : 'S', x, y + 0.3);
+      context.fillText(label, x, y + 0.3);
       context.restore();
     };
     const airThreat = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
@@ -129,15 +135,29 @@ export class TacticalMap {
       context.restore();
     }
     const threatDefinitions = new Map((generated.combat.threats ?? []).map((threat) => [threat.id, threat]));
+    const cargoByCarrier = new Map(
+      (generated.combat.cargoDrops ?? []).map(({ carrierId, supplyId }) => [carrierId, supplyId]),
+    );
     const waypoint = selectWaypoint(generated, snapshot);
     for (const threat of snapshot.combat.threats) {
       const active = threat.armor > 0;
       const color = active ? '#e98669' : '#817f73';
       const definition = threatDefinitions.get(threat.id);
       if (definition?.aerial) airThreat(threat.position, active ? '#ffc095' : color, active);
-      else if (definition?.patrol?.kind === 'scout-loop' || definition?.roadTravel)
-        patrol(threat.position, color, active);
-      else circle(threat.position, 3.2, color, active);
+      else if (definition?.patrol?.kind === 'scout-loop' || definition?.roadTravel) {
+        const supplyId = cargoByCarrier.get(threat.id);
+        const cargoStatus =
+          supplyId === undefined
+            ? undefined
+            : cargoPresentationStatus(threat.armor, supplyId, snapshot.combat.supplies);
+        const cargoColor =
+          cargoStatus === 'available'
+            ? '#b8fff0'
+            : cargoStatus === 'lost' || cargoStatus === 'collected'
+              ? color
+              : '#f7d686';
+        patrol(threat.position, cargoColor, active, supplyId === undefined ? undefined : 'C');
+      } else circle(threat.position, 3.2, color, active);
     }
     if (snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION) {
       for (const prop of snapshot.combat.explosives) {

@@ -66,6 +66,7 @@ interface SupplyView {
   z: number;
   groundY: number;
   collected: boolean;
+  readonly shadowMeshes: readonly AbstractMesh[];
 }
 
 interface ObjectiveView {
@@ -139,6 +140,8 @@ export function createSortieVisuals(
   const completedObjectives = new Set<string>();
   const destroyedActors = new Set<string>();
   const collectedSupplies = new Set<string>();
+  const authoredSupplyIds = new Set((generated.combat.supplies ?? []).map(({ id }) => id));
+  const cargoSupplyIds = new Set((generated.combat.cargoDrops ?? []).map(({ supplyId }) => supplyId));
   let disposed = false;
   let sortieComplete = false;
 
@@ -205,7 +208,7 @@ export function createSortieVisuals(
   for (const supply of generated.combat.supplies ?? []) {
     const groundY = queryGround(generated, supply.position.x, supply.position.z, supply.position.y);
     const view = createSupply(scene, materials, supply.id, supply.position.x, groundY, supply.position.z);
-    for (const mesh of view.crate.getChildMeshes()) registerShadow(mesh);
+    for (const mesh of view.shadowMeshes) registerShadow(mesh);
     supplies.set(supply.id, view);
   }
 
@@ -273,10 +276,33 @@ export function createSortieVisuals(
       }
 
       const supplySnapshots = new Map(snapshot.combat.supplies.map((supply) => [supply.id, supply]));
+      for (const supply of snapshot.combat.supplies) {
+        if (!cargoSupplyIds.has(supply.id) || supplies.has(supply.id)) continue;
+        const groundY = queryGround(generated, supply.position.x, supply.position.z, supply.position.y);
+        const view = createSupply(scene, materials, supply.id, supply.position.x, groundY, supply.position.z);
+        for (const mesh of view.shadowMeshes) registerShadow(mesh);
+        supplies.set(supply.id, view);
+      }
       for (const view of supplies.values()) {
         const state = supplySnapshots.get(view.id);
+        if (!state && !authoredSupplyIds.has(view.id)) {
+          for (const mesh of view.shadowMeshes) {
+            shadows.removeShadowCaster(mesh);
+            shadowMeshes.delete(mesh);
+          }
+          view.root.dispose(false);
+          supplies.delete(view.id);
+          continue;
+        }
         if (state?.collected || collectedSupplies.has(view.id)) view.collected = true;
+        if (state) {
+          view.x = state.position.x;
+          view.z = state.position.z;
+          view.groundY = state.position.y;
+        }
         view.groundY = queryGround(generated, view.x, view.z, view.groundY);
+        view.root.position.x = view.x;
+        view.root.position.z = view.z;
         view.root.position.y = view.groundY + 0.06;
         view.crate.setEnabled(!view.collected);
         view.ring.material = view.collected ? materials.complete : materials.supply;
@@ -626,7 +652,17 @@ function createSupply(
   const bandZ = CreateBox(`supply-band-z-${id}`, { width: 0.18, height: 1.14, depth: 1.34 }, scene);
   bandZ.parent = crate;
   bandZ.material = materials.supply;
-  return { id, root, crate, ring, x, z, groundY, collected: false };
+  return {
+    id,
+    root,
+    crate,
+    ring,
+    x,
+    z,
+    groundY,
+    collected: false,
+    shadowMeshes: crate.getChildMeshes(),
+  };
 }
 
 function createObjective(
