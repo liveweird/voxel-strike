@@ -304,6 +304,12 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
+- [x] **6.37 Experimental 512-unit Desert Fine battlefield (VS-031, v0.43)**
+  - [x] Implement the actual continuous 512×32×512 generator, preserve historical identities, and expose explicit experimental selection with its own rules.
+  - [x] Verify real-world generation, hydrology, installation support, 24 ordinary reference sorties, distant destruction and replay.
+  - [x] Compare matched 256/512 CPU traversal workloads. Verify actual Large selection, midpoint flight, and save restoration in a software browser.
+  - [ ] Repeat the 512-unit traversal on native target hardware before promoting it to a recommended normal size.
+
 ## Milestone 7 — First release
 
 - [ ] **7.1 Release validation and packaging**

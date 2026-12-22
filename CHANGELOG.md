@@ -4,6 +4,14 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-22
+
+### Added
+
+- Explicit experimental Large battlefield selection for Desert Fine. Generator 1.48.0 creates a genuinely continuous destructible 512×32×512 world with half-unit voxels, spread landmarks, full waterways, installations, objectives and optional road convoy.
+- Exclusive rules 1.15.0 extend fuel reserves for longer sorties, retaining the current combat and ammunition tuning. Existing Compact and Expanded selections and saves retain their identities.
+- Generated traversal benchmark includes actual 512-unit terrain and a matched 256-unit convoy comparison, with a distinct workload identity and identical physical camera travel speed.
+
 ## [0.42.0] - 2026-12-22
 
 ### Added
