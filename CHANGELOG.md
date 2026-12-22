@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Optional mission objective labels and prerequisite defense objectives. Rescue and intelligence retrieval can unlock after site defenses are neutralized, preserving prior mission definitions and fixed-tick replay.
+
 ## [0.39.0] - 2026-12-22
 
 ### Added

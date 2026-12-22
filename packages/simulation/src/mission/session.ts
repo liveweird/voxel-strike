@@ -36,6 +36,28 @@ interface MutableMissionState {
   extractionTicks: number;
 }
 
+export type ObjectiveAvailabilityInput =
+  | { readonly type: 'destroy' }
+  | {
+      readonly type: 'rescue' | 'retrieve';
+      readonly prerequisiteIds?: readonly string[];
+    };
+
+export type ObjectiveAvailabilityProgress = Readonly<
+  Pick<ObjectiveProgress, 'id' | 'status'>
+>;
+
+/** Returns whether an objective may progress from the supplied authoritative objective state. */
+export function isObjectiveAvailable(
+  objective: ObjectiveAvailabilityInput,
+  progress: readonly ObjectiveAvailabilityProgress[],
+): boolean {
+  if (objective.type === 'destroy' || objective.prerequisiteIds === undefined) return true;
+  return objective.prerequisiteIds.every((id) =>
+    progress.some((candidate) => candidate.id === id && candidate.status === 'complete'),
+  );
+}
+
 /** Adds mission objectives and extraction to one authoritative combat session. */
 export function createSortieSession(
   definition: MissionDefinition,
@@ -51,6 +73,9 @@ export function createSortieSession(
   assertContract('CombatSnapshot', initialCombat);
   validateMissionEnvironment(mission, initialCombat, environment);
   validateDestroyReferences(mission, initialCombat);
+  const hasObjectivePrerequisites = mission.objectives.some(
+    (objective) => objective.type !== 'destroy' && objective.prerequisiteIds !== undefined,
+  );
 
   const state: MutableMissionState = {
     combat: structuredClone(initialCombat),
@@ -79,11 +104,18 @@ export function createSortieSession(
       }
 
       const clearance = combat.getClearance();
+      const progressAtTickStart = hasObjectivePrerequisites
+        ? state.objectives.map(({ id, status }) => ({ id, status }))
+        : state.objectives;
 
       for (let index = 0; index < mission.objectives.length; index += 1) {
         const objective = mission.objectives[index];
         const progress = state.objectives[index];
         if (!objective || !progress || progress.status === 'complete') continue;
+        if (!isObjectiveAvailable(objective, progressAtTickStart)) {
+          progress.interactionTicks = 0;
+          continue;
+        }
 
         const completed = updateObjective(
           progress,
