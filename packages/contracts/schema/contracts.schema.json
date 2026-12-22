@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.4.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.5.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.4.0 for authoritative explosive infrastructure combat state.",
+  "description": "Schema revision 1.5.0 for labeled mission objectives and destroy-gated interactions, including authoritative explosive infrastructure combat state.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -199,6 +199,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/StableId" },
         "type": { "const": "destroy" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
         "targetIds": {
           "type": "array",
           "minItems": 1,
@@ -216,8 +217,16 @@
       "properties": {
         "id": { "$ref": "#/$defs/StableId" },
         "type": { "const": "rescue" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
         "personId": { "$ref": "#/$defs/StableId" },
-        "pickupPosition": { "$ref": "#/$defs/WorldVector3" }
+        "pickupPosition": { "$ref": "#/$defs/WorldVector3" },
+        "prerequisiteIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/StableId" }
+        }
       }
     },
     "RetrieveObjective": {
@@ -227,8 +236,16 @@
       "properties": {
         "id": { "$ref": "#/$defs/StableId" },
         "type": { "const": "retrieve" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
         "itemId": { "$ref": "#/$defs/StableId" },
-        "pickupPosition": { "$ref": "#/$defs/WorldVector3" }
+        "pickupPosition": { "$ref": "#/$defs/WorldVector3" },
+        "prerequisiteIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/StableId" }
+        }
       }
     },
     "MissionObjective": {

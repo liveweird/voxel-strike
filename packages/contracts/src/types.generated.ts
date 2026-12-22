@@ -102,7 +102,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.4.0 for authoritative explosive infrastructure combat state.
+ * Schema revision 1.5.0 for labeled mission objectives and destroy-gated interactions, including authoritative explosive infrastructure combat state.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -201,6 +201,7 @@ export interface WorldVector3 {
 export interface DestroyObjective {
   id: StableId;
   type: 'destroy';
+  label?: string;
   /**
    * @minItems 1
    * @maxItems 64
@@ -211,14 +212,26 @@ export interface DestroyObjective {
 export interface RescueObjective {
   id: StableId;
   type: 'rescue';
+  label?: string;
   personId: StableId;
   pickupPosition: WorldVector3;
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  prerequisiteIds?: [StableId, ...StableId[]];
 }
 export interface RetrieveObjective {
   id: StableId;
   type: 'retrieve';
+  label?: string;
   itemId: StableId;
   pickupPosition: WorldVector3;
+  /**
+   * @minItems 1
+   * @maxItems 32
+   */
+  prerequisiteIds?: [StableId, ...StableId[]];
 }
 /**
  * One pilot input sample. A zero aim vector retains the prior aim heading.

@@ -20,7 +20,9 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
 - `MaterialDefinition` assigns voxel IDs `1..255`; ID `0` is reserved for empty space. It also
   defines solidity, normalized blast resistance, and a linear RGBA fallback color.
 - `MissionDefinition` describes a deterministic authored or seeded desert or forest sortie, its voxel
-  dimensions, spawn and extraction positions, and destroy, rescue, or retrieve objectives. A
+  dimensions, spawn and extraction positions, and destroy, rescue, or retrieve objectives. Objectives
+  may carry a display label. Rescue and retrieve objectives may depend on one or more destroy
+  objectives, which gates their interaction until every prerequisite is complete. A
   seeded source identifies the exact generator and semantic version; an authored source
   identifies immutable content and its semantic version. Together with `seed`, that identity
   selects everything needed to reconstruct the sortie. Changes to generator-dependent content
@@ -67,7 +69,8 @@ as a loaded mission, replay command stream, worker message, or network payload.
   `NaN` and infinities are rejected even though valid JSON cannot encode them.
 
 Mission validation also enforces rules that JSON Schema cannot express directly: objective IDs
-are unique within a sortie, a destroy objective cannot require more targets than it declares, and
+are unique within a sortie, objective prerequisites reference destroy objectives in the same sortie,
+a destroy objective cannot require more targets than it declares, and
 spawn, extraction, rescue, and retrieval positions lie within the half-open world bounds
 `[0,size.x) x [0,size.y) x [0,size.z)`.
 
@@ -108,7 +111,7 @@ sorties contain active combat state.
 
 ## Versioning and generation
 
-The package follows repository SemVer. Schema revision `1.4.0` adds format `3.0.0` combat and sortie snapshots with authoritative explosive-infrastructure state, plus versioned ignition and detonation events. Revision `1.3.0` extended the mission biome enum with `forest`; serialized payload formats remained unchanged. Revision `1.2.0` added typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. Format `2.0.0` combat and sortie snapshots carry typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, nested flight snapshots, and sortie save versions retain their published identities. Sortie saves use their
+The package follows repository SemVer. Schema revision `1.5.0` adds optional mission objective labels and destroy-objective prerequisites for rescue and retrieve objectives without changing serialized format identities. Schema revision `1.4.0` adds format `3.0.0` combat and sortie snapshots with authoritative explosive-infrastructure state, plus versioned ignition and detonation events. Revision `1.3.0` extended the mission biome enum with `forest`; serialized payload formats remained unchanged. Revision `1.2.0` added typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. Format `2.0.0` combat and sortie snapshots carry typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, nested flight snapshots, and sortie save versions retain their published identities. Sortie saves use their
 own format evolution: strict legacy `1.0.0` and current `2.0.0` variants are discriminated by
 `formatVersion`; unknown versions and fields are rejected. Generator and rules versions remain
 Semantic Versions that identify deterministic source behavior, not save-schema versions. Adding,

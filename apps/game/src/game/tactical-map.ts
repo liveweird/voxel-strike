@@ -3,6 +3,7 @@ import {
   type SortieSnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
+import { isObjectiveAvailable } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { selectWaypoint } from './waypoint-presentation';
@@ -154,7 +155,12 @@ export class TacticalMap {
         objective.type !== 'destroy' &&
         snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete'
       ) {
-        circle(objective.pickupPosition, 4.2, '#ffc770', false);
+        circle(
+          objective.pickupPosition,
+          4.2,
+          isObjectiveAvailable(objective, snapshot.objectives) ? '#ffc770' : '#9c9b8a',
+          false,
+        );
       }
     }
     const allComplete = snapshot.objectives.every(({ status }) => status === 'complete');

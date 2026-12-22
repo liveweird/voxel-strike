@@ -138,6 +138,84 @@ describe('contract boundary validation', () => {
     expect(() => assertContract('MissionDefinition', duplicateMission)).toThrow(/duplicate objective/);
   });
 
+  it('accepts display labels and destroy-gated interaction objectives', () => {
+    const operationMission = {
+      ...mission,
+      objectives: [
+        {
+          id: 'secure-airfield',
+          type: 'destroy',
+          label: 'Secure the airfield',
+          targetIds: ['radar-north', 'radar-south'],
+          requiredCount: 2,
+        },
+        {
+          id: 'rescue-aircrew',
+          type: 'rescue',
+          label: 'Rescue the aircrew',
+          personId: 'aircrew-one',
+          pickupPosition: { x: 96.5, y: 8, z: 72.5 },
+          prerequisiteIds: ['secure-airfield'],
+        },
+      ],
+    };
+
+    expect(validateContract('MissionDefinition', operationMission)).toBe(true);
+  });
+
+  it.each([
+    ['unknown objective', ['missing-defense']],
+    ['interaction objective', ['rescue-scout']],
+  ])('rejects prerequisite references to an %s', (_label, prerequisiteIds) => {
+    const invalidMission = {
+      ...mission,
+      objectives: mission.objectives.map((objective) =>
+        objective.id === 'retrieve-intel' ? { ...objective, prerequisiteIds } : objective,
+      ),
+    };
+
+    expect(validateContract('MissionDefinition', invalidMission)).toBe(false);
+    expect(() => assertContract('MissionDefinition', invalidMission)).toThrow(/prerequisite/);
+  });
+
+  it('rejects empty, duplicate, or misplaced prerequisite lists', () => {
+    const retrieve = mission.objectives[2];
+    expect(retrieve).toBeDefined();
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [{ ...retrieve, prerequisiteIds: [] }],
+      }),
+    ).toBe(false);
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [{ ...retrieve, prerequisiteIds: ['disable-radar', 'disable-radar'] }],
+      }),
+    ).toBe(false);
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [{ ...mission.objectives[0], prerequisiteIds: ['disable-radar'] }],
+      }),
+    ).toBe(false);
+  });
+
+  it('requires objective labels to be nonempty and at most 80 characters', () => {
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [{ ...mission.objectives[0], label: '' }],
+      }),
+    ).toBe(false);
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [{ ...mission.objectives[0], label: 'x'.repeat(81) }],
+      }),
+    ).toBe(false);
+  });
+
   it.each([
     ['spawn', { ...mission, spawnPosition: { x: -0.5, y: 12, z: 16 } }],
     ['extraction', { ...mission, extractionPosition: { x: 16, y: 64, z: 16 } }],

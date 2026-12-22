@@ -2,9 +2,9 @@
 
 Each new deployment chooses Relaxed, Standard or Veteran. All three use the same helicopter controls, weapons and mission interactions. Relaxed gives enemy aiming and recovery more time and reduces damage. Veteran shortens those periods and increases damage. The active preset appears in the mission header and remains fixed through replay and restart.
 
-## Current balance (rules 1.11)
+## Compact balance (rules 1.11)
 
-New sorties use the existing Fine and Extra fine desert generators with difficulty-specific resource budgets. Both Standard and Veteran shorten their previous hostile weapon aiming intervals by 15% and recovery intervals by 20% (rounded up to a whole tick). Relaxed retains the established fuel, ammunition, supplies and enemy timing. Flight, player weapon effectiveness and damage per enemy hit follow the published rules 1.10 configuration.
+Compact sorties use the existing Fine and Extra fine biome generators with difficulty-specific resource budgets. Both Standard and Veteran shorten their previous hostile weapon aiming intervals by 15% and recovery intervals by 20% (rounded up to a whole tick). Relaxed retains the established fuel, ammunition, supplies and enemy timing. Flight, player weapon effectiveness and damage per enemy hit follow the published rules 1.10 configuration.
 
 Each preset starts with 100 armor. Fuel is expressed in seconds of simulation time.
 
@@ -14,7 +14,19 @@ Each preset starts with 100 armor. Fuel is expressed in seconds of simulation ti
 | Standard | 180 / 240 | 120 / 180 | 6 / 10 |
 | Veteran | 150 / 180 | 90 / 140 | 4 / 8 |
 
-The two one-use caches remain in their generated locations. Standard's forward cache contains 20 armor, 30 seconds of fuel, 50 cannon rounds and two rockets; the deep cache contains 30 armor, 45 seconds, 70 rounds and three rockets. Veteran's caches contain 15/25 armor, 20/30 seconds, 40/60 rounds and one/two rockets. Over-capacity resources are clipped on collection, so timing a resupply matters. Use a rocket on a heavy target or a destructible obstacle and the cannon on softer targets; bypass optional threats when the remaining resources are needed for objectives. New deployments use 1.11. Restart and saved or shared links preserve their selected rules.
+The two one-use caches remain in their generated locations. Standard's forward cache contains 20 armor, 30 seconds of fuel, 50 cannon rounds and two rockets; the deep cache contains 30 armor, 45 seconds, 70 rounds and three rockets. Veteran's caches contain 15/25 armor, 20/30 seconds, 40/60 rounds and one/two rockets. Over-capacity resources are clipped on collection, so timing a resupply matters. Use a rocket on a heavy target or a destructible obstacle and the cannon on softer targets; bypass optional threats when the remaining resources are needed for objectives. New Compact deployments use 1.11. Restart and saved or shared links preserve their selected rules.
+
+## Expanded installation operations (rules 1.13)
+
+New Expanded deployments use the same weapon and flight tuning with two installation-specific defense and recovery chains. Standard and Veteran begin with tighter resources; existing supplies and capacities from rules 1.11 remain available. Relaxed retains its established budget. The two sites can be completed in either order. Each pickup requires that site's three defenses to be defeated. Use the low hover over the center of the marked recovery point, then hold Space + E. The pilot can leave optional patrols or aircraft active and still extract.
+
+| Preset | Starting fuel / capacity | Starting cannon / capacity | Starting rockets / capacity |
+| --- | ---: | ---: | ---: |
+| Relaxed | 360 / 480 | 500 / 700 | 16 / 24 |
+| Standard | 150 / 240 | 90 / 180 | 4 / 10 |
+| Veteran | 130 / 180 | 70 / 140 | 3 / 8 |
+
+See the [operation reference pilot, supply use and measured workload](../performance-results/2026-12-22-v040-operations/README.md). Previous rules and generator identities remain playable through saved or shared links.
 
 ## Earlier balance evidence
 
