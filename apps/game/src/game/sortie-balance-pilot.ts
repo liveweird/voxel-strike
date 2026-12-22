@@ -10,6 +10,7 @@ import {
   isAirfieldResponseGenerator,
   isCargoGenerator,
   isLargeBattlefieldGenerator,
+  isLargeOperationsGenerator,
 } from '@voxel-strike/generation';
 
 import type { SortieRuntime } from './sortie-replay.js';
@@ -17,6 +18,12 @@ import { isConvoyGenerator, isOperationsGenerator, resolveSortieRules } from './
 
 const MAX_REFERENCE_TICKS = 9_000;
 const MAX_OPERATIONS_REFERENCE_TICKS = 12_000;
+const LARGE_CHECKPOINT_THREAT_IDS = new Set([
+  'large-checkpoint-north-truck',
+  'large-checkpoint-north-manpad',
+  'large-checkpoint-south-truck',
+  'large-checkpoint-south-manpad',
+]);
 type PilotMissionObjective = SortieRuntime['generated']['mission']['objectives'][number];
 
 const IDLE: FlightInput = {
@@ -61,6 +68,7 @@ export function flyReferenceSortie(
     isOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isConvoyGenerator(runtime.descriptor.generatorVersion) ||
     isLargeBattlefieldGenerator(runtime.descriptor.generatorVersion) ||
+    isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isCargoGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
@@ -184,6 +192,7 @@ function flyOperationsReferenceSortie(
       objective.type === 'destroy' ? objective.targetIds : [],
     ),
   );
+  const handlesLargeCheckpoints = isLargeOperationsGenerator(runtime.descriptor.generatorVersion);
   let snapshot = runtime.snapshot;
   while (snapshot.status === 'active' && snapshot.combat.tick < maximumTicks) {
     const position = snapshot.combat.flight.position;
@@ -206,7 +215,9 @@ function flyOperationsReferenceSortie(
       return impact?.kind === 'threat' && impact.threatId === threat.id;
     }
     const immediateRequiredThreat =
-      convoyWeapons.size > 0 || runtime.generated.combat.airfieldResponse !== undefined
+      convoyWeapons.size > 0 ||
+      runtime.generated.combat.airfieldResponse !== undefined ||
+      handlesLargeCheckpoints
         ? nearest(
             requiredThreats.filter((threat) => {
               const weapon = hostileWeapons.get(threat.id);
@@ -238,9 +249,26 @@ function flyOperationsReferenceSortie(
               visibleInRange(threat, Math.min(44, combatConfig.cannon.range)),
           )
         : undefined;
+    const checkpointThreat =
+      immediateRequiredThreat === undefined &&
+      responseThreat === undefined &&
+      handlesLargeCheckpoints &&
+      snapshot.combat.resources.cannonAmmo > 0
+        ? nearest(
+            snapshot.combat.threats.filter((threat) => {
+              if (!LARGE_CHECKPOINT_THREAT_IDS.has(threat.id) || threat.armor <= 0) return false;
+              const weapon = hostileWeapons.get(threat.id);
+              if (!weapon) return false;
+              const range = combatConfig.hostileWeapons?.[weapon].detectionRange ?? 0;
+              return visibleInRange(threat, range);
+            }),
+            position,
+          )
+        : undefined;
     const supply =
       immediateRequiredThreat === undefined &&
       responseThreat === undefined &&
+      checkpointThreat === undefined &&
       shouldResupply(snapshot.combat.resources, heavyThreatRemains)
         ? nearest(
             snapshot.combat.supplies.filter(({ collected }) => !collected),
@@ -254,6 +282,7 @@ function flyOperationsReferenceSortie(
     const nearbyConvoy =
       immediateRequiredThreat === undefined &&
       responseThreat === undefined &&
+      checkpointThreat === undefined &&
       supply === undefined &&
       snapshot.combat.resources.armor <= 80
         ? nearest(
@@ -266,7 +295,7 @@ function flyOperationsReferenceSortie(
             position,
           )
         : undefined;
-    const immediateThreat = immediateRequiredThreat ?? responseThreat ?? nearbyConvoy;
+    const immediateThreat = immediateRequiredThreat ?? responseThreat ?? checkpointThreat ?? nearbyConvoy;
     const operationDestination =
       immediateThreat !== undefined
         ? {

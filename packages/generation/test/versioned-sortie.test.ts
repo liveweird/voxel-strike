@@ -92,6 +92,7 @@ describe('versioned desert sortie generation', () => {
       '1.54.0',
       '1.55.0',
       '1.56.0',
+      '1.57.0',
     ]);
     const defaultSortie = generateSortie(91);
     const explicitLegacy = generateSortie(91, '1.0.0');
@@ -141,6 +142,7 @@ describe('versioned desert sortie generation', () => {
     expect(isSortieGeneratorVersion('1.32.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.35.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.48.0')).toBe(true);
+    expect(isSortieGeneratorVersion('1.57.0')).toBe(true);
     expect(isSortieGeneratorVersion('latest')).toBe(false);
     expect(() => generateSortie(-1, '9.0.0' as SortieGeneratorVersion)).toThrow(
       'Unsupported desert sortie generator version 9.0.0.',

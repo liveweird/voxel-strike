@@ -4,13 +4,20 @@ import {
   type SortieCommand,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { LARGE_DESERT_FINE_GENERATOR_VERSION } from '@voxel-strike/generation';
+import {
+  LARGE_DESERT_FINE_GENERATOR_VERSION,
+  LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
+} from '@voxel-strike/generation';
 import { findWeaponImpact } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 import { flyReferenceSortie } from './sortie-balance-pilot';
 import { igniteNearestExplosive } from './explosive-chain-pilot';
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay';
-import { latestSortieDescriptor, resolveSortieRules } from './sortie-rules';
+import {
+  LARGE_OPERATIONS_SORTIE_RULES_VERSION,
+  latestSortieDescriptor,
+  resolveSortieRules,
+} from './sortie-rules';
 
 const IDLE: SortieCommand['input'] = {
   flight: {
@@ -42,6 +49,37 @@ function direction(from: WorldVector3, to: WorldVector3) {
 }
 
 describe('experimental large battlefield ordinary commands', () => {
+  it('completes checkpoint operations and neutralizes nearby optional defenders', () => {
+    const runtime = createSortieRuntimeFromDescriptor(
+      latestSortieDescriptor(42, 'standard', LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION),
+    );
+    const checkpoints = runtime.snapshot.combat.threats.filter(({ id }) =>
+      id.startsWith('large-checkpoint-'),
+    );
+    const requiredTargetIds = new Set(
+      runtime.generated.mission.objectives.flatMap((objective) =>
+        objective.type === 'destroy' ? objective.targetIds : [],
+      ),
+    );
+
+    expect(runtime.descriptor.rulesVersion).toBe(LARGE_OPERATIONS_SORTIE_RULES_VERSION);
+    expect(checkpoints.length).toBeGreaterThan(0);
+    expect(checkpoints.every(({ id }) => !requiredTargetIds.has(id))).toBe(true);
+
+    const { metrics } = flyReferenceSortie(runtime);
+
+    expect(runtime.snapshot.status, JSON.stringify({ metrics, snapshot: runtime.snapshot })).toBe(
+      'succeeded',
+    );
+    expect(
+      runtime.snapshot.combat.threats.some(
+        ({ id, armor }) => id.startsWith('large-checkpoint-') && armor === 0,
+      ),
+    ).toBe(true);
+    expect(metrics.armorRemaining).toBeGreaterThan(0);
+    expect(metrics.fuelRemaining).toBeGreaterThan(0);
+  }, 240_000);
+
   it.each([
     [0, 'relaxed'],
     [42, 'standard'],

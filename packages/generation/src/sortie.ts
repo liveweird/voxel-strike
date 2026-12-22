@@ -31,6 +31,7 @@ import { addMilitaryInstallations } from './military-installations.js';
 import { addRoadConvoy, captureRoadNetwork } from './road-convoys.js';
 import { addConvoyCargo } from './convoy-cargo.js';
 import { addAirfieldResponse } from './airfield-response.js';
+import { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -98,6 +99,7 @@ export const AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION = '1.53.0';
 export const AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.54.0';
 export const AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION = '1.55.0';
 export const AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.56.0';
+export const LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION = '1.57.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -158,6 +160,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION,
   AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -425,6 +428,7 @@ export function generateSortie(
           version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION ||
           version === AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+          version === LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -544,6 +548,8 @@ function generateSortieInternal(
       return generateConvoySortie(seed, version, materials);
     case LARGE_DESERT_FINE_GENERATOR_VERSION:
       return generateLargeDesertSortie(seed, materials);
+    case LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION:
+      return generateLargeOperationsDesertSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
     case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
@@ -1248,7 +1254,8 @@ type ExpandedGeneratorVersion =
   | typeof AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION
   | typeof AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
-  | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1281,6 +1288,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1290,6 +1298,13 @@ export function isLargeBattlefieldGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof LARGE_DESERT_FINE_GENERATOR_VERSION {
   return version === LARGE_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the exact playable Large operations profile without widening the 1.48 experiment. */
+export function isLargeOperationsGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION {
+  return version === LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the opt-in forest generator family without changing historical defaults. */
@@ -1721,6 +1736,30 @@ function generateLargeDesertSortie(seed: number, materials: readonly MaterialDef
       ...sortie.mission,
       id: `desert-sortie-v148-${seed.toString(16).padStart(8, '0')}`,
       source: { ...sortie.mission.source, generatorVersion: LARGE_DESERT_FINE_GENERATOR_VERSION },
+    },
+  };
+}
+
+/** Wraps the immutable 1.48 Large world with optional encounters, cargo and airfield response. */
+function generateLargeOperationsDesertSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const sortie = addAirfieldResponse(
+    addConvoyCargo(addLargeBattlefieldEncounters(generateLargeDesertSortie(seed, materials))),
+  );
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Large operations desert sortie requires a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-v157-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
+      },
     },
   };
 }

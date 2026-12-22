@@ -9,6 +9,7 @@ import {
   isAirfieldResponseGenerator,
   isCargoGenerator,
   isLargeBattlefieldGenerator,
+  isLargeOperationsGenerator,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -53,6 +54,7 @@ interface SweepCaseResult {
   };
   readonly collectedSupplies: readonly string[];
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
+  readonly checkpoints?: { readonly actors: number; readonly disabled: number };
 }
 
 interface SweepFailure {
@@ -88,6 +90,9 @@ for (const seed of options.seeds) {
         }),
       );
       const snapshot = runtime.snapshot;
+      const checkpointActors = isLargeOperationsGenerator(runtime.descriptor.generatorVersion)
+        ? snapshot.combat.threats.filter(({ id }) => id.startsWith('large-checkpoint-'))
+        : undefined;
       const result: SweepCaseResult = {
         seed,
         difficulty,
@@ -107,9 +112,18 @@ for (const seed of options.seeds) {
           rockets: metrics.rocketsRemaining,
         },
         collectedSupplies: [...metrics.collectedSupplies],
-        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
+        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
+        isLargeOperationsGenerator(runtime.descriptor.generatorVersion)
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
           : {}),
+        ...(checkpointActors === undefined
+          ? {}
+          : {
+              checkpoints: {
+                actors: checkpointActors.length,
+                disabled: checkpointActors.filter(({ armor }) => armor === 0).length,
+              },
+            }),
       };
       results.push(result);
       const reason = validateCompletedResult(runtime, metrics, snapshot, result);
@@ -281,7 +295,8 @@ function validateCompletedResult(
     isConvoyGenerator(descriptor.generatorVersion) ||
     isLargeBattlefieldGenerator(descriptor.generatorVersion) ||
     isCargoGenerator(descriptor.generatorVersion) ||
-    isAirfieldResponseGenerator(descriptor.generatorVersion)
+    isAirfieldResponseGenerator(descriptor.generatorVersion) ||
+    isLargeOperationsGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

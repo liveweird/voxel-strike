@@ -7,9 +7,10 @@ import {
   AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION,
   LATEST_EXTRA_FINE_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
-  LARGE_DESERT_FINE_GENERATOR_VERSION,
+  LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   isExpandedGenerator,
   isLargeBattlefieldGenerator,
+  isLargeOperationsGenerator,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import type { MissionDefinition } from '@voxel-strike/contracts';
@@ -25,7 +26,7 @@ export function generatorVersionForSelection(
     if (biome !== 'desert' || extraFine) {
       throw new RangeError('The experimental Large battlefield requires the Desert biome and Fine terrain.');
     }
-    return LARGE_DESERT_FINE_GENERATOR_VERSION;
+    return LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION;
   }
   if (biome === 'forest') {
     if (battlefieldSize === 'expanded') {
@@ -44,6 +45,6 @@ export function generatorVersionForSelection(
 }
 
 export function battlefieldSizeForGenerator(version: SortieGeneratorVersion): BattlefieldSize {
-  if (isLargeBattlefieldGenerator(version)) return 'large';
+  if (isLargeBattlefieldGenerator(version) || isLargeOperationsGenerator(version)) return 'large';
   return isExpandedGenerator(version) ? 'expanded' : 'compact';
 }

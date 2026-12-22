@@ -157,3 +157,16 @@ validation, generation preserves the ordinary airborne patrol and omits response
 changing actor count, objectives or voxel allocation. `isAirfieldResponseGenerator` identifies exactly
 these four profiles; all published identities through `1.52.0`, compact defaults and `1.48.0` remain
 unchanged.
+
+Version `1.57.0` turns the exact `1.48.0` 512-unit desert Fine battlefield into an explicit Large
+operations profile. Before cargo and airfield-response selection, it inspects at most 256 deterministic
+candidate pair arrangements in each map half along the installations' authored access roads, adding at
+most one atomic UAZ-469 and Igla/Strela garrison pair per half. Candidates use the runtime's complete
+square-footprint cells (including corners), requiring dry, level support and empty vertical volume, and
+keep the entire footprint in its map half and clear of structures, installation bounds,
+existing actors, supplies, explosive blast envelopes, mission pads, a conservative 50-unit player
+spawn and extraction area, and the complete selected convoy corridor. An infeasible pair is omitted as
+a unit without terrain edits, new structures, objectives, resources, routes or respawning.
+`isLargeOperationsGenerator` identifies exactly `1.57.0`; the experimental
+`isLargeBattlefieldGenerator` predicate remains exact to `1.48.0`, and all earlier identities and
+defaults remain unchanged.
