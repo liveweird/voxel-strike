@@ -16,6 +16,7 @@ import type {
   ThreatSnapshot,
   WorldVector3,
 } from '@voxel-strike/contracts';
+import { isObjectiveAvailable } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
 import { surfaceHeight } from '@voxel-strike/voxels';
@@ -284,12 +285,18 @@ export function createSortieVisuals(
         view.groundY = queryGround(generated, view.x, view.z, view.groundY);
         view.root.position.y = view.groundY + 0.07;
         view.subject.setEnabled(!view.complete);
-        view.ring.material = view.complete ? materials.complete : materials.objective;
+        const definition = generated.mission.objectives.find(({ id }) => id === view.id);
+        const available = definition === undefined || isObjectiveAvailable(definition, snapshot.objectives);
+        view.ring.material = view.complete
+          ? materials.complete
+          : available
+            ? materials.objective
+            : materials.inactive;
         const progress =
           state && state.requiredInteractionTicks > 0
             ? state.interactionTicks / state.requiredInteractionTicks
             : 0;
-        view.ring.scaling.setAll(1 + Math.sin(timeSeconds * 3.4) * (0.025 + progress * 0.06));
+        view.ring.scaling.setAll(available ? 1 + Math.sin(timeSeconds * 3.4) * (0.025 + progress * 0.06) : 1);
       }
 
       const allObjectivesComplete =

@@ -1,4 +1,5 @@
 import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot } from '@voxel-strike/contracts';
+import { isObjectiveAvailable } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
@@ -74,8 +75,13 @@ export class SortieHud {
         )
         .map(({ id }) => id),
     );
-    const objectiveInstruction =
-      launcherObjectives.size > 0
+    const operations = generated.mission.objectives.some(
+      (objective) => objective.type !== 'destroy' && objective.prerequisiteIds !== undefined,
+    );
+    this.#objectives.dataset.operations = String(operations);
+    const objectiveInstruction = operations
+      ? 'Clear either installation, secure its objective and return to extraction.'
+      : launcherObjectives.size > 0
         ? 'Disable defense and launcher. Secure objective and extract.'
         : hasAircraft
           ? 'Disable defenses, secure the field objective and extract.'
@@ -88,7 +94,8 @@ export class SortieHud {
     getElement('mission-brief').textContent = objectiveInstruction + patrolWarning;
     for (const objective of generated.mission.objectives) {
       const label =
-        objective.type === 'destroy'
+        objective.label ??
+        (objective.type === 'destroy'
           ? launcherObjectives.has(objective.id)
             ? 'Disable defense and launcher'
             : generated.equipment
@@ -96,7 +103,7 @@ export class SortieHud {
               : 'Disable air defenses'
           : objective.type === 'rescue'
             ? 'Rescue the surveyor'
-            : 'Retrieve field codes';
+            : 'Retrieve field codes');
       this.#addRow(objective.id, label);
     }
     this.#addRow('extraction', 'Extract safely');
@@ -150,15 +157,21 @@ export class SortieHud {
     this.#setResourceAdvisory(resourceAdvisory, flight.position, basis);
 
     for (const objective of snapshot.objectives) {
-      const progress =
-        objective.type === 'destroy'
+      const definition = generated.mission.objectives.find(({ id }) => id === objective.id);
+      const locked =
+        objective.status !== 'complete' &&
+        definition !== undefined &&
+        !isObjectiveAvailable(definition, snapshot.objectives);
+      const progress = locked
+        ? 'Locked'
+        : objective.type === 'destroy'
           ? `${objective.completedCount}/${objective.requiredCount}`
           : objective.status === 'complete'
             ? 'Secured'
             : objective.interactionTicks > 0
               ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
               : 'Pending';
-      this.#updateRow(objective.id, objective.status, progress);
+      this.#updateRow(objective.id, locked ? 'locked' : objective.status, progress);
     }
     const objectivesComplete = snapshot.objectives.every(({ status }) => status === 'complete');
     const extractionStatus =
@@ -207,6 +220,7 @@ export class SortieHud {
             (definition) =>
               definition.id === objective.id &&
               definition.type !== 'destroy' &&
+              isObjectiveAvailable(definition, snapshot.objectives) &&
               Math.hypot(
                 definition.pickupPosition.x - flight.position.x,
                 definition.pickupPosition.z - flight.position.z,

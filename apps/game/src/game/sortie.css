@@ -237,8 +237,25 @@ button:disabled {
   color: var(--green);
   border-color: var(--green);
 }
-#objective-list li[data-objective-status='locked'] {
+#objective-list li[data-objective-status='locked'],
+#objective-list li[data-objective-status='locked'] .objective-progress,
+#objective-list li[data-objective-status='locked'] .objective-icon {
   color: #9c9b8a;
+  border-color: #9c9b8a;
+}
+#objective-list[data-operations='true'] li {
+  padding: 5px 0;
+}
+.mission-panel:has(#objective-list[data-operations='true']) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.mission-panel:has(#objective-list[data-operations='true']) h2 {
+  margin-top: 6px;
+  font-size: 22px;
+}
+.mission-panel:has(#objective-list[data-operations='true']) .navigation {
+  padding-top: 7px;
 }
 .navigation {
   display: grid;
