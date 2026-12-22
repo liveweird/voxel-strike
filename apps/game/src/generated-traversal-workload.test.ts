@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { createGeneratedTraversalPhases, GENERATED_TRAVERSAL_STEP } from './generated-traversal-workload';
+import {
+  createGeneratedTraversalPhases,
+  GENERATED_TRAVERSAL_STEP,
+  traversalWorkloadId,
+} from './generated-traversal-workload';
 
 describe('generated terrain traversal workload', () => {
   const airfield = { x: 83, y: 7, z: 95 };
   const base = { x: 184, y: 8, z: 135 };
+
+  it('extends the diagonal at the same physical speed and distinguishes the experimental workload', () => {
+    const near = createGeneratedTraversalPhases(airfield, base, 256);
+    const far = createGeneratedTraversalPhases({ x: 383, y: 8, z: 395 }, base, 512);
+    expect(near[1]?.positions.at(-1)).toEqual({ x: 232, y: 17, z: 232 });
+    expect(far[1]?.positions.at(-1)).toEqual({ x: 488, y: 17, z: 488 });
+    expect(far[1]?.positions.length).toBe(1160);
+    expect(traversalWorkloadId(256)).toBe('expanded-terrain-traversal-v1');
+    expect(traversalWorkloadId(512)).toBe('large-terrain-traversal-v1');
+    expect(() => traversalWorkloadId(1024)).toThrow(RangeError);
+  });
 
   it('pins repeatable ordered camera samples, paths and blast centers', () => {
     const phases = createGeneratedTraversalPhases(airfield, base);

@@ -14,6 +14,8 @@ import {
   EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
   EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  CONVOY_DESERT_FINE_GENERATOR_VERSION,
+  LARGE_DESERT_FINE_GENERATOR_VERSION,
   generateSortie,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
@@ -43,7 +45,7 @@ import {
   GENERATED_TRAVERSAL_SEED,
   GENERATED_TRAVERSAL_STEP,
   GENERATED_TRAVERSAL_VIEW_HEIGHT,
-  GENERATED_TRAVERSAL_WORKLOAD,
+  traversalWorkloadId,
 } from './generated-traversal-workload';
 import { getRuntimeMetadata } from './runtime-metadata';
 
@@ -52,6 +54,8 @@ const FIXTURES = [
   { label: 'Desert · Extra fine', version: EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION },
   { label: 'Forest · Fine', version: EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION },
   { label: 'Forest · Extra fine', version: EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION },
+  { label: 'Desert · Fine (convoys, 256)', version: CONVOY_DESERT_FINE_GENERATOR_VERSION },
+  { label: 'Desert · Fine (512 experimental)', version: LARGE_DESERT_FINE_GENERATOR_VERSION },
 ] as const;
 
 const PHASE_LABELS: Readonly<Record<string, string>> = {
@@ -106,7 +110,7 @@ const panel = document.querySelector<HTMLElement>('.benchmark');
 if (!panel) throw new Error('Missing benchmark panel.');
 panel.innerHTML = `
   <div class="panel-heading"><div><p class="eyebrow">Generated terrain</p><h2 id="benchmark-title">Traversal range</h2><p id="generated-runtime" class="runtime"></p></div><span id="status" class="status">Ready</span></div>
-  <p class="instruction">Fixed camera path and real voxel blasts on a 256-unit battlefield, with live Havok debris.</p>
+  <p class="instruction">Fixed camera path and real voxel blasts on generated 256- or 512-unit battlefields, with live Havok debris.</p>
   <div class="profiles"><label for="generated-fixture">Terrain</label><select id="generated-fixture"></select></div>
   <div class="profiles"><label for="generated-mode">Terrain colliders</label><select id="generated-mode"><option value="eager">Eager</option><option value="manual">Debris regions</option></select></div>
   <dl class="metrics"><div><dt>Phase</dt><dd id="generated-phase">Ready</dd></div><div><dt>Frame p95</dt><dd id="generated-p95">—</dd></div><div><dt>Active colliders</dt><dd id="generated-colliders">—</dd></div><div><dt>Progress</dt><dd id="generated-progress">—</dd></div></dl>
@@ -213,7 +217,11 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
   const ammunition = props.find(({ kind }) => kind === 'ammunition-store');
   if (!fuel || !ammunition)
     throw new Error('Generated traversal requires both explosive installation types.');
-  const phases = createGeneratedTraversalPhases(fuel.position, ammunition.position);
+  const phases = createGeneratedTraversalPhases(
+    fuel.position,
+    ammunition.position,
+    generated.mission.worldSize.x,
+  );
   const scene = new Scene(engine);
   const cleanup: Array<() => void> = [() => scene.dispose()];
   const cleanupErrors: unknown[] = [];
@@ -402,7 +410,8 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
       schemaVersion: 1,
       capturedAt: new Date().toISOString(),
       workload: {
-        id: GENERATED_TRAVERSAL_WORKLOAD,
+        id: traversalWorkloadId(generated.mission.worldSize.x),
+        worldSize: generated.mission.worldSize,
         mode,
         version,
         seed: GENERATED_TRAVERSAL_SEED,

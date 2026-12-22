@@ -1,6 +1,13 @@
 import type { WorldVector3 } from '@voxel-strike/contracts';
 
 export const GENERATED_TRAVERSAL_WORKLOAD = 'expanded-terrain-traversal-v1';
+export const GENERATED_LARGE_TRAVERSAL_WORKLOAD = 'large-terrain-traversal-v1';
+
+export function traversalWorkloadId(physicalSize: number): string {
+  if (physicalSize === 256) return GENERATED_TRAVERSAL_WORKLOAD;
+  if (physicalSize === 512) return GENERATED_LARGE_TRAVERSAL_WORKLOAD;
+  throw new RangeError(`Unsupported generated traversal extent ${physicalSize}.`);
+}
 export const GENERATED_TRAVERSAL_SEED = 8;
 export const GENERATED_TRAVERSAL_STEP = 0.4;
 export const GENERATED_TRAVERSAL_VIEW_HEIGHT = 44;
@@ -17,9 +24,11 @@ export interface TraversalPhase {
 export function createGeneratedTraversalPhases(
   airfield: Readonly<WorldVector3>,
   base: Readonly<WorldVector3>,
+  physicalSize = 256,
 ): readonly TraversalPhase[] {
+  traversalWorkloadId(physicalSize);
   const start = { x: 24, y: 17, z: 24 };
-  const end = { x: 232, y: 17, z: 232 };
+  const end = { x: physicalSize - 24, y: 17, z: physicalSize - 24 };
   const hold = (position: Readonly<WorldVector3>, frames: number) =>
     Array.from({ length: frames }, () => position);
   const center = (position: Readonly<WorldVector3>) => ({ ...position, y: position.y + 9 });
