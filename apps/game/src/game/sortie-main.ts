@@ -17,6 +17,7 @@ import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import {
   CONTRACT_FORMAT_VERSION,
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
   ContractValidationError,
   SIMULATION_TICKS_PER_SECOND,
   assertContract,
@@ -408,6 +409,13 @@ function installRuntime(next: SortieRuntime): void {
     window.history.replaceState({}, '', writeSortieLink(new URL(window.location.href), next.descriptor));
     seedError.hidden = true;
   }
+  getElement('explosive-key').hidden = current.combat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION;
+  getElement('map').setAttribute(
+    'aria-label',
+    current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+      ? 'Tactical map of pilot, targets, supply pads, extraction and explosive infrastructure'
+      : 'Tactical map of pilot, targets, supply pads and extraction',
+  );
   map.reset();
   hud.reset(generated);
   targetIndicators.reset(generated);
@@ -804,6 +812,9 @@ function exportPerformance(): void {
       startTick: telemetryStartTick,
       endTick: current.combat.tick,
       combat: {
+        ...(current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+          ? { explosives: current.combat.explosives }
+          : {}),
         activeProjectiles: current.combat.projectiles.map((projectile) => ({
           ...projectile,
           position: { ...projectile.position },
@@ -1309,6 +1320,7 @@ if (!disposed) {
       engine,
       presentationTimeSeconds,
       active && controls.aimSource === 'gamepad' ? lockedAirThreatId : undefined,
+      current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION ? current.combat.explosives : [],
     );
     if (telemetry && work) {
       const { destruction, ...frameWork } = work;

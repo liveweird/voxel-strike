@@ -274,6 +274,14 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Route new expanded deployments to 1.32–1.35, preserve old links and saves, validate site traversal and replay. Measure generation, residency and practical browser rendering; check reference-sortie completion and publish the verified static preview.
   - Acceptance: version selection, historical compatibility, ordinary deployment/flyover, replay reconstruction, comparative workloads, focused tests and full release checks pass. Record remaining playtest and performance items in the backlog.
 
+- [ ] **6.30 Versioned explosive infrastructure and deterministic chains (VS-035, v0.39)**
+  - Add generation identities 1.36–1.39, rooted fuel tanks and ammunition stores, rules 1.12, versioned hazard snapshots/events and deterministic structure integrity, ignition and spaced detonations.
+  - Acceptance: all authored props occupy safe site footprints, trigger once from actual loss of owned voxels, preserve cover semantics and actor damage, and keep global chain work bounded. Prior replay identities remain exact. Unit and integration tests cover thresholds, scheduling and collapse.
+
+- [ ] **6.31 Burning feedback, ordinary replay and release validation (VS-035, v0.39)**
+  - Render bounded persistent burning from snapshots, larger secondary blasts and spatial sound, tactical map hazard markers and diagnostics. Verify generated chain damage through ordinary commands and a restored burning save; measure site workloads and release.
+  - Acceptance: pooled scene lifetime and pause/reload behavior hold; container checks, reference sorties, browser smoke and release packaging pass.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

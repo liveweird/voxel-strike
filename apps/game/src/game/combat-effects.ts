@@ -10,7 +10,13 @@ import '@babylonjs/core/Particles/webgl2ParticleSystem.js';
 import '@babylonjs/core/Particles/particleSystemComponent.js';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { HostileWeaponKind, SortieEvent, SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import {
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  type HostileWeaponKind,
+  type SortieEvent,
+  type SortieSnapshot,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
 
 import { setSegment } from './mesh-segment.js';
 
@@ -21,6 +27,7 @@ const MAX_MUZZLES = 8;
 // Four live rockets plus bounded headroom for draining exhaust.
 const MAX_ROCKET_TRAILS = 8;
 const MAX_WRECKS = 4;
+const MAX_INFRASTRUCTURE_FIRES = 4;
 const EXPLOSION_SECONDS = 0.42;
 const IMPACT_SECONDS = 0.22;
 const TRACER_SECONDS = 0.09;
@@ -41,6 +48,7 @@ export interface CombatEffectsDiagnostics {
   readonly activeTracers: number;
   readonly activeRocketTrails: number;
   readonly activeWrecks: number;
+  readonly activeInfrastructureFires: number;
   readonly particleSystems: number;
   readonly activeParticles: number;
   readonly explosionParticles: number;
@@ -75,6 +83,7 @@ interface ExplosionSlot {
   remaining: number;
   particleRemaining: number;
   burstRemaining: number;
+  scale: number;
 }
 
 interface TrailSlot {
@@ -91,6 +100,13 @@ interface WreckSlot {
   targetId: string | undefined;
   position: WorldVector3 | undefined;
   remaining: number;
+}
+
+interface InfrastructureFireSlot {
+  readonly core: Mesh;
+  readonly emitter: Vector3;
+  readonly fire: GPUParticleSystem | undefined;
+  readonly smoke: GPUParticleSystem | undefined;
 }
 
 interface ParticleResources {
@@ -129,6 +145,7 @@ class BabylonCombatEffects implements CombatEffects {
   readonly #particles?: ParticleResources;
   readonly #surfaceHeight: SurfaceHeightQuery;
   readonly #rocketPositions = new Map<string, RocketSample>();
+  readonly #infrastructureFires = new Map<string, InfrastructureFireSlot>();
   #explosionCursor = 0;
   #impactCursor = 0;
   #tracerCursor = 0;
@@ -137,7 +154,7 @@ class BabylonCombatEffects implements CombatEffects {
   #disposed = false;
 
   constructor(
-    scene: Scene,
+    private readonly scene: Scene,
     surfaceHeight: SurfaceHeightQuery,
     private readonly aerialIds: ReadonlySet<string>,
   ) {
@@ -178,6 +195,7 @@ class BabylonCombatEffects implements CombatEffects {
         remaining: 0,
         particleRemaining: 0,
         burstRemaining: 0,
+        scale: 1,
       };
     });
     this.#impacts = Array.from({ length: MAX_IMPACTS }, (_, index) => {
@@ -228,6 +246,8 @@ class BabylonCombatEffects implements CombatEffects {
       }
     }
 
+    this.#syncInfrastructureFires(snapshot);
+
     const impactByWeapon = new Map<string, Extract<SortieEvent, { type: 'impact' }>>();
     for (const event of events) {
       if (event.type === 'impact' && !impactByWeapon.has(event.weapon)) {
@@ -267,6 +287,9 @@ class BabylonCombatEffects implements CombatEffects {
           } else {
             this.#activateImpact(event.position, event.normal);
           }
+          break;
+        case 'infrastructure-detonated':
+          this.#activateExplosion(event.position, { x: 0, y: 1, z: 0 }, Math.min(2, event.radius / 3.5));
           break;
         case 'actor-destroyed': {
           if (event.targetId === snapshot.combat.flight.playerId) {
@@ -338,12 +361,20 @@ class BabylonCombatEffects implements CombatEffects {
         activeTracers: 0,
         activeRocketTrails: 0,
         activeWrecks: 0,
+        activeInfrastructureFires: 0,
         particleSystems: 0,
         activeParticles: 0,
         explosionParticles: 0,
       });
     }
-    const systems = this.#particles ? particleSystems(this.#explosions, this.#particles) : [];
+    const systems = this.#particles
+      ? [
+          ...particleSystems(this.#explosions, this.#particles),
+          ...[...this.#infrastructureFires.values()]
+            .flatMap(({ fire, smoke }) => [fire, smoke])
+            .filter((system): system is GPUParticleSystem => system !== undefined),
+        ]
+      : [];
     return Object.freeze({
       supported: this.#particles !== undefined,
       activeExplosions: this.#explosions.filter(({ remaining }) => remaining > 0).length,
@@ -352,6 +383,7 @@ class BabylonCombatEffects implements CombatEffects {
       activeRocketTrails:
         this.#particles?.trails.filter(({ rocketId }) => rocketId !== undefined).length ?? 0,
       activeWrecks: this.#particles?.wrecks.filter(({ remaining }) => remaining > 0).length ?? 0,
+      activeInfrastructureFires: this.#infrastructureFires.size,
       particleSystems: systems.length,
       activeParticles: systems.reduce((count, system) => count + system.getActiveCount(), 0),
       explosionParticles: this.#explosions.reduce(
@@ -384,6 +416,8 @@ class BabylonCombatEffects implements CombatEffects {
       this.#particles.glow.dispose();
       this.#particles.smoke.dispose();
     }
+    for (const fire of this.#infrastructureFires.values()) this.#disposeInfrastructureFire(fire);
+    this.#infrastructureFires.clear();
     for (const value of this.#materials) value.dispose();
     this.#rocketPositions.clear();
   }
@@ -451,12 +485,13 @@ class BabylonCombatEffects implements CombatEffects {
     }
   }
 
-  #activateExplosion(position: Readonly<WorldVector3>, normal: Readonly<WorldVector3>): void {
+  #activateExplosion(position: Readonly<WorldVector3>, normal: Readonly<WorldVector3>, scale = 1): void {
     const slot = this.#explosions[this.#explosionCursor++ % this.#explosions.length];
     if (!slot) return;
     const center = addScaled(position, normalized(normal), 0.45);
     slot.core.position.copyFromFloats(center.x, center.y, center.z);
-    slot.core.scaling.setAll(0.75);
+    slot.scale = scale;
+    slot.core.scaling.setAll(0.75 * scale);
     slot.core.visibility = 1;
     slot.core.setEnabled(true);
     slot.remaining = EXPLOSION_SECONDS;
@@ -467,9 +502,72 @@ class BabylonCombatEffects implements CombatEffects {
       disposeSystem(slot.sparks);
       slot.smoke = smokeBurst(this.#particles.scene, this.#particles.smoke, 'combat-explosion-smoke');
       slot.sparks = sparkBurst(this.#particles.scene, this.#particles.glow, 'combat-explosion-sparks');
+      for (const system of [slot.smoke, slot.sparks]) {
+        system.minSize *= scale;
+        system.maxSize *= scale;
+        system.minEmitPower *= scale;
+        system.maxEmitPower *= scale;
+      }
     }
     startBurst(slot.smoke, center, EXPLOSION_SMOKE_RATE);
     startDirectedBurst(slot.sparks, center, normal, EXPLOSION_SPARK_RATE);
+  }
+
+  #syncInfrastructureFires(snapshot: Readonly<SortieSnapshot>): void {
+    if (
+      snapshot.combat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION &&
+      this.#infrastructureFires.size === 0
+    )
+      return;
+    const burning =
+      snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+        ? snapshot.combat.explosives
+            .filter(({ status }) => status === 'burning')
+            .slice(0, MAX_INFRASTRUCTURE_FIRES)
+        : [];
+    const activeIds = new Set(burning.map(({ id }) => id));
+    for (const [id, slot] of this.#infrastructureFires) {
+      if (activeIds.has(id)) continue;
+      this.#disposeInfrastructureFire(slot);
+      this.#infrastructureFires.delete(id);
+    }
+    for (const prop of burning) {
+      let slot = this.#infrastructureFires.get(prop.id);
+      if (!slot) {
+        const core = CreateSphere(
+          `infrastructure-fire-${prop.id}`,
+          { diameter: 0.6, segments: 6 },
+          this.scene,
+        );
+        core.material = this.#explosions[0]!.core.material;
+        prepareTransient(core);
+        core.setEnabled(true);
+        const emitter = new Vector3();
+        const fire = this.#particles
+          ? wreckFire(this.scene, this.#particles.glow, `infrastructure-flame-${prop.id}`, emitter)
+          : undefined;
+        const smoke = this.#particles
+          ? wreckSmokeSystem(this.scene, this.#particles.smoke, `infrastructure-smoke-${prop.id}`, emitter)
+          : undefined;
+        fire?.start();
+        smoke?.start();
+        slot = { core, emitter, fire, smoke };
+        this.#infrastructureFires.set(prop.id, slot);
+      }
+      const { x, y, z } = prop.position;
+      const top = this.#surfaceHeight(x, z) ?? y;
+      slot.emitter.set(x, Math.max(y, top) + 0.25, z);
+      slot.core.position.copyFrom(slot.emitter);
+      const pulse = 0.8 + 0.2 * Math.sin(snapshot.combat.tick * 0.35);
+      slot.core.scaling.set(pulse, 1.5 * pulse, pulse);
+      slot.core.visibility = 0.85;
+    }
+  }
+
+  #disposeInfrastructureFire(slot: InfrastructureFireSlot): void {
+    disposeSystem(slot.fire);
+    disposeSystem(slot.smoke);
+    slot.core.dispose();
   }
 
   #activateWreck(targetId: string, position: Readonly<WorldVector3>): void {
@@ -526,6 +624,12 @@ class BabylonCombatEffects implements CombatEffects {
         slot.fire.emitRate = mode !== 'active' ? 0 : slot.remaining > WRECK_SECONDS - 4 ? 72 : 18;
       }
       if (slot.smoke) slot.smoke.emitRate = mode === 'active' && slot.remaining > 1 ? 64 : 0;
+    }
+    for (const slot of this.#infrastructureFires.values()) {
+      setPaused(slot.fire, paused);
+      setPaused(slot.smoke, paused);
+      if (slot.fire) slot.fire.emitRate = mode === 'active' ? 100 : 0;
+      if (slot.smoke) slot.smoke.emitRate = mode === 'active' ? 90 : 0;
     }
     if (paused) {
       for (const slot of this.#particles.trails) {
@@ -876,7 +980,7 @@ function updateExplosion(slot: ExplosionSlot, delta: number): void {
     return;
   }
   const progress = 1 - slot.remaining / EXPLOSION_SECONDS;
-  slot.core.scaling.setAll(0.75 + progress * 1.65);
+  slot.core.scaling.setAll((0.75 + progress * 1.65) * slot.scale);
   slot.core.visibility = Math.max(0, 1 - progress * 1.35);
 }
 

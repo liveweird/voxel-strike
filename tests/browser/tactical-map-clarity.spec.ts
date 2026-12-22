@@ -49,7 +49,7 @@ for (const viewport of [
   test(`keeps tactical marker meanings readable at ${viewport.width}x${viewport.height}`, async ({
     page,
   }, testInfo) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
     page.on('console', (message) => {
@@ -85,6 +85,13 @@ for (const viewport of [
       timeout: 90_000,
     });
     await expect(page.locator('#mission-mode')).toContainText('Expanded');
+    await expectTacticalMapLayout(map);
+
+    await page.goto('/?seed=67&generator=1.36.0&rules=1.12.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.36.0', {
+      timeout: 90_000,
+    });
+    await expect(page.locator('#explosive-key')).toBeVisible();
     await expectTacticalMapLayout(map);
 
     if (viewport.width === 1280) {

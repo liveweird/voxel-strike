@@ -2,7 +2,7 @@ import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { SortieEvent, ThreatSnapshot } from '@voxel-strike/contracts';
+import type { ExplosiveSnapshot, SortieEvent, ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
@@ -50,6 +50,7 @@ export class ThreatHealthBarPolicy {
 /** World-space threat feedback projected onto the canvas; cover hides occluded markers. */
 export class TargetIndicators {
   readonly #views = new Map<string, TargetView>();
+  readonly #infrastructureViews = new Map<string, HTMLElement>();
   readonly #healthPolicy = new ThreatHealthBarPolicy();
 
   constructor(
@@ -59,6 +60,7 @@ export class TargetIndicators {
 
   reset(generated: SortiePresentation): void {
     this.#views.clear();
+    this.#infrastructureViews.clear();
     this.#healthPolicy.reset();
     this.container.replaceChildren();
     for (const threat of generated.combat.threats ?? []) {
@@ -103,6 +105,16 @@ export class TargetIndicators {
       this.container.append(element);
       this.#views.set(threat.id, { element, health, healthFill, capacity: threat.armor });
     }
+    for (const prop of generated.combat.explosives ?? []) {
+      const marker = document.createElement('span');
+      marker.className = 'infrastructure-indicator';
+      marker.dataset.structureId = prop.id;
+      marker.dataset.kind = prop.kind;
+      marker.setAttribute('role', 'img');
+      marker.hidden = true;
+      this.container.append(marker);
+      this.#infrastructureViews.set(prop.id, marker);
+    }
   }
 
   consumeEvents(events: readonly SortieEvent[], timeSeconds: number): void {
@@ -117,6 +129,7 @@ export class TargetIndicators {
     engine: Engine,
     timeSeconds: number,
     lockedAirThreatId?: string,
+    explosives: readonly ExplosiveSnapshot[] = [],
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -158,6 +171,46 @@ export class TargetIndicators {
       view.health.hidden = healthOpacity === 0;
       view.health.style.opacity = healthOpacity.toFixed(3);
       view.healthFill.style.width = `${(100 * threat.armor) / Math.max(1, view.capacity)}%`;
+    }
+    for (const prop of explosives) {
+      const element = this.#infrastructureViews.get(prop.id);
+      if (!element) continue;
+      const label = prop.kind === 'fuel-tank' ? 'FUEL' : 'AMMO';
+      if (element.dataset.status !== prop.status) {
+        element.dataset.status = prop.status;
+        element.dataset.label = prop.status === 'burning' ? 'BURNING' : label;
+        element.setAttribute(
+          'aria-label',
+          `${prop.kind === 'fuel-tank' ? 'Fuel tank' : 'Ammunition store'}, ${prop.status}`,
+        );
+      }
+      if (prop.status === 'detonated') {
+        element.hidden = true;
+        continue;
+      }
+      const { x, z } = prop.position;
+      const surface = terrain.surfaceHeight(x, z) ?? prop.position.y;
+      const point = { x, y: surface + 0.12, z };
+      const projected = Vector3.Project(
+        new Vector3(point.x, point.y, point.z),
+        Matrix.Identity(),
+        scene.getTransformMatrix(),
+        viewport,
+      );
+      const visible =
+        projected.z >= 0 &&
+        projected.z <= 1 &&
+        projected.x > 0 &&
+        projected.x < width &&
+        projected.y > 0 &&
+        projected.y < height;
+      if (!visible || terrain.traceTerrain(camera.globalPosition, point)) {
+        element.hidden = true;
+        continue;
+      }
+      element.hidden = false;
+      element.style.left = `${(projected.x * this.canvas.clientWidth) / width}px`;
+      element.style.top = `${(projected.y * this.canvas.clientHeight) / height}px`;
     }
   }
 }

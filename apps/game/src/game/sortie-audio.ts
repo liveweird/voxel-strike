@@ -4,6 +4,8 @@ export type SoundCue =
   | 'cannon'
   | 'rocket'
   | 'explosion'
+  | 'infrastructure-ignition'
+  | 'secondary-explosion'
   | 'hostile-fire'
   | 'machine-gun'
   | 'autocannon'
@@ -129,6 +131,12 @@ function soundPresentationsForEvents(
           event.weapon === 'mortar'
         )
           add('explosion', event.position);
+        break;
+      case 'infrastructure-ignited':
+        add('infrastructure-ignition', event.position);
+        break;
+      case 'infrastructure-detonated':
+        add('secondary-explosion', event.position);
         break;
       case 'actor-destroyed':
         if (event.targetId !== playerId) add('explosion', actorPositions.get(event.targetId));
@@ -503,6 +511,13 @@ class WebSortieAudio implements SortieAudio {
       case 'explosion':
         this.#noiseBurst(bus, 0.48, 0.3, 520, spatial);
         this.#tone(bus, 64, 34, 0.38, 0.2, 'sine', 0, spatial);
+        break;
+      case 'infrastructure-ignition':
+        this.#noiseBurst(bus, 0.34, 0.13, 1_800, spatial);
+        break;
+      case 'secondary-explosion':
+        this.#noiseBurst(bus, 0.78, 0.34, 340, spatial);
+        this.#tone(bus, 48, 24, 0.62, 0.24, 'sine', 0, spatial);
         break;
       case 'hostile-fire':
         this.#tone(bus, 155, 92, 0.16, 0.13, 'sawtooth', 0, spatial);
