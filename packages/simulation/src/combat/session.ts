@@ -81,6 +81,7 @@ export function createCombatSession(
     definition.airfieldResponse,
     definition.threats ?? [],
     environment,
+    config.aerial?.flight,
     MAX_COMBAT_DISTANCE,
     MAX_COMBAT_TICKS,
   );

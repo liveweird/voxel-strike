@@ -4,7 +4,7 @@ import {
   type SortieCommand,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import type { VoxelHit } from '@voxel-strike/voxels';
+import type { VoxelHit, VoxelSweepHit } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -32,14 +32,29 @@ class AirfieldEnvironment implements CombatEnvironment {
   readonly bounds = { minX: 0, maxX: 64, minZ: 0, maxZ: 64 };
   readonly terrainCellSize = 1 as const;
   padSupported = true;
+  padUneven = false;
+  padWet = false;
+  launchObstruction: 'none' | 'ceiling' | 'starts-inside' = 'none';
   removePadOnNextTerrainHit = false;
 
   surfaceHeight(x: number, z: number): number | undefined {
-    return !this.padSupported && Math.hypot(x - PAD.x, z - PAD.z) <= 3 ? undefined : 0;
+    if (!this.padSupported && Math.hypot(x - PAD.x, z - PAD.z) <= 3) return undefined;
+    return this.padUneven && x > PAD.x && Math.hypot(x - PAD.x, z - PAD.z) <= 3 ? 1 : 0;
   }
 
-  sweepTerrain() {
-    return undefined;
+  waterLevel(x: number, z: number): number | undefined {
+    return this.padWet && Math.hypot(x - PAD.x, z - PAD.z) <= 3 ? 1 : undefined;
+  }
+
+  sweepTerrain(): Readonly<VoxelSweepHit> | undefined {
+    if (this.launchObstruction === 'none') return undefined;
+    return {
+      voxel: { x: PAD.x, y: this.launchObstruction === 'ceiling' ? 4 : 1, z: PAD.z },
+      materialId: 1,
+      fraction: this.launchObstruction === 'ceiling' ? 0.5 : 0,
+      normal: { x: 0, y: -1, z: 0 },
+      startsInside: this.launchObstruction === 'starts-inside',
+    };
   }
 
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined {
@@ -101,7 +116,7 @@ describe('one-shot airfield response', () => {
           expect.objectContaining({ type: 'weapon-fired', shooterId: aircraftId }),
         );
       }
-      expect(session.getAirfieldResponse()).toMatchObject({ phase: 'warning', launchTicksRemaining: 0 });
+      expect(session.getAirfieldResponse()).toMatchObject({ phase: 'takeoff', launchTicksRemaining: 0 });
 
       const firstTakeoff = session.step(command(5));
       const airborne = firstTakeoff.snapshot.threats.find(({ id }) => id === aircraftId)!;
@@ -147,8 +162,10 @@ describe('one-shot airfield response', () => {
       cannon: { ...DEFAULT_COMBAT_CONFIG.cannon, cooldownTicks: 1 },
     });
     session.step(command(1, { firePrimary: true }, defenderPosition('defender-one')));
+    session.step(command(2));
+    session.step(command(3));
     environment.removePadOnNextTerrainHit = true;
-    const frame = session.step(command(2, { firePrimary: true }, { x: 40, y: 0, z: 40 }));
+    const frame = session.step(command(4, { firePrimary: true }, { x: 40, y: 0, z: 40 }));
     expect(frame.events).toContainEqual(
       expect.objectContaining({ type: 'actor-destroyed', targetId: 'response-aircraft' }),
     );
@@ -257,6 +274,16 @@ describe('one-shot airfield response', () => {
         airfieldResponse: { ...value.airfieldResponse!, launchDelayTicks: 0 },
       }),
     ],
+    [
+      'bounded launch pad radius',
+      (value: CombatDefinition) => ({
+        ...value,
+        airfieldResponse: {
+          ...value.airfieldResponse!,
+          launchPad: { ...value.airfieldResponse!.launchPad, radius: 9 },
+        },
+      }),
+    ],
   ])('validates %s', (_label, mutate) => {
     expect(() =>
       createCombatSession(
@@ -267,13 +294,25 @@ describe('one-shot airfield response', () => {
     ).toThrow(/Airfield response/);
   });
 
-  it('rejects a wet or uneven launch pad', () => {
+  it.each(['wet', 'uneven'] as const)('rejects a %s launch pad', (condition) => {
     const environment = new AirfieldEnvironment();
-    environment.padSupported = false;
+    if (condition === 'wet') environment.padWet = true;
+    else environment.padUneven = true;
     expect(() => createCombatSession(definition('response-aircraft', 3), environment, quietConfig())).toThrow(
       /exact dry flat support/,
     );
   });
+
+  it.each(['ceiling', 'starts-inside'] as const)(
+    'rejects a launch corridor with a %s collision',
+    (obstruction) => {
+      const environment = new AirfieldEnvironment();
+      environment.launchObstruction = obstruction;
+      expect(() =>
+        createCombatSession(definition('response-aircraft', 3), environment, quietConfig()),
+      ).toThrow(/parked hull and vertical launch corridor/);
+    },
+  );
 });
 
 function definition(aircraftId: string, launchDelayTicks: number, aircraftArmor = 60): CombatDefinition {

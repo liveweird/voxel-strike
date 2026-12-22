@@ -24,7 +24,7 @@ export function updateThreats(
   for (const threat of [...state.threats].sort((a, b) => a.id.localeCompare(b.id))) {
     if (threat.armor <= 0) continue;
     if (threat.aerial) {
-      if (updateAirfieldAircraft(state, threat, tick, environment, config, emit)) continue;
+      if (updateAirfieldAircraft(state, threat, environment, config, emit)) continue;
       advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit);
       if (threat.armor <= 0) continue;
     } else if (threat.roadTravel) {
@@ -114,7 +114,7 @@ export function updateThreats(
       projectileId,
     });
   }
-  resolveAirfieldResponse(state, tick, environment, emit);
+  resolveAirfieldResponse(state, tick, environment, config, emit);
 }
 
 function advanceRoadConvoy(threat: MutableThreat, state: CombatState, environment: CombatEnvironment): void {

@@ -14,6 +14,7 @@ import type {
 } from './types.js';
 
 const PARKED_CENTER_OFFSET = 1.1;
+const MAX_LAUNCH_PAD_RADIUS = 8;
 
 type WithoutEventEnvelope<Event> = Event extends CombatEvent
   ? Omit<Event, 'formatVersion' | 'tick' | 'sequence' | 'eventId'>
@@ -33,10 +34,12 @@ export function validateAirfieldResponse(
   definition: Readonly<AirfieldResponseDefinition> | undefined,
   threats: readonly ThreatDefinition[],
   environment: CombatEnvironment,
+  flight: Readonly<NonNullable<CombatConfig['aerial']>['flight']> | undefined,
   maximumDistance: number,
   maximumTicks: number,
 ): void {
   if (!definition) return;
+  if (!flight) throw new RangeError('Airfield response requires aerial combat tuning.');
   if (!validateContract('StableId', definition.aircraftId)) {
     throw new RangeError('Airfield response aircraft id is invalid.');
   }
@@ -75,7 +78,7 @@ export function validateAirfieldResponse(
     Math.abs(position.y) > maximumDistance ||
     Math.abs(position.z) > maximumDistance ||
     radius <= 0 ||
-    radius > maximumDistance
+    radius > MAX_LAUNCH_PAD_RADIUS
   ) {
     throw new RangeError('Airfield response launch pad must have finite bounded geometry.');
   }
@@ -103,6 +106,9 @@ export function validateAirfieldResponse(
   }
   if (!hasLaunchPadSupport(definition.launchPad, environment)) {
     throw new RangeError('Airfield response launch pad must have exact dry flat support.');
+  }
+  if (!hasClearLaunchCorridor(definition.launchPad, environment, flight)) {
+    throw new RangeError('Airfield response parked hull and vertical launch corridor must be clear.');
   }
 }
 
@@ -152,7 +158,6 @@ export function snapshotAirfieldResponse(
 export function updateAirfieldAircraft(
   state: CombatState,
   threat: MutableThreat,
-  tick: number,
   environment: CombatEnvironment,
   config: Readonly<CombatConfig>,
   emit: EventEmitter,
@@ -162,18 +167,13 @@ export function updateAirfieldAircraft(
   suppressAircraftCombat(threat);
   if (response.phase === 'destroyed' || threat.armor <= 0) return true;
   if (response.phase === 'ready') return true;
-  if (response.phase === 'warning') {
-    if (response.launchAtTick === null || tick <= response.launchAtTick) return true;
-    response.supportCheckPending = false;
-    if (!hasLaunchPadSupport(response.launchPad, environment)) {
-      destroyResponseAircraft(response, threat, emit);
-      return true;
-    }
-    response.phase = 'takeoff';
-  }
+  if (response.phase === 'warning') return true;
   if (response.supportCheckPending && !response.lifted) {
     response.supportCheckPending = false;
-    if (!hasLaunchPadSupport(response.launchPad, environment)) {
+    if (
+      !hasLaunchPadSupport(response.launchPad, environment) ||
+      !hasClearLaunchCorridor(response.launchPad, environment, config.aerial!.flight)
+    ) {
       destroyResponseAircraft(response, threat, emit);
       return true;
     }
@@ -197,6 +197,7 @@ export function resolveAirfieldResponse(
   state: CombatState,
   tick: number,
   environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
   emit: EventEmitter,
 ): void {
   const response = state.airfieldResponse;
@@ -214,6 +215,19 @@ export function resolveAirfieldResponse(
       destroyResponseAircraft(response, aircraft, emit);
       return;
     }
+  }
+  if (response.phase === 'warning') {
+    if (response.launchAtTick === null || tick < response.launchAtTick) return;
+    response.supportCheckPending = false;
+    if (
+      !hasLaunchPadSupport(response.launchPad, environment) ||
+      !hasClearLaunchCorridor(response.launchPad, environment, config.aerial!.flight)
+    ) {
+      destroyResponseAircraft(response, aircraft, emit);
+      return;
+    }
+    response.phase = 'takeoff';
+    return;
   }
   if (response.phase !== 'ready') return;
   const damaged = [response.aircraftId, ...response.triggerTargetIds].some((id) => {
@@ -306,4 +320,20 @@ function hasLaunchPadSupport(
     }
   }
   return sampled;
+}
+
+function hasClearLaunchCorridor(
+  launchPad: Readonly<{ position: Readonly<{ x: number; y: number; z: number }> }>,
+  environment: CombatEnvironment,
+  flight: Readonly<NonNullable<CombatConfig['aerial']>['flight']>,
+): boolean {
+  const collision = flight.collision;
+  if (!collision || !environment.sweepTerrain) return false;
+  const start = {
+    x: launchPad.position.x,
+    y: launchPad.position.y + PARKED_CENTER_OFFSET,
+    z: launchPad.position.z,
+  };
+  const end = { ...start, y: launchPad.position.y + flight.normalClearance };
+  return environment.sweepTerrain(start, end, collision.halfExtents, collision.contactPolicy) === undefined;
 }
