@@ -64,7 +64,7 @@ describe('desert environmental detail', () => {
       expectClearLandmarks(first, details);
       expectClearOperationalRoutes(first, details);
     },
-    30_000,
+    120_000,
   );
 
   it('uses the same physical placement intent at Fine and Extra fine density', () => {

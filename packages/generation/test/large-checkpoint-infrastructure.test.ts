@@ -30,19 +30,19 @@ const MATERIALS: readonly MaterialDefinition[] = [
 ];
 
 describe('Large checkpoint infrastructure placement', () => {
-  it('keeps bounded authored checkpoint coverage across reference and extra seeds', () => {
-    const cases = [
-      [0, 2, 1, 0],
-      [4, 2, 1, 0],
-      [5, 2, 0, 1],
-      [8, 4, 2, 0],
-      [11, 2, 1, 0],
-      [42, 2, 1, 0],
-      [43, 2, 0, 1],
-      [67, 0, 0, 0],
-      [0xffff_ffff, 2, 0, 1],
-    ] as const;
-    for (const [seed, expectedGarrisons, expectedFull, expectedOmissions] of cases) {
+  it.each([
+    [0, 2, 1, 0],
+    [4, 2, 1, 0],
+    [5, 2, 0, 1],
+    [8, 4, 2, 0],
+    [11, 2, 1, 0],
+    [42, 2, 1, 0],
+    [43, 2, 0, 1],
+    [67, 0, 0, 0],
+    [0xffff_ffff, 2, 0, 1],
+  ] as const)(
+    'keeps bounded authored checkpoint coverage for seed %i',
+    (seed, expectedGarrisons, expectedFull, expectedOmissions) => {
       const current = generateSortie(seed, CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION);
       const currentGarrisons = checkpointThreatIds(current);
       const additions = current.structures.filter(({ id }) => id.startsWith('large-checkpoint-'));
@@ -71,8 +71,9 @@ describe('Large checkpoint infrastructure placement', () => {
       expect(additions.reduce((total, structure) => total + structure.cells.length, 0)).toBeLessThanOrEqual(
         2_048,
       );
-    }
-  }, 180_000);
+    },
+    120_000,
+  );
 
   it('adds one deterministic rooted bundle without occupying the road or actor squares', () => {
     const first = fixture();
