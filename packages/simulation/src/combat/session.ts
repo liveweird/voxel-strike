@@ -1,10 +1,12 @@
 import {
   CONTRACT_FORMAT_VERSION,
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
   HOSTILE_COMBAT_FORMAT_VERSION,
   assertContract,
   validateContract,
   type CombatEvent,
   type CombatSnapshot,
+  type ExplosiveKind,
   type HostileWeaponKind,
   type PlayerResources,
   type SortieCommand,
@@ -45,6 +47,8 @@ const MAX_DAMAGE = 1_000_000;
 const MAX_PROJECTILES = 256;
 const MAX_RESOURCE = 1_000_000_000;
 const MAX_SPEED_PER_TICK = 256;
+const MAX_EXPLOSIVES = 16;
+const MAX_EXPLOSIVE_VOXELS = 4_096;
 
 export function createCombatSession(
   definition: CombatDefinition,
@@ -55,6 +59,7 @@ export function createCombatSession(
   validateConfig(config);
   validateThreatProfileRequirements(definition, config);
   validateAerialRequirements(definition, environment, config);
+  validateExplosiveRequirements(definition, environment, config);
   validateActorBounds(definition, environment, config);
   for (const {
     id,
@@ -70,6 +75,12 @@ export function createCombatSession(
   }
 
   const sessionConfig = cloneCombatConfig(config);
+  const combatFormatVersion =
+    definition.explosives === undefined
+      ? sessionConfig.hostileWeapons === undefined
+        ? CONTRACT_FORMAT_VERSION
+        : HOSTILE_COMBAT_FORMAT_VERSION
+      : EXPLOSIVE_COMBAT_FORMAT_VERSION;
   const playerFlight = createFlightSnapshot(definition.flightSpawn, environment, sessionConfig.flight);
   const state: CombatState = {
     flight: playerFlight,
@@ -128,6 +139,20 @@ export function createCombatSession(
         resources: { ...supply.resources },
       }))
       .sort((a, b) => a.id.localeCompare(b.id)),
+    explosives: [...(definition.explosives ?? [])]
+      .map((explosive) => {
+        const initialVoxelCount = environment.structureVoxelCount!(explosive.id)!;
+        return {
+          id: explosive.id,
+          kind: explosive.kind,
+          position: { ...explosive.position },
+          initialVoxelCount,
+          remainingVoxelCount: initialVoxelCount,
+          status: 'intact' as const,
+          readyAtTick: null,
+        };
+      })
+      .sort((a, b) => a.id.localeCompare(b.id)),
     status: definition.resources.armor === 0 || definition.resources.fuelTicks === 0 ? 'failed' : 'active',
     failureReason:
       definition.resources.armor === 0
@@ -139,6 +164,7 @@ export function createCombatSession(
     rocketReadyAtTick: 1,
     collisionDamageReadyAtTick: 1,
     nextProjectileSequence: 1,
+    nextDetonationAtTick: 1,
   };
   for (const threat of state.threats) {
     if (threat.aerial) threat.position = { ...threat.aerial.flight.position };
@@ -146,7 +172,7 @@ export function createCombatSession(
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
-    getSnapshot: () => snapshotOf(state, sessionConfig.hostileWeapons !== undefined),
+    getSnapshot: () => snapshotOf(state, combatFormatVersion),
     getClearance: () => getFlightClearance(state.flight, environment, sessionConfig.flight),
     step(command): CombatFrame {
       validateCommand(command, state);
@@ -157,7 +183,9 @@ export function createCombatSession(
       const emit = (
         event: EventPayload,
         formatVersion:
-          typeof CONTRACT_FORMAT_VERSION | typeof HOSTILE_COMBAT_FORMAT_VERSION = CONTRACT_FORMAT_VERSION,
+          | typeof CONTRACT_FORMAT_VERSION
+          | typeof HOSTILE_COMBAT_FORMAT_VERSION
+          | typeof EXPLOSIVE_COMBAT_FORMAT_VERSION = CONTRACT_FORMAT_VERSION,
       ): void => {
         if (!Number.isSafeInteger(eventSequence)) {
           throw new RangeError('Combat event sequence exhausted the safe integer range.');
@@ -174,6 +202,9 @@ export function createCombatSession(
       const commitDestruction = (commit: DestructionCommit): void => {
         destructionCommits.push(cloneCommit(commit));
         for (const key of commit.dirtyChunks) dirtyChunks.add(key);
+        if (commit.removedVoxels.length > 0) {
+          observeExplosiveDamage(state, environment, sessionConfig, command.tick, emit);
+        }
       };
 
       const { snapshot: nextFlight, impact } = stepFlightWithImpact(
@@ -190,13 +221,14 @@ export function createCombatSession(
       if (continuedDestruction) commitDestruction(continuedDestruction);
       advanceProjectiles(state, environment, sessionConfig, emit, commitDestruction);
       processCannon(state, command, environment, sessionConfig, emit, commitDestruction);
+      processExplosiveDetonation(state, command.tick, environment, sessionConfig, emit, commitDestruction);
       processRocketLaunch(state, command, environment, sessionConfig, emit);
       updateThreats(state, command.tick, environment, sessionConfig, emit);
       processSupplies(state, command, environment, sessionConfig, capacities, emit);
       applyFailure(state, emit);
 
       return {
-        snapshot: snapshotOf(state, sessionConfig.hostileWeapons !== undefined),
+        snapshot: snapshotOf(state, combatFormatVersion),
         events: events.map((event) => structuredClone(event)),
         dirtyChunks: [...dirtyChunks].sort(),
         destructionCommits,
@@ -523,6 +555,120 @@ function applyExplosion(
   }
 }
 
+function observeExplosiveDamage(
+  state: CombatState,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  tick: number,
+  emit: EventEmitter,
+): void {
+  if (!config.explosives || !environment.structureVoxelCount) return;
+  for (const explosive of state.explosives) {
+    if (explosive.status === 'detonated') continue;
+    const remaining = environment.structureVoxelCount(explosive.id);
+    if (remaining === undefined) {
+      throw new RangeError(`Explosive structure ${explosive.id} disappeared from the environment.`);
+    }
+    if (!Number.isSafeInteger(remaining) || remaining < 0 || remaining > explosive.initialVoxelCount) {
+      throw new RangeError(`Explosive structure ${explosive.id} reported an invalid voxel count.`);
+    }
+    explosive.remainingVoxelCount = remaining;
+    if (explosive.status !== 'intact') continue;
+    const profile = config.explosives.profiles[explosive.kind];
+    const loss = explosive.initialVoxelCount - remaining;
+    if (loss * 100 < explosive.initialVoxelCount * profile.ignitionLossPercent) continue;
+    explosive.status = 'burning';
+    explosive.readyAtTick = tick + profile.ignitionDelayTicks;
+    emit(
+      {
+        type: 'infrastructure-ignited',
+        structureId: explosive.id,
+        kind: explosive.kind,
+        position: { ...explosive.position },
+        readyAtTick: explosive.readyAtTick,
+      },
+      EXPLOSIVE_COMBAT_FORMAT_VERSION,
+    );
+  }
+}
+
+function processExplosiveDetonation(
+  state: CombatState,
+  tick: number,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+  commitDestruction: CommitDestruction,
+): void {
+  if (!config.explosives || !environment.destroyStructure || tick < state.nextDetonationAtTick) {
+    return;
+  }
+  const explosive = state.explosives
+    .filter(
+      (candidate) =>
+        candidate.status === 'burning' && candidate.readyAtTick !== null && candidate.readyAtTick <= tick,
+    )
+    .sort((left, right) => left.readyAtTick! - right.readyAtTick! || left.id.localeCompare(right.id))[0];
+  if (!explosive) return;
+
+  const profile = config.explosives.profiles[explosive.kind];
+  explosive.status = 'detonated';
+  explosive.readyAtTick = null;
+  explosive.remainingVoxelCount = 0;
+  state.nextDetonationAtTick = tick + config.explosives.minimumDetonationIntervalTicks;
+  emit(
+    {
+      type: 'infrastructure-detonated',
+      structureId: explosive.id,
+      kind: explosive.kind,
+      position: { ...explosive.position },
+      radius: profile.blastRadius,
+    },
+    EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  );
+
+  // Remove the source before querying blast visibility so its own shell never shields targets.
+  commitDestruction(environment.destroyStructure(explosive.id));
+  const pendingDamage = explosiveDamage(
+    state,
+    environment,
+    explosive.position,
+    profile.blastRadius,
+    profile.maximumDamage,
+  );
+  commitDestruction(
+    environment.destroyTerrain({
+      center: explosive.position,
+      radius: profile.blastRadius,
+      strength: profile.blastStrength,
+    }),
+  );
+  for (const { id, damage } of pendingDamage) {
+    if (id === state.flight.playerId) damagePlayer(state, damage, emit);
+    else damageThreat(state, id, damage, emit);
+  }
+}
+
+function explosiveDamage(
+  state: CombatState,
+  environment: CombatEnvironment,
+  center: Readonly<WorldVector3>,
+  radius: number,
+  maximumDamage: number,
+): readonly { id: string; damage: number }[] {
+  return [
+    { id: state.flight.playerId, position: state.flight.position },
+    ...state.threats.map(({ id, position }) => ({ id, position })),
+  ]
+    .sort((left, right) => left.id.localeCompare(right.id))
+    .flatMap((target) => {
+      const distance = distanceBetween(center, target.position);
+      if (distance > radius || !hasExplosionLineOfSight(environment, center, target.position)) return [];
+      const damage = Math.round(maximumDamage * (1 - distance / radius));
+      return damage > 0 ? [{ id: target.id, damage }] : [];
+    });
+}
+
 function damagePlayer(state: CombatState, damage: number, emit: EventEmitter): void {
   const actual = Math.min(state.resources.armor, damage);
   if (actual <= 0) return;
@@ -617,9 +763,15 @@ function applyFailure(state: CombatState, emit: EventEmitter): void {
   emit({ type: 'sortie-failed', reason });
 }
 
-function snapshotOf(state: CombatState, typedHostileWeapons: boolean): CombatSnapshot {
+function snapshotOf(
+  state: CombatState,
+  formatVersion:
+    | typeof CONTRACT_FORMAT_VERSION
+    | typeof HOSTILE_COMBAT_FORMAT_VERSION
+    | typeof EXPLOSIVE_COMBAT_FORMAT_VERSION,
+): CombatSnapshot {
   return structuredClone({
-    formatVersion: typedHostileWeapons ? HOSTILE_COMBAT_FORMAT_VERSION : CONTRACT_FORMAT_VERSION,
+    formatVersion,
     tick: state.flight.tick,
     flight: state.flight,
     resources: state.resources,
@@ -646,6 +798,14 @@ function snapshotOf(state: CombatState, typedHostileWeapons: boolean): CombatSna
       collected: supply.collected,
       interactionTicks: supply.interactionTicks,
     })),
+    ...(formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+      ? {
+          explosives: state.explosives.map((explosive) => ({
+            ...explosive,
+            position: { ...explosive.position },
+          })),
+        }
+      : {}),
     status: state.status,
     failureReason: state.failureReason,
   } as CombatSnapshot);
@@ -703,6 +863,25 @@ function validateDefinition(definition: CombatDefinition): void {
       actor.radius > MAX_COMBAT_DISTANCE
     ) {
       throw new RangeError(`Combat actor ${actor.id} must have finite geometry.`);
+    }
+  }
+  if ((definition.explosives?.length ?? 0) > MAX_EXPLOSIVES) {
+    throw new RangeError(`Combat definitions support at most ${MAX_EXPLOSIVES} explosive structures.`);
+  }
+  for (const explosive of definition.explosives ?? []) {
+    if (!validateContract('StableId', explosive.id)) {
+      throw new RangeError(`Explosive structure id ${explosive.id} is invalid.`);
+    }
+    if (ids.has(explosive.id)) throw new RangeError(`Duplicate combat identity ${explosive.id}.`);
+    ids.add(explosive.id);
+    if (!isExplosiveKind(explosive.kind)) {
+      throw new RangeError(`Explosive structure ${explosive.id} kind is unsupported.`);
+    }
+    if (
+      ![explosive.position.x, explosive.position.y, explosive.position.z].every(Number.isFinite) ||
+      Math.abs(explosive.position.y) > MAX_COMBAT_DISTANCE
+    ) {
+      throw new RangeError(`Explosive structure ${explosive.id} must have a finite position.`);
     }
   }
   for (const threat of definition.threats ?? []) {
@@ -831,6 +1010,48 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   validateThreatProfileConfig(config.threatProfiles);
   validateHostileWeaponConfig(config.hostileWeapons);
   validatePlayerDamageByProtection(config.playerDamageByProtection);
+  validateExplosiveConfig(config.explosives);
+}
+
+const EXPLOSIVE_KINDS: readonly ExplosiveKind[] = ['fuel-tank', 'ammunition-store'];
+
+function isExplosiveKind(value: string): value is ExplosiveKind {
+  return EXPLOSIVE_KINDS.includes(value as ExplosiveKind);
+}
+
+function validateExplosiveConfig(config: CombatConfig['explosives']): void {
+  if (!config) return;
+  if (
+    !Number.isSafeInteger(config.minimumDetonationIntervalTicks) ||
+    config.minimumDetonationIntervalTicks < 0 ||
+    config.minimumDetonationIntervalTicks > MAX_COMBAT_TICKS ||
+    Object.keys(config.profiles).length !== EXPLOSIVE_KINDS.length ||
+    Object.keys(config.profiles).some((kind) => !isExplosiveKind(kind))
+  ) {
+    throw new RangeError('Explosive infrastructure tuning must be complete and bounded.');
+  }
+  for (const kind of EXPLOSIVE_KINDS) {
+    const profile = config.profiles[kind];
+    if (
+      !Number.isSafeInteger(profile.ignitionLossPercent) ||
+      profile.ignitionLossPercent < 1 ||
+      profile.ignitionLossPercent > 100 ||
+      !Number.isSafeInteger(profile.ignitionDelayTicks) ||
+      profile.ignitionDelayTicks < 0 ||
+      profile.ignitionDelayTicks > MAX_COMBAT_TICKS ||
+      !Number.isFinite(profile.blastRadius) ||
+      profile.blastRadius <= 0 ||
+      profile.blastRadius > MAX_COMBAT_DISTANCE ||
+      !Number.isFinite(profile.blastStrength) ||
+      profile.blastStrength <= 0 ||
+      profile.blastStrength > 1 ||
+      !Number.isSafeInteger(profile.maximumDamage) ||
+      profile.maximumDamage <= 0 ||
+      profile.maximumDamage > MAX_DAMAGE
+    ) {
+      throw new RangeError(`Explosive infrastructure profile ${kind} is invalid.`);
+    }
+  }
 }
 
 const HOSTILE_WEAPON_KINDS: readonly HostileWeaponKind[] = [
@@ -927,6 +1148,16 @@ function validateActorBounds(
   config: Readonly<CombatConfig>,
 ): void {
   const { minX, maxX, minZ, maxZ } = environment.bounds;
+  for (const explosive of definition.explosives ?? []) {
+    if (
+      explosive.position.x < minX ||
+      explosive.position.x >= maxX ||
+      explosive.position.z < minZ ||
+      explosive.position.z >= maxZ
+    ) {
+      throw new RangeError(`Explosive structure ${explosive.id} lies outside the flight bounds.`);
+    }
+  }
   for (const actor of [...(definition.threats ?? []), ...(definition.supplies ?? [])]) {
     if (
       actor.position.x < minX ||
@@ -1012,6 +1243,30 @@ function validateAerialRequirements(
   if (!config.aerial) throw new RangeError('Aerial threat definitions require aerial combat tuning.');
   if (!environment.sweepTerrain) {
     throw new RangeError('Aerial threat definitions require authoritative terrain sweep queries.');
+  }
+}
+
+function validateExplosiveRequirements(
+  definition: CombatDefinition,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+): void {
+  if (definition.explosives === undefined) return;
+  if (!config.explosives) {
+    throw new RangeError('Explosive structure definitions require explosive combat tuning.');
+  }
+  if (!environment.structureVoxelCount || !environment.destroyStructure) {
+    throw new RangeError(
+      'Explosive structure definitions require authoritative structure count and removal operations.',
+    );
+  }
+  for (const explosive of definition.explosives) {
+    const count = environment.structureVoxelCount(explosive.id);
+    if (count === undefined || !Number.isSafeInteger(count) || count <= 0 || count > MAX_EXPLOSIVE_VOXELS) {
+      throw new RangeError(
+        `Explosive structure ${explosive.id} must own 1 to ${MAX_EXPLOSIVE_VOXELS} voxels.`,
+      );
+    }
   }
 }
 
@@ -1285,6 +1540,16 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
           ) as CombatConfig['hostileWeapons'],
         }
       : {}),
+    ...(config.explosives
+      ? {
+          explosives: {
+            minimumDetonationIntervalTicks: config.explosives.minimumDetonationIntervalTicks,
+            profiles: Object.fromEntries(
+              Object.entries(config.explosives.profiles).map(([kind, profile]) => [kind, { ...profile }]),
+            ) as NonNullable<CombatConfig['explosives']>['profiles'],
+          },
+        }
+      : {}),
   };
 }
 
@@ -1298,6 +1563,9 @@ type WithoutEventEnvelope<Event> = Event extends CombatEvent
 type EventPayload = WithoutEventEnvelope<CombatEvent>;
 type EventEmitter = (
   event: EventPayload,
-  formatVersion?: typeof CONTRACT_FORMAT_VERSION | typeof HOSTILE_COMBAT_FORMAT_VERSION,
+  formatVersion?:
+    | typeof CONTRACT_FORMAT_VERSION
+    | typeof HOSTILE_COMBAT_FORMAT_VERSION
+    | typeof EXPLOSIVE_COMBAT_FORMAT_VERSION,
 ) => void;
 type CommitDestruction = (commit: DestructionCommit) => void;

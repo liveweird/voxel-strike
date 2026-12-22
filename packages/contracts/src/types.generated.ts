@@ -42,10 +42,21 @@ export type HostileWeaponKind =
 /**
  * Authoritative player, combat actor, projectile, supply, and sortie status after a tick.
  */
-export type CombatSnapshot = CombatSnapshotV1 | CombatSnapshotV2;
+export type CombatSnapshot = CombatSnapshotV1 | CombatSnapshotV2 | CombatSnapshotV3;
 export type FailureReason = 'armor-depleted' | 'fuel-exhausted';
+/**
+ * Destructible infrastructure category with authored ignition and blast behavior.
+ */
+export type ExplosiveKind = 'fuel-tank' | 'ammunition-store';
 export type CombatEvent =
-  WeaponFiredEvent | ImpactEvent | DamageAppliedEvent | ActorDestroyedEvent | SupplyCollectedEvent | SortieFailedEvent;
+  | WeaponFiredEvent
+  | ImpactEvent
+  | DamageAppliedEvent
+  | ActorDestroyedEvent
+  | SupplyCollectedEvent
+  | SortieFailedEvent
+  | InfrastructureIgnitedEvent
+  | InfrastructureDetonatedEvent;
 /**
  * Weapon discharge. Order combat events by tick and then sequence.
  */
@@ -63,7 +74,7 @@ export type PositiveSafeInteger = number;
 /**
  * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
  */
-export type SortieSnapshot = SortieSnapshotV1 | SortieSnapshotV2;
+export type SortieSnapshot = SortieSnapshotV1 | SortieSnapshotV2 | SortieSnapshotV3;
 export type SortieEvent = CombatEvent | ObjectiveCompleted | SortieCompleted;
 /**
  * Number of consecutive ticks sharing one canonical sortie input.
@@ -91,7 +102,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.3.0 for the Voxel Strike simulation, adding versioned forest missions.
+ * Schema revision 1.4.0 for authoritative explosive infrastructure combat state.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -380,6 +391,178 @@ export interface CombatSnapshotV2 {
   failureReason: FailureReason | null;
 }
 /**
+ * Combat state with typed hostile weapons and authoritative explosive infrastructure.
+ */
+export interface CombatSnapshotV3 {
+  formatVersion: '3.0.0';
+  tick: Tick;
+  flight: FlightSnapshot;
+  resources: PlayerResources;
+  threats: ThreatSnapshot[];
+  projectiles: ProjectileSnapshot[];
+  supplies: SupplySnapshot[];
+  /**
+   * @maxItems 16
+   */
+  explosives:
+    | []
+    | [ExplosiveSnapshot]
+    | [ExplosiveSnapshot, ExplosiveSnapshot]
+    | [ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot]
+    | [ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot]
+    | [ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot]
+    | [ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot, ExplosiveSnapshot]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ]
+    | [
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot,
+        ExplosiveSnapshot
+      ];
+  status: 'active' | 'failed';
+  failureReason: FailureReason | null;
+}
+/**
+ * Authoritative lifecycle and owned-voxel state for one explosive structure.
+ */
+export interface ExplosiveSnapshot {
+  id: StableId;
+  kind: ExplosiveKind;
+  position: WorldVector3;
+  initialVoxelCount: number;
+  remainingVoxelCount: number;
+  status: 'intact' | 'burning' | 'detonated';
+  readyAtTick: Tick | null;
+}
+/**
  * Weapon discharge. Order combat events by tick and then sequence.
  */
 export interface WeaponFiredEventV1 {
@@ -486,6 +669,34 @@ export interface SortieFailedEvent {
   reason: FailureReason;
 }
 /**
+ * An explosive structure crossed its voxel-loss threshold and entered its fuse delay.
+ */
+export interface InfrastructureIgnitedEvent {
+  formatVersion: '3.0.0';
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'infrastructure-ignited';
+  structureId: StableId;
+  kind: ExplosiveKind;
+  position: WorldVector3;
+  readyAtTick: Tick;
+}
+/**
+ * An explosive structure detonated after its fuse and global spacing requirements.
+ */
+export interface InfrastructureDetonatedEvent {
+  formatVersion: '3.0.0';
+  tick: Tick;
+  sequence: EventSequence;
+  eventId: StableId;
+  type: 'infrastructure-detonated';
+  structureId: StableId;
+  kind: ExplosiveKind;
+  position: WorldVector3;
+  radius: PositiveRadius;
+}
+/**
  * Authoritative completion and interaction progress for one mission objective.
  */
 export interface ObjectiveProgress {
@@ -516,6 +727,18 @@ export interface SortieSnapshotV2 {
   formatVersion: '2.0.0';
   missionId: StableId;
   combat: CombatSnapshotV2;
+  objectives: ObjectiveProgress[];
+  status: 'active' | 'failed' | 'succeeded';
+  extractionTicks: NonnegativeSafeInteger;
+  requiredExtractionTicks: PositiveSafeInteger;
+}
+/**
+ * Mission state with authoritative explosive infrastructure combat state.
+ */
+export interface SortieSnapshotV3 {
+  formatVersion: '3.0.0';
+  missionId: StableId;
+  combat: CombatSnapshotV3;
   objectives: ObjectiveProgress[];
   status: 'active' | 'failed' | 'succeeded';
   extractionTicks: NonnegativeSafeInteger;

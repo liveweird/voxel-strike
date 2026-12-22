@@ -6,6 +6,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Added
 
+- Versioned explosive infrastructure snapshots and events, deterministic ignition thresholds, fixed-tick fuse scheduling and bounded secondary detonation chains with terrain-aware collateral damage.
+
 - Eight original voxel installation modules, including hangars, barracks, command and radar buildings, depots, watchtowers, hardened shelters and perimeter panels. Each supports localized damage and independent structural collapse.
 - Expanded generators 1.32–1.35 build dry military bases and airfields with runway markings, taxiways, aprons, connected graded access roads and open combat positions for the existing required ground targets. The tactical map identifies each site.
 
