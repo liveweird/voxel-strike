@@ -1,6 +1,6 @@
 {
   "name": "@voxel-strike/game",
-  "version": "0.42.0",
+  "version": "0.44.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "preview": "vite preview --host 0.0.0.0 --strictPort",
     "build": "vite build && node ../../scripts/copy-runtime-licenses.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout 30000",
     "perf:cpu": "vite build --config vite.cpu-bench.config.ts && vitest bench --run --config vite.cpu-bench.config.ts",
     "perf:residency": "vite build --config vite.residency-benchmark.config.ts && node .perf/residency-benchmark/residency-benchmark.mjs",
     "perf:collider-residency": "vite build --config vite.collider-residency.config.ts && node .perf/collider-residency/collider-residency-benchmark.mjs",

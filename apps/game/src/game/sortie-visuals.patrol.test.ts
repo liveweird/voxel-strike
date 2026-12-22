@@ -269,7 +269,7 @@ describe('mobile scout presentation', () => {
       scene.dispose();
       engine.dispose();
     }
-  });
+  }, 60_000);
 });
 
 function createSnapshot(

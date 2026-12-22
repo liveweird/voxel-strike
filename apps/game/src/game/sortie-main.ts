@@ -1047,8 +1047,10 @@ function finishSortie(): void {
   getElement('debrief-threats').textContent =
     `${threats.filter(({ armor }) => armor === 0).length}/${threats.length}`;
   getElement('debrief-terrain').textContent = String(runtime.removedVoxels);
+  const supplyOpportunities =
+    (generated.combat.supplies?.length ?? 0) + (generated.combat.cargoDrops?.length ?? 0);
   getElement('debrief-supplies').textContent =
-    `${current.combat.supplies.filter(({ collected }) => collected).length}/${current.combat.supplies.length}`;
+    `${current.combat.supplies.filter(({ collected }) => collected).length}/${supplyOpportunities}`;
   const scoutId = generated.combat.threats?.find((threat) => threat.patrol?.kind === 'scout-loop')?.id;
   const scout = threats.find(({ id }) => id === scoutId);
   getElement('debrief-scout-row').hidden = scout === undefined;

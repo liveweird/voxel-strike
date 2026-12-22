@@ -175,10 +175,17 @@ describe('versioned optional road convoy runtime', () => {
     expect(restored.snapshot).toEqual(runtime.snapshot);
   }, 120_000);
 
-  it.each(['standard', 'veteran'] as const)(
-    'responds to sustained convoy fire at seed 8 on %s and extracts',
-    (difficulty) => {
-      const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(8, difficulty, '1.44.0'));
+  it.each([
+    ['standard', '1.44.0'],
+    ['veteran', '1.44.0'],
+    ['veteran', '1.45.0'],
+    ['veteran', '1.47.0'],
+  ] as const)(
+    'responds to sustained convoy fire at seed 8 on %s in generator %s and extracts',
+    (difficulty, generatorVersion) => {
+      const runtime = createSortieRuntimeFromDescriptor(
+        latestSortieDescriptor(8, difficulty, generatorVersion),
+      );
       const { metrics } = flyReferenceSortie(runtime);
       expect(runtime.snapshot.status).toBe('succeeded');
       expect(metrics.armorRemaining).toBeGreaterThan(0);
