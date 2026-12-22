@@ -14,6 +14,7 @@ import {
   isStrategicBatteryGenerator,
   isExpandedWideHoverPadsGenerator,
   isExpandedForestWideHoverPadsGenerator,
+  isExpandedDesertExtraFineWideHoverPadsGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
 } from '@voxel-strike/generation';
@@ -80,6 +81,7 @@ export function flyReferenceSortie(
     isStrategicBatteryGenerator(runtime.descriptor.generatorVersion) ||
     isExpandedWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isExpandedForestWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
+    isExpandedDesertExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);

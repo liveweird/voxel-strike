@@ -4,6 +4,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-22
+
+### Added
+
+- Expanded Desert Extra fine generator 1.63 with rules 1.24 extends the wider installation recovery pads to 0.25-unit voxels. The same physical core, rotor envelope and bounded fill are resolved at the finer density; the edit cap scales with voxel volume. Earlier Fine and Extra fine generation/save identities and Expanded resource tuning remain supported.
+
 ## [0.52.0] - 2026-12-22
 
 ### Added
