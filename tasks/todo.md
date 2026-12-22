@@ -316,6 +316,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Add a finite versioned recovery opportunity with exact dry support, bounded candidate placement and nearby terrain invalidation. Reuse the existing supply interaction, resources and command replay.
   - Evidence: real ordinary-command collection and loss through terrain destruction, exact lifecycle replay, 96 calibrated reference sorties, browser interception and collection/reload, and separate measured drop/loss step costs. [Evidence](../docs/performance-results/2026-12-22-v044-cargo/README.md).
 
+- [x] **6.39 Finite airfield response (VS-036, v0.45)**
+  - Trigger a deterministic six-second warning, one-shot swept vertical launch, or permanent pre-lift cancellation, retaining the existing optional aircraft and combat rules.
+  - Evidence: exact generated pad and patrol validation, ordinary-command phase and replay tests, all 96 calibrated reference sorties, browser warning/launch and grounded destruction/reload, responsive HUD geometry. [Evidence](../docs/performance-results/2026-12-22-v045-airfield/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
