@@ -65,6 +65,7 @@ describe('versioned sortie links', () => {
       latestSortieDescriptor(8, 'standard', '1.55.0'),
       latestSortieDescriptor(8, 'standard', '1.56.0'),
       latestSortieDescriptor(8, 'standard', '1.57.0'),
+      latestSortieDescriptor(8, 'standard', '1.58.0'),
       { ...latestSortieDescriptor(8, 'standard', '1.20.0'), rulesVersion: '1.9.0' as const },
       { ...latestSortieDescriptor(8, 'standard', '1.21.0'), rulesVersion: '1.9.0' as const },
     ];
@@ -149,6 +150,7 @@ describe('versioned sortie links', () => {
     ['?generator=1.55.0', '1.55.0', '1.17.0', 'standard'],
     ['?generator=1.56.0', '1.56.0', '1.17.0', 'standard'],
     ['?generator=1.57.0', '1.57.0', '1.18.0', 'standard'],
+    ['?generator=1.58.0', '1.58.0', '1.19.0', 'standard'],
     ['?generator=1.6.0&rules=1.2.0', '1.6.0', '1.2.0', 'standard'],
     ['?generator=1.7.0&rules=1.2.0', '1.7.0', '1.2.0', 'standard'],
     ['?generator=1.7.0&rules=1.3.0', '1.7.0', '1.3.0', 'standard'],
@@ -171,6 +173,7 @@ describe('versioned sortie links', () => {
     ['?rules=1.16.0', '1.49.0', '1.16.0', 'standard'],
     ['?rules=1.17.0', '1.53.0', '1.17.0', 'standard'],
     ['?rules=1.18.0', '1.57.0', '1.18.0', 'standard'],
+    ['?rules=1.19.0', '1.58.0', '1.19.0', 'standard'],
     ['?generator=1.20.0&rules=1.9.0', '1.20.0', '1.9.0', 'standard'],
   ] as const)(
     'completes partial compatibility identity %s',
@@ -231,6 +234,8 @@ describe('versioned sortie links', () => {
     '?rules=1.15.0&generator=1.57.0',
     '?rules=1.18.0&generator=1.48.0',
     '?rules=1.17.0&generator=1.57.0',
+    '?rules=1.18.0&generator=1.58.0',
+    '?rules=1.19.0&generator=1.57.0',
   ])('reports and refuses unsupported or incompatible source links %s', (search) => {
     const link = parseSortieLink(search);
     expect(link.issue).toBeTruthy();

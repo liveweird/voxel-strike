@@ -8,6 +8,7 @@ import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
   isCargoGenerator,
+  isCheckpointInfrastructureGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
 } from '@voxel-strike/generation';
@@ -55,6 +56,11 @@ interface SweepCaseResult {
   readonly collectedSupplies: readonly string[];
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
+  readonly checkpointInfrastructure?: {
+    readonly structures: number;
+    readonly authoredCells: number;
+    readonly removedCells: number;
+  };
 }
 
 interface SweepFailure {
@@ -90,8 +96,16 @@ for (const seed of options.seeds) {
         }),
       );
       const snapshot = runtime.snapshot;
-      const checkpointActors = isLargeOperationsGenerator(runtime.descriptor.generatorVersion)
+      const hasCheckpointInfrastructure = isCheckpointInfrastructureGenerator(
+        runtime.descriptor.generatorVersion,
+      );
+      const hasCheckpoints =
+        isLargeOperationsGenerator(runtime.descriptor.generatorVersion) || hasCheckpointInfrastructure;
+      const checkpointActors = hasCheckpoints
         ? snapshot.combat.threats.filter(({ id }) => id.startsWith('large-checkpoint-'))
+        : undefined;
+      const checkpointStructures = hasCheckpointInfrastructure
+        ? runtime.generated.structures.filter(({ id }) => id.startsWith('large-checkpoint-'))
         : undefined;
       const result: SweepCaseResult = {
         seed,
@@ -112,10 +126,23 @@ for (const seed of options.seeds) {
           rockets: metrics.rocketsRemaining,
         },
         collectedSupplies: [...metrics.collectedSupplies],
-        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
-        isLargeOperationsGenerator(runtime.descriptor.generatorVersion)
+        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) || hasCheckpoints
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
           : {}),
+        ...(checkpointStructures === undefined
+          ? {}
+          : {
+              checkpointInfrastructure: {
+                structures: checkpointStructures.length,
+                authoredCells: checkpointStructures.reduce((sum, { cells }) => sum + cells.length, 0),
+                removedCells: checkpointStructures.reduce(
+                  (sum, { cells }) =>
+                    sum +
+                    cells.filter(({ x, y, z }) => runtime.generated.world.getVoxel(x, y, z) === 0).length,
+                  0,
+                ),
+              },
+            }),
         ...(checkpointActors === undefined
           ? {}
           : {
@@ -296,7 +323,8 @@ function validateCompletedResult(
     isLargeBattlefieldGenerator(descriptor.generatorVersion) ||
     isCargoGenerator(descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
-    isLargeOperationsGenerator(descriptor.generatorVersion)
+    isLargeOperationsGenerator(descriptor.generatorVersion) ||
+    isCheckpointInfrastructureGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>
