@@ -1,5 +1,5 @@
 import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot } from '@voxel-strike/contracts';
-import { isObjectiveAvailable } from '@voxel-strike/simulation';
+import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
@@ -21,6 +21,66 @@ export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing #${id}`);
   return element as T;
+}
+
+export interface AirfieldHudCue {
+  readonly phase: AirfieldResponseSnapshot['phase'];
+  readonly text: string;
+  readonly announcement: string;
+}
+
+export function airfieldHudCue(response: AirfieldResponseSnapshot): AirfieldHudCue {
+  const seconds = Math.ceil(response.launchTicksRemaining / SIMULATION_TICKS_PER_SECOND);
+  switch (response.phase) {
+    case 'ready':
+      return {
+        phase: response.phase,
+        text: 'Airfield · Aircraft parked',
+        announcement: 'Airfield response aircraft parked.',
+      };
+    case 'warning':
+      return {
+        phase: response.phase,
+        text: `Airfield · Scramble in ${seconds} s`,
+        announcement: `Airfield response warning. Aircraft launch in ${seconds} second${seconds === 1 ? '' : 's'}.`,
+      };
+    case 'takeoff':
+      return {
+        phase: response.phase,
+        text: 'Airfield · Enemy taking off',
+        announcement: 'Airfield response aircraft taking off.',
+      };
+    case 'active':
+      return {
+        phase: response.phase,
+        text: 'Airfield · Enemy airborne',
+        announcement: 'Airfield response aircraft airborne.',
+      };
+    case 'destroyed':
+      return {
+        phase: response.phase,
+        text: 'Airfield · Aircraft destroyed',
+        announcement: 'Airfield response aircraft destroyed.',
+      };
+  }
+}
+
+function createAirfieldStatus(): { visual: HTMLParagraphElement; live: HTMLSpanElement } {
+  const existingVisual = document.getElementById('airfield-response-status') as HTMLParagraphElement | null;
+  const existingLive = document.getElementById('airfield-response-live') as HTMLSpanElement | null;
+  if (existingVisual && existingLive) return { visual: existingVisual, live: existingLive };
+  const visual = document.createElement('p');
+  visual.id = 'airfield-response-status';
+  visual.className = 'airfield-response-status';
+  visual.hidden = true;
+  visual.setAttribute('aria-hidden', 'true');
+  const live = document.createElement('span');
+  live.id = 'airfield-response-live';
+  live.className = 'visually-hidden';
+  live.setAttribute('role', 'status');
+  live.setAttribute('aria-live', 'polite');
+  getElement('mission-brief').after(visual, live);
+  return { visual, live };
 }
 
 interface ObjectiveRow {
@@ -53,6 +113,8 @@ export class SortieHud {
   readonly #resourceAdvisoryNavigation = getElement('resource-advisory-navigation');
   readonly #resourceAdvisoryArrow = getElement('resource-advisory-arrow');
   readonly #resourceAdvisoryDistance = getElement('resource-advisory-distance');
+  readonly #airfieldStatus = createAirfieldStatus();
+  #lastAirfieldPhase: AirfieldResponseSnapshot['phase'] | undefined;
 
   reset(generated: SortiePresentation): void {
     this.#rows.clear();
@@ -121,6 +183,7 @@ export class SortieHud {
     this.#addRow('extraction', 'Extract safely');
     this.#status.dataset.seed = String(generated.mission.seed);
     this.#setResourceAdvisory(undefined);
+    this.#setAirfieldResponse(undefined);
   }
 
   update(
@@ -131,6 +194,7 @@ export class SortieHud {
     paused: boolean,
     removedVoxels: number,
     resourceAdvisory: ResourceAdvisory | undefined,
+    airfieldResponse?: AirfieldResponseSnapshot,
   ): void {
     const { flight, resources } = snapshot.combat;
     const caps = generated.combat.resourceCapacities;
@@ -167,6 +231,7 @@ export class SortieHud {
     this.#removed.textContent = `${removedVoxels} voxels removed`;
     this.#removed.dataset.removedVoxels = String(removedVoxels);
     this.#setResourceAdvisory(resourceAdvisory, flight.position, basis);
+    this.#setAirfieldResponse(airfieldResponse);
 
     for (const objective of snapshot.objectives) {
       const definition = generated.mission.objectives.find(({ id }) => id === objective.id);
@@ -307,5 +372,25 @@ export class SortieHud {
     const distance = `${supply.distance.toFixed(0)} m`;
     if (this.#resourceAdvisoryDistance.textContent !== distance)
       this.#resourceAdvisoryDistance.textContent = distance;
+  }
+
+  #setAirfieldResponse(response: AirfieldResponseSnapshot | undefined): void {
+    if (!response) {
+      this.#airfieldStatus.visual.hidden = true;
+      this.#airfieldStatus.visual.textContent = '';
+      this.#airfieldStatus.visual.dataset.phase = '';
+      this.#airfieldStatus.live.textContent = '';
+      this.#lastAirfieldPhase = undefined;
+      return;
+    }
+    const cue = airfieldHudCue(response);
+    this.#airfieldStatus.visual.hidden = false;
+    this.#airfieldStatus.visual.dataset.phase = cue.phase;
+    if (this.#airfieldStatus.visual.textContent !== cue.text)
+      this.#airfieldStatus.visual.textContent = cue.text;
+    if (this.#lastAirfieldPhase !== cue.phase) {
+      this.#airfieldStatus.live.textContent = cue.announcement;
+      this.#lastAirfieldPhase = cue.phase;
+    }
   }
 }

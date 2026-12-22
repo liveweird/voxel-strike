@@ -203,6 +203,32 @@ button:disabled {
   line-height: 1.5;
   margin: 0 0 10px;
 }
+.airfield-response-status {
+  margin: -3px 0 9px;
+  border-left: 2px solid #f7d686;
+  padding: 3px 7px;
+  background: rgb(247 214 134 / 9%);
+  color: #f7d686;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.airfield-response-status[data-phase='warning'] {
+  border-color: #ffad62;
+  background: rgb(255 135 84 / 14%);
+  color: #ffd09b;
+}
+.airfield-response-status[data-phase='takeoff'],
+.airfield-response-status[data-phase='active'] {
+  border-color: #ffc095;
+  color: #ffc095;
+}
+.airfield-response-status[data-phase='destroyed'] {
+  border-color: #817f73;
+  background: rgb(129 127 115 / 10%);
+  color: #aaa99d;
+}
 #objective-list {
   margin: 0;
   padding: 0;
@@ -252,6 +278,10 @@ button:disabled {
 }
 .mission-panel:has(#objective-list[data-operations='true']) #mission-brief {
   margin-bottom: 6px;
+}
+.mission-panel:has(#objective-list[data-operations='true']) .airfield-response-status {
+  margin-bottom: 5px;
+  padding-block: 2px;
 }
 .mission-panel:has(#objective-list[data-operations='true']) h2 {
   margin-top: 6px;
@@ -1008,6 +1038,27 @@ kbd {
   top: 50%;
   height: 1px;
   background: #ffc095;
+}
+.target-indicator[data-airfield-phase='ready'] {
+  border-color: #f7d686;
+  border-style: dashed;
+}
+.target-indicator[data-airfield-phase='ready']::before {
+  background: #f7d686;
+}
+.target-indicator[data-airfield-phase='warning'] {
+  border-color: #ffad62;
+  box-shadow: 0 0 0 3px rgb(255 173 98 / 22%);
+}
+.target-indicator[data-airfield-phase='warning']::before {
+  background: #ffad62;
+}
+.target-indicator[data-airfield-phase='takeoff'] {
+  border-color: #ffe09c;
+  box-shadow: 0 0 5px rgb(255 224 156 / 40%);
+}
+.target-indicator[data-airfield-phase='destroyed'] {
+  border-color: #817f73;
 }
 .target-indicator[data-air-lock] {
   border: 2px solid #b6efaf;

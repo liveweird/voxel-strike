@@ -458,7 +458,7 @@ function installRuntime(next: SortieRuntime): void {
   hud.reset(generated);
   targetIndicators.reset(generated);
   helicopter.reset(current.combat.flight);
-  visuals.update(current, 0, presentationTimeSeconds);
+  visuals.update(current, 0, presentationTimeSeconds, undefined, runtime.getAirfieldResponse());
   previousFrameTime = performance.now();
   lastHudAt = 0;
   updateHud(previousFrameTime);
@@ -687,8 +687,16 @@ function updateHud(nowMs: number): void {
     paused,
     runtime.removedVoxels,
     resourceAdvisory,
+    runtime.getAirfieldResponse(),
   );
-  map.draw(generated, current, nowMs, resourceAdvisory, terrain.waterSurfaceHeight);
+  map.draw(
+    generated,
+    current,
+    nowMs,
+    resourceAdvisory,
+    terrain.waterSurfaceHeight,
+    runtime.getAirfieldResponse(),
+  );
   lastHudAt = nowMs;
 }
 
@@ -1339,7 +1347,13 @@ if (!disposed) {
       surfaceY,
       active,
     });
-    visuals?.update(current, visualDelta, presentationTimeSeconds, paused ? 0 : frameSeconds);
+    visuals?.update(
+      current,
+      visualDelta,
+      presentationTimeSeconds,
+      paused ? 0 : frameSeconds,
+      runtime.getAirfieldResponse(),
+    );
     combatEffects?.update(
       frameSeconds,
       current.status !== 'active' ? 'terminal' : paused ? 'paused' : 'active',
@@ -1363,6 +1377,8 @@ if (!disposed) {
       presentationTimeSeconds,
       active && controls.aimSource === 'gamepad' ? lockedAirThreatId : undefined,
       current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION ? current.combat.explosives : [],
+      current.combat.supplies,
+      runtime.getAirfieldResponse(),
     );
     if (telemetry && work) {
       const { destruction, ...frameWork } = work;

@@ -4,7 +4,7 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
-import type { ThreatDefinition } from '@voxel-strike/simulation';
+import type { AirfieldResponseSnapshot, ThreatDefinition } from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
 import { createEnemyHelicopterModel, type EnemyHelicopterVariant } from './models/enemy-helicopters';
 
@@ -34,7 +34,13 @@ export interface AerialThreatView {
   muzzlePointAt(authoritativeCenter: Readonly<WorldVector3>): WorldVector3;
   flashDamage(): void;
   markDestroyed(): void;
-  update(snapshot: ThreatSnapshot, delta: number, crashDelta: number, timeSeconds: number): void;
+  update(
+    snapshot: ThreatSnapshot,
+    delta: number,
+    crashDelta: number,
+    timeSeconds: number,
+    airfieldResponse?: AirfieldResponseSnapshot,
+  ): void;
   dispose(): void;
 }
 
@@ -96,16 +102,28 @@ export function createAerialThreatView(
     markDestroyed(): void {
       pendingCrash = true;
     },
-    update(snapshot, delta, crashDelta, timeSeconds): void {
+    update(snapshot, delta, crashDelta, timeSeconds, airfieldResponse): void {
       if (disposed) return;
+      const response = airfieldResponse?.aircraftId === threat.id ? airfieldResponse : undefined;
       if (snapshot.armor <= 0 || crashed) {
         if (!crashed) {
           crashed = true;
-          root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
-          crashStartHeight = snapshot.position.y;
+          const ground = surfaceHeight(snapshot.position.x, snapshot.position.z) ?? 0;
+          const restingHeight = ground + WRECK_CLEARANCE;
+          const groundedResponseWreck =
+            response !== undefined &&
+            (response.phase === 'ready' ||
+              response.phase === 'warning' ||
+              (response.phase === 'destroyed' && snapshot.position.y <= restingHeight + 0.35));
+          root.position.set(
+            snapshot.position.x,
+            groundedResponseWreck ? restingHeight : snapshot.position.y,
+            snapshot.position.z,
+          );
+          crashStartHeight = root.position.y;
           crashStartRoll = body.rotation.z;
           crashStartPitch = body.rotation.x;
-          crashElapsed = pendingCrash ? 0 : CRASH_SECONDS;
+          crashElapsed = groundedResponseWreck || !pendingCrash ? CRASH_SECONDS : 0;
           beam.setEnabled(false);
           coil.setEnabled(false);
           for (const mesh of root.getChildMeshes()) {
@@ -124,6 +142,23 @@ export function createAerialThreatView(
         return;
       }
 
+      if (response?.phase === 'ready' || response?.phase === 'warning') {
+        root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
+        const easing = delta > 0 ? 1 - Math.exp(-delta * 5) : 0;
+        body.rotation.x += (0 - body.rotation.x) * easing;
+        body.rotation.z += (0 - body.rotation.z) * easing;
+        beam.setEnabled(false);
+        damageFlash = Math.max(0, damageFlash - delta);
+        const warning = response.phase === 'warning';
+        const spool = warning ? Math.max(0.08, Math.min(1, 1 - response.launchTicksRemaining / (6 * 60))) : 0;
+        model.animateRotors(delta * spool);
+        for (const blur of model.rotorBlurMeshes) blur.setEnabled(warning && spool >= 0.35);
+        coil.setEnabled(warning || damageFlash > 0);
+        coil.scaling.setAll(damageFlash > 0 ? 1.35 : 1 + Math.sin(timeSeconds * 9) * 0.25);
+        coil.material = damageFlash > 0 ? materials.impact : materials.hostile;
+        return;
+      }
+
       const movementX = snapshot.position.x - root.position.x;
       const movementZ = snapshot.position.z - root.position.z;
       const horizontalMovement = Math.hypot(movementX, movementZ);
@@ -139,6 +174,7 @@ export function createAerialThreatView(
         body.rotation.x += (Math.min(0.13, (horizontalMovement / delta) * 0.012) - body.rotation.x) * easing;
       }
       root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
+      for (const blur of model.rotorBlurMeshes) blur.setEnabled(true);
       model.animateRotors(delta);
       damageFlash = Math.max(0, damageFlash - delta);
       const windingUp = snapshot.aimingAt !== null && snapshot.windupTicksRemaining > 0;

@@ -6,7 +6,11 @@ import {
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation';
-import { isLargeBattlefieldGenerator } from '@voxel-strike/generation';
+import {
+  isAirfieldResponseGenerator,
+  isCargoGenerator,
+  isLargeBattlefieldGenerator,
+} from '@voxel-strike/generation';
 
 import type { SortieRuntime } from './sortie-replay.js';
 import { isConvoyGenerator, isOperationsGenerator, resolveSortieRules } from './sortie-rules.js';
@@ -56,7 +60,9 @@ export function flyReferenceSortie(
   if (
     isOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isConvoyGenerator(runtime.descriptor.generatorVersion) ||
-    isLargeBattlefieldGenerator(runtime.descriptor.generatorVersion)
+    isLargeBattlefieldGenerator(runtime.descriptor.generatorVersion) ||
+    isCargoGenerator(runtime.descriptor.generatorVersion) ||
+    isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);
   }

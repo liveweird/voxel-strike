@@ -3,6 +3,7 @@ import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { ExplosiveSnapshot, SortieEvent, SupplySnapshot, ThreatSnapshot } from '@voxel-strike/contracts';
+import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
@@ -17,6 +18,26 @@ interface TargetView {
 }
 
 export type CargoPresentationStatus = 'carrying' | 'available' | 'collected' | 'lost';
+
+export interface AirfieldMarkerCue {
+  readonly phase: AirfieldResponseSnapshot['phase'];
+  readonly label: string;
+}
+
+export function airfieldMarkerCue(response: AirfieldResponseSnapshot): AirfieldMarkerCue {
+  const seconds = Math.ceil(response.launchTicksRemaining / 60);
+  const label =
+    response.phase === 'ready'
+      ? 'parked at airfield'
+      : response.phase === 'warning'
+        ? `launch warning, ${seconds} second${seconds === 1 ? '' : 's'}`
+        : response.phase === 'takeoff'
+          ? 'taking off'
+          : response.phase === 'active'
+            ? 'airborne'
+            : 'destroyed';
+  return { phase: response.phase, label };
+}
 
 export function cargoPresentationStatus(
   armor: number,
@@ -165,6 +186,7 @@ export class TargetIndicators {
     lockedAirThreatId?: string,
     explosives: readonly ExplosiveSnapshot[] = [],
     supplies: readonly SupplySnapshot[] = [],
+    airfieldResponse?: AirfieldResponseSnapshot,
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -173,6 +195,19 @@ export class TargetIndicators {
       const view = this.#views.get(threat.id);
       if (!view) continue;
       view.element.dataset.armor = String(threat.armor);
+      const responseCue =
+        airfieldResponse?.aircraftId === threat.id ? airfieldMarkerCue(airfieldResponse) : undefined;
+      if (responseCue) {
+        view.element.dataset.airfieldPhase = responseCue.phase;
+        view.element.dataset.markerRole = 'airfield-response';
+        view.element.title = `${view.baseTitle}, ${responseCue.label}`;
+        view.element.setAttribute('aria-label', view.element.title);
+      } else if (view.element.dataset.markerRole === 'airfield-response') {
+        delete view.element.dataset.airfieldPhase;
+        delete view.element.dataset.markerRole;
+        view.element.title = view.baseTitle;
+        view.element.setAttribute('aria-label', view.baseTitle);
+      }
       let cargoStatus: CargoPresentationStatus | undefined;
       let markerPosition = threat.position;
       if (view.cargoSupplyId) {

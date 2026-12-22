@@ -3,7 +3,7 @@ import {
   type SortieSnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { isObjectiveAvailable } from '@voxel-strike/simulation';
+import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { selectWaypoint } from './waypoint-presentation';
@@ -17,6 +17,27 @@ export interface CargoMapCue {
   readonly color: string;
   readonly label: string;
   readonly filled: boolean;
+}
+
+export interface AirfieldMapCue {
+  readonly color: string;
+  readonly label: string;
+  readonly filled: boolean;
+}
+
+export function airfieldMapCue(phase: AirfieldResponseSnapshot['phase']): AirfieldMapCue {
+  switch (phase) {
+    case 'ready':
+      return { color: '#f7d686', label: 'P', filled: false };
+    case 'warning':
+      return { color: '#ffad62', label: '!', filled: true };
+    case 'takeoff':
+      return { color: '#ffe09c', label: '↑', filled: true };
+    case 'active':
+      return { color: '#ffc095', label: 'A', filled: true };
+    case 'destroyed':
+      return { color: '#817f73', label: '×', filled: false };
+  }
 }
 
 export function cargoMapCue(status: ReturnType<typeof cargoPresentationStatus>): CargoMapCue {
@@ -62,6 +83,7 @@ export class TacticalMap {
     nowMs: number,
     resourceAdvisory: ResourceAdvisory | undefined,
     waterSurfaceHeight?: (x: number, z: number) => number | undefined,
+    airfieldResponse?: AirfieldResponseSnapshot,
   ): void {
     if (this.#terrainDirty && (this.#lastRebuild === 0 || nowMs - this.#lastRebuild > 500)) {
       this.#drawTerrain(generated, waterSurfaceHeight);
@@ -127,7 +149,12 @@ export class TacticalMap {
       context.fillText(label, x, y + 0.3);
       context.restore();
     };
-    const airThreat = (point: Readonly<WorldVector3>, color: string, active: boolean): void => {
+    const airThreat = (
+      point: Readonly<WorldVector3>,
+      color: string,
+      active: boolean,
+      label?: string,
+    ): void => {
       const [x, y] = project(point);
       context.beginPath();
       context.moveTo(x - 5, y);
@@ -138,6 +165,13 @@ export class TacticalMap {
       context.strokeStyle = color;
       context.stroke();
       circle(point, 2.8, color, active);
+      if (label) {
+        context.fillStyle = active ? '#2a241d' : color;
+        context.font = 'bold 6px sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(label, x, y + 0.3);
+      }
     };
     for (const site of generated.installations ?? []) {
       const [left, top] = project({ x: site.bounds.minX, y: 0, z: site.bounds.maxZ });
@@ -162,8 +196,16 @@ export class TacticalMap {
       const active = threat.armor > 0;
       const color = active ? '#e98669' : '#817f73';
       const definition = threatDefinitions.get(threat.id);
-      if (definition?.aerial) airThreat(threat.position, active ? '#ffc095' : color, active);
-      else if (definition?.patrol?.kind === 'scout-loop' || definition?.roadTravel) {
+      if (definition?.aerial) {
+        const responseCue =
+          airfieldResponse?.aircraftId === threat.id ? airfieldMapCue(airfieldResponse.phase) : undefined;
+        airThreat(
+          threat.position,
+          responseCue?.color ?? (active ? '#ffc095' : color),
+          responseCue?.filled ?? active,
+          responseCue?.label,
+        );
+      } else if (definition?.patrol?.kind === 'scout-loop' || definition?.roadTravel) {
         const supplyId = cargoByCarrier.get(threat.id);
         const cargoStatus =
           supplyId === undefined

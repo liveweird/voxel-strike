@@ -464,6 +464,7 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
       return frame;
     },
     getClearance: () => runtime.getClearance(),
+    getAirfieldResponse: () => runtime.getAirfieldResponse(),
     getSave: (savedAt) => runtime.getSave(savedAt),
   };
   const { metrics } = flyReferenceSortie(measured);

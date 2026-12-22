@@ -22,6 +22,7 @@ import {
   createCombatSession,
   createSortieSession,
   type CombatSession,
+  type AirfieldResponseSnapshot,
   type MissionFrame,
   type SortieSession,
 } from '@voxel-strike/simulation';
@@ -116,6 +117,7 @@ export interface SortieRuntime {
   readonly removedVoxels: number;
   step(command: SortieCommand): MissionFrame;
   getClearance(): number;
+  getAirfieldResponse(): AirfieldResponseSnapshot | undefined;
   getSave(savedAt?: string): SortieSave;
 }
 
@@ -262,6 +264,10 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
 
   getClearance(): number {
     return this.#combat.getClearance();
+  }
+
+  getAirfieldResponse(): AirfieldResponseSnapshot | undefined {
+    return this.#combat.getAirfieldResponse();
   }
 
   getSave(savedAt?: string): SortieSave {
