@@ -3,12 +3,7 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
-import {
-  validateContract,
-  type Difficulty,
-  type SortieSnapshot,
-  type WorldVector3,
-} from '@voxel-strike/contracts';
+import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
 import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
@@ -18,6 +13,7 @@ import {
   isLargeOperationsGenerator,
   isWideHoverPadsGenerator,
   isStrategicBatteryGenerator,
+  isExpandedWideHoverPadsGenerator,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -41,6 +37,11 @@ import {
   validateStrategicBatterySweep,
   type StrategicBatterySweepEvidence,
 } from './sortie-seed-sweep-strategic-battery.js';
+import {
+  expandedWideHoverPadSweepEvidence,
+  validateExpandedWideHoverPadSweep,
+  type ExpandedWideHoverPadSweepEvidence,
+} from './sortie-seed-sweep-expanded-hover-pads.js';
 
 const WORKLOAD_ID = 'sortie-reference-pilot-seed-sweep-v2';
 const DEFAULT_SEQUENTIAL_SEEDS = 100;
@@ -67,11 +68,7 @@ interface SweepCaseResult {
   };
   readonly collectedSupplies: readonly string[];
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
-  readonly pickupPads?: readonly {
-    readonly objectiveId: string;
-    readonly position: Readonly<WorldVector3>;
-    readonly radius: number;
-  }[];
+  readonly pickupPads?: readonly ExpandedWideHoverPadSweepEvidence[];
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
   readonly checkpointInfrastructure?: {
     readonly structures: number;
@@ -115,6 +112,7 @@ for (const seed of options.seeds) {
       );
       const snapshot = runtime.snapshot;
       const hasStrategicBattery = isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
+      const hasExpandedWideHoverPads = isExpandedWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
       const hasWideHoverPads =
         isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) || hasStrategicBattery;
       const hasCheckpointInfrastructure =
@@ -146,16 +144,20 @@ for (const seed of options.seeds) {
           rockets: metrics.rocketsRemaining,
         },
         collectedSupplies: [...metrics.collectedSupplies],
-        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) || hasCheckpoints
+        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
+        hasExpandedWideHoverPads ||
+        hasCheckpoints
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
           : {}),
-        ...(hasWideHoverPads
-          ? {
-              pickupPads: runtime.generated.landmarks.flatMap(({ objectiveId, position, radius }) =>
-                objectiveId ? [{ objectiveId, position, radius }] : [],
-              ),
-            }
-          : {}),
+        ...(hasExpandedWideHoverPads
+          ? { pickupPads: expandedWideHoverPadSweepEvidence(runtime.generated) }
+          : hasWideHoverPads
+            ? {
+                pickupPads: runtime.generated.landmarks.flatMap(({ objectiveId, position, radius }) =>
+                  objectiveId ? [{ objectiveId, position, radius }] : [],
+                ),
+              }
+            : {}),
         ...(hasStrategicBattery
           ? { strategicBattery: strategicBatterySweepEvidence(runtime.generated, snapshot) }
           : {}),
@@ -354,6 +356,13 @@ function validateCompletedResult(
         : validateStrategicBatterySweep(result.strategicBattery);
     if (batteryIssue !== undefined) return batteryIssue;
   }
+  if (isExpandedWideHoverPadsGenerator(descriptor.generatorVersion)) {
+    const padIssue =
+      result.pickupPads === undefined
+        ? 'Missing Expanded hover pad sweep evidence.'
+        : validateExpandedWideHoverPadSweep(generated, result.pickupPads);
+    if (padIssue !== undefined) return padIssue;
+  }
   if (
     isOperationsGenerator(descriptor.generatorVersion) ||
     isConvoyGenerator(descriptor.generatorVersion) ||
@@ -363,7 +372,8 @@ function validateCompletedResult(
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
     isWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isStrategicBatteryGenerator(descriptor.generatorVersion)
+    isStrategicBatteryGenerator(descriptor.generatorVersion) ||
+    isExpandedWideHoverPadsGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

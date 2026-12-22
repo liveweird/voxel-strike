@@ -6,7 +6,8 @@ import { coordinateNoise } from './random.js';
 import type { CapturedRoadNetwork } from './road-convoys.js';
 import type { GeneratedInstallation, GeneratedSortie } from './types.js';
 
-const INPUT_GENERATOR_VERSION = '1.58.0';
+const LARGE_INPUT_GENERATOR_VERSION = '1.58.0';
+const EXPANDED_INPUT_GENERATOR_VERSION = '1.53.0';
 const CORE_HALF_WIDTH = 4.5;
 const ROTOR_HALF_WIDTH = 6.5;
 const LANDMARK_RADIUS = 9.25;
@@ -66,7 +67,7 @@ interface ReservationIndex {
 }
 
 /**
- * Widens the two Large/Fine installation interactions into square, terrain-authored hover pads.
+ * Widens the two supported Fine installation interactions into square, terrain-authored hover pads.
  * A site is independently omitted when no bounded candidate satisfies every gameplay reservation.
  */
 export function addWideInstallationHoverPads(
@@ -113,15 +114,11 @@ export function addWideInstallationHoverPads(
 function eligibleSites(sortie: GeneratedSortie): readonly Site[] | undefined {
   if (
     sortie.mission.source.type !== 'seeded' ||
-    sortie.mission.source.generatorVersion !== INPUT_GENERATOR_VERSION ||
     sortie.mission.biome !== 'desert' ||
     sortie.world.voxelSize !== 0.5 ||
-    sortie.mission.worldSize.x !== 512 ||
     sortie.mission.worldSize.y !== 32 ||
-    sortie.mission.worldSize.z !== 512 ||
-    sortie.world.dimensions.x !== 1_024 ||
     sortie.world.dimensions.y !== 64 ||
-    sortie.world.dimensions.z !== 1_024
+    !isSupportedInputProfile(sortie)
   ) {
     return undefined;
   }
@@ -150,6 +147,24 @@ function eligibleSites(sortie: GeneratedSortie): readonly Site[] | undefined {
     sites.push({ objective, installation });
   }
   return sites;
+}
+
+function isSupportedInputProfile(sortie: GeneratedSortie): boolean {
+  if (sortie.mission.source.type !== 'seeded') return false;
+  const version = sortie.mission.source.generatorVersion;
+  const physicalSize =
+    version === LARGE_INPUT_GENERATOR_VERSION
+      ? 512
+      : version === EXPANDED_INPUT_GENERATOR_VERSION
+        ? 256
+        : undefined;
+  return (
+    physicalSize !== undefined &&
+    sortie.mission.worldSize.x === physicalSize &&
+    sortie.mission.worldSize.z === physicalSize &&
+    sortie.world.dimensions.x === physicalSize * 2 &&
+    sortie.world.dimensions.z === physicalSize * 2
+  );
 }
 
 function planSite(

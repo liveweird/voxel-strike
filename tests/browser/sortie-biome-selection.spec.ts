@@ -71,23 +71,24 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(status).toHaveAttribute('data-biome', 'desert');
   await expect(status).toHaveAttribute('data-voxel-size', '0.25');
 
+  await detail.selectOption('1.20.0');
   await battlefield.selectOption('expanded');
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
-  await expect(status).toHaveAttribute('data-generator-version', '1.54.0', { timeout: 180_000 });
-  await expect(status).toHaveAttribute('data-rules-version', '1.17.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.61.0', { timeout: 180_000 });
+  await expect(status).toHaveAttribute('data-rules-version', '1.22.0');
   await expect(status).toHaveAttribute('data-battlefield-size', 'expanded');
   await expect(status).toHaveAttribute('data-world-width', '256');
   await expect(page.locator('#mission-mode')).toContainText('Expanded');
   await expect(page.locator('#objective-list li')).toHaveCount(5);
   await expect(page.locator('#objective-list li[data-objective-status="locked"]')).toHaveCount(3);
-  await expect(page).toHaveURL(/generator=1\.54\.0/);
+  await expect(page).toHaveURL(/generator=1\.61\.0/);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 180_000 });
   await expect(battlefield).toHaveValue('expanded');
-  await expect(detail).toHaveValue('1.21.0');
-  await expect(status).toHaveAttribute('data-generator-version', '1.54.0');
+  await expect(detail).toHaveValue('1.20.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.61.0');
   await expect(status).toHaveAttribute('data-world-width', '256');
 
   await battlefield.selectOption('large');

@@ -22,6 +22,7 @@ import {
   CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION,
   WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
   STRATEGIC_BATTERY_SORTIE_RULES_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -115,6 +116,7 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.58.0').rulesVersion).toBe('1.19.0');
     expect(latestSortieDescriptor(1, 'standard', '1.59.0').rulesVersion).toBe('1.20.0');
     expect(latestSortieDescriptor(1, 'standard', '1.60.0').rulesVersion).toBe('1.21.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.61.0').rulesVersion).toBe('1.22.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -238,6 +240,34 @@ describe('versioned sortie rules', () => {
         rulesVersion: AIRFIELD_RESPONSE_SORTIE_RULES_VERSION,
       }),
     ).toThrow(/Incompatible modern sortie generator/);
+  });
+
+  it.each(DIFFICULTIES)(
+    'preserves the historical Expanded airfield tuning and resources for wide hover pads on %s',
+    (difficulty) => {
+      const historical = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.53.0'));
+      const widePads = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.61.0'));
+      expect(widePads.descriptor.rulesVersion).toBe(EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION);
+      expect(widePads.combat).toEqual(historical.combat);
+      expect(widePads.mission).toEqual(historical.mission);
+      expect(widePads.resourceBudget).toEqual(historical.resourceBudget);
+      expectRecursivelyFrozen(widePads);
+    },
+  );
+
+  it('pairs Expanded wide hover pad rules exclusively with generator 1.61', () => {
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.61.0'),
+        rulesVersion: AIRFIELD_RESPONSE_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.61\.0 and rules 1\.17\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.53.0'),
+        rulesVersion: EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.53\.0 and rules 1\.22\.0/);
   });
 
   it.each([
@@ -629,6 +659,7 @@ describe('versioned sortie rules', () => {
       '1.58.0/1.19.0',
       '1.59.0/1.20.0',
       '1.60.0/1.21.0',
+      '1.61.0/1.22.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -652,6 +683,7 @@ describe('versioned sortie rules', () => {
       CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION,
       WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
       STRATEGIC_BATTERY_SORTIE_RULES_VERSION,
+      EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

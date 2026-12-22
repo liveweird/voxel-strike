@@ -58,6 +58,7 @@ import {
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
   isStrategicBatteryGenerator,
+  isExpandedWideHoverPadsGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   isSortieGeneratorVersion,
@@ -90,7 +91,8 @@ export const LARGE_OPERATIONS_SORTIE_RULES_VERSION = '1.18.0';
 export const CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION = '1.19.0';
 export const WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.20.0';
 export const STRATEGIC_BATTERY_SORTIE_RULES_VERSION = '1.21.0';
-export const LATEST_SORTIE_RULES_VERSION = STRATEGIC_BATTERY_SORTIE_RULES_VERSION;
+export const EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.22.0';
+export const LATEST_SORTIE_RULES_VERSION = EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -117,7 +119,8 @@ export type SortieRulesVersion =
   | typeof LARGE_OPERATIONS_SORTIE_RULES_VERSION
   | typeof CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION
   | typeof WIDE_HOVER_PADS_SORTIE_RULES_VERSION
-  | typeof STRATEGIC_BATTERY_SORTIE_RULES_VERSION;
+  | typeof STRATEGIC_BATTERY_SORTIE_RULES_VERSION
+  | typeof EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -495,7 +498,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === CARGO_SORTIE_RULES_VERSION &&
         isCargoGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION &&
-        isAirfieldResponseGenerator(descriptor.generatorVersion)) ||
+        isAirfieldResponseGenerator(descriptor.generatorVersion) &&
+        !isExpandedWideHoverPadsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION &&
         isLargeOperationsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION &&
@@ -503,7 +507,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === WIDE_HOVER_PADS_SORTIE_RULES_VERSION &&
         isWideHoverPadsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === STRATEGIC_BATTERY_SORTIE_RULES_VERSION &&
-        isStrategicBatteryGenerator(descriptor.generatorVersion));
+        isStrategicBatteryGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION &&
+        isExpandedWideHoverPadsGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -545,7 +551,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     resolved.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === STRATEGIC_BATTERY_SORTIE_RULES_VERSION
+    resolved.rulesVersion === STRATEGIC_BATTERY_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   )
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
@@ -558,7 +565,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       : resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === CARGO_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION
+          resolved.rulesVersion === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
         ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
         : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
             resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -595,11 +603,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === LARGE_OPERATIONS_SORTIE_RULES_VERSION ||
     value === CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION ||
     value === WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
-    value === STRATEGIC_BATTERY_SORTIE_RULES_VERSION
+    value === STRATEGIC_BATTERY_SORTIE_RULES_VERSION ||
+    value === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isExpandedWideHoverPadsGenerator(version)) return EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
   if (isStrategicBatteryGenerator(version)) return STRATEGIC_BATTERY_SORTIE_RULES_VERSION;
   if (isWideHoverPadsGenerator(version)) return WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
   if (isCheckpointInfrastructureGenerator(version)) return CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION;
@@ -651,6 +661,7 @@ function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boole
   return (
     !isAirfieldResponseGenerator(version) &&
     !isCargoGenerator(version) &&
+    !isExpandedWideHoverPadsGenerator(version) &&
     !isStrategicBatteryGenerator(version) &&
     !isWideHoverPadsGenerator(version) &&
     !isCheckpointInfrastructureGenerator(version) &&
