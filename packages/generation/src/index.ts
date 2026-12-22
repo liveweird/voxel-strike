@@ -45,6 +45,7 @@ export {
   LEGACY_GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
   LATEST_EXTRA_FINE_GENERATOR_VERSION,
+  LARGE_DESERT_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -55,6 +56,7 @@ export {
   generateSortie,
   isExpandedGenerator,
   isForestGenerator,
+  isLargeBattlefieldGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
