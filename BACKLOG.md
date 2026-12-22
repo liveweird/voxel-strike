@@ -69,6 +69,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.38  | Completed: modular military bases and airfields (VS-034). |
 | v0.39  | Completed: versioned explosive infrastructure, bounded chains and burning feedback (VS-035). |
 | v0.40  | Completed: two installation operation chains, objective availability and resource calibration (VS-036). |
+| v0.40.1 | Test timeout reliability patch for reproducible packaging; v0.40 gameplay unchanged. |
 | v0.41  | Completed: debris-region collider residency, repeated CPU comparison and reproducible native traversal range (VS-031, VS-007). Native hardware comparison remains open. |
 | v0.42  | Planned: versioned terrain-following optional road convoys and destroyed-bridge blockage (VS-033, VS-036). |
 | v1.0   | Stable single-player release after milestone acceptance checks.                                                            |

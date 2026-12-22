@@ -15,6 +15,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Normal sorties enable debris-region terrain colliders by default; `?colliders=eager` retains the diagnostic fallback. Exported gameplay performance reports distinguish prepared and active collider geometry.
 
+## [0.40.1] - 2026-12-22
+
+### Fixed
+
+- Allow bounded time for the expanded-world waypoint regression during concurrent container quality checks. Gameplay, generator and rules identities are unchanged.
+
 ## [0.40.0] - 2026-12-22
 
 ### Added
