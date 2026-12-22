@@ -344,6 +344,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Reuse the bounded wide-pad planner after the existing Expanded installation, convoy cargo and airfield response world, retaining the original captured roads and exact historical identities.
   - Evidence: 16/16 sites across eight seeds, exact prior 1.53/1.59 compatibility, ordinary off-center rescue/retrieval and save restore, all 24 reference sorties, real browser pickup and matched CPU workload. [Evidence](../docs/performance-results/2026-12-22-v051-expanded-hover-pads/README.md).
 
+- [x] **6.46 Expanded Forest Fine wide hover pads (VS-037, v0.52)**
+  - Extend the existing bounded grading planner to the exact Expanded woodland profile, retaining existing vegetation ownership, protected route/mission assets and historical world identity.
+  - Evidence: 16/16 sites, exact 1.55 baseline and preserved vegetation cells, all three ordinary off-center runtime cases, all 24 forest reference sorties, real browser woodland rescue and matched CPU/geometry workloads. [Evidence](../docs/performance-results/2026-12-22-v052-forest-hover-pads/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
