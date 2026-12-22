@@ -1,0 +1,51 @@
+import type { WorldVector3 } from '@voxel-strike/contracts';
+
+export const GENERATED_TRAVERSAL_WORKLOAD = 'expanded-terrain-traversal-v1';
+export const GENERATED_TRAVERSAL_SEED = 8;
+export const GENERATED_TRAVERSAL_STEP = 0.4;
+export const GENERATED_TRAVERSAL_VIEW_HEIGHT = 44;
+export const GENERATED_TRAVERSAL_BLAST_RADIUS = 5.5;
+export const GENERATED_TRAVERSAL_BLAST_STRENGTH = 1;
+
+export interface TraversalPhase {
+  readonly id: string;
+  readonly positions: readonly Readonly<WorldVector3>[];
+  readonly blast?: Readonly<WorldVector3>;
+}
+
+/** Fixed camera samples isolate construction cost from display refresh rate. */
+export function createGeneratedTraversalPhases(
+  airfield: Readonly<WorldVector3>,
+  base: Readonly<WorldVector3>,
+): readonly TraversalPhase[] {
+  const start = { x: 24, y: 17, z: 24 };
+  const end = { x: 232, y: 17, z: 232 };
+  const hold = (position: Readonly<WorldVector3>, frames: number) =>
+    Array.from({ length: frames }, () => position);
+  const center = (position: Readonly<WorldVector3>) => ({ ...position, y: position.y + 9 });
+  return [
+    { id: 'warmup', positions: hold(start, 60) },
+    { id: 'diagonal', positions: travel(start, end) },
+    { id: 'airfield-approach', positions: travel(end, center(airfield)) },
+    { id: 'cold-first-blast', positions: hold(center(airfield), 90), blast: airfield },
+    { id: 'travel-with-debris', positions: travel(center(airfield), center(base)) },
+    { id: 'second-blast', positions: hold(center(base), 90), blast: base },
+    { id: 'return-with-remote-debris', positions: travel(center(base), center(airfield)) },
+    { id: 'settling', positions: hold(center(airfield), 90) },
+  ];
+}
+
+function travel(from: Readonly<WorldVector3>, to: Readonly<WorldVector3>): readonly Readonly<WorldVector3>[] {
+  const count = Math.max(
+    1,
+    Math.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.z - from.z)) / GENERATED_TRAVERSAL_STEP),
+  );
+  return Array.from({ length: count }, (_, index) => {
+    const t = (index + 1) / count;
+    return {
+      x: from.x + (to.x - from.x) * t,
+      y: from.y + (to.y - from.y) * t,
+      z: from.z + (to.z - from.z) * t,
+    };
+  });
+}

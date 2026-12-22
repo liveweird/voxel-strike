@@ -100,16 +100,16 @@ describe('versioned road convoys', () => {
     expect(first.equipment).toEqual(second.equipment);
   }, 120_000);
 
-  it('throws instead of falling back to an unsafe or undersized road', () => {
+  it('keeps the operation playable when no safe road can host a convoy', () => {
     const finalized = generateSortie(42, OPERATIONS_DESERT_FINE_GENERATOR_VERSION);
-    expect(() =>
+    expect(
       addRoadConvoy(finalized, [
         [
           { x: -8, z: -8 },
           { x: -4, z: -4 },
         ],
       ]),
-    ).toThrow(/Unable to find a 48m safe road-convoy route/);
+    ).toBe(finalized);
     expect(finalized.combat.roadRoutes).toBeUndefined();
   }, 120_000);
 });
@@ -126,6 +126,32 @@ function assertConvoy(sortie: GeneratedSortie): void {
   expect(length).toBeLessThanOrEqual(160);
   expect(route.waypoints.length).toBeGreaterThanOrEqual(2);
   expect(route.waypoints.length).toBeLessThanOrEqual(16);
+
+  const pads = sortie.landmarks.filter(
+    ({ kind }) => kind === 'spawn' || kind === 'extraction' || kind === 'objective',
+  );
+  for (const pad of pads) {
+    for (let index = 1; index < route.waypoints.length; index += 1) {
+      const start = route.waypoints[index - 1]!;
+      const end = route.waypoints[index]!;
+      const dx = end.x - start.x;
+      const dz = end.z - start.z;
+      const ratio = Math.max(
+        0,
+        Math.min(
+          1,
+          ((pad.position.x - start.x) * dx + (pad.position.z - start.z) * dz) / (dx * dx + dz * dz),
+        ),
+      );
+      const clearance = Math.hypot(
+        pad.position.x - start.x - ratio * dx,
+        pad.position.z - start.z - ratio * dz,
+      );
+      expect(clearance, `${pad.id} clearance for seed ${sortie.mission.seed}`).toBeGreaterThan(
+        pad.radius + route.footprintRadius + 1,
+      );
+    }
+  }
 
   const environment = environmentFor(sortie);
   expect(() => prepareRoadConvoyRoute(route, environment)).not.toThrow();

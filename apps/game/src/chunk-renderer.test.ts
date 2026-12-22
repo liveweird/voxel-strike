@@ -50,7 +50,10 @@ describe('ChunkRenderer', () => {
         renderTriangles: 2,
         colliderVertices: 0,
         colliderTriangles: 0,
+        activeColliderVertices: 0,
+        activeColliderTriangles: 0,
         collisionGeometryBytes: 0,
+        activeCollisionGeometryBytes: 0,
       });
       expect(renderer.trackedCollisionGeometryBytes).toBe(0);
       renderer.rebuildChunk(source, '0,0,0');
@@ -67,7 +70,10 @@ describe('ChunkRenderer', () => {
         renderTriangles: 0,
         colliderVertices: 0,
         colliderTriangles: 0,
+        activeColliderVertices: 0,
+        activeColliderTriangles: 0,
         collisionGeometryBytes: 0,
+        activeCollisionGeometryBytes: 0,
       });
     } finally {
       scene.dispose();

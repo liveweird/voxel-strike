@@ -74,6 +74,109 @@ afterEach(() => {
 });
 
 describe('ChunkRenderer Havok colliders', () => {
+  it('prepares paired geometry and controls Havok shapes independently in manual mode', async () => {
+    const fixture = await createFixture('merged', 16, 1, 2, 'manual');
+    fixture.renderer.rebuildAll(fixture.source);
+    const physics = fixture.scene.getPhysicsEngine()!;
+    const ray = () => physics.raycast(new Vector3(5.5, 4, 5.5), new Vector3(5.5, -2, 5.5));
+    const visible = fixture.scene.getMeshByName('voxel-chunk-0,0,0');
+    expect(visible).toBeInstanceOf(Mesh);
+    expect(ray().hasHit).toBe(false);
+    expect(fixture.renderer.activeColliderCount).toBe(0);
+    expect(fixture.renderer.trackedCollisionGeometryBytes).toBeGreaterThan(0);
+    expect(fixture.renderer.trackedActiveCollisionGeometryBytes).toBe(0);
+    expect(fixture.renderer.getGeometryStats()).toMatchObject({
+      activeColliderVertices: 0,
+      activeColliderTriangles: 0,
+      activeCollisionGeometryBytes: 0,
+    });
+
+    const activated = fixture.renderer.setChunkColliderActive('0,0,0', true);
+    expect(activated.changed).toBe(true);
+    expect(activated.elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(fixture.renderer.setChunkColliderActive('0,0,0', true)).toEqual({
+      changed: false,
+      elapsedMs: 0,
+    });
+    expect(ray().hasHit).toBe(true);
+    expect(fixture.renderer.activeColliderCount).toBe(1);
+    expect(fixture.renderer.trackedActiveCollisionGeometryBytes).toBeGreaterThan(0);
+    expect(fixture.renderer.getGeometryStats().activeColliderVertices).toBeGreaterThan(0);
+    expect(fixture.scene.getMeshByName('voxel-chunk-0,0,0')).toBe(visible);
+
+    const deactivated = fixture.renderer.setChunkColliderActive('0,0,0', false);
+    expect(deactivated.changed).toBe(true);
+    expect(ray().hasHit).toBe(false);
+    expect(fixture.renderer.activeColliderCount).toBe(0);
+    expect(fixture.scene.getMeshByName('voxel-chunk-0,0,0')).toBe(visible);
+
+    // An inactive dirty rebuild refreshes the prepared collision surface without
+    // installing a body or replacing the visible mesh identity.
+    const edit = fixture.world.applyEdits([{ coordinate: { x: 5, y: 0, z: 5 }, materialId: 0 }]);
+    for (const key of edit.dirtyChunks) fixture.renderer.rebuildChunk(fixture.source, key);
+    expect(fixture.renderer.activeColliderCount).toBe(0);
+    expect(fixture.scene.getMeshByName('voxel-chunk-0,0,0')).toBe(visible);
+    fixture.renderer.setChunkColliderActive('0,0,0', true);
+    expect(ray().hasHit).toBe(false);
+    expect(physics.raycast(new Vector3(4.5, 4, 5.5), new Vector3(4.5, -2, 5.5)).hasHit).toBe(true);
+
+    // Active dirty rebuilding replaces the current Havok surface synchronously.
+    const restored = fixture.world.applyEdits([{ coordinate: { x: 5, y: 0, z: 5 }, materialId: ROCK }]);
+    for (const key of restored.dirtyChunks) fixture.renderer.rebuildChunk(fixture.source, key);
+    expect(ray().hasHit).toBe(true);
+    expect(fixture.renderer.activeColliderCount).toBe(1);
+  });
+
+  it('remembers an active request across an empty rebuild and clears it on eviction', async () => {
+    const fixture = await createFixture('merged', 16, 1, 1, 'manual');
+    fixture.renderer.rebuildAll(fixture.source);
+    fixture.renderer.setChunkColliderActive('0,0,0', true);
+    const edits: VoxelEdit[] = [];
+    for (let z = 0; z < 16; z += 1) {
+      for (let x = 0; x < 16; x += 1) edits.push({ coordinate: { x, y: 0, z }, materialId: 0 });
+    }
+    for (const key of fixture.world.applyEdits(edits).dirtyChunks) {
+      fixture.renderer.rebuildChunk(fixture.source, key);
+    }
+    expect(fixture.renderer.residentMeshCount).toBe(0);
+    expect(fixture.renderer.activeColliderCount).toBe(0);
+    expect(fixture.renderer.setChunkColliderActive('0,0,0', false)).toEqual({
+      changed: false,
+      elapsedMs: 0,
+    });
+    expect(fixture.renderer.setChunkColliderActive('0,0,0', true)).toEqual({
+      changed: false,
+      elapsedMs: 0,
+    });
+
+    const restored = fixture.world.applyEdits([{ coordinate: { x: 4, y: 0, z: 4 }, materialId: ROCK }]);
+    for (const key of restored.dirtyChunks) fixture.renderer.rebuildChunk(fixture.source, key);
+    expect(fixture.renderer.activeColliderCount).toBe(1);
+    expect(
+      fixture.scene.getPhysicsEngine()!.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit,
+    ).toBe(true);
+
+    fixture.renderer.removeChunk('0,0,0');
+    fixture.renderer.rebuildChunk(fixture.source, '0,0,0');
+    expect(fixture.renderer.activeColliderCount).toBe(0);
+  });
+
+  it('shares visible geometry with manually activated full-topology colliders', async () => {
+    const fixture = await createFixture('full', 16, 1, 1, 'manual');
+    fixture.renderer.rebuildAll(fixture.source);
+    const stats = fixture.renderer.getGeometryStats();
+    expect(stats.colliderVertices).toBe(stats.renderVertices);
+    expect(stats.activeColliderVertices).toBe(0);
+    expect(fixture.renderer.trackedCollisionGeometryBytes).toBe(0);
+    fixture.renderer.setChunkColliderActive('0,0,0', true);
+    expect(fixture.renderer.getGeometryStats().activeColliderVertices).toBe(stats.renderVertices);
+    expect(fixture.renderer.trackedActiveCollisionGeometryBytes).toBe(0);
+    expect(fixture.scene.getMeshByName('voxel-collider-0,0,0')).toBeNull();
+    expect(
+      fixture.scene.getPhysicsEngine()!.raycast(new Vector3(4.5, 4, 4.5), new Vector3(4.5, -2, 4.5)).hasHit,
+    ).toBe(true);
+  });
+
   it.each(COLLIDER_CASES)(
     'raycasts surfaces and rebuilt holes with $topology topology at chunk size $chunkSize',
     async ({ topology, chunkSize }) => {
@@ -395,6 +498,7 @@ async function createFixture(
   chunkSize: ChunkSize,
   voxelSize: VoxelSize = 1,
   columns = 2,
+  colliderActivation: 'eager' | 'manual' = 'eager',
 ): Promise<Fixture> {
   const engine = new NullEngine();
   const scene = new Scene(engine);
@@ -408,6 +512,7 @@ async function createFixture(
   const renderer = new ChunkRenderer(scene, material, shadows, {
     physicsColliders: true,
     colliderTopology: topology,
+    colliderActivation,
   });
   const world = new VoxelWorld({
     dimensions: { x: chunkSize * columns, y: 4, z: chunkSize },
