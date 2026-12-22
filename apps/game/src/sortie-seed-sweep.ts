@@ -4,7 +4,7 @@ import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
 import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
-import { GENERATOR_ID, isLargeBattlefieldGenerator } from '@voxel-strike/generation';
+import { GENERATOR_ID, isCargoGenerator, isLargeBattlefieldGenerator } from '@voxel-strike/generation';
 
 import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
@@ -269,7 +269,8 @@ function validateCompletedResult(
   if (
     isOperationsGenerator(descriptor.generatorVersion) ||
     isConvoyGenerator(descriptor.generatorVersion) ||
-    isLargeBattlefieldGenerator(descriptor.generatorVersion)
+    isLargeBattlefieldGenerator(descriptor.generatorVersion) ||
+    isCargoGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>
