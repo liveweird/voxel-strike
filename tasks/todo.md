@@ -276,6 +276,16 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: version selection, historical compatibility, ordinary deployment/flyover, replay reconstruction, comparative workloads, focused tests and full release checks pass. Record remaining playtest and performance items in the backlog.
   - Evidence: 1,149 automated tests and static/build/audit gates, all 96 reference sorties, three production-style Chromium scenarios and comparative CPU site blast/residency measurements passed. Native startup was verified; controlled site flyover measurements remain VS-007. [Evidence](../docs/performance-results/2026-12-22-v038-installations/README.md).
 
+- [x] **6.30 Versioned explosive infrastructure and deterministic chains (VS-035, v0.39)**
+  - Add generation identities 1.36–1.39, rooted fuel tanks and ammunition stores, rules 1.12, versioned hazard snapshots/events and deterministic structure integrity, ignition and spaced detonations.
+  - Acceptance: all authored props occupy safe site footprints, trigger once from actual loss of owned voxels, preserve cover semantics and actor damage, and keep global chain work bounded. Prior replay identities remain exact. Unit and integration tests cover thresholds, scheduling and collapse.
+  - Evidence: contract, deterministic chain, terrain ownership, placement and older generator/replay regressions pass. Independent reviews corrected the explicit-ID index and redundant removal copy. [Evidence](../docs/performance-results/2026-12-22-v039-explosives/README.md).
+
+- [x] **6.31 Burning feedback, ordinary replay and release validation (VS-035, v0.39)**
+  - Render bounded persistent burning from snapshots, larger secondary blasts and spatial sound, tactical map hazard markers and diagnostics. Verify generated chain damage through ordinary commands and a restored burning save; measure site workloads and release.
+  - Acceptance: pooled scene lifetime and pause/reload behavior hold; container checks, reference sorties, browser smoke and release packaging pass.
+  - Evidence: 1,184 automated tests, 96/96 reference sorties, four Chromium preview scenarios, CPU chain fixture and release checks pass. Native GPU and audio playtesting remain open. [Evidence](../docs/performance-results/2026-12-22-v039-explosives/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

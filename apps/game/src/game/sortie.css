@@ -410,6 +410,12 @@ button:disabled {
   box-shadow: 0 12px 35px #211d1540;
   pointer-events: none;
 }
+.tactical-map:has(#explosive-key:not([hidden])) {
+  width: 216px;
+}
+.tactical-map:has(#explosive-key:not([hidden])) .map-legend {
+  gap: 3px;
+}
 .map-title {
   display: flex;
   justify-content: space-between;
@@ -461,6 +467,13 @@ button:disabled {
   border-right: 4px solid transparent;
   border-bottom: 7px solid currentColor;
   border-left: 4px solid transparent;
+}
+.key.explosive {
+  color: #f1b85c;
+}
+.key.explosive::before {
+  background: transparent;
+  border: 1px solid currentColor;
 }
 .key.threat {
   color: #e78365;
@@ -803,6 +816,9 @@ kbd {
     right: 14px;
     width: 180px;
   }
+  .tactical-map:has(#explosive-key:not([hidden])) {
+    width: 168px;
+  }
   .actions {
     right: 14px;
   }
@@ -862,6 +878,9 @@ kbd {
     width: 155px;
     bottom: 62px;
   }
+  .tactical-map:has(#explosive-key:not([hidden])) {
+    width: 143px;
+  }
   .controls-hint {
     display: none;
   }
@@ -883,6 +902,31 @@ kbd {
   height: 29px;
   border: 1px solid #ed9c78b0;
   border-radius: 50%;
+}
+.infrastructure-indicator {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  border: 1px solid #f1b85c;
+  border-radius: 2px;
+  color: #ffe0aa;
+  pointer-events: none;
+}
+.infrastructure-indicator::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  transform: translateX(-50%);
+  padding: 1px 3px;
+  background: rgb(23 26 20 / 85%);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.infrastructure-indicator[data-status='burning'] {
+  border-color: #ff8754;
+  color: #ffb184;
 }
 .target-indicator[data-threat-kind='scout'],
 .target-indicator[data-threat-kind='patrol'] {

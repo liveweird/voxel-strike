@@ -2,6 +2,9 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import {
   CONTRACT_FORMAT_VERSION,
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  type ExplosiveSnapshot,
+  type SortieSnapshotV3,
   type HostileProjectileSnapshot,
   type HostileWeaponKind,
   type SortieEvent,
@@ -139,7 +142,82 @@ function typedSnapshot(projectiles: readonly HostileProjectileSnapshot[]): Sorti
   };
 }
 
+function explosiveSnapshot(explosives: ExplosiveSnapshot[], tick = 4): SortieSnapshotV3 {
+  const legacy = snapshot();
+  return {
+    ...legacy,
+    formatVersion: EXPLOSIVE_COMBAT_FORMAT_VERSION,
+    combat: {
+      ...legacy.combat,
+      formatVersion: EXPLOSIVE_COMBAT_FORMAT_VERSION,
+      tick,
+      projectiles: [],
+      explosives: explosives as SortieSnapshotV3['combat']['explosives'],
+    },
+  };
+}
+
 describe('combat effects presentation', () => {
+  it('restores burning infrastructure from snapshots and renders a bounded larger secondary blast', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 4);
+    const initial = scene.meshes.length;
+    const props: ExplosiveSnapshot[] = Array.from({ length: 6 }, (_, index) => ({
+      id: `tank-${index}`,
+      kind: 'fuel-tank',
+      position: { x: 5 + index * 4, y: 3, z: 8 },
+      initialVoxelCount: 100,
+      remainingVoxelCount: 70,
+      status: 'burning',
+      readyAtTick: 64,
+    }));
+    try {
+      effects.consumeFrame(explosiveSnapshot(props), []);
+      expect(effects.diagnostics().activeInfrastructureFires).toBe(4);
+      expect(scene.meshes.length).toBe(initial + 4);
+      const fire = scene.getMeshByName('infrastructure-fire-tank-0')!;
+      expect(fire.position.y).toBe(4.25);
+      const initialScale = fire.scaling.clone();
+      effects.update(0.5, 'paused');
+      expect(fire.scaling).toEqual(initialScale);
+      effects.consumeFrame(explosiveSnapshot(props, 5), []);
+      expect(scene.meshes.length).toBe(initial + 4);
+      const first = props[0]!;
+      const detonated: ExplosiveSnapshot = {
+        ...first,
+        status: 'detonated',
+        remainingVoxelCount: 0,
+        readyAtTick: null,
+      };
+      effects.consumeFrame(explosiveSnapshot([detonated], 64), [
+        {
+          formatVersion: EXPLOSIVE_COMBAT_FORMAT_VERSION,
+          tick: 64,
+          sequence: 0,
+          eventId: 'infrastructure-detonated-64-0',
+          type: 'infrastructure-detonated',
+          structureId: first.id,
+          kind: first.kind,
+          position: first.position,
+          radius: 6,
+        },
+      ]);
+      expect(effects.diagnostics()).toMatchObject({ activeInfrastructureFires: 0, activeExplosions: 1 });
+      expect(scene.meshes.length).toBe(initial);
+      const core = scene.getMeshByName('combat-explosion-core-0')!;
+      expect(core.scaling.x).toBeGreaterThan(1.2);
+      effects.update(0.1, 'active');
+      expect(core.scaling.x).toBeGreaterThan(1.2);
+      effects.dispose();
+      expect(scene.meshes).toHaveLength(0);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('routes rocket blasts and normal-directed hit sparks through bounded mesh fallback', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

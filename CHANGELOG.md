@@ -4,6 +4,19 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-22
+
+### Added
+
+- Versioned explosive infrastructure snapshots and events, deterministic ignition thresholds, fixed-tick fuse scheduling and bounded secondary detonation chains with terrain-aware collateral damage.
+- Four expanded generator versions (1.36–1.39) with paired original destructible fuel tanks and ammunition stores safely placed in military installations.
+- Rules 1.12 connect explosive props to the existing authoritative terrain and damage pipeline, preserving earlier save identities and resource calibration.
+- Snapshot-driven ignition flames and smoke, stronger secondary blast effects, spatial sound and fuel/ammunition targeting and tactical map indicators.
+
+### Changed
+
+- New Expanded deployments select the explosive installation generators and their versioned rules. Previous saves and links retain their defined generator/rule pair.
+
 ## [0.38.0] - 2026-12-22
 
 ### Added

@@ -3,6 +3,10 @@ export {
   BASE_DESERT_FINE_GENERATOR_VERSION,
   BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   BASE_FOREST_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
@@ -47,6 +51,16 @@ export {
   type SortieGeneratorVersion,
 } from './sortie.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
+export {
+  EXPLOSIVE_AMMUNITION_CLADDING,
+  EXPLOSIVE_FUEL_CLADDING,
+  EXPLOSIVE_HAZARD_MARKING,
+  EXPLOSIVE_INSTALLATION_MATERIALS,
+  addExplosiveInstallations,
+  planExplosiveInstallationProp,
+  type ExplosivePropInput,
+  type ExplosivePropPlan,
+} from './explosive-installations.js';
 export type {
   GeneratedInstallation,
   GeneratedLandmark,

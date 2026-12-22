@@ -1,5 +1,6 @@
 import {
   CONTRACT_FORMAT_VERSION,
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
   HOSTILE_COMBAT_FORMAT_VERSION,
   SIMULATION_TICKS_PER_SECOND,
   assertContract,
@@ -333,9 +334,11 @@ function snapshotOf(
 ): SortieSnapshot {
   return structuredClone({
     formatVersion:
-      state.combat.formatVersion === HOSTILE_COMBAT_FORMAT_VERSION
-        ? HOSTILE_COMBAT_FORMAT_VERSION
-        : CONTRACT_FORMAT_VERSION,
+      state.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+        ? EXPLOSIVE_COMBAT_FORMAT_VERSION
+        : state.combat.formatVersion === HOSTILE_COMBAT_FORMAT_VERSION
+          ? HOSTILE_COMBAT_FORMAT_VERSION
+          : CONTRACT_FORMAT_VERSION,
     missionId: mission.id,
     combat: state.combat,
     objectives: state.objectives,

@@ -14,6 +14,10 @@ import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import {
+  EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   BASE_DESERT_FINE_GENERATOR_VERSION,
   BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
@@ -37,6 +41,13 @@ import {
 } from '@voxel-strike/generation';
 import type { ChunkMesh, GreedyChunkMeshPair, MergedSurfaceMesh } from '@voxel-strike/voxels';
 
+import {
+  CONTRACT_FORMAT_VERSION,
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  type SortieInput,
+} from '@voxel-strike/contracts';
+import { igniteNearestExplosive } from './game/explosive-chain-pilot.js';
+import { createLatestSortieRuntime } from './game/sortie-replay.js';
 import { ChunkRenderer, type ChunkRenderTiming } from './chunk-renderer.js';
 import { SortieTerrain } from './game/sortie-terrain.js';
 import { ChunkResidency, type HorizontalBounds, type ResidencySource } from './game/chunk-residency.js';
@@ -164,6 +175,30 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 1,
   },
+  {
+    id: 'explosive-desert-fine-256',
+    version: EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'explosive-desert-extra-fine-256',
+    version: EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'explosive-forest-fine-256',
+    version: EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'explosive-forest-extra-fine-256',
+    version: EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -176,7 +211,12 @@ const results = [];
 for (const benchmarkCase of selected) {
   const generatedAt = performance.now();
   const generated = generateSortie(8, benchmarkCase.version);
-  const terrain = new SortieTerrain(generated.world, generated.structures, generated.waterBodies);
+  const terrain = new SortieTerrain(
+    generated.world,
+    generated.structures,
+    generated.waterBodies,
+    generated.combat.explosives?.map(({ id }) => id),
+  );
   const generationMs = performance.now() - generatedAt;
   const worldStats = generated.world.getStats();
   const basePhysicalSize = generated.mission.worldSize.x;
@@ -224,7 +264,7 @@ for (const benchmarkCase of selected) {
   const rebuildWallMs = performance.now() - rebuildAt;
   const installationBlast = benchmarkInstallationBlast(generated, terrain, source, renderer);
 
-  results.push({
+  const result = {
     id: benchmarkCase.id,
     seed: 8,
     generatorVersion: benchmarkCase.version,
@@ -269,11 +309,15 @@ for (const benchmarkCase of selected) {
     },
     installationBlast,
     residency: await benchmarkResidency(benchmarkCase),
-  });
+  };
 
   renderer.dispose();
   scene.dispose();
   engine.dispose();
+  const explosiveChain = generated.combat.explosives
+    ? await benchmarkExplosiveChain(benchmarkCase.version)
+    : undefined;
+  results.push({ ...result, ...(explosiveChain === undefined ? {} : { explosiveChain }) });
   console.log(JSON.stringify(results.at(-1)));
 }
 
@@ -290,10 +334,154 @@ const output = {
     'Tiled fixtures replicate seed-8 geometry for reproducible presentation/collider comparisons; expanded fixtures generate actual 256-unit authoritative worlds.',
     'The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles.',
     'Residency always uses the production paired render/collision path; eagerGeometryMode controls only the eager comparison.',
+    'Explosive chain fixture uses seed 42, normal deterministic combat commands and a warmed camera footprint centered on the selected installation. Post-ignition ticks are processed in eight-tick batches before synchronous dirty rebuild.',
   ],
   results,
 };
 await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
+
+async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
+  const runtime = createLatestSortieRuntime(42, 'relaxed', version);
+  const initialCombat = runtime.snapshot.combat;
+  if (initialCombat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION)
+    throw new Error('Explosive workload requires format-3 combat.');
+  const spawn = initialCombat.flight.position;
+  const target = [...initialCombat.explosives].sort(
+    (a, b) =>
+      Math.hypot(a.position.x - spawn.x, a.position.z - spawn.z) -
+      Math.hypot(b.position.x - spawn.x, b.position.z - spawn.z),
+  )[0]!;
+  const site = runtime.generated.installations?.find(({ structureIds }) => structureIds.includes(target.id));
+  if (!site) throw new Error('Explosive fixture lacks a site.');
+  const engine = createBenchmarkEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  const havok = await HavokPhysics({ wasmBinary });
+  scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+  const light = new DirectionalLight('explosive-benchmark-sun', new Vector3(-0.72, -1.2, 0.48), scene);
+  const shadows = new ShadowGenerator(32, light);
+  const material = new StandardMaterial('explosive-benchmark-terrain', scene);
+  const renderer = new ChunkRenderer(scene, material, shadows, {
+    physicsColliders: true,
+    colliderTopology: 'merged',
+    shadeVoxelColors: true,
+  });
+  const terrain = runtime.terrain;
+  const { world } = runtime.generated;
+  const residency = new ChunkResidency(terrain, renderer, {
+    width: runtime.generated.mission.worldSize.x,
+    height: runtime.generated.mission.worldSize.y,
+    depth: runtime.generated.mission.worldSize.z,
+    chunkWidth: world.chunkSize * world.voxelSize,
+  });
+  const camera = createFlightCamera(scene, {
+    x: site.position.x,
+    y: site.position.y + 9,
+    z: site.position.z,
+  });
+  scene.activeCamera = camera;
+  camera.orthoTop = 22;
+  camera.orthoBottom = -22;
+  camera.orthoLeft = (-44 * 1600) / 900 / 2;
+  camera.orthoRight = (44 * 1600) / 900 / 2;
+  const bounds = getTerrainCameraBounds(camera, world.occupiedHeightUpperBound, light.direction);
+  try {
+    residency.sync(bounds, [], true);
+    for (let frame = 0; frame < 16; frame += 1) residency.sync(bounds, []);
+    const before = resourceSnapshot(renderer, scene);
+    const ignitionStarted = performance.now();
+    const ignition = igniteNearestExplosive(runtime, ({ frame }) => {
+      if (frame.dirtyChunks.length > 0) residency.rebuildDirty(new Set(frame.dirtyChunks));
+    });
+    const ignitionWallMs = performance.now() - ignitionStarted;
+    const idle: SortieInput = {
+      flight: {
+        move: { x: 0, z: 0 },
+        aim: { x: 0, z: 0 },
+        hover: false,
+        firePrimary: false,
+        fireSecondary: false,
+        interact: false,
+      },
+      aimPoint: null,
+    };
+    const batches: Array<{
+      firstTick: number;
+      lastTick: number;
+      simulationMs: number;
+      rebuildMs: number;
+      dirtyChunks: number;
+      removedVoxels: number;
+      fragments: number;
+      detonations: readonly string[];
+      ignitions: readonly string[];
+    }> = [];
+    let completed = false;
+    for (let batch = 0; batch < 24 && runtime.snapshot.status === 'active' && !completed; batch += 1) {
+      const firstTick = runtime.snapshot.combat.tick + 1;
+      const dirty = new Set<string>();
+      let removedVoxels = 0,
+        fragments = 0;
+      const detonations: string[] = [],
+        ignitions: string[] = [];
+      const simulationStarted = performance.now();
+      for (let tick = 0; tick < 8 && runtime.snapshot.status === 'active'; tick += 1) {
+        const frame = runtime.step({
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          type: 'sortie-input',
+          tick: runtime.snapshot.combat.tick + 1,
+          playerId: runtime.generated.combat.playerId,
+          input: idle,
+        });
+        for (const key of frame.dirtyChunks) dirty.add(key);
+        for (const commit of frame.destructionCommits) {
+          removedVoxels += commit.removedVoxels.length;
+          fragments += commit.fragments.length;
+        }
+        for (const event of frame.events) {
+          if (event.type === 'infrastructure-detonated') detonations.push(event.structureId);
+          if (event.type === 'infrastructure-ignited') ignitions.push(event.structureId);
+        }
+      }
+      const simulationMs = performance.now() - simulationStarted;
+      const rebuildStarted = performance.now();
+      if (dirty.size > 0) residency.rebuildDirty(dirty);
+      const rebuildMs = performance.now() - rebuildStarted;
+      batches.push({
+        firstTick,
+        lastTick: runtime.snapshot.combat.tick,
+        simulationMs,
+        rebuildMs,
+        dirtyChunks: dirty.size,
+        removedVoxels,
+        fragments,
+        detonations,
+        ignitions,
+      });
+      const combat = runtime.snapshot.combat;
+      completed =
+        combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION &&
+        [ignition.ignitedId, ignition.partnerId].every(
+          (id) => combat.explosives.find((prop) => prop.id === id)?.status === 'detonated',
+        );
+    }
+    if (!completed) throw new Error(`Generated chain ${version} did not detonate both props.`);
+    return {
+      seed: 42,
+      siteId: site.id,
+      ignition,
+      ignitionWallMs,
+      before,
+      batches,
+      maximumDetonationsPerBatch: Math.max(...batches.map(({ detonations }) => detonations.length)),
+      after: resourceSnapshot(renderer, scene),
+    };
+  } finally {
+    renderer.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+}
 
 function tileSource(terrain: SortieTerrain, tilesPerAxis: number, pairedGeometry = true): ResidencySource {
   if (tilesPerAxis === 1 && pairedGeometry) return terrain;
@@ -339,7 +527,12 @@ function tileSource(terrain: SortieTerrain, tilesPerAxis: number, pairedGeometry
 
 async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
   const generated = generateSortie(8, benchmarkCase.version);
-  const terrain = new SortieTerrain(generated.world, generated.structures, generated.waterBodies);
+  const terrain = new SortieTerrain(
+    generated.world,
+    generated.structures,
+    generated.waterBodies,
+    generated.combat.explosives?.map(({ id }) => id),
+  );
   const source = tileSource(terrain, benchmarkCase.tilesPerAxis, true);
   const engine = createBenchmarkEngine();
   const scene = new Scene(engine);

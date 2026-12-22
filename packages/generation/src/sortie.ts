@@ -25,6 +25,7 @@ import {
 } from './battlefield-infrastructure.js';
 import { rebuildMilitaryInstallations } from './military-camps.js';
 import { addExpandedHydrology } from './hydrology.js';
+import { EXPLOSIVE_INSTALLATION_MATERIALS, addExplosiveInstallations } from './explosive-installations.js';
 import { INSTALLATION_MATERIALS } from './installation-modules.js';
 import { addMilitaryInstallations } from './military-installations.js';
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
@@ -69,6 +70,10 @@ export const BASE_DESERT_FINE_GENERATOR_VERSION = '1.32.0';
 export const BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.33.0';
 export const BASE_FOREST_FINE_GENERATOR_VERSION = '1.34.0';
 export const BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.35.0';
+export const EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION = '1.36.0';
+export const EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.37.0';
+export const EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION = '1.38.0';
+export const EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.39.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -108,6 +113,10 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   BASE_FOREST_FINE_GENERATOR_VERSION,
   BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
+  EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -166,6 +175,14 @@ const BASE_DESERT_PALETTE: readonly MaterialDefinition[] = Object.freeze([
 const BASE_FOREST_PALETTE: readonly MaterialDefinition[] = Object.freeze([
   ...FOREST_MATERIALS,
   ...INSTALLATION_MATERIALS,
+]);
+const EXPLOSIVE_DESERT_PALETTE: readonly MaterialDefinition[] = Object.freeze([
+  ...BASE_DESERT_PALETTE,
+  ...EXPLOSIVE_INSTALLATION_MATERIALS,
+]);
+const EXPLOSIVE_FOREST_PALETTE: readonly MaterialDefinition[] = Object.freeze([
+  ...BASE_FOREST_PALETTE,
+  ...EXPLOSIVE_INSTALLATION_MATERIALS,
 ]);
 
 interface Point2 {
@@ -344,15 +361,23 @@ export function generateSortie(
     throw new RangeError(`Unsupported desert sortie generator version ${String(version)}.`);
   }
   const materials =
-    version === BASE_FOREST_FINE_GENERATOR_VERSION || version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
-      ? BASE_FOREST_PALETTE
-      : version === BASE_DESERT_FINE_GENERATOR_VERSION || version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
-        ? BASE_DESERT_PALETTE
-        : isForestGenerator(version)
-          ? FOREST_MATERIALS
-          : isDesertDetailGenerator(version)
-            ? DESERT_DETAIL_PALETTE
-            : MATERIALS;
+    version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+      ? EXPLOSIVE_FOREST_PALETTE
+      : version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
+          version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? EXPLOSIVE_DESERT_PALETTE
+        : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
+            version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+          ? BASE_FOREST_PALETTE
+          : version === BASE_DESERT_FINE_GENERATOR_VERSION ||
+              version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+            ? BASE_DESERT_PALETTE
+            : isForestGenerator(version)
+              ? FOREST_MATERIALS
+              : isDesertDetailGenerator(version)
+                ? DESERT_DETAIL_PALETTE
+                : MATERIALS;
   return generateSortieInternal(seed, version, materials);
 }
 
@@ -442,6 +467,11 @@ function generateSortieInternal(
     case BASE_FOREST_FINE_GENERATOR_VERSION:
     case BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateBaseForestSortie(seed, version, materials);
+    case EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION:
+    case EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION:
+    case EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION:
+    case EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION:
+      return generateExplosiveSortie(seed, version, materials);
   }
 }
 
@@ -1072,7 +1102,9 @@ function isDesertDetailGenerator(version: SortieGeneratorVersion): boolean {
     version === WATER_DESERT_FINE_GENERATOR_VERSION ||
     version === WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === BASE_DESERT_FINE_GENERATOR_VERSION ||
-    version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+    version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1084,7 +1116,9 @@ type ForestGeneratorVersion =
   | typeof WATER_FOREST_FINE_GENERATOR_VERSION
   | typeof WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof BASE_FOREST_FINE_GENERATOR_VERSION
-  | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 type ExpandedGeneratorVersion =
   | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
@@ -1098,7 +1132,11 @@ type ExpandedGeneratorVersion =
   | typeof BASE_DESERT_FINE_GENERATOR_VERSION
   | typeof BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof BASE_FOREST_FINE_GENERATOR_VERSION
-  | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1113,7 +1151,11 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === BASE_DESERT_FINE_GENERATOR_VERSION ||
     version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === BASE_FOREST_FINE_GENERATOR_VERSION ||
-    version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1127,7 +1169,9 @@ export function isForestGenerator(version: SortieGeneratorVersion): version is F
     version === WATER_FOREST_FINE_GENERATOR_VERSION ||
     version === WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === BASE_FOREST_FINE_GENERATOR_VERSION ||
-    version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1301,6 +1345,50 @@ function generateBaseForestSortie(
     mission: {
       ...sortie.mission,
       id: `forest-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+type ExplosiveGeneratorVersion =
+  | typeof EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION
+  | typeof EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+
+function generateExplosiveSortie(
+  seed: number,
+  version: ExplosiveGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const baseVersion =
+    version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION
+      ? BASE_DESERT_FINE_GENERATOR_VERSION
+      : version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        : version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION
+          ? BASE_FOREST_FINE_GENERATOR_VERSION
+          : BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  const sortie = addExplosiveInstallations(generateSortieInternal(seed, baseVersion, materials));
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Explosive installation sortie requires a seeded base mission.');
+  }
+  const forest =
+    version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  const suffix =
+    version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION
+      ? 'v136'
+      : version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? 'v137'
+        : version === EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION
+          ? 'v138'
+          : 'v139';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
       source: { ...sortie.mission.source, generatorVersion: version },
     },
   };

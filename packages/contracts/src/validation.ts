@@ -87,13 +87,32 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
 }
 
 function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): string[] {
+  const issues: string[] = [];
   if (snapshot.status === 'active' && snapshot.failureReason !== null) {
-    return [`${path}.failureReason must be null while status is active`];
+    issues.push(`${path}.failureReason must be null while status is active`);
   }
   if (snapshot.status === 'failed' && snapshot.failureReason === null) {
-    return [`${path}.failureReason must identify why the sortie failed`];
+    issues.push(`${path}.failureReason must identify why the sortie failed`);
   }
-  return [];
+  if ('explosives' in snapshot) {
+    const ids = new Set<string>();
+    snapshot.explosives.forEach((explosive, index) => {
+      const explosivePath = `${path}.explosives/${index}`;
+      if (ids.has(explosive.id)) issues.push(`${explosivePath}/id is a duplicate explosive id`);
+      ids.add(explosive.id);
+      if (explosive.remainingVoxelCount > explosive.initialVoxelCount) {
+        issues.push(`${explosivePath}/remainingVoxelCount must not exceed initialVoxelCount`);
+      }
+      const shouldHaveFuse = explosive.status === 'burning';
+      if ((explosive.readyAtTick !== null) !== shouldHaveFuse) {
+        issues.push(`${explosivePath}/readyAtTick must be set exactly while status is burning`);
+      }
+      if (explosive.status === 'detonated' && explosive.remainingVoxelCount !== 0) {
+        issues.push(`${explosivePath}/remainingVoxelCount must be zero after detonation`);
+      }
+    });
+  }
+  return issues;
 }
 
 function validateObjectiveProgressSemantics(progress: ObjectiveProgress, path = '$'): string[] {

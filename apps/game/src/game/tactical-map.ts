@@ -1,4 +1,8 @@
-import type { SortieSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import {
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  type SortieSnapshot,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { selectWaypoint } from './waypoint-presentation';
@@ -132,6 +136,13 @@ export class TacticalMap {
       if (definition?.aerial) airThreat(threat.position, active ? '#ffc095' : color, active);
       else if (definition?.patrol?.kind === 'scout-loop') patrol(threat.position, color, active);
       else circle(threat.position, 3.2, color, active);
+    }
+    if (snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION) {
+      for (const prop of snapshot.combat.explosives) {
+        if (prop.status === 'detonated') continue;
+        square(prop.position, 2.2, '#f1b85c');
+        if (prop.status === 'burning') circle(prop.position, 5, '#ff8754', false);
+      }
     }
     for (const supply of snapshot.combat.supplies) {
       if (supply.collected) continue;

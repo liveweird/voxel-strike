@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.3.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.4.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.3.0 for the Voxel Strike simulation, adding versioned forest missions.",
+  "description": "Schema revision 1.4.0 for authoritative explosive infrastructure combat state.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -492,6 +492,35 @@
         "interactionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" }
       }
     },
+    "ExplosiveKind": {
+      "description": "Destructible infrastructure category with authored ignition and blast behavior.",
+      "enum": ["fuel-tank", "ammunition-store"]
+    },
+    "ExplosiveSnapshot": {
+      "description": "Authoritative lifecycle and owned-voxel state for one explosive structure.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "position",
+        "initialVoxelCount",
+        "remainingVoxelCount",
+        "status",
+        "readyAtTick"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "kind": { "$ref": "#/$defs/ExplosiveKind" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "initialVoxelCount": { "type": "integer", "minimum": 1, "maximum": 4096 },
+        "remainingVoxelCount": { "type": "integer", "minimum": 0, "maximum": 4096 },
+        "status": { "enum": ["intact", "burning", "detonated"] },
+        "readyAtTick": {
+          "oneOf": [{ "$ref": "#/$defs/Tick" }, { "type": "null" }]
+        }
+      }
+    },
     "CombatSnapshot": {
       "description": "Authoritative player, combat actor, projectile, supply, and sortie status after a tick.",
       "oneOf": [
@@ -500,6 +529,9 @@
         },
         {
           "$ref": "#/$defs/CombatSnapshotV2"
+        },
+        {
+          "$ref": "#/$defs/CombatSnapshotV3"
         }
       ]
     },
@@ -623,6 +655,41 @@
               "type": "null"
             }
           ]
+        }
+      }
+    },
+    "CombatSnapshotV3": {
+      "description": "Combat state with typed hostile weapons and authoritative explosive infrastructure.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "flight",
+        "resources",
+        "threats",
+        "projectiles",
+        "supplies",
+        "explosives",
+        "status",
+        "failureReason"
+      ],
+      "properties": {
+        "formatVersion": { "type": "string", "const": "3.0.0" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "flight": { "$ref": "#/$defs/FlightSnapshot" },
+        "resources": { "$ref": "#/$defs/PlayerResources" },
+        "threats": { "type": "array", "items": { "$ref": "#/$defs/ThreatSnapshot" } },
+        "projectiles": { "type": "array", "items": { "$ref": "#/$defs/ProjectileSnapshot" } },
+        "supplies": { "type": "array", "items": { "$ref": "#/$defs/SupplySnapshot" } },
+        "explosives": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "#/$defs/ExplosiveSnapshot" }
+        },
+        "status": { "enum": ["active", "failed"] },
+        "failureReason": {
+          "oneOf": [{ "$ref": "#/$defs/FailureReason" }, { "type": "null" }]
         }
       }
     },
@@ -913,6 +980,60 @@
         "reason": { "$ref": "#/$defs/FailureReason" }
       }
     },
+    "InfrastructureIgnitedEvent": {
+      "description": "An explosive structure crossed its voxel-loss threshold and entered its fuse delay.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "sequence",
+        "eventId",
+        "type",
+        "structureId",
+        "kind",
+        "position",
+        "readyAtTick"
+      ],
+      "properties": {
+        "formatVersion": { "type": "string", "const": "3.0.0" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "infrastructure-ignited" },
+        "structureId": { "$ref": "#/$defs/StableId" },
+        "kind": { "$ref": "#/$defs/ExplosiveKind" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "readyAtTick": { "$ref": "#/$defs/Tick" }
+      }
+    },
+    "InfrastructureDetonatedEvent": {
+      "description": "An explosive structure detonated after its fuse and global spacing requirements.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "tick",
+        "sequence",
+        "eventId",
+        "type",
+        "structureId",
+        "kind",
+        "position",
+        "radius"
+      ],
+      "properties": {
+        "formatVersion": { "type": "string", "const": "3.0.0" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "infrastructure-detonated" },
+        "structureId": { "$ref": "#/$defs/StableId" },
+        "kind": { "$ref": "#/$defs/ExplosiveKind" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "radius": { "$ref": "#/$defs/PositiveRadius" }
+      }
+    },
     "CombatEvent": {
       "oneOf": [
         { "$ref": "#/$defs/WeaponFiredEvent" },
@@ -920,7 +1041,9 @@
         { "$ref": "#/$defs/DamageAppliedEvent" },
         { "$ref": "#/$defs/ActorDestroyedEvent" },
         { "$ref": "#/$defs/SupplyCollectedEvent" },
-        { "$ref": "#/$defs/SortieFailedEvent" }
+        { "$ref": "#/$defs/SortieFailedEvent" },
+        { "$ref": "#/$defs/InfrastructureIgnitedEvent" },
+        { "$ref": "#/$defs/InfrastructureDetonatedEvent" }
       ]
     },
     "PositiveSafeInteger": {
@@ -960,6 +1083,9 @@
         },
         {
           "$ref": "#/$defs/SortieSnapshotV2"
+        },
+        {
+          "$ref": "#/$defs/SortieSnapshotV3"
         }
       ]
     },
@@ -1042,6 +1168,29 @@
         "requiredExtractionTicks": {
           "$ref": "#/$defs/PositiveSafeInteger"
         }
+      }
+    },
+    "SortieSnapshotV3": {
+      "description": "Mission state with authoritative explosive infrastructure combat state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "missionId",
+        "combat",
+        "objectives",
+        "status",
+        "extractionTicks",
+        "requiredExtractionTicks"
+      ],
+      "properties": {
+        "formatVersion": { "type": "string", "const": "3.0.0" },
+        "missionId": { "$ref": "#/$defs/StableId" },
+        "combat": { "$ref": "#/$defs/CombatSnapshotV3" },
+        "objectives": { "type": "array", "items": { "$ref": "#/$defs/ObjectiveProgress" } },
+        "status": { "enum": ["active", "failed", "succeeded"] },
+        "extractionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "requiredExtractionTicks": { "$ref": "#/$defs/PositiveSafeInteger" }
       }
     },
     "SortieCompleted": {

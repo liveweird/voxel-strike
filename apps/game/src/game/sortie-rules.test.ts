@@ -12,6 +12,7 @@ import {
   HOSTILE_SORTIE_RULES_VERSION,
   STABILIZED_COLLISION_SORTIE_RULES_VERSION,
   CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+  EXPLOSIVE_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -97,6 +98,10 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.25.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.26.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.27.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.36.0').rulesVersion).toBe('1.12.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.37.0').rulesVersion).toBe('1.12.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.38.0').rulesVersion).toBe('1.12.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.39.0').rulesVersion).toBe('1.12.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -154,6 +159,40 @@ describe('versioned sortie rules', () => {
       expectRecursivelyFrozen(modern);
     },
   );
+
+  it.each(DIFFICULTIES)('adds only immutable explosive tuning on %s', (difficulty) => {
+    const explosive = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.36.0'));
+    const calibrated = resolveSortieRules({
+      ...latestSortieDescriptor(43, difficulty, '1.32.0'),
+      rulesVersion: CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+    });
+
+    expect(explosive.descriptor.rulesVersion).toBe(EXPLOSIVE_SORTIE_RULES_VERSION);
+    expect(explosive.combat).toEqual({
+      ...calibrated.combat,
+      explosives: {
+        minimumDetonationIntervalTicks: 8,
+        profiles: {
+          'fuel-tank': {
+            ignitionLossPercent: 20,
+            ignitionDelayTicks: 60,
+            blastRadius: 6,
+            blastStrength: 1,
+            maximumDamage: 110,
+          },
+          'ammunition-store': {
+            ignitionLossPercent: 25,
+            ignitionDelayTicks: 30,
+            blastRadius: 6.5,
+            blastStrength: 1,
+            maximumDamage: 150,
+          },
+        },
+      },
+    });
+    expect(explosive.resourceBudget).toEqual(calibrated.resourceBudget);
+    expectRecursivelyFrozen(explosive);
+  });
 
   it.each(DIFFICULTIES)('adds only the strategic defense profile on %s', (difficulty) => {
     const historical = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.10.0'));
@@ -321,6 +360,10 @@ describe('versioned sortie rules', () => {
       '1.33.0/1.11.0',
       '1.34.0/1.11.0',
       '1.35.0/1.11.0',
+      '1.36.0/1.12.0',
+      '1.37.0/1.12.0',
+      '1.38.0/1.12.0',
+      '1.39.0/1.12.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -334,6 +377,7 @@ describe('versioned sortie rules', () => {
       HOSTILE_SORTIE_RULES_VERSION,
       STABILIZED_COLLISION_SORTIE_RULES_VERSION,
       CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+      EXPLOSIVE_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

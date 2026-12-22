@@ -1,6 +1,8 @@
 import type {
   CombatEvent,
   CombatSnapshot,
+  ExplosiveKind,
+  ExplosiveSnapshot,
   FlightSnapshot,
   HostileWeaponKind,
   PlayerResources,
@@ -31,6 +33,8 @@ export interface CombatEnvironment extends FlightEnvironment {
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined;
   destroyTerrain(explosion: Explosion): DestructionCommit;
   continueDestruction(): DestructionCommit | undefined;
+  structureVoxelCount?(id: StableId): number | undefined;
+  destroyStructure?(id: StableId): DestructionCommit;
 }
 
 export type ResourceCapacities = PlayerResources;
@@ -111,6 +115,25 @@ export interface SupplyDefinition {
   readonly resources: Partial<PlayerResources>;
 }
 
+export interface ExplosiveDefinition {
+  readonly id: StableId;
+  readonly kind: ExplosiveKind;
+  readonly position: Readonly<WorldVector3>;
+}
+
+export interface ExplosiveProfile {
+  readonly ignitionLossPercent: number;
+  readonly ignitionDelayTicks: number;
+  readonly blastRadius: number;
+  readonly blastStrength: number;
+  readonly maximumDamage: number;
+}
+
+export interface ExplosiveConfig {
+  readonly minimumDetonationIntervalTicks: number;
+  readonly profiles: Readonly<Record<ExplosiveKind, Readonly<ExplosiveProfile>>>;
+}
+
 export interface CombatDefinition {
   readonly playerId: StableId;
   readonly flightSpawn: FlightSpawn;
@@ -118,6 +141,7 @@ export interface CombatDefinition {
   readonly resourceCapacities: Readonly<ResourceCapacities>;
   readonly threats?: readonly ThreatDefinition[];
   readonly supplies?: readonly SupplyDefinition[];
+  readonly explosives?: readonly ExplosiveDefinition[];
 }
 
 export interface CannonConfig {
@@ -181,6 +205,7 @@ export interface CombatConfig {
     >
   >;
   readonly hostileWeapons?: Readonly<Record<HostileWeaponKind, Readonly<HostileWeaponConfig>>>;
+  readonly explosives?: Readonly<ExplosiveConfig>;
 }
 
 export interface CombatFrame {
@@ -256,16 +281,20 @@ export interface MutableProjectile {
   blastRadius?: number;
 }
 
+export type MutableExplosive = ExplosiveSnapshot;
+
 export interface CombatState {
   flight: FlightSnapshot;
   resources: PlayerResources;
   threats: MutableThreat[];
   projectiles: MutableProjectile[];
   supplies: MutableSupply[];
+  explosives: MutableExplosive[];
   status: 'active' | 'failed';
   failureReason: 'armor-depleted' | 'fuel-exhausted' | null;
   cannonReadyAtTick: number;
   rocketReadyAtTick: number;
   collisionDamageReadyAtTick: number;
   nextProjectileSequence: number;
+  nextDetonationAtTick: number;
 }

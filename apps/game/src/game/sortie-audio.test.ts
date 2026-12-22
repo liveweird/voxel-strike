@@ -1,4 +1,9 @@
-import type { SortieEvent, SortieSnapshotV1, ThreatSnapshot } from '@voxel-strike/contracts';
+import {
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  type SortieEvent,
+  type SortieSnapshotV1,
+  type ThreatSnapshot,
+} from '@voxel-strike/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -63,6 +68,26 @@ function snapshot(overrides: Partial<SortieSnapshotV1> = {}): SortieSnapshotV1 {
     ...overrides,
   };
 }
+
+describe('explosive infrastructure audio', () => {
+  it('maps ignition and detonation to distinct spatial combat cues', () => {
+    const base = {
+      formatVersion: EXPLOSIVE_COMBAT_FORMAT_VERSION,
+      tick: 64,
+      kind: 'fuel-tank' as const,
+      structureId: 'tank-1',
+      position: { x: 5, y: 2, z: 5 },
+    };
+    const events: SortieEvent[] = [
+      { ...base, type: 'infrastructure-ignited', sequence: 0, eventId: 'ignition-64-0', readyAtTick: 124 },
+      { ...base, type: 'infrastructure-detonated', sequence: 1, eventId: 'detonation-64-1', radius: 6 },
+    ];
+    expect(soundCuesForEvents(events, 'pilot-one')).toEqual([
+      'infrastructure-ignition',
+      'secondary-explosion',
+    ]);
+  });
+});
 
 describe('audio presentation policy', () => {
   it('drives rotor character from hover, velocity and terminal state', () => {
