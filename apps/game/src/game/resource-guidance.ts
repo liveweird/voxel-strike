@@ -20,6 +20,10 @@ export interface ResourceGuidanceDefinition {
     id: string;
     resources: Partial<PlayerResources>;
   }>[];
+  readonly cargoDrops?: readonly Readonly<{
+    supplyId: string;
+    resources: Readonly<Partial<PlayerResources>>;
+  }>[];
 }
 
 export interface ResourceGuidanceState {
@@ -61,7 +65,12 @@ export function selectResourceAdvisory(
   const resource = PRIORITY.find((candidate) => isLow(candidate, definition, state));
   if (resource === undefined) return undefined;
 
-  const definitions = new Map((definition.supplies ?? []).map((supply) => [supply.id, supply]));
+  const definitions = new Map([
+    ...(definition.supplies ?? []).map((supply) => [supply.id, supply] as const),
+    ...(definition.cargoDrops ?? []).map(
+      (cargo) => [cargo.supplyId, { id: cargo.supplyId, resources: cargo.resources }] as const,
+    ),
+  ]);
   const supply = state.supplies
     .filter((snapshot) => {
       const authored = definitions.get(snapshot.id);

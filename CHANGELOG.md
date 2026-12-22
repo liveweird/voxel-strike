@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-22
+
+### Added
+
+- Expanded generators 1.49–1.52 and rules 1.16 introduce optional convoy cargo recovery. Intercept a marked carrier and recover a finite fuel, cannon and rocket cache through existing hover-and-interact controls when the wreck has suitable dry support.
+- Authoritative cargo placement and loss account for destroyed terrain, water, other actors and protected pads. Available, collected and lost cues use the current snapshot and survive replay. Existing sortie objectives and starting resources remain unchanged.
+
 ## [0.43.0] - 2026-12-22
 
 ### Added

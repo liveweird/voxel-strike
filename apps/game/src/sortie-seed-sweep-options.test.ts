@@ -32,6 +32,10 @@ import {
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  CARGO_DESERT_FINE_GENERATOR_VERSION,
+  CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  CARGO_FOREST_FINE_GENERATOR_VERSION,
+  CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
 } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
@@ -50,6 +54,7 @@ import {
   EXPLOSIVE_SORTIE_RULES_VERSION,
   OPERATIONS_SORTIE_RULES_VERSION,
   CONVOY_SORTIE_RULES_VERSION,
+  CARGO_SORTIE_RULES_VERSION,
   LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
 } from './game/sortie-rules.js';
 import { resolveSweepVersions } from './sortie-seed-sweep-options.js';
@@ -218,6 +223,24 @@ describe('sortie seed-sweep version options', () => {
   });
 
   it.each([
+    CARGO_DESERT_FINE_GENERATOR_VERSION,
+    CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    CARGO_FOREST_FINE_GENERATOR_VERSION,
+    CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  ])('accepts cargo generator %s only with rules 1.16', (generatorVersion) => {
+    expect(resolveSweepVersions(generatorVersion, undefined)).toEqual({
+      generatorVersion,
+      rulesVersion: CARGO_SORTIE_RULES_VERSION,
+    });
+    expect(resolveSweepVersions(generatorVersion, CARGO_SORTIE_RULES_VERSION)).toEqual({
+      generatorVersion,
+      rulesVersion: CARGO_SORTIE_RULES_VERSION,
+    });
+    expect(() => resolveSweepVersions(generatorVersion, CONVOY_SORTIE_RULES_VERSION)).toThrow();
+    expect(() => resolveSweepVersions(generatorVersion, LARGE_BATTLEFIELD_SORTIE_RULES_VERSION)).toThrow();
+  });
+
+  it.each([
     EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
     EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
     EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
@@ -248,10 +271,10 @@ describe('sortie seed-sweep version options', () => {
 
   it('rejects legacy versions outside the modern sweep scope with an explicit allowed set', () => {
     expect(() => resolveSweepVersions('1.1.0', undefined)).toThrow(
-      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0, 1.17.0, 1.18.0, 1.19.0, 1.20.0, 1.21.0, 1.22.0, 1.23.0, 1.24.0, 1.25.0, 1.26.0, 1.27.0, 1.28.0, 1.29.0, 1.30.0, 1.31.0, 1.32.0, 1.33.0, 1.34.0, 1.35.0, 1.36.0, 1.37.0, 1.38.0, 1.39.0, 1.40.0, 1.41.0, 1.42.0, 1.43.0, 1.44.0, 1.45.0, 1.46.0, 1.47.0 or 1.48.0.',
+      '--generator must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0, 1.16.0, 1.17.0, 1.18.0, 1.19.0, 1.20.0, 1.21.0, 1.22.0, 1.23.0, 1.24.0, 1.25.0, 1.26.0, 1.27.0, 1.28.0, 1.29.0, 1.30.0, 1.31.0, 1.32.0, 1.33.0, 1.34.0, 1.35.0, 1.36.0, 1.37.0, 1.38.0, 1.39.0, 1.40.0, 1.41.0, 1.42.0, 1.43.0, 1.44.0, 1.45.0, 1.46.0, 1.47.0, 1.48.0, 1.49.0, 1.50.0, 1.51.0 or 1.52.0.',
     );
     expect(() => resolveSweepVersions(undefined, '1.1.0')).toThrow(
-      '--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0 or 1.15.0.',
+      '--rules must be 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0, 1.8.0, 1.9.0, 1.10.0, 1.11.0, 1.12.0, 1.13.0, 1.14.0, 1.15.0 or 1.16.0.',
     );
   });
 

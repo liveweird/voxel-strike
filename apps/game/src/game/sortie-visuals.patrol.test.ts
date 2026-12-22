@@ -205,6 +205,71 @@ describe('mobile scout presentation', () => {
       engine.dispose();
     }
   });
+
+  it('creates, removes and restores a dynamic cargo cache from authoritative supply snapshots', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
+    const shadows = new ShadowGenerator(32, light);
+    const base = generateSortie(0, '1.44.0');
+    const leader = base.combat.threats?.find(({ id }) => id === 'road-convoy-leader');
+    if (!leader) throw new Error('Generator 1.44 did not create its convoy leader');
+    const generated = {
+      ...base,
+      combat: {
+        ...base.combat,
+        cargoDrops: [
+          {
+            carrierId: leader.id,
+            supplyId: 'supply-convoy-cargo',
+            radius: 5,
+            interactionTicks: 60,
+            resources: { fuelTicks: 1_800, cannonAmmo: 30, rockets: 1 },
+            excludedAreas: [],
+          },
+        ],
+      },
+    };
+    const visuals = createSortieVisuals(scene, shadows, generated);
+    const snapshot = createSnapshot(generated, leader.position, leader.armor);
+    const cargo = {
+      id: 'supply-convoy-cargo',
+      position: { x: 90, y: 7, z: 92 },
+      radius: 5,
+      collected: false,
+      interactionTicks: 0,
+    };
+
+    try {
+      visuals.update(snapshot, 1 / 60, 1);
+      expect(scene.getTransformNodeByName('supply-supply-convoy-cargo')).toBeNull();
+
+      snapshot.combat.supplies.push(cargo);
+      visuals.update(snapshot, 1 / 60, 2);
+      const root = scene.getTransformNodeByName('supply-supply-convoy-cargo');
+      const box = scene.getMeshByName('supply-box-supply-convoy-cargo');
+      expect(root?.position.x).toBe(cargo.position.x);
+      expect(root?.position.z).toBe(cargo.position.z);
+      expect(shadows.getShadowMap()?.renderList).toContain(box);
+
+      snapshot.combat.supplies = [];
+      visuals.update(snapshot, 1 / 60, 3);
+      expect(root?.isDisposed()).toBe(true);
+      expect(shadows.getShadowMap()?.renderList).not.toContain(box);
+
+      snapshot.combat.supplies = [{ ...cargo, collected: true }];
+      visuals.update(snapshot, 1 / 60, 4);
+      const restored = scene.getTransformNodeByName('supply-supply-convoy-cargo');
+      expect(restored).not.toBeNull();
+      expect(scene.getTransformNodeByName('supply-crate-supply-convoy-cargo')?.isEnabled()).toBe(false);
+      visuals.update(snapshot, 1 / 60, 5);
+      expect(scene.getTransformNodeByName('supply-supply-convoy-cargo')).toBe(restored);
+    } finally {
+      visuals.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  }, 60_000);
 });
 
 function createSnapshot(

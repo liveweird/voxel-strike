@@ -312,6 +312,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - [x] Compare matched 256/512 CPU traversal workloads. Verify actual Large selection, midpoint flight, and save restoration in a software browser.
   - [ ] Repeat the 512-unit traversal on native target hardware before promoting it to a recommended normal size.
 
+- [x] **6.38 Optional convoy cargo recovery (VS-036, v0.44)**
+  - Add a finite versioned recovery opportunity with exact dry support, bounded candidate placement and nearby terrain invalidation. Reuse the existing supply interaction, resources and command replay.
+  - Evidence: real ordinary-command collection and loss through terrain destruction, exact lifecycle replay, 96 calibrated reference sorties, browser interception and collection/reload, and separate measured drop/loss step costs. [Evidence](../docs/performance-results/2026-12-22-v044-cargo/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

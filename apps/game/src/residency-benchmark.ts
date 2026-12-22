@@ -23,6 +23,8 @@ import {
   OPERATIONS_FOREST_FINE_GENERATOR_VERSION,
   OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_FINE_GENERATOR_VERSION,
+  CARGO_DESERT_FINE_GENERATOR_VERSION,
+  CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_FINE_GENERATOR_VERSION,
@@ -59,6 +61,7 @@ import {
 import { igniteNearestExplosive } from './game/explosive-chain-pilot.js';
 import { createLatestSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
 import { flyReferenceSortie } from './game/sortie-balance-pilot.js';
+import { engageCargoCarrier, destroyCargoSupport } from './game/cargo-recovery-pilot.js';
 import { ChunkRenderer, type ChunkRenderTiming } from './chunk-renderer.js';
 import { SortieTerrain } from './game/sortie-terrain.js';
 import { ChunkResidency, type HorizontalBounds, type ResidencySource } from './game/chunk-residency.js';
@@ -264,6 +267,18 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 512,
     tilesPerAxis: 1,
   },
+  {
+    id: 'cargo-desert-fine-256',
+    version: CARGO_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'cargo-desert-extra-fine-256',
+    version: CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -387,8 +402,12 @@ for (const benchmarkCase of selected) {
   const referenceFlight = generated.combat.explosives
     ? benchmarkReferenceFlight(benchmarkCase.version)
     : undefined;
+  const cargoRecovery = generated.combat.cargoDrops?.length
+    ? benchmarkCargoRecovery(benchmarkCase.version)
+    : undefined;
   results.push({
     ...result,
+    ...(cargoRecovery === undefined ? {} : { cargoRecovery }),
     ...(explosiveChain === undefined ? {} : { explosiveChain }),
     ...(referenceFlight === undefined ? {} : { referenceFlight }),
   });
@@ -414,6 +433,100 @@ const output = {
   results,
 };
 await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
+
+/** Measures ordinary-command one-shot cargo resolution separately from subsequent idle ticks. */
+function benchmarkCargoRecovery(version: SortieGeneratorVersion) {
+  const runtime = createLatestSortieRuntime(0, 'relaxed', version);
+  const definition = runtime.generated.combat.cargoDrops?.[0];
+  if (!definition) return { seed: 0, outcome: 'no-carrier' };
+  const samples: number[] = [];
+  const idle: number[] = [];
+  let dropStepMs: number | undefined;
+  let lossStepMs: number | undefined;
+  let idlePhase = false;
+  const measured: SortieRuntime = {
+    descriptor: runtime.descriptor,
+    generated: runtime.generated,
+    terrain: runtime.terrain,
+    get snapshot() {
+      return runtime.snapshot;
+    },
+    get removedVoxels() {
+      return runtime.removedVoxels;
+    },
+    getClearance: () => runtime.getClearance(),
+    getSave: (savedAt) => runtime.getSave(savedAt),
+    step(command) {
+      const carrierBefore = runtime.snapshot.combat.threats.find(({ id }) => id === definition.carrierId);
+      const cargoBefore = runtime.snapshot.combat.supplies.some(({ id }) => id === definition.supplyId);
+      const start = performance.now();
+      const frame = runtime.step(command);
+      const elapsed = performance.now() - start;
+      if (idlePhase) idle.push(elapsed);
+      else samples.push(elapsed);
+      const carrierAfter = frame.snapshot.combat.threats.find(({ id }) => id === definition.carrierId);
+      const cargoAfter = frame.snapshot.combat.supplies.some(({ id }) => id === definition.supplyId);
+      if ((carrierBefore?.armor ?? 0) > 0 && carrierAfter?.armor === 0) dropStepMs = elapsed;
+      if (cargoBefore && !cargoAfter) lossStepMs = elapsed;
+      return frame;
+    },
+  };
+  engageCargoCarrier(measured, 600);
+  const available = runtime.snapshot.combat.supplies.some(({ id }) => id === definition.supplyId);
+  let outcome = available ? 'available' : dropStepMs === undefined ? 'carrier-active' : 'lost-on-drop';
+  if (available) {
+    try {
+      destroyCargoSupport(measured);
+      if (!runtime.snapshot.combat.supplies.some(({ id }) => id === definition.supplyId))
+        outcome = 'lost-after-edit';
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        error.message !== 'No visible cargo support reached with ordinary flight.'
+      )
+        throw error;
+      outcome = 'available: target unreachable';
+    }
+  }
+  idlePhase = true;
+  for (let tick = 0; tick < 60 && runtime.snapshot.status === 'active'; tick += 1) {
+    measured.step({
+      formatVersion: CONTRACT_FORMAT_VERSION,
+      type: 'sortie-input',
+      tick: runtime.snapshot.combat.tick + 1,
+      playerId: runtime.snapshot.combat.flight.playerId,
+      input: {
+        flight: {
+          move: { x: 0, z: 0 },
+          aim: { x: 0, z: 0 },
+          hover: false,
+          firePrimary: false,
+          fireSecondary: false,
+          interact: false,
+        },
+        aimPoint: null,
+      },
+    });
+  }
+  const summarize = (values: readonly number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return {
+      samples: values.length,
+      p50Ms: sorted[Math.floor(sorted.length * 0.5)] ?? 0,
+      p95Ms: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0,
+      maxMs: sorted.at(-1) ?? 0,
+    };
+  };
+  return {
+    seed: 0,
+    outcome,
+    dropStepMs,
+    lossStepMs,
+    ordinarySteps: summarize(samples),
+    idleSteps: summarize(idle),
+    removedVoxels: runtime.removedVoxels,
+  };
+}
 
 function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
   const runtime = createLatestSortieRuntime(42, 'standard', version);

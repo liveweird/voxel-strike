@@ -137,3 +137,10 @@ separate large-map sectors, and the complete operation, explosive infrastructure
 convoy pipeline remains active. Desert detail uses a bounded three-times compact placement budget.
 `isLargeBattlefieldGenerator` identifies this version. Existing defaults and published generators remain
 unchanged while renderer and native-GPU measurements determine whether this size becomes a normal option.
+
+Versions `1.49.0`–`1.52.0` preserve the four 256-unit convoy profiles and add one finite cargo
+contract to the convoy leader when a safe convoy exists. Disabling that carrier can create the stable
+`supply-convoy-cargo` cache with 30 seconds of fuel, 30 cannon rounds and one rocket. Spawn,
+extraction and recovery footprints retain their authored clearance. Sorties without a safe convoy
+remain unchanged and receive no cargo opportunity. `isCargoGenerator` identifies these exact
+identities; the compact defaults and the experimental `1.48.0` identity remain unchanged.

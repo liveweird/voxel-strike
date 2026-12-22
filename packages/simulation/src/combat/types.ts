@@ -162,6 +162,19 @@ export interface SupplyDefinition {
   readonly resources: Partial<PlayerResources>;
 }
 
+/** Authored one-shot salvage carried by an existing ground convoy actor. */
+export interface CargoDropDefinition {
+  readonly carrierId: StableId;
+  readonly supplyId: StableId;
+  readonly radius: number;
+  readonly interactionTicks: number;
+  readonly resources: Readonly<Partial<PlayerResources>>;
+  readonly excludedAreas: readonly Readonly<{
+    position: Readonly<WorldVector3>;
+    radius: number;
+  }>[];
+}
+
 export interface ExplosiveDefinition {
   readonly id: StableId;
   readonly kind: ExplosiveKind;
@@ -189,6 +202,7 @@ export interface CombatDefinition {
   readonly roadRoutes?: readonly RoadConvoyRouteDefinition[];
   readonly threats?: readonly ThreatDefinition[];
   readonly supplies?: readonly SupplyDefinition[];
+  readonly cargoDrops?: readonly CargoDropDefinition[];
   readonly explosives?: readonly ExplosiveDefinition[];
 }
 
@@ -317,6 +331,13 @@ export interface MutableSupply {
   interactionTicks: number;
   collected: boolean;
   resources: Partial<PlayerResources>;
+  /** Dynamic caches cannot be collected on the tick in which they appear. */
+  availableAfterTick?: number;
+}
+
+export interface MutableCargoDrop {
+  definition: CargoDropDefinition;
+  status: 'pending' | 'available' | 'lost' | 'collected';
 }
 
 export interface MutableProjectile {
@@ -343,6 +364,7 @@ export interface CombatState {
   roadRoutes: PreparedRoadConvoyRoute[];
   projectiles: MutableProjectile[];
   supplies: MutableSupply[];
+  cargoDrops: MutableCargoDrop[];
   explosives: MutableExplosive[];
   status: 'active' | 'failed';
   failureReason: 'armor-depleted' | 'fuel-exhausted' | null;

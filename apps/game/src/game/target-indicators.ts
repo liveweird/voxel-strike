@@ -2,7 +2,7 @@ import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { ExplosiveSnapshot, SortieEvent, ThreatSnapshot } from '@voxel-strike/contracts';
+import type { ExplosiveSnapshot, SortieEvent, SupplySnapshot, ThreatSnapshot } from '@voxel-strike/contracts';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
@@ -12,6 +12,25 @@ interface TargetView {
   health: HTMLElement;
   healthFill: HTMLElement;
   capacity: number;
+  baseTitle: string;
+  cargoSupplyId?: string;
+}
+
+export type CargoPresentationStatus = 'carrying' | 'available' | 'collected' | 'lost';
+
+export function cargoPresentationStatus(
+  armor: number,
+  supplyId: string,
+  supplies: readonly Readonly<SupplySnapshot>[],
+): CargoPresentationStatus {
+  if (armor > 0) return 'carrying';
+  const supply = supplies.find(({ id }) => id === supplyId);
+  if (!supply) return 'lost';
+  return supply.collected ? 'collected' : 'available';
+}
+
+export function targetMarkerShouldBeVisible(armor: number, cargoStatus?: CargoPresentationStatus): boolean {
+  return armor > 0 || (cargoStatus !== undefined && cargoStatus !== 'carrying');
 }
 
 const HEALTH_HOLD_SECONDS = 2.5;
@@ -63,6 +82,9 @@ export class TargetIndicators {
     this.#infrastructureViews.clear();
     this.#healthPolicy.reset();
     this.container.replaceChildren();
+    const cargoByCarrier = new Map(
+      (generated.combat.cargoDrops ?? []).map(({ carrierId, supplyId }) => [carrierId, supplyId]),
+    );
     for (const threat of generated.combat.threats ?? []) {
       const element = document.createElement('span');
       element.className = 'target-indicator';
@@ -83,13 +105,16 @@ export class TargetIndicators {
               ? 'scout'
               : 'turret';
       if (equipment) element.dataset.equipment = equipment;
-      element.title = aerial
+      const baseTitle = aerial
         ? enemyHelicopterName(generated.mission.seed)
         : equipment
           ? GROUND_EQUIPMENT_PRESENTATION[equipment].name
           : mobile
             ? 'Mobile scout'
             : 'Defense turret';
+      const cargoSupplyId = cargoByCarrier.get(threat.id);
+      element.title = cargoSupplyId ? `${baseTitle}, carrying supplies` : baseTitle;
+      if (cargoSupplyId) element.dataset.cargoStatus = 'carrying';
       element.setAttribute('aria-label', element.title);
       element.hidden = true;
       const health = document.createElement('span');
@@ -105,7 +130,14 @@ export class TargetIndicators {
       health.append(healthFill);
       element.append(health);
       this.container.append(element);
-      this.#views.set(threat.id, { element, health, healthFill, capacity: threat.armor });
+      this.#views.set(threat.id, {
+        element,
+        health,
+        healthFill,
+        capacity: threat.armor,
+        baseTitle,
+        ...(cargoSupplyId === undefined ? {} : { cargoSupplyId }),
+      });
     }
     for (const prop of generated.combat.explosives ?? []) {
       const marker = document.createElement('span');
@@ -132,6 +164,7 @@ export class TargetIndicators {
     timeSeconds: number,
     lockedAirThreatId?: string,
     explosives: readonly ExplosiveSnapshot[] = [],
+    supplies: readonly SupplySnapshot[] = [],
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -140,27 +173,46 @@ export class TargetIndicators {
       const view = this.#views.get(threat.id);
       if (!view) continue;
       view.element.dataset.armor = String(threat.armor);
+      let cargoStatus: CargoPresentationStatus | undefined;
+      let markerPosition = threat.position;
+      if (view.cargoSupplyId) {
+        cargoStatus = cargoPresentationStatus(threat.armor, view.cargoSupplyId, supplies);
+        const cargoSupply = supplies.find(({ id }) => id === view.cargoSupplyId);
+        if (cargoStatus !== 'carrying' && cargoSupply) markerPosition = cargoSupply.position;
+        const label =
+          cargoStatus === 'carrying'
+            ? 'carrying supplies'
+            : cargoStatus === 'available'
+              ? 'cargo available'
+              : cargoStatus === 'collected'
+                ? 'cargo collected'
+                : 'cargo lost';
+        view.element.dataset.cargoStatus = cargoStatus;
+        view.element.dataset.markerRole = cargoStatus === 'carrying' ? 'hostile' : 'cargo-status';
+        view.element.title = `${view.baseTitle}, ${label}`;
+        view.element.setAttribute('aria-label', view.element.title);
+      }
       view.health.setAttribute('aria-valuenow', String(threat.armor));
       view.health.setAttribute('aria-valuetext', `${threat.armor} of ${view.capacity} armor`);
       view.element.toggleAttribute('data-air-lock', lockedAirThreatId === threat.id && threat.armor > 0);
-      view.element.dataset.worldPosition = [threat.position.x, threat.position.y, threat.position.z]
+      view.element.dataset.worldPosition = [markerPosition.x, markerPosition.y, markerPosition.z]
         .map((coordinate) => coordinate.toFixed(3))
         .join(',');
       const projected = Vector3.Project(
-        new Vector3(threat.position.x, threat.position.y, threat.position.z),
+        new Vector3(markerPosition.x, markerPosition.y, markerPosition.z),
         Matrix.Identity(),
         scene.getTransformMatrix(),
         viewport,
       );
       const visible =
-        threat.armor > 0 &&
+        targetMarkerShouldBeVisible(threat.armor, cargoStatus) &&
         projected.z >= 0 &&
         projected.z <= 1 &&
         projected.x > 0 &&
         projected.x < width &&
         projected.y > 0 &&
         projected.y < height;
-      if (!visible || terrain.traceTerrain(camera.globalPosition, threat.position)) {
+      if (!visible || terrain.traceTerrain(camera.globalPosition, markerPosition)) {
         view.element.hidden = true;
         continue;
       }
@@ -170,7 +222,7 @@ export class TargetIndicators {
       view.element.style.left = `${x}px`;
       view.element.style.top = `${y}px`;
       const healthOpacity = this.#healthPolicy.opacity(threat.id, timeSeconds);
-      view.health.hidden = healthOpacity === 0;
+      view.health.hidden = threat.armor === 0 || healthOpacity === 0;
       view.health.style.opacity = healthOpacity.toFixed(3);
       view.healthFill.style.width = `${(100 * threat.armor) / Math.max(1, view.capacity)}%`;
     }

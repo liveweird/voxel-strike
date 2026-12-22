@@ -949,17 +949,50 @@ kbd {
   color: #ffb184;
 }
 .target-indicator[data-threat-kind='scout'],
-.target-indicator[data-threat-kind='patrol'] {
+.target-indicator[data-threat-kind='patrol'],
+.target-indicator[data-threat-kind='convoy'] {
   border-color: transparent;
 }
 .target-indicator[data-threat-kind='scout']::before,
-.target-indicator[data-threat-kind='patrol']::before {
+.target-indicator[data-threat-kind='patrol']::before,
+.target-indicator[data-threat-kind='convoy']::before {
   content: '';
   position: absolute;
   inset: 3px;
   border: 1px solid #ed9c78b0;
   transform: rotate(45deg);
   border-radius: 2px;
+}
+.target-indicator[data-cargo-status]::after {
+  content: attr(data-cargo-status);
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  min-width: max-content;
+  transform: translateX(-50%);
+  padding: 2px 4px;
+  border: 1px solid #f7d686;
+  background: rgb(23 26 20 / 88%);
+  color: #f7d686;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.target-indicator[data-cargo-status='available']::after {
+  border-color: #b8fff0;
+  color: #b8fff0;
+}
+.target-indicator[data-cargo-status='collected']::after,
+.target-indicator[data-cargo-status='lost']::after {
+  border-color: #817f73;
+  color: #aaa99d;
+}
+.target-indicator[data-marker-role='cargo-status']::before {
+  display: none;
+}
+.target-indicator[data-marker-role='cargo-status']::after {
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 .target-indicator[data-threat-kind='helicopter'] {
   width: 35px;

@@ -1,7 +1,11 @@
 import type { SortieEvent } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { ThreatHealthBarPolicy } from './target-indicators.js';
+import {
+  cargoPresentationStatus,
+  targetMarkerShouldBeVisible,
+  ThreatHealthBarPolicy,
+} from './target-indicators.js';
 
 function damageEvent(
   targetId: string,
@@ -71,5 +75,30 @@ describe('enemy health bar visibility policy', () => {
     policy.consumeEvents([damageEvent('ground-threat')], 4);
     policy.reset();
     expect(policy.opacity('ground-threat', 4)).toBe(0);
+  });
+});
+
+describe('convoy cargo presentation status', () => {
+  const cargo = {
+    id: 'supply-convoy-cargo',
+    position: { x: 10, y: 2, z: 12 },
+    radius: 5,
+    collected: false,
+    interactionTicks: 0,
+  };
+
+  it('distinguishes carrying, available, collected and lost from authoritative state', () => {
+    expect(cargoPresentationStatus(45, cargo.id, [])).toBe('carrying');
+    expect(cargoPresentationStatus(0, cargo.id, [cargo])).toBe('available');
+    expect(cargoPresentationStatus(0, cargo.id, [{ ...cargo, collected: true }])).toBe('collected');
+    expect(cargoPresentationStatus(0, cargo.id, [])).toBe('lost');
+  });
+
+  it('keeps only terminal cargo cues visible after destruction', () => {
+    expect(targetMarkerShouldBeVisible(45, 'carrying')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0, 'available')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0, 'collected')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0, 'lost')).toBe(true);
+    expect(targetMarkerShouldBeVisible(0)).toBe(false);
   });
 });

@@ -15,6 +15,7 @@ import {
   EXPLOSIVE_SORTIE_RULES_VERSION,
   OPERATIONS_SORTIE_RULES_VERSION,
   CONVOY_SORTIE_RULES_VERSION,
+  CARGO_SORTIE_RULES_VERSION,
   LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
@@ -230,6 +231,18 @@ describe('versioned sortie rules', () => {
     },
   );
 
+  it.each(['relaxed', 'standard', 'veteran'] as const)(
+    'preserves operation combat and resources for recoverable convoy cargo on %s',
+    (difficulty) => {
+      const operations = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.40.0'));
+      const cargo = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.49.0'));
+      expect(cargo.descriptor.rulesVersion).toBe(CARGO_SORTIE_RULES_VERSION);
+      expect(cargo.combat).toEqual(operations.combat);
+      expect(cargo.resourceBudget).toEqual(operations.resourceBudget);
+      expectRecursivelyFrozen(cargo);
+    },
+  );
+
   it.each([
     ['relaxed', undefined],
     ['standard', { fuelTicks: 13_200, capacity: 18_000 }],
@@ -263,6 +276,27 @@ describe('versioned sortie rules', () => {
         rulesVersion: LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
       }),
     ).toThrow(/Incompatible modern sortie generator 1\.44\.0 and rules 1\.15\.0/);
+  });
+
+  it('keeps cargo generator and rules identities exclusive', () => {
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.49.0'),
+        rulesVersion: CONVOY_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.49\.0 and rules 1\.14\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.44.0'),
+        rulesVersion: CARGO_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.44\.0 and rules 1\.16\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.48.0'),
+        rulesVersion: CARGO_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.48\.0 and rules 1\.16\.0/);
   });
 
   it('rejects operations rules on published explosive generators and explosive rules on operations generators', () => {
@@ -459,6 +493,10 @@ describe('versioned sortie rules', () => {
       '1.46.0/1.14.0',
       '1.47.0/1.14.0',
       '1.48.0/1.15.0',
+      '1.49.0/1.16.0',
+      '1.50.0/1.16.0',
+      '1.51.0/1.16.0',
+      '1.52.0/1.16.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -476,6 +514,7 @@ describe('versioned sortie rules', () => {
       OPERATIONS_SORTIE_RULES_VERSION,
       CONVOY_SORTIE_RULES_VERSION,
       LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
+      CARGO_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
