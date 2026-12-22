@@ -64,6 +64,12 @@ interface HorizontalBounds {
   readonly maxZ: number;
 }
 
+/** World-space clearance that explosive props must leave unobstructed. */
+export interface ExplosiveProtectedFootprint {
+  readonly position: Readonly<Pick<WorldVector3, 'x' | 'z'>>;
+  readonly radius: number;
+}
+
 /** Plans one compact, face-connected explosive prop without mutating the world. */
 export function planExplosiveInstallationProp(input: ExplosivePropInput): ExplosivePropPlan {
   const scale = 1 / input.voxelSize;
@@ -105,7 +111,10 @@ export function planExplosiveInstallationProp(input: ExplosivePropInput): Explos
 }
 
 /** Adds two nearby explosive props to each finalized military installation. */
-export function addExplosiveInstallations(sortie: GeneratedSortie): GeneratedSortie {
+export function addExplosiveInstallations(
+  sortie: GeneratedSortie,
+  protectedFootprints: readonly ExplosiveProtectedFootprint[] = [],
+): GeneratedSortie {
   if (!sortie.installations || sortie.installations.length !== 2) {
     throw new RangeError('Explosive props require the two finalized military installations.');
   }
@@ -117,7 +126,7 @@ export function addExplosiveInstallations(sortie: GeneratedSortie): GeneratedSor
   for (const [siteIndex, installation] of sortie.installations.entries()) {
     const kinds: readonly [ExplosiveKind, ExplosiveKind] =
       installation.kind === 'airfield' ? ['fuel-tank', 'fuel-tank'] : ['fuel-tank', 'ammunition-store'];
-    const candidates = collectCandidates(sortie, installation, siteIndex);
+    const candidates = collectCandidates(sortie, installation, siteIndex, protectedFootprints);
     const pair = choosePair(candidates);
     if (!pair) {
       throw new Error(`Unable to place nearby explosive props at ${installation.id}.`);
@@ -160,6 +169,7 @@ function collectCandidates(
   sortie: GeneratedSortie,
   installation: GeneratedInstallation,
   siteIndex: number,
+  protectedFootprints: readonly ExplosiveProtectedFootprint[],
 ): readonly Candidate[] {
   const candidates: Candidate[] = [];
   const { bounds } = installation;
@@ -171,7 +181,8 @@ function collectCandidates(
   const protectedActors = actorFootprints(sortie);
   for (let z = Math.ceil(bounds.minZ + 2); z + PROP_SIZE <= bounds.maxZ - 2; z += 1) {
     for (let x = Math.ceil(bounds.minX + 2); x + PROP_SIZE <= bounds.maxX - 2; x += 1) {
-      if (!isClearCandidate(sortie, installation, moduleBounds, protectedActors, x, z)) continue;
+      if (!isClearCandidate(sortie, installation, moduleBounds, protectedActors, protectedFootprints, x, z))
+        continue;
       candidates.push({
         x,
         z,
@@ -187,6 +198,7 @@ function isClearCandidate(
   installation: GeneratedInstallation,
   moduleBounds: readonly HorizontalBounds[],
   protectedActors: readonly Readonly<{ position: Readonly<WorldVector3>; radius: number }>[],
+  protectedFootprints: readonly ExplosiveProtectedFootprint[],
   x: number,
   z: number,
 ): boolean {
@@ -219,6 +231,14 @@ function isClearCandidate(
     )
       return false;
   }
+  if (
+    protectedFootprints.some(({ position, radius }) => {
+      const closestX = Math.max(x, Math.min(position.x, x + PROP_SIZE));
+      const closestZ = Math.max(z, Math.min(position.z, z + PROP_SIZE));
+      return Math.hypot(position.x - closestX, position.z - closestZ) < radius;
+    })
+  )
+    return false;
   return !protectedActors.some(({ position, radius }) => {
     const closestX = Math.max(x, Math.min(position.x, x + PROP_SIZE));
     const closestZ = Math.max(z, Math.min(position.z, z + PROP_SIZE));
