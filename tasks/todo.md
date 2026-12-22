@@ -324,6 +324,18 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Author bounded roadside garrisons, cargo recovery and finite airfield response on the continuous 512-unit Fine world. Preserve the historical Large identity and exact replay.
   - Evidence: full square support, corridor and sector placement regressions, initial idle actor survival, ordinary combat/cargo/launch and save replay, 24 calibrated reference sorties, matched actual CPU geometry and combat measurements. [Evidence](../docs/performance-results/2026-12-22-v046-large-operations/README.md).
 
+- [x] **6.41 Destructible Large checkpoint scenery (VS-033, VS-036, v0.47)**
+  - Add independently rooted original guard huts and barriers using versioned safe roadside placement with bounded owned voxels and intact convoy passage.
+  - Evidence: full historical voxel/metadata fingerprints, exact new-owned-cell regression, support and omission tests, actual rocket destruction/render/collision and replay, 24 Large reference cases, matched CPU workload and normal browser checkpoint combat. [Evidence](../docs/performance-results/2026-12-22-v047-checkpoint-infrastructure/README.md).
+
+- [x] **6.42 Expanded tactical map overview (VS-031, v0.48)**
+  - Reuse the existing authoritative map and markers in a larger paused overview, preserve simulation input ownership and restore the responsive minimap on resume/reset/load.
+  - Evidence: bounded viewport/DPR/cache tests, pause and resize regression tests, ordinary browser coverage in Compact/Expanded/Large including actual map redraw and save identity. [Evidence](../docs/performance-results/2026-12-22-v048-tactical-overview/README.md).
+
+- [x] **6.43 Wide Large installation hover pads (VS-037, v0.49)**
+  - Use a versioned post-generation pass to reserve and grade two independent pickup areas, preserve previous generator identities, and support ordinary off-center low-hover interactions while protecting operation routes and targets.
+  - Evidence: all 16 actual pickup placements, exact previous voxel/metadata fingerprints, cargo exclusion consistency, ordinary off-center authoritative simulation and all 24 reference sorties. Ordinary off-center browser retrieval and matched CPU/geometry workloads also passed. [Evidence](../docs/performance-results/2026-12-22-v049-wide-hover-pads/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

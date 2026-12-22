@@ -18,6 +18,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Experimental Large Desert Fine generator 1.59 with rules 1.20 introduces wider grade-supported installation rescue and intelligence pickup pads where placement is safe. A flat core and protected rotor clearance area allow more forgiving settled off-center hover interactions while preserving the flight model and combat/resource tuning.
 - Earlier Large generators and save identities remain supported.
 
+## [0.48.0] - 2026-12-22
+
+### Added
+
+- Open a larger north-up tactical map with the Map button or M from the flight canvas. The overview pauses flight, uses the current authoritative map and waypoint, and restores normal gameplay through Resume flight, M or Escape. It works across Compact, Expanded and Large sorties.
+- Scale the existing map canvas and terrain cache for the available viewport and capped high-density displays. Preserve current save identities and combat behavior.
+
 ## [0.47.0] - 2026-12-22
 
 ### Added

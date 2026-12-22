@@ -27,6 +27,8 @@ import {
   CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
   AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
+  WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
@@ -50,6 +52,8 @@ import {
   WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   generateSortie,
   isExpandedGenerator,
+  isCheckpointInfrastructureGenerator,
+  isWideHoverPadsGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   type GeneratedSortie,
@@ -67,6 +71,11 @@ import { igniteNearestExplosive } from './game/explosive-chain-pilot.js';
 import { createLatestSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
 import { flyReferenceSortie } from './game/sortie-balance-pilot.js';
 import { engageCargoCarrier, destroyCargoSupport } from './game/cargo-recovery-pilot.js';
+import {
+  approachCheckpointStructure,
+  fireCheckpointRocket,
+  stepCheckpoint,
+} from './game/checkpoint-infrastructure-pilot.js';
 import { ChunkRenderer, type ChunkRenderTiming } from './chunk-renderer.js';
 import { SortieTerrain } from './game/sortie-terrain.js';
 import { ChunkResidency, type HorizontalBounds, type ResidencySource } from './game/chunk-residency.js';
@@ -293,6 +302,18 @@ const CASES: readonly BenchmarkCase[] = [
     tilesPerAxis: 1,
   },
   {
+    id: 'checkpoint-infrastructure-desert-fine-512',
+    version: CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 512,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'wide-hover-pads-desert-fine-512',
+    version: WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 512,
+    tilesPerAxis: 1,
+  },
+  {
     id: 'cargo-desert-fine-256',
     version: CARGO_DESERT_FINE_GENERATOR_VERSION,
     physicalSize: 256,
@@ -344,6 +365,7 @@ for (const benchmarkCase of selected) {
     ? benchmarkAirfieldResponse(benchmarkCase.version, benchmarkCase.airfieldBaselineVersion, generated)
     : undefined;
   const worldStats = generated.world.getStats();
+  const checkpointStructures = generated.structures.filter(({ id }) => id.startsWith('large-checkpoint-'));
   const basePhysicalSize = generated.mission.worldSize.x;
   if (basePhysicalSize * benchmarkCase.tilesPerAxis !== benchmarkCase.physicalSize) {
     throw new Error(`Fixture ${benchmarkCase.id} does not match the generated dimensions.`);
@@ -411,6 +433,15 @@ for (const benchmarkCase of selected) {
       baseOccupiedChunks: terrain.getChunks().length,
       residentChunks: renderer.residentMeshCount,
     },
+    ...(benchmarkCase.id === 'large-operations-desert-fine-512' ||
+    benchmarkCase.id === 'checkpoint-infrastructure-desert-fine-512'
+      ? {
+          checkpointInfrastructure: {
+            structures: checkpointStructures.length,
+            authoredCells: checkpointStructures.reduce((sum, { cells }) => sum + cells.length, 0),
+          },
+        }
+      : {}),
     generationMs,
     startup: {
       wallMs: startupWallMs,
@@ -450,12 +481,16 @@ for (const benchmarkCase of selected) {
   const cargoRecovery = generated.combat.cargoDrops?.length
     ? benchmarkCargoRecovery(benchmarkCase.version)
     : undefined;
+  const checkpointDamage = isCheckpointInfrastructureGenerator(benchmarkCase.version)
+    ? await benchmarkCheckpointDamage(benchmarkCase.version)
+    : undefined;
   results.push({
     ...result,
     ...(cargoRecovery === undefined ? {} : { cargoRecovery }),
     ...(explosiveChain === undefined ? {} : { explosiveChain }),
     ...(referenceFlight === undefined ? {} : { referenceFlight }),
     ...(airfieldResponse === undefined ? {} : { airfieldResponse }),
+    ...(checkpointDamage === undefined ? {} : { checkpointDamage }),
   });
   console.log(JSON.stringify(results.at(-1)));
 }
@@ -481,6 +516,175 @@ const output = {
   results,
 };
 await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
+
+/** Measures one real guard-hut rocket impact through ordinary flight and weapon commands. */
+async function benchmarkCheckpointDamage(version: SortieGeneratorVersion) {
+  const runtime = createLatestSortieRuntime(42, 'relaxed', version);
+  const hut = runtime.generated.structures.find(
+    ({ id }) => id.startsWith('large-checkpoint-') && id.endsWith('-guard-hut'),
+  );
+  if (!hut) throw new Error(`Checkpoint CPU fixture ${version} has no guard hut.`);
+  const owned = new Set(hut.cells.map(({ x, y, z }) => `${x},${y},${z}`));
+  const initialOwnedCells = hut.cells.filter(
+    ({ x, y, z }) => runtime.generated.world.getVoxel(x, y, z) !== 0,
+  ).length;
+  const approachSamples: number[] = [];
+  const damageSamples: number[] = [];
+  const dirtyChunks = new Set<string>();
+  const removedOwnedCells = new Set<string>();
+  const rebuildTiming = emptyTiming();
+  let rebuildWallMs = 0;
+  let rebuildDirty: ((dirty: ReadonlySet<string>) => void) | undefined;
+  let damageFragments = 0;
+  let totalRemovedVoxels = 0;
+  let damageStep:
+    | {
+        readonly tick: number;
+        readonly stepMs: number;
+        readonly ownedCellsRemoved: number;
+        readonly removedVoxels: number;
+        readonly dirtyChunks: number;
+        readonly fragments: number;
+      }
+    | undefined;
+  let phase: 'approach' | 'damage' = 'approach';
+  let lastStepMs = 0;
+  const measured: SortieRuntime = {
+    descriptor: runtime.descriptor,
+    generated: runtime.generated,
+    terrain: runtime.terrain,
+    get snapshot() {
+      return runtime.snapshot;
+    },
+    get removedVoxels() {
+      return runtime.removedVoxels;
+    },
+    getClearance: () => runtime.getClearance(),
+    getAirfieldResponse: () => runtime.getAirfieldResponse(),
+    getSave: (savedAt) => runtime.getSave(savedAt),
+    step(command) {
+      const started = performance.now();
+      const frame = runtime.step(command);
+      lastStepMs = performance.now() - started;
+      if (phase === 'approach') {
+        approachSamples.push(lastStepMs);
+        return frame;
+      }
+      damageSamples.push(lastStepMs);
+      for (const key of frame.dirtyChunks) dirtyChunks.add(key);
+      const removed = frame.destructionCommits.flatMap(({ removedVoxels }) => removedVoxels);
+      const ownedRemoved = removed.filter(({ coordinate: { x, y, z } }) => owned.has(`${x},${y},${z}`));
+      for (const {
+        coordinate: { x, y, z },
+      } of ownedRemoved)
+        removedOwnedCells.add(`${x},${y},${z}`);
+      const fragments = frame.destructionCommits.reduce((sum, commit) => sum + commit.fragments.length, 0);
+      damageFragments += fragments;
+      totalRemovedVoxels += removed.length;
+      if (!damageStep && ownedRemoved.length > 0) {
+        damageStep = {
+          tick: frame.snapshot.combat.tick,
+          stepMs: lastStepMs,
+          ownedCellsRemoved: ownedRemoved.length,
+          removedVoxels: removed.length,
+          dirtyChunks: frame.dirtyChunks.length,
+          fragments,
+        };
+      }
+      if (frame.dirtyChunks.length > 0) rebuildDirty?.(new Set(frame.dirtyChunks));
+      return frame;
+    },
+  };
+
+  const shot = approachCheckpointStructure(measured, hut.id);
+  const center = hut.cells.reduce(
+    (sum, { x, y, z }) => ({
+      x: sum.x + ((x + 0.5) * runtime.generated.world.voxelSize) / hut.cells.length,
+      y: sum.y + ((y + 0.5) * runtime.generated.world.voxelSize) / hut.cells.length,
+      z: sum.z + ((z + 0.5) * runtime.generated.world.voxelSize) / hut.cells.length,
+    }),
+    { x: 0, y: 0, z: 0 },
+  );
+  const engine = createBenchmarkEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  const havok = await HavokPhysics({ wasmBinary });
+  scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
+  const light = new DirectionalLight('checkpoint-benchmark-sun', new Vector3(-0.72, -1.2, 0.48), scene);
+  const shadows = new ShadowGenerator(32, light);
+  const material = new StandardMaterial('checkpoint-benchmark-terrain', scene);
+  const renderer = new ChunkRenderer(scene, material, shadows, {
+    physicsColliders: true,
+    colliderTopology: 'merged',
+    shadeVoxelColors: true,
+  });
+  const world = runtime.generated.world;
+  const residency = new ChunkResidency(runtime.terrain, renderer, {
+    width: runtime.generated.mission.worldSize.x,
+    height: runtime.generated.mission.worldSize.y,
+    depth: runtime.generated.mission.worldSize.z,
+    chunkWidth: world.chunkSize * world.voxelSize,
+  });
+  const camera = createFlightCamera(scene, { x: center.x, y: center.y + 9, z: center.z });
+  scene.activeCamera = camera;
+  camera.orthoTop = 22;
+  camera.orthoBottom = -22;
+  camera.orthoLeft = (-44 * 1600) / 900 / 2;
+  camera.orthoRight = (44 * 1600) / 900 / 2;
+  const bounds = getTerrainCameraBounds(camera, world.occupiedHeightUpperBound, light.direction);
+  try {
+    residency.sync(bounds, [], true);
+    for (let frame = 0; frame < 16; frame += 1) residency.sync(bounds, []);
+    const before = resourceSnapshot(renderer, scene);
+    rebuildDirty = (dirty) => {
+      const started = performance.now();
+      addTiming(rebuildTiming, residency.rebuildDirty(dirty));
+      rebuildWallMs += performance.now() - started;
+    };
+    phase = 'damage';
+    fireCheckpointRocket(measured, shot);
+    const rocketStepMs = lastStepMs;
+    for (
+      let tick = 0;
+      tick < 120 &&
+      runtime.snapshot.status === 'active' &&
+      runtime.generated.world.getVoxel(shot.voxel.x, shot.voxel.y, shot.voxel.z) !== 0;
+      tick += 1
+    ) {
+      stepCheckpoint(measured);
+    }
+    if (!damageStep) throw new Error(`Checkpoint CPU fixture ${version} did not damage ${hut.id}.`);
+    const finalOwnedCells = hut.cells.filter(
+      ({ x, y, z }) => runtime.generated.world.getVoxel(x, y, z) !== 0,
+    ).length;
+    return {
+      seed: 42,
+      structureId: hut.id,
+      authoredCells: hut.cells.length,
+      initialOwnedCells,
+      finalOwnedCells,
+      outcome: finalOwnedCells === 0 ? 'demolished' : 'damaged',
+      approach: { steps: approachSamples.length, timings: summarizeFixedSteps(approachSamples) },
+      rocketStepMs,
+      damage: {
+        steps: damageSamples.length,
+        timings: summarizeFixedSteps(damageSamples),
+        transition: damageStep,
+        ownedCellsRemoved: removedOwnedCells.size,
+        totalRemovedVoxels,
+        dirtyChunks: dirtyChunks.size,
+        fragments: damageFragments,
+      },
+      rebuild: { wallMs: rebuildWallMs, phases: rebuildTiming },
+      before,
+      after: resourceSnapshot(renderer, scene),
+    };
+  } finally {
+    renderer.dispose();
+    scene.dispose();
+    engine.dispose();
+  }
+}
 
 /** Measures ordinary-command one-shot cargo resolution separately from subsequent idle ticks. */
 function benchmarkCargoRecovery(version: SortieGeneratorVersion) {
@@ -921,7 +1125,13 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
 }
 
 async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
-  const seed = isLargeBattlefieldGenerator(version) || isLargeOperationsGenerator(version) ? 0 : 42;
+  const seed =
+    isLargeBattlefieldGenerator(version) ||
+    isLargeOperationsGenerator(version) ||
+    isCheckpointInfrastructureGenerator(version) ||
+    isWideHoverPadsGenerator(version)
+      ? 0
+      : 42;
   const runtime = createLatestSortieRuntime(seed, 'relaxed', version);
   const initialCombat = runtime.snapshot.combat;
   if (initialCombat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION)
