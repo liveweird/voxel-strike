@@ -31,15 +31,20 @@ export interface ChunkRenderTiming {
 export interface ChunkGeometryStats {
   renderVertices: number;
   renderTriangles: number;
+  /** Prepared collision surface, regardless of whether a Havok shape is active. */
   colliderVertices: number;
   colliderTriangles: number;
+  activeColliderVertices: number;
+  activeColliderTriangles: number;
   collisionGeometryBytes: number;
+  activeCollisionGeometryBytes: number;
 }
 
 interface ChunkView {
   mesh: Mesh;
   collider: PhysicsAggregate | undefined;
   collisionMesh: Mesh | undefined;
+  collisionGeometry: MergedSurfaceMesh | undefined;
   geometryBytes: number;
   renderVertices: number;
   renderTriangles: number;
@@ -51,14 +56,24 @@ interface ChunkView {
 export interface ChunkRendererOptions {
   physicsColliders?: boolean;
   colliderTopology?: ColliderTopology;
+  /** Manual mode prepares collision geometry but installs Havok shapes only on request. */
+  colliderActivation?: 'eager' | 'manual';
   shadeVoxelColors?: boolean;
   /** Enables world-space UVs, expressed as physical world units per texture repeat. */
   terrainTextureWorldScale?: number;
 }
 
-/** Synchronous presentation adapter. Geometry and optional colliders change together. */
+export interface ChunkColliderActivationResult {
+  /** Whether an actual Havok shape was installed or disposed. */
+  readonly changed: boolean;
+  /** Synchronous Havok shape installation or disposal time. */
+  readonly elapsedMs: number;
+}
+
+/** Synchronous presentation adapter with independently controllable optional colliders. */
 export class ChunkRenderer {
   private readonly chunks = new Map<string, ChunkView>();
+  private readonly requestedColliderKeys = new Set<string>();
 
   constructor(
     private readonly scene: Scene,
@@ -96,7 +111,9 @@ export class ChunkRenderer {
     const old = this.chunks.get(key);
 
     if (geometry.indices.length === 0) {
-      const removed = this.removeChunk(key);
+      const requested = this.requestedColliderKeys.has(key);
+      const removed = this.disposeChunk(key, false);
+      if (requested) this.requestedColliderKeys.add(key);
       return { meshGenerationMs, collisionGeometryMs, ...removed };
     }
 
@@ -137,34 +154,39 @@ export class ChunkRenderer {
 
     let collider = old?.collider;
     let collisionMesh: Mesh | undefined;
-    let colliderVertices = 0;
-    let colliderTriangles = 0;
-    let collisionGeometryBytes = 0;
-    if (this.options.physicsColliders) {
+    const colliderVertices = usesMergedCollider
+      ? (collisionGeometry?.positions.length ?? 0) / 3
+      : this.options.physicsColliders
+        ? geometry.positions.length / 3
+        : 0;
+    const colliderTriangles = usesMergedCollider
+      ? (collisionGeometry?.indices.length ?? 0) / 3
+      : this.options.physicsColliders
+        ? geometry.indices.length / 3
+        : 0;
+    const collisionGeometryBytes = usesMergedCollider
+      ? (collisionGeometry?.positions.byteLength ?? 0) + (collisionGeometry?.indices.byteLength ?? 0)
+      : 0;
+    const colliderRequested =
+      this.options.colliderActivation !== 'manual' || this.requestedColliderKeys.has(key);
+    if (this.options.physicsColliders && colliderRequested) {
       const colliderStartedAt = performance.now();
       if (usesMergedCollider && collisionGeometry && collisionGeometry.indices.length > 0) {
-        collisionMesh = new Mesh(`voxel-collider-${key}`, this.scene);
-        collisionMesh.isVisible = false;
-        collisionMesh.isPickable = false;
-        collisionMesh.receiveShadows = false;
-        const collisionVertexData = new VertexData();
-        collisionVertexData.positions = collisionGeometry.positions;
-        collisionVertexData.indices = collisionGeometry.indices;
-        collisionVertexData.applyToMesh(collisionMesh, false);
+        collisionMesh = createCollisionMesh(key, collisionGeometry, this.scene);
         collider = replaceOrCreateCollider(collider, mesh, collisionMesh, this.scene);
-        colliderVertices = collisionGeometry.positions.length / 3;
-        colliderTriangles = collisionGeometry.indices.length / 3;
-        collisionGeometryBytes =
-          collisionGeometry.positions.byteLength + collisionGeometry.indices.byteLength;
       } else if (!usesMergedCollider) {
         collider = replaceOrCreateCollider(collider, mesh, mesh, this.scene);
-        colliderVertices = geometry.positions.length / 3;
-        colliderTriangles = geometry.indices.length / 3;
       } else {
         collider?.dispose();
         collider = undefined;
       }
       old?.collisionMesh?.dispose();
+      colliderRebuildMs += performance.now() - colliderStartedAt;
+    } else if (old?.collider || old?.collisionMesh) {
+      const colliderStartedAt = performance.now();
+      old.collider?.dispose();
+      old.collisionMesh?.dispose();
+      collider = undefined;
       colliderRebuildMs += performance.now() - colliderStartedAt;
     }
 
@@ -172,6 +194,7 @@ export class ChunkRenderer {
       mesh,
       collider,
       collisionMesh,
+      collisionGeometry,
       geometryBytes: geometryByteLength(geometry, normals, textureCoordinates),
       renderVertices: geometry.positions.length / 3,
       renderTriangles: geometry.indices.length / 3,
@@ -194,13 +217,31 @@ export class ChunkRenderer {
     return bytes;
   }
 
+  /** Collision buffers retained by currently installed Havok shapes, without double-counting visible buffers. */
+  get trackedActiveCollisionGeometryBytes(): number {
+    let bytes = 0;
+    for (const chunk of this.chunks.values()) {
+      if (chunk.collider) bytes += chunk.collisionGeometryBytes;
+    }
+    return bytes;
+  }
+
+  get activeColliderCount(): number {
+    let count = 0;
+    for (const chunk of this.chunks.values()) count += Number(chunk.collider !== undefined);
+    return count;
+  }
+
   getGeometryStats(): ChunkGeometryStats {
     const stats: ChunkGeometryStats = {
       renderVertices: 0,
       renderTriangles: 0,
       colliderVertices: 0,
       colliderTriangles: 0,
+      activeColliderVertices: 0,
+      activeColliderTriangles: 0,
       collisionGeometryBytes: 0,
+      activeCollisionGeometryBytes: 0,
     };
     for (const chunk of this.chunks.values()) {
       stats.renderVertices += chunk.renderVertices;
@@ -208,12 +249,49 @@ export class ChunkRenderer {
       stats.colliderVertices += chunk.colliderVertices;
       stats.colliderTriangles += chunk.colliderTriangles;
       stats.collisionGeometryBytes += chunk.collisionGeometryBytes;
+      if (chunk.collider) {
+        stats.activeColliderVertices += chunk.colliderVertices;
+        stats.activeColliderTriangles += chunk.colliderTriangles;
+        stats.activeCollisionGeometryBytes += chunk.collisionGeometryBytes;
+      }
     }
     return stats;
   }
 
+  /**
+   * Changes the requested collider state in manual mode. Empty or not-yet-admitted
+   * chunks remember an active request until rebuilt or explicitly evicted. `changed`
+   * reports an actual Havok shape transition, not merely a requested-state change.
+   */
+  setChunkColliderActive(key: string, active: boolean): ChunkColliderActivationResult {
+    if (!this.options.physicsColliders || this.options.colliderActivation !== 'manual') {
+      throw new Error('Manual collider activation requires physicsColliders and colliderActivation: manual.');
+    }
+    const requested = this.requestedColliderKeys.has(key);
+    if (requested === active) return { changed: false, elapsedMs: 0 };
+    if (active) this.requestedColliderKeys.add(key);
+    else this.requestedColliderKeys.delete(key);
+
+    const chunk = this.chunks.get(key);
+    if (!chunk) return { changed: false, elapsedMs: 0 };
+    const wasActive = chunk.collider !== undefined;
+    const startedAt = performance.now();
+    if (active) this.activateCollider(key, chunk);
+    else this.deactivateCollider(chunk);
+    const changed = wasActive !== (chunk.collider !== undefined);
+    return { changed, elapsedMs: changed ? performance.now() - startedAt : 0 };
+  }
+
   /** Releases a derived chunk without modifying the authoritative voxel source. */
   removeChunk(key: string): Pick<ChunkRenderTiming, 'meshUpdateMs' | 'colliderRebuildMs'> {
+    return this.disposeChunk(key, true);
+  }
+
+  private disposeChunk(
+    key: string,
+    clearColliderRequest: boolean,
+  ): Pick<ChunkRenderTiming, 'meshUpdateMs' | 'colliderRebuildMs'> {
+    if (clearColliderRequest) this.requestedColliderKeys.delete(key);
     const chunk = this.chunks.get(key);
     if (!chunk) return { meshUpdateMs: 0, colliderRebuildMs: 0 };
     const colliderStartedAt = performance.now();
@@ -228,13 +306,46 @@ export class ChunkRenderer {
     return { meshUpdateMs: performance.now() - updateStartedAt, colliderRebuildMs };
   }
 
+  private activateCollider(key: string, chunk: ChunkView): void {
+    if (chunk.collider) return;
+    if (this.options.colliderTopology === 'merged') {
+      const geometry = chunk.collisionGeometry;
+      if (!geometry || geometry.indices.length === 0) return;
+      const collisionMesh = createCollisionMesh(key, geometry, this.scene);
+      chunk.collider = replaceOrCreateCollider(undefined, chunk.mesh, collisionMesh, this.scene);
+      chunk.collisionMesh = collisionMesh;
+      return;
+    }
+    chunk.collider = replaceOrCreateCollider(undefined, chunk.mesh, chunk.mesh, this.scene);
+  }
+
+  private deactivateCollider(chunk: ChunkView): void {
+    chunk.collider?.dispose();
+    chunk.collisionMesh?.dispose();
+    chunk.collider = undefined;
+    chunk.collisionMesh = undefined;
+  }
+
   get residentMeshCount(): number {
     return this.chunks.size;
   }
 
   dispose(): void {
     for (const key of this.chunks.keys()) this.removeChunk(key);
+    this.requestedColliderKeys.clear();
   }
+}
+
+function createCollisionMesh(key: string, geometry: MergedSurfaceMesh, scene: Scene): Mesh {
+  const collisionMesh = new Mesh(`voxel-collider-${key}`, scene);
+  collisionMesh.isVisible = false;
+  collisionMesh.isPickable = false;
+  collisionMesh.receiveShadows = false;
+  const collisionVertexData = new VertexData();
+  collisionVertexData.positions = geometry.positions;
+  collisionVertexData.indices = geometry.indices;
+  collisionVertexData.applyToMesh(collisionMesh, false);
+  return collisionMesh;
 }
 
 /** Keeps the static body registered while replacing only its authored mesh shape. */

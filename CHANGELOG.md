@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Optional debris-region terrain collider activation with independent prepared greedy geometry, synchronous dirty updates, and separate admission/activation diagnostics.
+
 ## [0.39.0] - 2026-12-22
 
 ### Added
