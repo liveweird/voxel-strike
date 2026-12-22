@@ -26,6 +26,8 @@ async function measureTacticalMapLayout(map: Locator) {
         mapRight: mapBounds.right,
         legendLeft: legendBounds.left,
         legendRight: legendBounds.right,
+        mapTop: mapBounds.top,
+        missionBottom: missionBounds.bottom,
         legendClientWidth: legendElement.clientWidth,
         legendScrollWidth: legendElement.scrollWidth,
       },
@@ -93,6 +95,17 @@ for (const viewport of [
     });
     await expect(page.locator('#explosive-key')).toBeVisible();
     await expectTacticalMapLayout(map);
+
+    await page.goto('/?seed=67&generator=1.40.0&rules=1.13.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.40.0', {
+      timeout: 90_000,
+    });
+    await expect(page.locator('#objective-list li')).toHaveCount(5);
+    await expect(page.locator('#objective-list li[data-objective-status="locked"]')).toHaveCount(3);
+    await expectTacticalMapLayout(map);
+    await page.screenshot({
+      path: testInfo.outputPath(`installation-objectives-${viewport.width}x${viewport.height}.png`),
+    });
 
     if (viewport.width === 1280) {
       await page.goto('/?seed=43&generator=1.6.0&rules=1.4.0');

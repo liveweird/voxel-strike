@@ -13,6 +13,7 @@ import {
   STABILIZED_COLLISION_SORTIE_RULES_VERSION,
   CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
   EXPLOSIVE_SORTIE_RULES_VERSION,
+  OPERATIONS_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -194,6 +195,42 @@ describe('versioned sortie rules', () => {
     expectRecursivelyFrozen(explosive);
   });
 
+  it.each([
+    ['relaxed', undefined],
+    ['standard', { armor: 100, fuelTicks: 9_000, cannonAmmo: 90, rockets: 4 }],
+    ['veteran', { armor: 100, fuelTicks: 7_800, cannonAmmo: 70, rockets: 3 }],
+  ] as const)('pairs operations rules with the measured %s resource budget', (difficulty, initial) => {
+    const operations = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.40.0'));
+    const explosive = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.36.0'));
+
+    expect(operations.descriptor.rulesVersion).toBe(OPERATIONS_SORTIE_RULES_VERSION);
+    expect(operations.combat).toEqual(explosive.combat);
+    if (initial === undefined) {
+      expect(operations.resourceBudget).toBeUndefined();
+    } else {
+      expect(operations.resourceBudget).toEqual({
+        ...explosive.resourceBudget,
+        initial,
+      });
+    }
+    expectRecursivelyFrozen(operations);
+  });
+
+  it('rejects operations rules on published explosive generators and explosive rules on operations generators', () => {
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.36.0'),
+        rulesVersion: OPERATIONS_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.36\.0 and rules 1\.13\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.40.0'),
+        rulesVersion: EXPLOSIVE_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.40\.0 and rules 1\.12\.0/);
+  });
+
   it.each(DIFFICULTIES)('adds only the strategic defense profile on %s', (difficulty) => {
     const historical = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.10.0'));
     const modern = resolveSortieRules(latestSortieDescriptor(1, difficulty, '1.12.0'));
@@ -364,6 +401,10 @@ describe('versioned sortie rules', () => {
       '1.37.0/1.12.0',
       '1.38.0/1.12.0',
       '1.39.0/1.12.0',
+      '1.40.0/1.13.0',
+      '1.41.0/1.13.0',
+      '1.42.0/1.13.0',
+      '1.43.0/1.13.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -378,6 +419,7 @@ describe('versioned sortie rules', () => {
       STABILIZED_COLLISION_SORTIE_RULES_VERSION,
       CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
       EXPLOSIVE_SORTIE_RULES_VERSION,
+      OPERATIONS_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

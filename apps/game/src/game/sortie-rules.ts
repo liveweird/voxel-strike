@@ -28,6 +28,10 @@ import {
   EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION,
   EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
+  OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
+  OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  OPERATIONS_FOREST_FINE_GENERATOR_VERSION,
   HOSTILE_FINE_GENERATOR_VERSION,
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
@@ -66,7 +70,8 @@ export const HOSTILE_SORTIE_RULES_VERSION = '1.9.0';
 export const STABILIZED_COLLISION_SORTIE_RULES_VERSION = '1.10.0';
 export const CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION = '1.11.0';
 export const EXPLOSIVE_SORTIE_RULES_VERSION = '1.12.0';
-export const LATEST_SORTIE_RULES_VERSION = EXPLOSIVE_SORTIE_RULES_VERSION;
+export const OPERATIONS_SORTIE_RULES_VERSION = '1.13.0';
+export const LATEST_SORTIE_RULES_VERSION = OPERATIONS_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -84,7 +89,8 @@ export type SortieRulesVersion =
   | typeof HOSTILE_SORTIE_RULES_VERSION
   | typeof STABILIZED_COLLISION_SORTIE_RULES_VERSION
   | typeof CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
-  | typeof EXPLOSIVE_SORTIE_RULES_VERSION;
+  | typeof EXPLOSIVE_SORTIE_RULES_VERSION
+  | typeof OPERATIONS_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -321,6 +327,17 @@ const CALIBRATED_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieRes
   },
 });
 
+const OPERATIONS_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieResourceBudget>>> = deepFreeze({
+  standard: {
+    ...CALIBRATED_RESOURCE_BUDGETS.standard!,
+    initial: { armor: 100, fuelTicks: 9_000, cannonAmmo: 90, rockets: 4 },
+  },
+  veteran: {
+    ...CALIBRATED_RESOURCE_BUDGETS.veteran!,
+    initial: { armor: 100, fuelTicks: 7_800, cannonAmmo: 70, rockets: 3 },
+  },
+});
+
 /** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
 function groundThreatProfiles(
   base: Readonly<CombatConfig['threat']>,
@@ -427,7 +444,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION &&
         isCalibratedDifficultyGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION &&
-        isExplosiveGenerator(descriptor.generatorVersion));
+        isExplosiveGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION &&
+        isOperationsGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -460,11 +479,15 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = CALIBRATED_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION)
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION)
+    combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
-    resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
-      ? CALIBRATED_RESOURCE_BUDGETS[resolved.difficulty]
-      : undefined;
+    resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION
+      ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
+      : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
+        ? CALIBRATED_RESOURCE_BUDGETS[resolved.difficulty]
+        : undefined;
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -487,11 +510,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === HOSTILE_SORTIE_RULES_VERSION ||
     value === STABILIZED_COLLISION_SORTIE_RULES_VERSION ||
     value === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
-    value === EXPLOSIVE_SORTIE_RULES_VERSION
+    value === EXPLOSIVE_SORTIE_RULES_VERSION ||
+    value === OPERATIONS_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isOperationsGenerator(version)) return OPERATIONS_SORTIE_RULES_VERSION;
   if (isExplosiveGenerator(version)) return EXPLOSIVE_SORTIE_RULES_VERSION;
   if (isCalibratedDifficultyGenerator(version)) return CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
   if (isHostileGenerator(version)) return HOSTILE_SORTIE_RULES_VERSION;
@@ -501,6 +526,15 @@ export function defaultRulesForGenerator(version: SortieGeneratorVersion): Sorti
   if (isAerialGenerator(version)) return AERIAL_SORTIE_RULES_VERSION;
   if (isDetailedGenerator(version)) return COLLISION_SORTIE_RULES_VERSION;
   return isPatrolRulesGenerator(version) ? PATROL_SORTIE_RULES_VERSION : VARIED_SORTIE_RULES_VERSION;
+}
+
+export function isOperationsGenerator(version: SortieGeneratorVersion): boolean {
+  return (
+    version === OPERATIONS_DESERT_FINE_GENERATOR_VERSION ||
+    version === OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === OPERATIONS_FOREST_FINE_GENERATOR_VERSION ||
+    version === OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  );
 }
 
 function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
@@ -514,6 +548,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isOperationsGenerator(version) &&
     !isExplosiveGenerator(version) &&
     (isDesertDetailGenerator(version) || isForestGenerator(version) || isExpandedGenerator(version))
   );

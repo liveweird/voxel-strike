@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { createCombatSession } from '../src/combat/session.js';
 import type { CombatEnvironment, CombatFrame, CombatSession } from '../src/combat/types.js';
 import type { FlightEnvironment } from '../src/types.js';
-import { createSortieSession } from '../src/mission/session.js';
+import { createSortieSession, isObjectiveAvailable } from '../src/mission/session.js';
 import type { MissionConfig } from '../src/mission/types.js';
 
 const IDLE: FlightInput = {
@@ -126,6 +126,143 @@ class FakeCombatSession implements CombatSession {
 }
 
 describe('mission objective progression', () => {
+  it('evaluates deeply readonly objective prerequisites from authoritative progress', () => {
+    const objectives = [
+      {
+        id: 'rescue-aircrew',
+        type: 'rescue',
+        personId: 'aircrew-one',
+        pickupPosition: { x: 10, y: 0, z: 10 },
+        prerequisiteIds: ['secure-airfield'],
+      },
+      {
+        id: 'retrieve-intel',
+        type: 'retrieve',
+        itemId: 'intel-case',
+        pickupPosition: { x: 10, y: 0, z: 10 },
+        prerequisiteIds: ['secure-base'],
+      },
+    ] as const;
+    const progress = [
+      { id: 'secure-airfield', status: 'complete' },
+      { id: 'secure-base', status: 'pending' },
+    ] as const;
+
+    expect(isObjectiveAvailable(objectives[0], progress)).toBe(true);
+    expect(isObjectiveAvailable(objectives[1], progress)).toBe(false);
+    expect(isObjectiveAvailable({ ...objectives[0], prerequisiteIds: undefined }, progress)).toBe(true);
+  });
+
+  it('unlocks a gated interaction on the tick after its destroy objective completes', () => {
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        {
+          id: 'rescue-aircrew',
+          type: 'rescue',
+          personId: 'aircrew-one',
+          pickupPosition: { x: 10, y: 0, z: 10 },
+          prerequisiteIds: ['secure-airfield'],
+        },
+        {
+          id: 'secure-airfield',
+          type: 'destroy',
+          targetIds: ['target-one'],
+          requiredCount: 1,
+        },
+      ],
+    };
+    const combat = new FakeCombatSession(BASE_COMBAT, (snapshot) => {
+      snapshot.threats[0]!.armor = 0;
+      return [];
+    });
+    const session = createSortieSession(mission, combat, FLAT_ENVIRONMENT, {
+      ...FAST_CONFIG,
+      objectiveInteractionTicks: 1,
+      extractionInteractionTicks: 1,
+    });
+
+    const defenseCleared = session.step(command(1, { hover: true, interact: true }));
+    expect(defenseCleared.snapshot.objectives).toEqual([
+      expect.objectContaining({ id: 'rescue-aircrew', status: 'pending', interactionTicks: 0 }),
+      expect.objectContaining({ id: 'secure-airfield', status: 'complete' }),
+    ]);
+    expect(
+      defenseCleared.events
+        .filter((event) => event.type === 'objective-completed')
+        .map(({ objectiveId }) => objectiveId),
+    ).toEqual(['secure-airfield']);
+
+    const rescueCompleted = session.step(command(2, { hover: true, interact: true }));
+    expect(rescueCompleted.snapshot.objectives[0]).toMatchObject({
+      id: 'rescue-aircrew',
+      status: 'complete',
+      interactionTicks: 1,
+    });
+    expect(rescueCompleted.events.map(({ type }) => type)).toEqual([
+      'objective-completed',
+      'sortie-completed',
+    ]);
+  });
+
+  it('unlocks each site interaction only from its own defense objective', () => {
+    const combatState = structuredClone(BASE_COMBAT);
+    combatState.threats.push({
+      ...combatState.threats[0]!,
+      id: 'target-two',
+      position: { x: 70, y: 1, z: 70 },
+    });
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      extractionPosition: { x: 80, y: 0, z: 80 },
+      objectives: [
+        {
+          id: 'rescue-aircrew',
+          type: 'rescue',
+          personId: 'aircrew-one',
+          pickupPosition: { x: 10, y: 0, z: 10 },
+          prerequisiteIds: ['secure-airfield'],
+        },
+        {
+          id: 'retrieve-intel',
+          type: 'retrieve',
+          itemId: 'intel-case',
+          pickupPosition: { x: 10, y: 0, z: 10 },
+          prerequisiteIds: ['secure-base'],
+        },
+        {
+          id: 'secure-airfield',
+          type: 'destroy',
+          targetIds: ['target-one'],
+          requiredCount: 1,
+        },
+        {
+          id: 'secure-base',
+          type: 'destroy',
+          targetIds: ['target-two'],
+          requiredCount: 1,
+        },
+      ],
+    };
+    const combat = new FakeCombatSession(combatState, (snapshot) => {
+      snapshot.threats[0]!.armor = 0;
+      return [];
+    });
+    const session = createSortieSession(mission, combat, FLAT_ENVIRONMENT, {
+      ...FAST_CONFIG,
+      objectiveInteractionTicks: 1,
+    });
+
+    session.step(command(1, { hover: true, interact: true }));
+    const frame = session.step(command(2, { hover: true, interact: true }));
+    expect(frame.snapshot.objectives).toEqual([
+      expect.objectContaining({ id: 'rescue-aircrew', status: 'complete' }),
+      expect.objectContaining({ id: 'retrieve-intel', status: 'pending', interactionTicks: 0 }),
+      expect.objectContaining({ id: 'secure-airfield', status: 'complete' }),
+      expect.objectContaining({ id: 'secure-base', status: 'pending' }),
+    ]);
+  });
+
   it('completes a destroy objective once and does not emit it again', () => {
     const combat = new FakeCombatSession(BASE_COMBAT, (snapshot, command) => {
       if (command.tick === 1) snapshot.threats[0]!.armor = 0;

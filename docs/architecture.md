@@ -110,6 +110,8 @@ Expanded installation generators 1.32–1.35 compose the existing camp and hydro
 
 Explosive installation generators 1.36–1.39 add independently owned fuel tanks and ammunition stores to the existing sites. Rules 1.12 add deterministic loss thresholds, fixed-tick ignition and a bounded detonation schedule, with registered structure removal and radial damage flowing through the same authoritative destruction commits and derived collider refresh. Combat and sortie snapshots use format 3 for hazard state; the save descriptor and command stream retain format 2.0. The terrain adapter tracks only explicit explosive ownership, and presentation derives burning, map indicators and secondary effects from snapshots and events. [ADR 0021](adr/0021-versioned-explosive-infrastructure.md).
 
+Expanded operation generators 1.40–1.43 and rules 1.13 add two independent site defense and recovery chains. The mission definition owns optional labels and destroy prerequisites; mission progression captures prerequisite completion at tick start, then HUD, world markers, tactical map and waypoint selection derive availability from authoritative progress. The previous generator/rule pairs and replay formats retain their behavior. [ADR 0022](adr/0022-versioned-installation-operations.md).
+
 ## Future co-op boundary
 
 The command, snapshot and ordered event boundary is the intended seam for future co-op. Stable player IDs and tick-addressed commands already exist. The current runtime is single-player and local. There is no transport, replication, rollback, host migration or network authority implementation.

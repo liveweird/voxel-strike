@@ -55,6 +55,9 @@ function isWithinWorldBounds(position: MissionPosition, size: MissionWorldSize):
 function validateMissionSemantics(mission: MissionDefinition): string[] {
   const issues: string[] = [];
   const objectiveIds = new Set<string>();
+  const destroyObjectiveIds = new Set(
+    mission.objectives.filter((objective) => objective.type === 'destroy').map((objective) => objective.id),
+  );
 
   const checkPosition = (path: string, position: MissionPosition): void => {
     if (!isWithinWorldBounds(position, mission.worldSize)) {
@@ -81,6 +84,13 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
     }
     if (objective.type === 'rescue' || objective.type === 'retrieve') {
       checkPosition(`${path}/pickupPosition`, objective.pickupPosition);
+      objective.prerequisiteIds?.forEach((prerequisiteId, prerequisiteIndex) => {
+        if (!destroyObjectiveIds.has(prerequisiteId)) {
+          issues.push(
+            `${path}/prerequisiteIds/${prerequisiteIndex} must reference a destroy objective: ${prerequisiteId}`,
+          );
+        }
+      });
     }
   });
   return issues;

@@ -108,3 +108,52 @@ describe('mission waypoint presentation', () => {
     });
   });
 });
+
+it('guides operations toward the nearest available site and never selects a locked pickup', () => {
+  const runtime = createSortieRuntimeFromDescriptor({
+    saveFormatVersion: '2.0.0',
+    seed: 42,
+    generatorId: 'desert-sortie-generator',
+    generatorVersion: '1.40.0',
+    rulesVersion: '1.13.0',
+    difficulty: 'standard',
+  });
+  const { generated, snapshot: initial } = runtime;
+  if (initial.formatVersion !== '3.0.0') throw new Error('Expected explosive sortie snapshot');
+  const pickup = generated.mission.objectives.find(({ type }) => type === 'retrieve');
+  if (pickup?.type !== 'retrieve') throw new Error('Expected base intelligence pickup');
+  const defense = generated.mission.objectives.find(({ id }) => pickup.prerequisiteIds?.includes(id));
+  if (defense?.type !== 'destroy') throw new Error('Expected base defense prerequisite');
+  const target = initial.combat.threats.find(({ id }) => defense.targetIds.includes(id));
+  if (!target) throw new Error('Expected base defender');
+  const atBase = {
+    ...initial,
+    combat: {
+      ...initial.combat,
+      flight: { ...initial.combat.flight, position: target.position },
+    },
+  };
+  expect(selectWaypoint(generated, atBase).id).toBe(target.id);
+  expect(selectWaypoint(generated, atBase).id).not.toBe(pickup.id);
+  const cleared = {
+    ...atBase,
+    combat: {
+      ...atBase.combat,
+      flight: { ...atBase.combat.flight, position: pickup.pickupPosition },
+      threats: atBase.combat.threats.map((threat) => ({
+        ...threat,
+        armor: defense.targetIds.includes(threat.id) ? 0 : threat.armor,
+      })),
+    },
+    objectives: atBase.objectives.map((objective) => ({
+      ...objective,
+      status: objective.id === defense.id ? ('complete' as const) : objective.status,
+    })),
+  };
+  expect(selectWaypoint(generated, cleared)).toMatchObject({
+    id: pickup.id,
+    kind: 'objective',
+    name: pickup.label,
+    position: pickup.pickupPosition,
+  });
+});

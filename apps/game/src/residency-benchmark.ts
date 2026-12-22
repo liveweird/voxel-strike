@@ -18,6 +18,10 @@ import {
   EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   EXPLOSIVE_FOREST_FINE_GENERATOR_VERSION,
   EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
+  OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  OPERATIONS_FOREST_FINE_GENERATOR_VERSION,
+  OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   BASE_DESERT_FINE_GENERATOR_VERSION,
   BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
@@ -47,7 +51,8 @@ import {
   type SortieInput,
 } from '@voxel-strike/contracts';
 import { igniteNearestExplosive } from './game/explosive-chain-pilot.js';
-import { createLatestSortieRuntime } from './game/sortie-replay.js';
+import { createLatestSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
+import { flyReferenceSortie } from './game/sortie-balance-pilot.js';
 import { ChunkRenderer, type ChunkRenderTiming } from './chunk-renderer.js';
 import { SortieTerrain } from './game/sortie-terrain.js';
 import { ChunkResidency, type HorizontalBounds, type ResidencySource } from './game/chunk-residency.js';
@@ -199,6 +204,30 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 1,
   },
+  {
+    id: 'operations-desert-fine-256',
+    version: OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'operations-desert-extra-fine-256',
+    version: OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'operations-forest-fine-256',
+    version: OPERATIONS_FOREST_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'operations-forest-extra-fine-256',
+    version: OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -317,7 +346,14 @@ for (const benchmarkCase of selected) {
   const explosiveChain = generated.combat.explosives
     ? await benchmarkExplosiveChain(benchmarkCase.version)
     : undefined;
-  results.push({ ...result, ...(explosiveChain === undefined ? {} : { explosiveChain }) });
+  const referenceFlight = generated.combat.explosives
+    ? benchmarkReferenceFlight(benchmarkCase.version)
+    : undefined;
+  results.push({
+    ...result,
+    ...(explosiveChain === undefined ? {} : { explosiveChain }),
+    ...(referenceFlight === undefined ? {} : { referenceFlight }),
+  });
   console.log(JSON.stringify(results.at(-1)));
 }
 
@@ -335,10 +371,72 @@ const output = {
     'The localized blast edits only the authoritative base tile and rebuilds its dirty chunks, matching a localized edit rather than multiplying the same edit across tiles.',
     'Residency always uses the production paired render/collision path; eagerGeometryMode controls only the eager comparison.',
     'Explosive chain fixture uses seed 42, normal deterministic combat commands and a warmed camera footprint centered on the selected installation. Post-ignition ticks are processed in eight-tick batches before synchronous dirty rebuild.',
+    'Reference flight measures seed 42 Standard authoritative step wall time excluding the pilot policy and Babylon rendering. Historical and operations pilots follow their respective mission objectives.',
   ],
   results,
 };
 await writeFile(options.output, `${JSON.stringify(output, null, 2)}\n`);
+
+function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
+  const runtime = createLatestSortieRuntime(42, 'standard', version);
+  const samples: number[] = [];
+  const destructionSamples: number[] = [];
+  let peakProjectiles = 0;
+  let peakDirtyChunks = 0;
+  let secondaryDetonations = 0;
+  const initialThreatCount = runtime.snapshot.combat.threats.length;
+  // Observe the existing command boundary without changing the pilot or authoritative state.
+  const measured: SortieRuntime = {
+    descriptor: runtime.descriptor,
+    generated: runtime.generated,
+    terrain: runtime.terrain,
+    get snapshot() {
+      return runtime.snapshot;
+    },
+    get removedVoxels() {
+      return runtime.removedVoxels;
+    },
+    step(command) {
+      const started = performance.now();
+      const frame = runtime.step(command);
+      const duration = performance.now() - started;
+      samples.push(duration);
+      if (frame.dirtyChunks.length > 0) destructionSamples.push(duration);
+      peakDirtyChunks = Math.max(peakDirtyChunks, frame.dirtyChunks.length);
+      peakProjectiles = Math.max(peakProjectiles, frame.snapshot.combat.projectiles.length);
+      secondaryDetonations += frame.events.filter(({ type }) => type === 'infrastructure-detonated').length;
+      return frame;
+    },
+    getClearance: () => runtime.getClearance(),
+    getSave: (savedAt) => runtime.getSave(savedAt),
+  };
+  const { metrics } = flyReferenceSortie(measured);
+  if (runtime.snapshot.status !== 'succeeded')
+    throw new Error(`Reference flight ${version} failed: ${runtime.snapshot.status}`);
+  const summarize = (durations: readonly number[]) => {
+    const sorted = [...durations].sort((a, b) => a - b);
+    const percentile = (fraction: number) =>
+      sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))] ?? 0;
+    return {
+      samples: sorted.length,
+      p50Ms: percentile(0.5),
+      p95Ms: percentile(0.95),
+      p99Ms: percentile(0.99),
+      maxMs: sorted.at(-1) ?? 0,
+    };
+  };
+  return {
+    ...metrics,
+    initialThreatCount,
+    objectiveCount: runtime.snapshot.objectives.length,
+    stepTimings: summarize(samples),
+    destructionStepTimings: summarize(destructionSamples),
+    peakProjectiles,
+    peakDirtyChunks,
+    secondaryDetonations,
+    removedVoxels: runtime.removedVoxels,
+  };
+}
 
 async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
   const runtime = createLatestSortieRuntime(42, 'relaxed', version);

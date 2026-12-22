@@ -9,7 +9,12 @@ import { GENERATOR_ID } from '@voxel-strike/generation';
 import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
 import { createSortieRuntimeFromDescriptor, type SortieRuntime } from './game/sortie-replay.js';
-import { CURRENT_SAVE_FORMAT_VERSION, DIFFICULTIES, latestSortieDescriptor } from './game/sortie-rules.js';
+import {
+  CURRENT_SAVE_FORMAT_VERSION,
+  DIFFICULTIES,
+  isOperationsGenerator,
+  latestSortieDescriptor,
+} from './game/sortie-rules.js';
 import {
   resolveSweepVersions,
   type SweepGeneratorVersion,
@@ -260,7 +265,18 @@ function validateCompletedResult(
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
   }
-  if (result.disabledThreats !== result.threatsTotal) {
+  if (isOperationsGenerator(descriptor.generatorVersion)) {
+    const requiredTargetIds = new Set(
+      generated.mission.objectives.flatMap((objective) =>
+        objective.type === 'destroy' ? objective.targetIds : [],
+      ),
+    );
+    const disabledTargets = new Set(metrics.disabledTargets ?? []);
+    const missingTargets = [...requiredTargetIds].filter((id) => !disabledTargets.has(id));
+    if (missingTargets.length > 0) {
+      return `Required operation targets remained active: ${missingTargets.join(', ')}.`;
+    }
+  } else if (result.disabledThreats !== result.threatsTotal) {
     return `Only ${result.disabledThreats}/${result.threatsTotal} threats were disabled.`;
   }
   return undefined;
