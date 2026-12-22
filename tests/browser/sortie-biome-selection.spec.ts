@@ -96,13 +96,13 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(biome.locator('option[value="forest"]')).toBeDisabled();
   await expect(detail.locator('option[value="1.21.0"]')).toBeDisabled();
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
-  await expect(status).toHaveAttribute('data-generator-version', '1.58.0', { timeout: 300_000 });
-  await expect(status).toHaveAttribute('data-rules-version', '1.19.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.59.0', { timeout: 300_000 });
+  await expect(status).toHaveAttribute('data-rules-version', '1.20.0');
   await expect(status).toHaveAttribute('data-battlefield-size', 'large');
   await expect(status).toHaveAttribute('data-world-width', '512');
   await expect(status).toHaveAttribute('data-voxel-size', '0.5');
   await expect(page.locator('#mission-mode')).toContainText('Large experimental');
-  await expect(page).toHaveURL(/generator=1\.58\.0/);
+  await expect(page).toHaveURL(/generator=1\.59\.0/);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
   await page.reload();
@@ -110,6 +110,6 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(battlefield).toHaveValue('large');
   await expect(biome).toHaveValue('desert');
   await expect(detail).toHaveValue('1.20.0');
-  await expect(status).toHaveAttribute('data-generator-version', '1.58.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.59.0');
   await expect(status).toHaveAttribute('data-world-width', '512');
 });

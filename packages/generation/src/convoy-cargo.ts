@@ -17,9 +17,7 @@ export function addConvoyCargo(sortie: GeneratedSortie): GeneratedSortie {
     throw new Error('Generated sortie already contains convoy cargo.');
   }
 
-  const excludedAreas = sortie.landmarks
-    .filter(({ kind }) => kind === 'spawn' || kind === 'extraction' || kind === 'objective')
-    .map(({ position, radius }) => ({ position: { ...position }, radius }));
+  const excludedAreas = cargoExcludedAreas(sortie);
   const cargo: CargoDropDefinition = {
     carrierId: carrier.id,
     supplyId: CARGO_SUPPLY_ID,
@@ -40,4 +38,21 @@ export function addConvoyCargo(sortie: GeneratedSortie): GeneratedSortie {
       cargoDrops: [cargo],
     },
   };
+}
+
+/** Refreshes protected areas after an explicitly versioned pickup placement change. */
+export function refreshConvoyCargoExclusions(sortie: GeneratedSortie): GeneratedSortie {
+  const cargoDrops = sortie.combat.cargoDrops;
+  if (!cargoDrops?.length) return sortie;
+  const excludedAreas = cargoExcludedAreas(sortie);
+  return {
+    ...sortie,
+    combat: { ...sortie.combat, cargoDrops: cargoDrops.map((drop) => ({ ...drop, excludedAreas })) },
+  };
+}
+
+function cargoExcludedAreas(sortie: GeneratedSortie): NonNullable<CargoDropDefinition['excludedAreas']> {
+  return sortie.landmarks
+    .filter(({ kind }) => kind === 'spawn' || kind === 'extraction' || kind === 'objective')
+    .map(({ position, radius }) => ({ position: { ...position }, radius }));
 }

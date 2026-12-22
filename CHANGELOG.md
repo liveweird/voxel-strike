@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-22
+
+### Added
+
+- Experimental Large Desert Fine generator 1.59 with rules 1.20 introduces wider grade-supported installation rescue and intelligence pickup pads where placement is safe. A flat core and protected rotor clearance area allow more forgiving settled off-center hover interactions while preserving the flight model and combat/resource tuning.
+- Earlier Large generators and save identities remain supported.
+
 ## [0.48.0] - 2026-12-22
 
 ### Added

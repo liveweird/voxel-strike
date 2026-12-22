@@ -28,6 +28,7 @@ import {
   AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
   AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
+  WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
@@ -52,6 +53,7 @@ import {
   generateSortie,
   isExpandedGenerator,
   isCheckpointInfrastructureGenerator,
+  isWideHoverPadsGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   type GeneratedSortie,
@@ -302,6 +304,12 @@ const CASES: readonly BenchmarkCase[] = [
   {
     id: 'checkpoint-infrastructure-desert-fine-512',
     version: CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 512,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'wide-hover-pads-desert-fine-512',
+    version: WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
     physicalSize: 512,
     tilesPerAxis: 1,
   },
@@ -1120,7 +1128,8 @@ async function benchmarkExplosiveChain(version: SortieGeneratorVersion) {
   const seed =
     isLargeBattlefieldGenerator(version) ||
     isLargeOperationsGenerator(version) ||
-    isCheckpointInfrastructureGenerator(version)
+    isCheckpointInfrastructureGenerator(version) ||
+    isWideHoverPadsGenerator(version)
       ? 0
       : 42;
   const runtime = createLatestSortieRuntime(seed, 'relaxed', version);

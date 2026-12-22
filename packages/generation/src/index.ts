@@ -56,6 +56,7 @@ export {
   LARGE_DESERT_FINE_GENERATOR_VERSION,
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
+  WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -71,12 +72,14 @@ export {
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   isCheckpointInfrastructureGenerator,
+  isWideHoverPadsGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
 export { addAirfieldResponse } from './airfield-response.js';
 export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';
+export { addWideInstallationHoverPads } from './wide-installation-hover-pads.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 export {
   addInstallationOperations,
