@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "workload": {
+    "id": "sortie-reference-pilot-seed-sweep-v2",
+    "seeds": [
+      0,
+      5,
+      8,
+      11,
+      42,
+      43,
+      67,
+      4294967295
+    ],
+    "difficulties": [
+      "relaxed",
+      "standard",
+      "veteran"
+    ],
+    "generatorVersion": "1.46.0",
+    "seedCount": 8,
+    "runCount": 24
+  },
+  "identity": {
+    "gameVersion": "0.42.0",
+    "nodeVersion": "v24.24.0",
+    "platform": "linux",
+    "architecture": "arm64",
+    "saveFormatVersion": "2.0.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.46.0",
+    "rulesVersion": "1.14.0"
+  },
+  "summary": {
+    "succeeded": 24,
+    "failed": 0,
+    "elapsedMs": 141168.935,
+    "perRunMs": {
+      "minimum": 4706.116,
+      "p50": 5708.536,
+      "p95": 6981.897,
+      "maximum": 6996.716
+    },
+    "ticks": {
+      "minimum": 1611,
+      "p50": 2414,
+      "p95": 3072,
+      "maximum": 3570
+    },
+    "armorRemaining": {
+      "minimum": 59,
+      "p50": 88,
+      "p95": 100,
+      "maximum": 100
+    },
+    "fuelRemaining": {
+      "minimum": 5832,
+      "p50": 7799,
+      "p95": 19857,
+      "maximum": 19989
+    }
+  },
+  "deterministicResultSha256": "4651481158cc972d69af1d20526407070d6ae47e4db1bbf16898966764d49528",
+  "failures": [],
+  "results": [
+    {
+      "seed": 0,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2443,
+      "elapsedMs": 6981.897,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 1279,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19157,
+        "cannonAmmo": 464,
+        "rockets": 10
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 0,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2414,
+      "elapsedMs": 5985.556,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 632,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6586,
+        "cannonAmmo": 54,
+        "rockets": 0
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 0,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3570,
+      "elapsedMs": 6958.157,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 1183,
+      "resources": {
+        "armor": 64,
+        "fuelTicks": 7230,
+        "cannonAmmo": 119,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ]
+    },
+    {
+      "seed": 5,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1611,
+      "elapsedMs": 5025.859,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 194,
+      "resources": {
+        "armor": 86,
+        "fuelTicks": 19989,
+        "cannonAmmo": 471,
+        "rockets": 13
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 5,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1611,
+      "elapsedMs": 4706.116,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 194,
+      "resources": {
+        "armor": 82,
+        "fuelTicks": 7389,
+        "cannonAmmo": 61,
+        "rockets": 1
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 5,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1611,
+      "elapsedMs": 4959.648,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 194,
+      "resources": {
+        "armor": 59,
+        "fuelTicks": 6189,
+        "cannonAmmo": 41,
+        "rockets": 0
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 8,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2441,
+      "elapsedMs": 5942.616,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 818,
+      "resources": {
+        "armor": 80,
+        "fuelTicks": 19159,
+        "cannonAmmo": 454,
+        "rockets": 11
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 8,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2611,
+      "elapsedMs": 5624.641,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 334,
+      "resources": {
+        "armor": 67,
+        "fuelTicks": 6389,
+        "cannonAmmo": 44,
+        "rockets": 0
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 8,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3072,
+      "elapsedMs": 6880.365,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 328,
+      "resources": {
+        "armor": 85,
+        "fuelTicks": 6528,
+        "cannonAmmo": 84,
+        "rockets": 2
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ]
+    },
+    {
+      "seed": 11,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1857,
+      "elapsedMs": 5580.43,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 1075,
+      "resources": {
+        "armor": 98,
+        "fuelTicks": 19743,
+        "cannonAmmo": 465,
+        "rockets": 11
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 11,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1851,
+      "elapsedMs": 5632.38,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 278,
+      "resources": {
+        "armor": 98,
+        "fuelTicks": 7149,
+        "cannonAmmo": 55,
+        "rockets": 0
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 11,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2532,
+      "elapsedMs": 6211.448,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 278,
+      "resources": {
+        "armor": 98,
+        "fuelTicks": 6468,
+        "cannonAmmo": 75,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ]
+    },
+    {
+      "seed": 42,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1962,
+      "elapsedMs": 6435.621,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 370,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 19638,
+        "cannonAmmo": 464,
+        "rockets": 10
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 42,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2447,
+      "elapsedMs": 6490.75,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 760,
+      "resources": {
+        "armor": 95,
+        "fuelTicks": 9253,
+        "cannonAmmo": 129,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ]
+    },
+    {
+      "seed": 42,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3001,
+      "elapsedMs": 6996.716,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 12,
+      "removedVoxels": 759,
+      "resources": {
+        "armor": 95,
+        "fuelTicks": 7799,
+        "cannonAmmo": 138,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ]
+    },
+    {
+      "seed": 43,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1743,
+      "elapsedMs": 5182.488,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 722,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19857,
+        "cannonAmmo": 452,
+        "rockets": 9
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 43,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2808,
+      "elapsedMs": 6265.493,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 995,
+      "resources": {
+        "armor": 86,
+        "fuelTicks": 10692,
+        "cannonAmmo": 164,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ]
+    },
+    {
+      "seed": 43,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2788,
+      "elapsedMs": 6413.443,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 910,
+      "resources": {
+        "armor": 81,
+        "fuelTicks": 8012,
+        "cannonAmmo": 131,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ]
+    },
+    {
+      "seed": 67,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1968,
+      "elapsedMs": 4766.195,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 758,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19632,
+        "cannonAmmo": 469,
+        "rockets": 13
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 67,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1968,
+      "elapsedMs": 5364.539,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 758,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 7032,
+        "cannonAmmo": 59,
+        "rockets": 1
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 67,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1968,
+      "elapsedMs": 5163.623,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 758,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 5832,
+        "cannonAmmo": 39,
+        "rockets": 0
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2268,
+      "elapsedMs": 5360.606,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 6,
+      "threatsTotal": 11,
+      "removedVoxels": 780,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 19332,
+        "cannonAmmo": 471,
+        "rockets": 10
+      },
+      "collectedSupplies": []
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2649,
+      "elapsedMs": 5708.536,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 1129,
+      "resources": {
+        "armor": 73,
+        "fuelTicks": 8151,
+        "cannonAmmo": 114,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2715,
+      "elapsedMs": 6519.74,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 705,
+      "resources": {
+        "armor": 71,
+        "fuelTicks": 6285,
+        "cannonAmmo": 84,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ]
+    }
+  ]
+}
