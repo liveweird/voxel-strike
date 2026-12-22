@@ -190,6 +190,16 @@ button:hover {
   border-color: #eca346;
   background: #4a4934;
 }
+#generated-fixture,
+#generated-mode {
+  min-width: 150px;
+  padding: 6px 8px;
+  color: #eee8d6;
+  background: #23251d;
+  border: 1px solid rgb(238 232 214 / 25%);
+  font: inherit;
+}
+
 button.selected {
   border-color: #eca346;
   color: #ffd18c;

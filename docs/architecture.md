@@ -112,6 +112,8 @@ Explosive installation generators 1.36–1.39 add independently owned fuel tanks
 
 Expanded operation generators 1.40–1.43 and rules 1.13 add two independent site defense and recovery chains. The mission definition owns optional labels and destroy prerequisites; mission progression captures prerequisite completion at tick start, then HUD, world markers, tactical map and waypoint selection derive availability from authoritative progress. The previous generator/rule pairs and replay formats retain their behavior. [ADR 0022](adr/0022-versioned-installation-operations.md).
 
+Derived terrain collider activation can follow physical debris regions independently of the visible render residency. The renderer retains prepared paired greedy surfaces, refreshes dirty geometry synchronously and installs Havok shapes only for requested debris coverage. The authoritative simulation retains voxel-based collision and line-of-sight queries. The generated benchmark range and extended performance export measure required/preload admissions and explicit collider transitions. [ADR 0023](adr/0023-debris-region-terrain-colliders.md).
+
 ## Future co-op boundary
 
 The command, snapshot and ordered event boundary is the intended seam for future co-op. Stable player IDs and tick-addressed commands already exist. The current runtime is single-player and local. There is no transport, replication, rollback, host migration or network authority implementation.

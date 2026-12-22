@@ -13,7 +13,12 @@ interface PerformanceExport {
     chunkCount: number;
     collisionGeometryBytes: number;
   };
-  residency: { admittedChunks: number; totalDirtyRebuilds: number; collisionGeometryBytes: number };
+  residency: {
+    admittedChunks: number;
+    totalDirtyRebuilds: number;
+    collisionGeometryBytes: number;
+    colliderActivation: 'eager' | 'manual';
+  };
   measurements: {
     schemaVersion: number;
     totalObservedFrames: number;
@@ -84,7 +89,7 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   await page.goto('/?seed=42');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.locator('#performance-panel')).toBeHidden();
-  await page.goto('/?seed=42&perf=1');
+  await page.goto('/?seed=42&perf=1&colliders=eager');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.locator('#performance-panel')).toBeVisible();
   await expect(page.locator('#perf-blast-cpu')).toHaveText('— · 0 samples');
@@ -111,10 +116,11 @@ test('collects optional live destruction diagnostics, excludes pause and resets 
   await page.screenshot({ path: testInfo.outputPath('sortie-performance.png') });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const captured = await exportPausedPerformance(page);
-  expect(captured.schemaVersion).toBe(2);
+  expect(captured.schemaVersion).toBe(3);
   expect(captured.measurements.schemaVersion).toBe(2);
   expect(captured.terrain.geometryScope).toBe('resident');
   expect(captured.terrain.geometryMode).toBe('paired-greedy');
+  expect(captured.residency.colliderActivation).toBe('eager');
   expect(captured.residency.admittedChunks).toBeLessThanOrEqual(captured.terrain.chunkCount);
   expect(captured.residency.totalDirtyRebuilds).toBeGreaterThan(0);
   expect(captured.residency.collisionGeometryBytes).toBe(captured.terrain.collisionGeometryBytes);

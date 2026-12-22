@@ -294,6 +294,14 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Implement compact objective HUD, locked map/world markers and nearest available guidance; verify full operation, resupply, extraction, save restoration and desktop viewport separation.
   - Evidence: four Chromium browser scenarios and comparative real-Havok-WASM CPU fixture pass. Fine reference step cost remains similar with four additional threats. [Evidence](../docs/performance-results/2026-12-22-v040-operations/README.md).
 
+- [x] **6.34 Independent debris-region collider residency and measurement (VS-031, v0.41)**
+  - Keep visible terrain and prepared greedy geometry intact. Install Havok terrain colliders around all physical debris, synchronize full required coverage and dirty edits, and release departed shapes independently.
+  - Evidence: real-Havok renderer and residency regressions pass after an independent review corrected empty-chunk request lifetime semantics. Twenty-four matched CPU runs demonstrate lower initial and diagonal admission cost, identical initial geometry and blast counts, bounded first-blast cost and exact disposal. [Evidence](../docs/performance-results/2026-12-22-v041-residency/README.md).
+
+- [x] **6.35 Repeatable generated traversal benchmark and performance report (VS-007, v0.41)**
+  - Add a fixed 1080p generated-world route, ordinary voxel blasts, real physical debris, complete phase samples and report version 3 for gameplay. Preserve a documented eager diagnostic fallback.
+  - Evidence: generated workload and manual collider gameplay browser scenarios pass. Native GPU hardware access was unavailable; controlled desktop comparison remains VS-007. [Evidence](../docs/performance-results/2026-12-22-v041-residency/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

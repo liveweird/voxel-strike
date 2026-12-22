@@ -23,7 +23,20 @@ export interface ResidencySource extends ChunkGeometrySource {
 interface ResidencyRenderer {
   rebuildChunk(source: ChunkGeometrySource, key: ChunkKey): ChunkRenderTiming;
   removeChunk(key: ChunkKey): void;
+  setChunkColliderActive?(key: ChunkKey, active: boolean): Readonly<{ changed: boolean; elapsedMs: number }>;
   readonly residentMeshCount: number;
+}
+
+export interface ChunkResidencyOptions {
+  /**
+   * Keep terrain colliders only around physical debris. The renderer must use
+   * manual collider activation when this policy is selected.
+   */
+  readonly colliderActivation?: 'eager' | 'manual';
+}
+
+export interface ResidencyConstructionTiming extends ChunkRenderTiming {
+  chunks: number;
 }
 
 export interface ResidencyDiagnostics {
@@ -34,6 +47,18 @@ export interface ResidencyDiagnostics {
   readonly totalEvictions: number;
   readonly totalDirtyRebuilds: number;
   readonly totalSkippedDirtyChunks: number;
+  readonly totalRequiredAdmissions: number;
+  readonly totalPreloadAdmissions: number;
+  readonly totalColliderActivations: number;
+  readonly totalColliderDeactivations: number;
+  readonly lastRequiredAdmission: Readonly<ResidencyConstructionTiming>;
+  readonly totalRequiredAdmission: Readonly<ResidencyConstructionTiming>;
+  readonly lastPreloadAdmission: Readonly<ResidencyConstructionTiming>;
+  readonly totalPreloadAdmission: Readonly<ResidencyConstructionTiming>;
+  readonly lastColliderActivationMs: number;
+  readonly totalColliderActivationMs: number;
+  readonly lastColliderDeactivationMs: number;
+  readonly totalColliderDeactivationMs: number;
   readonly initialAdmissionMs: number;
   readonly lastSyncMs: number;
   readonly peakSyncMs: number;
@@ -52,6 +77,11 @@ interface ResidentColumn {
   nextLayer: number;
 }
 
+interface AdmissionResult {
+  readonly count: number;
+  readonly timing: ResidencyConstructionTiming;
+}
+
 const PRELOAD_CHUNKS = 1;
 const RETENTION_CHUNKS = 2;
 const PRELOAD_PER_FRAME = 4;
@@ -68,11 +98,25 @@ export class ChunkResidency {
   readonly #columnsX: number;
   readonly #columnsZ: number;
   readonly #layers: number;
+  readonly #colliderResidency: 'eager' | 'debris';
+  readonly #requestedColliderKeys = new Set<ChunkKey>();
   #peakAdmittedChunks = 0;
   #totalAdmissions = 0;
   #totalEvictions = 0;
   #totalDirtyRebuilds = 0;
   #totalSkippedDirtyChunks = 0;
+  #totalRequiredAdmissions = 0;
+  #totalPreloadAdmissions = 0;
+  #totalColliderActivations = 0;
+  #totalColliderDeactivations = 0;
+  #lastRequiredAdmission = emptyConstructionTiming();
+  #totalRequiredAdmission = emptyConstructionTiming();
+  #lastPreloadAdmission = emptyConstructionTiming();
+  #totalPreloadAdmission = emptyConstructionTiming();
+  #lastColliderActivationMs = 0;
+  #totalColliderActivationMs = 0;
+  #lastColliderDeactivationMs = 0;
+  #totalColliderDeactivationMs = 0;
   #initialAdmissionMs = 0;
   #lastSyncMs = 0;
   #peakSyncMs = 0;
@@ -84,6 +128,7 @@ export class ChunkResidency {
     private readonly renderer: ResidencyRenderer,
     private readonly grid: ResidencyGrid,
     private readonly now: () => number = () => performance.now(),
+    options: Readonly<ChunkResidencyOptions> = {},
   ) {
     if (![grid.width, grid.height, grid.depth, grid.chunkWidth].every((n) => Number.isFinite(n) && n > 0)) {
       throw new RangeError('Residency requires positive finite physical world and chunk dimensions.');
@@ -91,6 +136,10 @@ export class ChunkResidency {
     this.#columnsX = Math.ceil(grid.width / grid.chunkWidth);
     this.#columnsZ = Math.ceil(grid.depth / grid.chunkWidth);
     this.#layers = Math.ceil(grid.height / grid.chunkWidth);
+    this.#colliderResidency = options.colliderActivation === 'manual' ? 'debris' : 'eager';
+    if (this.#colliderResidency === 'debris' && renderer.setChunkColliderActive === undefined) {
+      throw new RangeError('Debris collider residency requires manual renderer collider activation.');
+    }
   }
 
   /**
@@ -100,6 +149,10 @@ export class ChunkResidency {
    */
   sync(camera: HorizontalBounds, debris: readonly HorizontalBounds[], initial = false): void {
     const startedAt = this.now();
+    this.#lastRequiredAdmission = emptyConstructionTiming();
+    this.#lastPreloadAdmission = emptyConstructionTiming();
+    this.#lastColliderActivationMs = 0;
+    this.#lastColliderDeactivationMs = 0;
     const required = new Set<number>();
     this.#addColumns(required, camera);
     for (const bounds of debris) this.#addColumns(required, bounds);
@@ -111,7 +164,10 @@ export class ChunkResidency {
     for (const bounds of debris) this.#addColumns(retention, expand(bounds, this.grid.chunkWidth));
 
     // Required admissions are unbudgeted, including after a camera snap or resize.
-    for (const column of required) this.#admitColumn(column, Number.POSITIVE_INFINITY);
+    for (const column of required) {
+      const admission = this.#admitColumn(column, Number.POSITIVE_INFINITY);
+      this.#recordRequiredAdmission(admission);
+    }
     const center = { x: (camera.minX + camera.maxX) / 2, z: (camera.minZ + camera.maxZ) / 2 };
     const previous = this.#previousCameraCenter ?? center;
     this.#previousCameraCenter = center;
@@ -141,13 +197,18 @@ export class ChunkResidency {
     const deadline = initial ? Number.POSITIVE_INFINITY : startedAt + PRELOAD_FRAME_BUDGET_MS;
     for (const { column } of pending) {
       if (remainingPreload <= 0 || this.now() >= deadline) break;
-      remainingPreload -= this.#admitColumn(column, remainingPreload, deadline);
+      const admission = this.#admitColumn(column, remainingPreload, deadline);
+      remainingPreload -= admission.count;
+      this.#recordPreloadAdmission(admission);
     }
+
+    if (this.#colliderResidency === 'debris') this.#syncDebrisColliders(debris);
 
     this.#peakAdmittedChunks = Math.max(this.#peakAdmittedChunks, this.#admitted.size);
     for (const [column, resident] of this.#residentColumns) {
       if (retention.has(column)) continue;
       for (const key of resident.keys) {
+        this.#setColliderActive(key, false);
         this.renderer.removeChunk(key);
         this.#admitted.delete(key);
         this.#totalEvictions += 1;
@@ -200,6 +261,18 @@ export class ChunkResidency {
       totalEvictions: this.#totalEvictions,
       totalDirtyRebuilds: this.#totalDirtyRebuilds,
       totalSkippedDirtyChunks: this.#totalSkippedDirtyChunks,
+      totalRequiredAdmissions: this.#totalRequiredAdmissions,
+      totalPreloadAdmissions: this.#totalPreloadAdmissions,
+      totalColliderActivations: this.#totalColliderActivations,
+      totalColliderDeactivations: this.#totalColliderDeactivations,
+      lastRequiredAdmission: { ...this.#lastRequiredAdmission },
+      totalRequiredAdmission: { ...this.#totalRequiredAdmission },
+      lastPreloadAdmission: { ...this.#lastPreloadAdmission },
+      totalPreloadAdmission: { ...this.#totalPreloadAdmission },
+      lastColliderActivationMs: this.#lastColliderActivationMs,
+      totalColliderActivationMs: this.#totalColliderActivationMs,
+      lastColliderDeactivationMs: this.#lastColliderDeactivationMs,
+      totalColliderDeactivationMs: this.#totalColliderDeactivationMs,
       initialAdmissionMs: this.#initialAdmissionMs,
       lastSyncMs: this.#lastSyncMs,
       peakSyncMs: this.#peakSyncMs,
@@ -207,20 +280,21 @@ export class ChunkResidency {
     };
   }
 
-  #admitColumn(column: number, limit: number, deadline = Number.POSITIVE_INFINITY): number {
+  #admitColumn(column: number, limit: number, deadline = Number.POSITIVE_INFINITY): AdmissionResult {
     let resident = this.#residentColumns.get(column);
     if (!resident) {
       resident = { keys: new Set(), nextLayer: 0 };
       this.#residentColumns.set(column, resident);
     }
-    if (resident.nextLayer === this.#layers) return 0;
+    if (resident.nextLayer === this.#layers) return { count: 0, timing: emptyConstructionTiming() };
     const x = column % this.#columnsX;
     const z = Math.floor(column / this.#columnsX);
     let admitted = 0;
+    const timing = emptyConstructionTiming();
     while (resident.nextLayer < this.#layers && admitted < limit && this.now() < deadline) {
       const key = chunkKey({ x, y: resident.nextLayer, z });
       if (!this.#admitted.has(key) && this.source.hasAllocatedChunk(key)) {
-        this.renderer.rebuildChunk(this.source, key);
+        addTiming(timing, this.renderer.rebuildChunk(this.source, key));
         // An allocated but fully occluded/empty chunk can have no renderer view.
         // It stays admitted so future dirty edits rebuild its newly exposed faces.
         this.#admitted.add(key);
@@ -230,7 +304,57 @@ export class ChunkResidency {
       }
       resident.nextLayer += 1;
     }
-    return admitted;
+    timing.chunks = admitted;
+    return { count: admitted, timing };
+  }
+
+  #recordRequiredAdmission(admission: AdmissionResult): void {
+    this.#totalRequiredAdmissions += admission.count;
+    addTiming(this.#lastRequiredAdmission, admission.timing);
+    addTiming(this.#totalRequiredAdmission, admission.timing);
+  }
+
+  #recordPreloadAdmission(admission: AdmissionResult): void {
+    this.#totalPreloadAdmissions += admission.count;
+    addTiming(this.#lastPreloadAdmission, admission.timing);
+    addTiming(this.#totalPreloadAdmission, admission.timing);
+  }
+
+  #syncDebrisColliders(debris: readonly HorizontalBounds[]): void {
+    const required = new Set<number>();
+    const retained = new Set<number>();
+    for (const bounds of debris) {
+      this.#addColumns(required, bounds);
+      this.#addColumns(retained, expand(bounds, this.grid.chunkWidth));
+    }
+    for (const column of required) {
+      const resident = this.#residentColumns.get(column);
+      if (!resident) continue;
+      for (const key of resident.keys) this.#setColliderActive(key, true);
+    }
+    for (const key of [...this.#requestedColliderKeys]) {
+      const coordinate = parseChunkKey(key);
+      if (!coordinate || retained.has(coordinate.x + coordinate.z * this.#columnsX)) continue;
+      this.#setColliderActive(key, false);
+    }
+  }
+
+  #setColliderActive(key: ChunkKey, active: boolean): void {
+    if (this.#colliderResidency !== 'debris') return;
+    if (active === this.#requestedColliderKeys.has(key)) return;
+    const result = this.renderer.setChunkColliderActive?.(key, active);
+    if (active) this.#requestedColliderKeys.add(key);
+    else this.#requestedColliderKeys.delete(key);
+    if (!result?.changed) return;
+    if (active) {
+      this.#totalColliderActivations += 1;
+      this.#lastColliderActivationMs += result.elapsedMs;
+      this.#totalColliderActivationMs += result.elapsedMs;
+    } else {
+      this.#totalColliderDeactivations += 1;
+      this.#lastColliderDeactivationMs += result.elapsedMs;
+      this.#totalColliderDeactivationMs += result.elapsedMs;
+    }
   }
 
   #cameraEntryTime(column: number, camera: HorizontalBounds, motion: { x: number; z: number }): number {
@@ -290,6 +414,24 @@ function expand(bounds: HorizontalBounds, margin: number): HorizontalBounds {
     minZ: bounds.minZ - margin,
     maxZ: bounds.maxZ + margin,
   };
+}
+
+function emptyConstructionTiming(): ResidencyConstructionTiming {
+  return {
+    chunks: 0,
+    meshGenerationMs: 0,
+    collisionGeometryMs: 0,
+    meshUpdateMs: 0,
+    colliderRebuildMs: 0,
+  };
+}
+
+function addTiming(target: ResidencyConstructionTiming, timing: Readonly<ChunkRenderTiming>): void {
+  target.meshGenerationMs += timing.meshGenerationMs;
+  target.collisionGeometryMs += timing.collisionGeometryMs;
+  target.meshUpdateMs += timing.meshUpdateMs;
+  target.colliderRebuildMs += timing.colliderRebuildMs;
+  if ('chunks' in timing && typeof timing.chunks === 'number') target.chunks += timing.chunks;
 }
 
 /** Intersection times for a moving camera interval and a fixed terrain column. */
