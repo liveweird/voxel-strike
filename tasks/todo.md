@@ -302,6 +302,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Add a fixed 1080p generated-world route, ordinary voxel blasts, real physical debris, complete phase samples and report version 3 for gameplay. Preserve a documented eager diagnostic fallback.
   - Evidence: generated workload and manual collider gameplay browser scenarios pass. Native GPU hardware access was unavailable; controlled desktop comparison remains VS-007. [Evidence](../docs/performance-results/2026-12-22-v041-residency/README.md).
 
+- [x] **6.36 Terrain-following optional convoys (VS-033, VS-036, v0.42)**
+  - Add versioned deterministic road routes, bounded vehicle simulation and authoritative support invalidation, with protected operation pads and safe fallback.
+  - Evidence: exact ordinary-command intact travel/bridge interdiction/replay, 96 calibrated reference sorties, three ordinary software-browser scenarios, and measured four-profile CPU workload. [Evidence](../docs/performance-results/2026-12-22-v042-convoys/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 - [x] **6.37 Experimental 512-unit Desert Fine battlefield (VS-031, v0.43)**

@@ -23,7 +23,7 @@ The Large experimental option is explicit and restricted to Desert Fine. Rules 1
 
 ## Reference sorties
 
-All 24 representative cases passed at seeds 0, 5, 8, 11, 42, 43, 67, and 4294967295, across Relaxed, Standard and Veteran. The fixed-tick reference policy completes both independent installation operations and extracts through ordinary controls. Completion tick median 2,956 (range 2,043–4,637), minimum armor 53 and minimum remaining fuel 9,059 ticks. The [full report](reference-sweeps/1.48.0-24.json) records the exact generator/rules identities and outcomes.
+All 24 representative cases passed at seeds 0, 5, 8, 11, 42, 43, 67, and 4294967295, across Relaxed, Standard and Veteran. The fixed-tick reference policy completes both independent installation operations and extracts through ordinary controls. Completion tick median 2,891 (range 2,043–4,112), minimum armor 71 and minimum remaining fuel 8,436 ticks. The [full report](reference-sweeps/1.48.0-24.json) records the exact generator/rules identities and outcomes.
 
 Two focused software Chromium scenarios passed in four minutes, including explicit selection with incompatible biome/density choices disabled, save/reload preserving the Large identity, and ordinary flight across the physical 256-unit midpoint with bounded residency and restored position.
 
