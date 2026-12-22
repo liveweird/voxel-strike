@@ -12,6 +12,31 @@ import { cargoPresentationStatus } from './target-indicators';
 
 const TERRAIN_SAMPLE_SPACING = 4;
 const MAX_GRID_SIZE = 64;
+const MIN_LOGICAL_SIZE = 96;
+const MAX_LOGICAL_SIZE = 1_024;
+const MAX_OVERVIEW_LOGICAL_SIZE = 560;
+const MAX_PIXEL_RATIO = 2;
+
+export type TacticalMapMode = 'minimap' | 'overview';
+
+export interface TacticalMapViewport {
+  readonly logicalSize: Readonly<{ readonly width: number; readonly height: number }>;
+  readonly pixelRatio: number;
+  readonly mode: TacticalMapMode;
+}
+
+interface ResolvedTacticalMapViewport {
+  readonly logicalWidth: number;
+  readonly logicalHeight: number;
+  readonly pixelRatio: number;
+  readonly mode: TacticalMapMode;
+}
+
+interface TacticalMapMarkerMetrics {
+  readonly scale: number;
+  readonly labelFontSize: number;
+  readonly installationFontSize: number;
+}
 
 export interface CargoMapCue {
   readonly color: string;
@@ -60,6 +85,7 @@ export class TacticalMap {
   readonly #backgroundContext: CanvasRenderingContext2D;
   #terrainDirty = true;
   #lastRebuild = 0;
+  #viewport: ResolvedTacticalMapViewport;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d');
@@ -71,6 +97,28 @@ export class TacticalMap {
     this.#context = context;
     this.#background = background;
     this.#backgroundContext = backgroundContext;
+    this.#viewport = resolveViewport({
+      logicalSize: { width: canvas.width, height: canvas.height },
+      pixelRatio: 1,
+      mode: 'minimap',
+    });
+    this.#applyContextTransforms();
+  }
+
+  /** Resize one shared renderer using CSS-pixel geometry and a bounded high-DPI backing store. */
+  setViewport(viewport: TacticalMapViewport): void {
+    const resolved = resolveViewport(viewport);
+    if (sameViewport(this.#viewport, resolved)) return;
+    this.#viewport = resolved;
+    this.canvas.style.width = resolved.mode === 'overview' ? `${resolved.logicalWidth}px` : '';
+    this.canvas.style.height = resolved.mode === 'overview' ? `${resolved.logicalHeight}px` : '';
+    this.canvas.width = Math.round(resolved.logicalWidth * resolved.pixelRatio);
+    this.canvas.height = Math.round(resolved.logicalHeight * resolved.pixelRatio);
+    this.#background.width = this.canvas.width;
+    this.#background.height = this.canvas.height;
+    this.#applyContextTransforms();
+    this.#terrainDirty = true;
+    this.#lastRebuild = 0;
   }
 
   invalidateTerrain(): void {
@@ -91,17 +139,30 @@ export class TacticalMap {
       this.#lastRebuild = nowMs;
     }
     const context = this.#context;
-    context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    context.drawImage(this.#background, 0, 0);
+    const { logicalWidth, logicalHeight } = this.#viewport;
+    const metrics = markerMetrics(this.#viewport.mode);
+    const marker = (value: number): number => value * metrics.scale;
+    context.clearRect(0, 0, logicalWidth, logicalHeight);
+    context.drawImage(
+      this.#background,
+      0,
+      0,
+      this.#background.width,
+      this.#background.height,
+      0,
+      0,
+      logicalWidth,
+      logicalHeight,
+    );
     const project = (point: Readonly<WorldVector3>): [number, number] => [
-      (point.x / generated.mission.worldSize.x) * this.canvas.width,
-      this.canvas.height - (point.z / generated.mission.worldSize.z) * this.canvas.height,
+      (point.x / generated.mission.worldSize.x) * logicalWidth,
+      logicalHeight - (point.z / generated.mission.worldSize.z) * logicalHeight,
     ];
     const circle = (point: Readonly<WorldVector3>, radius: number, color: string, filled = true): void => {
       const [x, y] = project(point);
       context.beginPath();
       context.arc(x, y, radius, 0, Math.PI * 2);
-      context.lineWidth = 1.4;
+      context.lineWidth = marker(1.4);
       context.strokeStyle = color;
       context.fillStyle = color;
       if (filled) context.fill();
@@ -110,7 +171,7 @@ export class TacticalMap {
     const square = (point: Readonly<WorldVector3>, radius: number, color: string): void => {
       const [x, y] = project(point);
       context.strokeStyle = color;
-      context.lineWidth = 1.4;
+      context.lineWidth = marker(1.4);
       context.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
     };
     const diamond = (point: Readonly<WorldVector3>, radius: number, color: string): void => {
@@ -119,7 +180,7 @@ export class TacticalMap {
       context.translate(x, y);
       context.rotate(Math.PI / 4);
       context.strokeStyle = color;
-      context.lineWidth = 1.6;
+      context.lineWidth = marker(1.6);
       context.strokeRect(-radius, -radius, radius * 2, radius * 2);
       context.restore();
     };
@@ -134,8 +195,8 @@ export class TacticalMap {
       context.translate(x, y);
       context.rotate(Math.PI / 4);
       context.beginPath();
-      context.rect(-2.8, -2.8, 5.6, 5.6);
-      context.lineWidth = 1.4;
+      context.rect(-marker(2.8), -marker(2.8), marker(5.6), marker(5.6));
+      context.lineWidth = marker(1.4);
       context.strokeStyle = color;
       context.fillStyle = color;
       if (active) context.fill();
@@ -143,10 +204,10 @@ export class TacticalMap {
       context.restore();
       context.save();
       context.fillStyle = active ? '#2a241d' : color;
-      context.font = 'bold 6px sans-serif';
+      context.font = `bold ${metrics.labelFontSize}px sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText(label, x, y + 0.3);
+      context.fillText(label, x, y + marker(0.3));
       context.restore();
     };
     const airThreat = (
@@ -157,20 +218,20 @@ export class TacticalMap {
     ): void => {
       const [x, y] = project(point);
       context.beginPath();
-      context.moveTo(x - 5, y);
-      context.lineTo(x + 5, y);
-      context.moveTo(x, y - 5);
-      context.lineTo(x, y + 5);
-      context.lineWidth = 1.5;
+      context.moveTo(x - marker(5), y);
+      context.lineTo(x + marker(5), y);
+      context.moveTo(x, y - marker(5));
+      context.lineTo(x, y + marker(5));
+      context.lineWidth = marker(1.5);
       context.strokeStyle = color;
       context.stroke();
-      circle(point, 2.8, color, active);
+      circle(point, marker(2.8), color, active);
       if (label) {
         context.fillStyle = active ? '#2a241d' : color;
-        context.font = 'bold 6px sans-serif';
+        context.font = `bold ${metrics.labelFontSize}px sans-serif`;
         context.textAlign = 'center';
         context.textBaseline = 'middle';
-        context.fillText(label, x, y + 0.3);
+        context.fillText(label, x, y + marker(0.3));
       }
     };
     for (const site of generated.installations ?? []) {
@@ -178,13 +239,13 @@ export class TacticalMap {
       const [right, bottom] = project({ x: site.bounds.maxX, y: 0, z: site.bounds.minZ });
       context.save();
       context.strokeStyle = '#b7c5bd';
-      context.lineWidth = 0.8;
+      context.lineWidth = marker(0.8);
       context.strokeRect(left, top, right - left, bottom - top);
       context.fillStyle = '#e2e8de';
-      context.font = 'bold 7px sans-serif';
+      context.font = `bold ${metrics.installationFontSize}px sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'bottom';
-      context.fillText(site.kind === 'airfield' ? 'AIRFIELD' : 'BASE', (left + right) / 2, top - 1);
+      context.fillText(site.kind === 'airfield' ? 'AIRFIELD' : 'BASE', (left + right) / 2, top - marker(1));
       context.restore();
     }
     const threatDefinitions = new Map((generated.combat.threats ?? []).map((threat) => [threat.id, threat]));
@@ -222,19 +283,19 @@ export class TacticalMap {
           cue?.filled ?? active,
           cue?.label,
         );
-      } else circle(threat.position, 3.2, color, active);
+      } else circle(threat.position, marker(3.2), color, active);
     }
     if (snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION) {
       for (const prop of snapshot.combat.explosives) {
         if (prop.status === 'detonated') continue;
-        square(prop.position, 2.2, '#f1b85c');
-        if (prop.status === 'burning') circle(prop.position, 5, '#ff8754', false);
+        square(prop.position, marker(2.2), '#f1b85c');
+        if (prop.status === 'burning') circle(prop.position, marker(5), '#ff8754', false);
       }
     }
     for (const supply of snapshot.combat.supplies) {
       if (supply.collected) continue;
-      square(supply.position, 3.1, '#93d2c2');
-      if (supply.id === resourceAdvisory?.supply?.id) square(supply.position, 6, '#b8fff0');
+      square(supply.position, marker(3.1), '#93d2c2');
+      if (supply.id === resourceAdvisory?.supply?.id) square(supply.position, marker(6), '#b8fff0');
     }
     for (const objective of generated.mission.objectives) {
       if (
@@ -243,30 +304,30 @@ export class TacticalMap {
       ) {
         circle(
           objective.pickupPosition,
-          4.2,
+          marker(4.2),
           isObjectiveAvailable(objective, snapshot.objectives) ? '#ffc770' : '#9c9b8a',
           false,
         );
       }
     }
     const allComplete = snapshot.objectives.every(({ status }) => status === 'complete');
-    diamond(generated.mission.extractionPosition, 3.5, allComplete ? '#b7e698' : '#7b8b72');
-    circle(waypoint.position, 7, '#ffc770', false);
+    diamond(generated.mission.extractionPosition, marker(3.5), allComplete ? '#b7e698' : '#7b8b72');
+    circle(waypoint.position, marker(7), '#ffc770', false);
     const flight = snapshot.combat.flight;
     const [x, y] = project(flight.position);
     context.save();
     context.translate(x, y);
     context.rotate(flight.yawRadians);
     context.beginPath();
-    context.moveTo(0, -6);
-    context.lineTo(3.8, 4);
-    context.lineTo(0, 1.5);
-    context.lineTo(-3.8, 4);
+    context.moveTo(0, -marker(6));
+    context.lineTo(marker(3.8), marker(4));
+    context.lineTo(0, marker(1.5));
+    context.lineTo(-marker(3.8), marker(4));
     context.closePath();
     context.fillStyle = '#fff6db';
     context.fill();
     context.strokeStyle = '#272820';
-    context.lineWidth = 1;
+    context.lineWidth = marker(1);
     context.stroke();
     context.restore();
   }
@@ -274,6 +335,12 @@ export class TacticalMap {
   reset(): void {
     this.#lastRebuild = 0;
     this.#terrainDirty = true;
+  }
+
+  #applyContextTransforms(): void {
+    const ratio = this.#viewport.pixelRatio;
+    this.#context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.#backgroundContext.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
 
   #drawTerrain(
@@ -289,8 +356,8 @@ export class TacticalMap {
       MAX_GRID_SIZE,
       Math.ceil(generated.mission.worldSize.z / TERRAIN_SAMPLE_SPACING),
     );
-    const width = this.canvas.width / gridWidth;
-    const height = this.canvas.height / gridHeight;
+    const width = this.#viewport.logicalWidth / gridWidth;
+    const height = this.#viewport.logicalHeight / gridHeight;
     const { world } = generated;
     for (let z = 0; z < gridHeight; z += 1) {
       for (let x = 0; x < gridWidth; x += 1) {
@@ -321,4 +388,39 @@ export class TacticalMap {
       }
     }
   }
+}
+
+function resolveViewport(viewport: TacticalMapViewport): ResolvedTacticalMapViewport {
+  const maximumLogicalSize = viewport.mode === 'overview' ? MAX_OVERVIEW_LOGICAL_SIZE : MAX_LOGICAL_SIZE;
+  return {
+    logicalWidth: boundedLogicalSize(viewport.logicalSize.width, maximumLogicalSize),
+    logicalHeight: boundedLogicalSize(viewport.logicalSize.height, maximumLogicalSize),
+    pixelRatio: boundedPixelRatio(viewport.pixelRatio),
+    mode: viewport.mode,
+  };
+}
+
+function boundedLogicalSize(value: number, maximum: number): number {
+  if (!Number.isFinite(value)) return MIN_LOGICAL_SIZE;
+  return Math.round(Math.min(maximum, Math.max(MIN_LOGICAL_SIZE, value)));
+}
+
+function boundedPixelRatio(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(MAX_PIXEL_RATIO, Math.max(1, value));
+}
+
+function sameViewport(first: ResolvedTacticalMapViewport, second: ResolvedTacticalMapViewport): boolean {
+  return (
+    first.logicalWidth === second.logicalWidth &&
+    first.logicalHeight === second.logicalHeight &&
+    first.pixelRatio === second.pixelRatio &&
+    first.mode === second.mode
+  );
+}
+
+function markerMetrics(mode: TacticalMapMode): TacticalMapMarkerMetrics {
+  return mode === 'overview'
+    ? { scale: 1.3, labelFontSize: 8, installationFontSize: 9 }
+    : { scale: 1, labelFontSize: 6, installationFontSize: 7 };
 }
