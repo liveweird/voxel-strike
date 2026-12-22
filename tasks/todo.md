@@ -320,6 +320,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Trigger a deterministic six-second warning, one-shot swept vertical launch, or permanent pre-lift cancellation, retaining the existing optional aircraft and combat rules.
   - Evidence: exact generated pad and patrol validation, ordinary-command phase and replay tests, all 96 calibrated reference sorties, browser warning/launch and grounded destruction/reload, responsive HUD geometry. [Evidence](../docs/performance-results/2026-12-22-v045-airfield/README.md).
 
+- [x] **6.40 Experimental Large operations (VS-031, VS-036, v0.46)**
+  - Author bounded roadside garrisons, cargo recovery and finite airfield response on the continuous 512-unit Fine world. Preserve the historical Large identity and exact replay.
+  - Evidence: full square support, corridor and sector placement regressions, initial idle actor survival, ordinary combat/cargo/launch and save replay, 24 calibrated reference sorties, matched actual CPU geometry and combat measurements. [Evidence](../docs/performance-results/2026-12-22-v046-large-operations/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
