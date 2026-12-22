@@ -15,6 +15,7 @@ import {
   EXPLOSIVE_SORTIE_RULES_VERSION,
   OPERATIONS_SORTIE_RULES_VERSION,
   CONVOY_SORTIE_RULES_VERSION,
+  LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -229,6 +230,41 @@ describe('versioned sortie rules', () => {
     },
   );
 
+  it.each([
+    ['relaxed', undefined],
+    ['standard', { fuelTicks: 13_200, capacity: 18_000 }],
+    ['veteran', { fuelTicks: 11_400, capacity: 15_000 }],
+  ] as const)('pairs the experimental Large battlefield with %s resources', (difficulty, expected) => {
+    const large = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.48.0'));
+    const convoy = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.44.0'));
+    expect(large.descriptor.rulesVersion).toBe(LARGE_BATTLEFIELD_SORTIE_RULES_VERSION);
+    expect(large.combat).toEqual(convoy.combat);
+    if (expected === undefined) {
+      expect(large.resourceBudget).toBeUndefined();
+    } else {
+      expect(large.resourceBudget).toMatchObject({
+        initial: { fuelTicks: expected.fuelTicks },
+        capacities: { fuelTicks: expected.capacity },
+      });
+    }
+    expectRecursivelyFrozen(large);
+  });
+
+  it('keeps Large generator and rules identities exclusive', () => {
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.48.0'),
+        rulesVersion: CONVOY_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.48\.0 and rules 1\.14\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.44.0'),
+        rulesVersion: LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.44\.0 and rules 1\.15\.0/);
+  });
+
   it('rejects operations rules on published explosive generators and explosive rules on operations generators', () => {
     expect(() =>
       resolveSortieRules({
@@ -422,6 +458,7 @@ describe('versioned sortie rules', () => {
       '1.45.0/1.14.0',
       '1.46.0/1.14.0',
       '1.47.0/1.14.0',
+      '1.48.0/1.15.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -438,6 +475,7 @@ describe('versioned sortie rules', () => {
       EXPLOSIVE_SORTIE_RULES_VERSION,
       OPERATIONS_SORTIE_RULES_VERSION,
       CONVOY_SORTIE_RULES_VERSION,
+      LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

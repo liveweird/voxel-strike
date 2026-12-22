@@ -97,7 +97,11 @@ import {
   type SortieRuntimeDescriptor,
 } from './sortie-rules';
 import { SortieSaveConflictError, SortieSaveStore, type LocalSaveRead } from './sortie-save-store';
-import { generatorVersionForSelection, type BattlefieldSize } from './sortie-selection';
+import {
+  battlefieldSizeForGenerator,
+  generatorVersionForSelection,
+  type BattlefieldSize,
+} from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { TacticalMap } from './tactical-map';
 import { TargetIndicators } from './target-indicators';
@@ -270,8 +274,27 @@ function selectedGeneratorVersion() {
   const extraFine = terrainDetailSelect.value === LATEST_EXTRA_FINE_GENERATOR_VERSION;
   const biome = biomeSelect.value === 'forest' ? 'forest' : 'desert';
   const battlefieldSize: BattlefieldSize =
-    battlefieldSizeSelect.value === 'expanded' ? 'expanded' : 'compact';
+    battlefieldSizeSelect.value === 'large'
+      ? 'large'
+      : battlefieldSizeSelect.value === 'expanded'
+        ? 'expanded'
+        : 'compact';
   return generatorVersionForSelection(biome, battlefieldSize, extraFine);
+}
+
+function syncLargeBattlefieldControls(): void {
+  const large = battlefieldSizeSelect.value === 'large';
+  const forest = biomeSelect.querySelector<HTMLOptionElement>('option[value="forest"]');
+  const extraFine = terrainDetailSelect.querySelector<HTMLOptionElement>(
+    `option[value="${LATEST_EXTRA_FINE_GENERATOR_VERSION}"]`,
+  );
+  if (!forest || !extraFine) throw new Error('Missing battlefield compatibility options.');
+  forest.disabled = large;
+  extraFine.disabled = large;
+  if (large) {
+    biomeSelect.value = 'desert';
+    terrainDetailSelect.value = LATEST_GENERATOR_VERSION;
+  }
 }
 
 function selectedDifficulty() {
@@ -369,14 +392,19 @@ function installRuntime(next: SortieRuntime): void {
   seedInput.value = String(generated.mission.seed);
   difficultySelect.value = next.descriptor.difficulty;
   biomeSelect.value = generated.mission.biome;
-  battlefieldSizeSelect.value = isExpandedGenerator(next.descriptor.generatorVersion)
-    ? 'expanded'
-    : 'compact';
+  battlefieldSizeSelect.value = battlefieldSizeForGenerator(next.descriptor.generatorVersion);
   terrainDetailSelect.value =
     next.generated.world.voxelSize === 0.25 ? LATEST_EXTRA_FINE_GENERATOR_VERSION : LATEST_GENERATOR_VERSION;
+  syncLargeBattlefieldControls();
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
   const biomeName = generated.mission.biome === 'forest' ? 'Forest' : 'Desert';
-  const battlefieldName = isExpandedGenerator(generatorVersion) ? 'Expanded' : 'Compact';
+  const battlefieldSize = battlefieldSizeForGenerator(generatorVersion);
+  const battlefieldName =
+    battlefieldSize === 'large'
+      ? 'Large experimental'
+      : battlefieldSize === 'expanded'
+        ? 'Expanded'
+        : 'Compact';
   const modeName = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
   const terrainName =
     generated.world.voxelSize === 1
@@ -396,7 +424,7 @@ function installRuntime(next: SortieRuntime): void {
     generated.mission.biome === 'forest' ? 'Forest operation' : 'Field operation';
   const statusElement = getElement('sortie-status');
   statusElement.dataset.biome = generated.mission.biome;
-  statusElement.dataset.battlefieldSize = isExpandedGenerator(generatorVersion) ? 'expanded' : 'compact';
+  statusElement.dataset.battlefieldSize = battlefieldSize;
   statusElement.dataset.worldWidth = String(generated.mission.worldSize.x);
   statusElement.dataset.difficulty = difficulty;
   statusElement.dataset.generatorVersion = generatorVersion;
@@ -1084,6 +1112,7 @@ getElement<HTMLFormElement>('seed-form').addEventListener(
   { signal: abort.signal },
 );
 getElement('random-seed').addEventListener('click', randomSortie, { signal: abort.signal });
+battlefieldSizeSelect.addEventListener('change', syncLargeBattlefieldControls, { signal: abort.signal });
 getElement('save-now').addEventListener(
   'click',
   () => {
