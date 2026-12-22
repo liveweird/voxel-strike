@@ -8,6 +8,7 @@ import { LARGE_DESERT_FINE_GENERATOR_VERSION } from '@voxel-strike/generation';
 import { findWeaponImpact } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 import { flyReferenceSortie } from './sortie-balance-pilot';
+import { igniteNearestExplosive } from './explosive-chain-pilot';
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay';
 import { latestSortieDescriptor, resolveSortieRules } from './sortie-rules';
 
@@ -69,6 +70,19 @@ describe('experimental large battlefield ordinary commands', () => {
     },
     240_000,
   );
+
+  it('detonates a generated far-world explosive pair through ordinary commands', () => {
+    const runtime = createSortieRuntimeFromDescriptor(
+      latestSortieDescriptor(0, 'relaxed', LARGE_DESERT_FINE_GENERATOR_VERSION),
+    );
+    const ignition = igniteNearestExplosive(runtime);
+    expect(ignition.partnerId).toBeDefined();
+    for (let tick = 0; tick < 192 && runtime.snapshot.status === 'active'; tick += 1) step(runtime);
+    const combat = runtime.snapshot.combat;
+    if (combat.formatVersion !== '3.0.0') throw new Error('Expected explosive combat snapshot.');
+    expect(combat.explosives.find(({ id }) => id === ignition.ignitedId)?.status).toBe('detonated');
+    expect(combat.explosives.find(({ id }) => id === ignition.partnerId)?.status).toBe('detonated');
+  }, 120_000);
 
   it('damages a real distant installation structure and restores its render and collision geometry', () => {
     const runtime = createSortieRuntimeFromDescriptor(

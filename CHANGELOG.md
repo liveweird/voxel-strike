@@ -11,6 +11,14 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Expanded generators 1.49–1.52 and rules 1.16 introduce optional convoy cargo recovery. Intercept a marked carrier and recover a finite fuel, cannon and rocket cache through existing hover-and-interact controls when the wreck has suitable dry support.
 - Authoritative cargo placement and loss account for destroyed terrain, water, other actors and protected pads. Available, collected and lost cues use the current snapshot and survive replay. Existing sortie objectives and starting resources remain unchanged.
 
+## [0.43.0] - 2026-12-22
+
+### Added
+
+- Explicit experimental Large battlefield selection for Desert Fine. Generator 1.48.0 creates a genuinely continuous destructible 512×32×512 world with half-unit voxels, spread landmarks, full waterways, installations, objectives and optional road convoy.
+- Exclusive rules 1.15.0 extend fuel reserves for longer sorties, retaining the current combat and ammunition tuning. Existing Compact and Expanded selections and saves retain their identities.
+- Generated traversal benchmark includes actual 512-unit terrain and a matched 256-unit convoy comparison, with a distinct workload identity and identical physical camera travel speed.
+
 ## [0.42.0] - 2026-12-22
 
 ### Added
