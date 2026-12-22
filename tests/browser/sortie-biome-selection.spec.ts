@@ -10,7 +10,7 @@ async function exportSave(page: Page): Promise<Record<string, unknown>> {
 test('deploys, restarts and restores independently selected battlefield, biome and terrain detail', async ({
   page,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(720_000);
   await page.goto('/?seed=42&difficulty=standard&generator=1.20.0&rules=1.11.0');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
 
@@ -89,4 +89,27 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(detail).toHaveValue('1.21.0');
   await expect(status).toHaveAttribute('data-generator-version', '1.45.0');
   await expect(status).toHaveAttribute('data-world-width', '256');
+
+  await battlefield.selectOption('large');
+  await expect(biome).toHaveValue('desert');
+  await expect(detail).toHaveValue('1.20.0');
+  await expect(biome.locator('option[value="forest"]')).toBeDisabled();
+  await expect(detail.locator('option[value="1.21.0"]')).toBeDisabled();
+  await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(status).toHaveAttribute('data-generator-version', '1.48.0', { timeout: 300_000 });
+  await expect(status).toHaveAttribute('data-rules-version', '1.15.0');
+  await expect(status).toHaveAttribute('data-battlefield-size', 'large');
+  await expect(status).toHaveAttribute('data-world-width', '512');
+  await expect(status).toHaveAttribute('data-voxel-size', '0.5');
+  await expect(page.locator('#mission-mode')).toContainText('Large experimental');
+  await expect(page).toHaveURL(/generator=1\.48\.0/);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 300_000 });
+  await expect(battlefield).toHaveValue('large');
+  await expect(biome).toHaveValue('desert');
+  await expect(detail).toHaveValue('1.20.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.48.0');
+  await expect(status).toHaveAttribute('data-world-width', '512');
 });

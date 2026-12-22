@@ -128,3 +128,12 @@ the full vehicle footprint, and safe river crossings rank ahead of ordinary road
 existing UAZ-469, BTR-80 and BMP-2 equipment and combat profiles, remains outside mission targets and
 does not alter supplies or player resources. When no feasible minimum run exists, the operation
 remains playable without a convoy. Published `1.40.0`–`1.43.0` output remains unchanged.
+
+Version `1.48.0` is an explicit desert Fine experiment with a continuous 512×32×512 physical
+battlefield backed by a 1024×64×1024 authoritative half-unit voxel grid. It spreads the existing
+mission landmarks across the larger extent while retaining established physical sizes for aircraft,
+weapons, structures, roads and vehicles. Hydrology crosses all 512 rows, military installations occupy
+separate large-map sectors, and the complete operation, explosive infrastructure and bounded optional
+convoy pipeline remains active. Desert detail uses a bounded three-times compact placement budget.
+`isLargeBattlefieldGenerator` identifies this version. Existing defaults and published generators remain
+unchanged while renderer and native-GPU measurements determine whether this size becomes a normal option.

@@ -111,7 +111,8 @@ const COMPACT_BASE: SiteTemplate = {
   ],
 };
 
-const SIZE = 256;
+const LEGACY_BATTLEFIELD_SIZE = 256;
+const LARGE_BATTLEFIELD_SIZE = 512;
 const MARGIN = 4;
 const CONCRETE = 3;
 const GROUND = 1;
@@ -127,14 +128,22 @@ interface PlannedSite {
   readonly score: number;
 }
 
+interface PlacementSector {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
 /** Adds two dry, connected military sites to the hydrology world before vegetation. */
 export function addMilitaryInstallations(sortie: GeneratedSortie): GeneratedSortie {
-  if (sortie.mission.worldSize.x !== SIZE || sortie.mission.worldSize.z !== SIZE || !sortie.waterBodies) {
+  const size = battlefieldSize(sortie);
+  if ((size !== LEGACY_BATTLEFIELD_SIZE && size !== LARGE_BATTLEFIELD_SIZE) || !sortie.waterBodies) {
     throw new RangeError('Military installations require an expanded hydrology battlefield.');
   }
-  const blocked = protectedColumns(sortie);
-  const roads = roadColumns(sortie);
-  const sites = planSitePair(sortie.mission.seed, blocked, roads);
+  const blocked = protectedColumns(sortie, size);
+  const roads = roadColumns(sortie, size);
+  const sites = planSitePair(sortie.mission.seed, blocked, roads, size);
 
   const structures = [...sortie.structures];
   const installations: GeneratedInstallation[] = [];
@@ -146,7 +155,7 @@ export function addMilitaryInstallations(sortie: GeneratedSortie): GeneratedSort
   const targets = new Map<string, ThreatDefinition>();
   for (const [index, site] of sites.entries()) {
     const id = `installation-${site.template.kind}`;
-    const elevation = gradeSite(sortie.world, site, roads);
+    const elevation = gradeSite(sortie.world, site, roads, size);
     const modulePlans = site.template.modules.map((module, moduleIndex) => {
       const localSize = installationModuleSize(module.kind, module.rotation ?? 0);
       const bounds = transformBounds(site, {
@@ -216,23 +225,28 @@ function pointBounds(point: Point): InstallationBounds {
   };
 }
 
-function markBounds(mask: Uint8Array, bounds: InstallationBounds, margin: number): void {
+function markBounds(mask: Uint8Array, bounds: InstallationBounds, margin: number, size: number): void {
   const minX = Math.max(0, Math.floor(bounds.minX - margin));
-  const maxX = Math.min(SIZE, Math.ceil(bounds.maxX + margin));
+  const maxX = Math.min(size, Math.ceil(bounds.maxX + margin));
   const minZ = Math.max(0, Math.floor(bounds.minZ - margin));
-  const maxZ = Math.min(SIZE, Math.ceil(bounds.maxZ + margin));
-  for (let z = minZ; z < maxZ; z += 1) mask.fill(1, z * SIZE + minX, z * SIZE + maxX);
+  const maxZ = Math.min(size, Math.ceil(bounds.maxZ + margin));
+  for (let z = minZ; z < maxZ; z += 1) mask.fill(1, z * size + minX, z * size + maxX);
 }
 
-function protectedColumns(sortie: GeneratedSortie): Uint8Array {
-  const mask = new Uint8Array(SIZE * SIZE);
+function protectedColumns(sortie: GeneratedSortie, size: number): Uint8Array {
+  const mask = new Uint8Array(size * size);
   for (const body of sortie.waterBodies ?? [])
     for (const span of body.spans) {
-      markBounds(mask, { minX: span.minX, maxX: span.maxX, minZ: span.z, maxZ: span.z + 1 }, MARGIN + 2);
+      markBounds(
+        mask,
+        { minX: span.minX, maxX: span.maxX, minZ: span.z, maxZ: span.z + 1 },
+        MARGIN + 2,
+        size,
+      );
     }
   for (const { cells } of sortie.structures) {
-    let minX = SIZE,
-      minZ = SIZE,
+    let minX = size,
+      minZ = size,
       maxX = 0,
       maxZ = 0;
     for (const cell of cells) {
@@ -243,7 +257,7 @@ function protectedColumns(sortie: GeneratedSortie): Uint8Array {
       maxX = Math.max(maxX, x + sortie.world.voxelSize);
       maxZ = Math.max(maxZ, z + sortie.world.voxelSize);
     }
-    markBounds(mask, { minX, maxX, minZ, maxZ }, MARGIN);
+    markBounds(mask, { minX, maxX, minZ, maxZ }, MARGIN, size);
   }
   for (const { position, radius } of sortie.landmarks)
     markBounds(
@@ -255,11 +269,12 @@ function protectedColumns(sortie: GeneratedSortie): Uint8Array {
         maxZ: position.z + radius,
       },
       MARGIN,
+      size,
     );
-  markBounds(mask, { minX: 0, maxX: SIZE, minZ: 0, maxZ: 5 }, 0);
-  markBounds(mask, { minX: 0, maxX: SIZE, minZ: SIZE - 5, maxZ: SIZE }, 0);
-  markBounds(mask, { minX: 0, maxX: 5, minZ: 0, maxZ: SIZE }, 0);
-  markBounds(mask, { minX: SIZE - 5, maxX: SIZE, minZ: 0, maxZ: SIZE }, 0);
+  markBounds(mask, { minX: 0, maxX: size, minZ: 0, maxZ: 5 }, 0, size);
+  markBounds(mask, { minX: 0, maxX: size, minZ: size - 5, maxZ: size }, 0, size);
+  markBounds(mask, { minX: 0, maxX: 5, minZ: 0, maxZ: size }, 0, size);
+  markBounds(mask, { minX: size - 5, maxX: size, minZ: 0, maxZ: size }, 0, size);
   return mask;
 }
 
@@ -297,13 +312,13 @@ function travelSegments(sortie: GeneratedSortie): readonly Segment[] {
   ];
 }
 
-function roadColumns(sortie: GeneratedSortie): Uint8Array {
-  const mask = new Uint8Array(SIZE * SIZE);
+function roadColumns(sortie: GeneratedSortie, size: number): Uint8Array {
+  const mask = new Uint8Array(size * size);
   for (const { start, end, preserveRadius } of travelSegments(sortie)) {
     const minX = Math.max(0, Math.floor(Math.min(start.x, end.x) - 5));
-    const maxX = Math.min(SIZE, Math.ceil(Math.max(start.x, end.x) + 5));
+    const maxX = Math.min(size, Math.ceil(Math.max(start.x, end.x) + 5));
     const minZ = Math.max(0, Math.floor(Math.min(start.z, end.z) - 5));
-    const maxZ = Math.min(SIZE, Math.ceil(Math.max(start.z, end.z) + 5));
+    const maxZ = Math.min(size, Math.ceil(Math.max(start.z, end.z) + 5));
     const dx = end.x - start.x,
       dz = end.z - start.z,
       length = dx * dx + dz * dz;
@@ -314,9 +329,9 @@ function roadColumns(sortie: GeneratedSortie): Uint8Array {
             ? 0
             : Math.max(0, Math.min(1, ((x + 0.5 - start.x) * dx + (z + 0.5 - start.z) * dz) / length));
         const distance = Math.hypot(x + 0.5 - start.x - t * dx, z + 0.5 - start.z - t * dz);
-        if (distance <= 5) mask[z * SIZE + x] = mask[z * SIZE + x]! | ROAD_RESERVED;
-        if (distance <= preserveRadius) mask[z * SIZE + x] = mask[z * SIZE + x]! | ROAD_GRADE;
-        if (distance <= 1) mask[z * SIZE + x] = mask[z * SIZE + x]! | ROAD_CENTER;
+        if (distance <= 5) mask[z * size + x] = mask[z * size + x]! | ROAD_RESERVED;
+        if (distance <= preserveRadius) mask[z * size + x] = mask[z * size + x]! | ROAD_GRADE;
+        if (distance <= 1) mask[z * size + x] = mask[z * size + x]! | ROAD_CENTER;
       }
   }
   return mask;
@@ -326,10 +341,12 @@ function roadColumns(sortie: GeneratedSortie): Uint8Array {
 function roadConnections(
   blocked: Uint8Array,
   roads: Uint8Array,
+  size: number,
+  maximumDistance = Number.POSITIVE_INFINITY,
 ): { parents: Int32Array; distances: Int32Array } {
-  const parents = new Int32Array(SIZE * SIZE).fill(-1);
-  const distances = new Int32Array(SIZE * SIZE).fill(-1);
-  const queue = new Int32Array(SIZE * SIZE);
+  const parents = new Int32Array(size * size).fill(-1);
+  const distances = new Int32Array(size * size).fill(-1);
+  const queue = new Int32Array(size * size);
   let tail = 0;
   for (let index = 0; index < roads.length; index += 1)
     if (roads[index]! & ROAD_CENTER && !blocked[index]) {
@@ -338,13 +355,14 @@ function roadConnections(
     }
   for (let head = 0; head < tail; head += 1) {
     const index = queue[head]!,
-      x = index % SIZE,
-      z = Math.floor(index / SIZE);
+      x = index % size,
+      z = Math.floor(index / size);
+    if (distances[index]! >= maximumDistance) continue;
     for (const next of [
       x > 0 ? index - 1 : -1,
-      x < SIZE - 1 ? index + 1 : -1,
-      z > 0 ? index - SIZE : -1,
-      z < SIZE - 1 ? index + SIZE : -1,
+      x < size - 1 ? index + 1 : -1,
+      z > 0 ? index - size : -1,
+      z < size - 1 ? index + size : -1,
     ]) {
       if (next < 0 || blocked[next] || distances[next] !== -1) continue;
       parents[next] = index;
@@ -355,21 +373,21 @@ function roadConnections(
   return { parents, distances };
 }
 
-function summedReservations(blocked: Uint8Array, roads: Uint8Array): Int32Array {
-  const stride = SIZE + 1,
+function summedReservations(blocked: Uint8Array, roads: Uint8Array, size: number): Int32Array {
+  const stride = size + 1,
     sums = new Int32Array(stride * stride);
-  for (let z = 0; z < SIZE; z += 1) {
+  for (let z = 0; z < size; z += 1) {
     let row = 0;
-    for (let x = 0; x < SIZE; x += 1) {
-      row += blocked[z * SIZE + x] || roads[z * SIZE + x] ? 1 : 0;
+    for (let x = 0; x < size; x += 1) {
+      row += blocked[z * size + x] || roads[z * size + x] ? 1 : 0;
       sums[(z + 1) * stride + x + 1] = sums[z * stride + x + 1]! + row;
     }
   }
   return sums;
 }
 
-function reserved(sums: Int32Array, bounds: InstallationBounds): boolean {
-  const stride = SIZE + 1;
+function reserved(sums: Int32Array, bounds: InstallationBounds, size: number): boolean {
+  const stride = size + 1;
   const l = bounds.minX - 3,
     r = bounds.maxX + 3,
     t = bounds.minZ - 3,
@@ -377,16 +395,24 @@ function reserved(sums: Int32Array, bounds: InstallationBounds): boolean {
   return sums[b * stride + r]! - sums[t * stride + r]! - sums[b * stride + l]! + sums[t * stride + l]! > 0;
 }
 
-function planSitePair(seed: number, blocked: Uint8Array, roads: Uint8Array): readonly PlannedSite[] {
+function planSitePair(
+  seed: number,
+  blocked: Uint8Array,
+  roads: Uint8Array,
+  size: number,
+): readonly PlannedSite[] {
+  const sectors = size === LEGACY_BATTLEFIELD_SIZE ? undefined : largePlacementSectors(seed, size);
   for (const airfieldTemplate of [AIRFIELD, COMPACT_AIRFIELD]) {
     const tried: InstallationBounds[] = [];
     for (let attempt = 0; attempt < 8; attempt += 1) {
-      const airfield = chooseSite(seed, airfieldTemplate, blocked, roads, tried);
+      const airfield = chooseSite(seed, airfieldTemplate, blocked, roads, size, tried, sectors?.[0]);
       if (!airfield) break;
       const reserved = blocked.slice();
-      markBounds(reserved, airfield.bounds, MARGIN);
-      for (const point of airfield.accessRoad) markBounds(reserved, pointBounds(point), MARGIN);
-      const base = chooseSite(seed, BASE, reserved, roads) ?? chooseSite(seed, COMPACT_BASE, reserved, roads);
+      markBounds(reserved, airfield.bounds, MARGIN, size);
+      for (const point of airfield.accessRoad) markBounds(reserved, pointBounds(point), MARGIN, size);
+      const base =
+        chooseSite(seed, BASE, reserved, roads, size, [], sectors?.[1]) ??
+        chooseSite(seed, COMPACT_BASE, reserved, roads, size, [], sectors?.[1]);
       if (base) return [airfield, base];
       tried.push(airfield.bounds);
     }
@@ -399,19 +425,30 @@ function chooseSite(
   template: SiteTemplate,
   blocked: Uint8Array,
   roads: Uint8Array,
+  size: number,
   avoided: readonly InstallationBounds[] = [],
+  sector?: PlacementSector,
 ): PlannedSite | undefined {
-  const { parents, distances } = roadConnections(blocked, roads);
-  const sums = summedReservations(blocked, roads);
+  const { parents, distances } = roadConnections(
+    blocked,
+    roads,
+    size,
+    size === LEGACY_BATTLEFIELD_SIZE ? Number.POSITIVE_INFINITY : 96,
+  );
+  const sums = summedReservations(blocked, roads, size);
   let best: PlannedSite | undefined;
   for (const rotation of [0, 1, 2, 3] as const) {
     const width = rotation % 2 === 0 ? template.width : template.depth;
     const depth = rotation % 2 === 0 ? template.depth : template.width;
-    for (let z = 8; z + depth <= SIZE - 8; z += 2)
-      for (let x = 8; x + width <= SIZE - 8; x += 2) {
+    const minimumX = Math.max(8, sector?.minX ?? 8);
+    const maximumX = Math.min(size - 8, sector?.maxX ?? size - 8);
+    const minimumZ = Math.max(8, sector?.minZ ?? 8);
+    const maximumZ = Math.min(size - 8, sector?.maxZ ?? size - 8);
+    for (let z = minimumZ; z + depth <= maximumZ; z += 2)
+      for (let x = minimumX; x + width <= maximumX; x += 2) {
         const bounds = { minX: x, maxX: x + width, minZ: z, maxZ: z + depth };
         if (
-          reserved(sums, bounds) ||
+          reserved(sums, bounds, size) ||
           avoided.some(
             (prior) =>
               Math.hypot(
@@ -423,21 +460,21 @@ function chooseSite(
           continue;
         const site = { template, bounds, rotation };
         const gate = transformPoint(site, { x: template.gateX + 0.5, z: template.depth + 0.5 });
-        let index = Math.floor(gate.z) * SIZE + Math.floor(gate.x);
+        let index = Math.floor(gate.z) * size + Math.floor(gate.x);
         const distance = distances[index]!;
         if (distance < 0) continue;
         const score =
           distance +
           coordinateNoise(
             seed ^ (template.kind === 'airfield' ? 0x567c_129b : 0x9fe0_a372),
-            x + rotation * SIZE,
+            x + rotation * size,
             z,
           ) *
             12;
         if (best && score >= best.score) continue;
         const accessRoad: Point[] = [];
         while (index >= 0) {
-          const point = { x: (index % SIZE) + 0.5, z: Math.floor(index / SIZE) + 0.5 };
+          const point = { x: (index % size) + 0.5, z: Math.floor(index / size) + 0.5 };
           if (
             point.x >= bounds.minX &&
             point.x < bounds.maxX &&
@@ -453,6 +490,14 @@ function chooseSite(
       }
   }
   return best;
+}
+
+function largePlacementSectors(seed: number, size: number): readonly [PlacementSector, PlacementSector] {
+  const split = size / 2;
+  const airfieldFirst = coordinateNoise(seed ^ 0x31c8_670d, 0, 0) < 0.5;
+  const near: PlacementSector = { minX: 8, maxX: size - 8, minZ: 8, maxZ: split - 12 };
+  const far: PlacementSector = { minX: 8, maxX: size - 8, minZ: split + 12, maxZ: size - 8 };
+  return airfieldFirst ? [near, far] : [far, near];
 }
 
 function transformPoint(site: Pick<PlannedSite, 'template' | 'bounds' | 'rotation'>, point: Point): Point {
@@ -516,7 +561,7 @@ function surfaceMaterial(template: SiteTemplate, { x, z }: Point): number {
   return kind === 'base' ? CONCRETE : GROUND;
 }
 
-function gradeSite(world: VoxelWorld, site: PlannedSite, existingRoads: Uint8Array): number {
+function gradeSite(world: VoxelWorld, site: PlannedSite, existingRoads: Uint8Array, size: number): number {
   const scale = 1 / world.voxelSize;
   const { bounds } = site;
   const center = world.getColumnSurfaceHeight(
@@ -525,7 +570,7 @@ function gradeSite(world: VoxelWorld, site: PlannedSite, existingRoads: Uint8Arr
   );
   const elevation = Math.max(4, Math.min(12, Math.round((center ?? 6 * scale) / scale)));
   const firstGrade = site.accessRoad.findIndex(({ x, z }) =>
-    Boolean(existingRoads[Math.floor(z) * SIZE + Math.floor(x)]! & ROAD_GRADE),
+    Boolean(existingRoads[Math.floor(z) * size + Math.floor(x)]! & ROAD_GRADE),
   );
   const edgeIndex = firstGrade < 0 ? site.accessRoad.length - 1 : firstGrade;
   const join = site.accessRoad[edgeIndex]!;
@@ -540,7 +585,7 @@ function gradeSite(world: VoxelWorld, site: PlannedSite, existingRoads: Uint8Arr
       for (let x = Math.floor(point.x - 2); x <= Math.floor(point.x + 2); x += 1) {
         const distance = Math.hypot(x + 0.5 - point.x, z + 0.5 - point.z);
         if (distance > 2.25) continue;
-        const key = z * SIZE + x;
+        const key = z * size + x;
         const previous = roadCells.get(key);
         if (!previous || distance < previous.distance) roadCells.set(key, { height, distance });
       }
@@ -570,8 +615,8 @@ function gradeSite(world: VoxelWorld, site: PlannedSite, existingRoads: Uint8Arr
   const roadEdits: VoxelEdit[] = [];
   for (const [key, { height }] of roadCells) {
     // Grade the ordinary road shoulder into the junction. Preserve the road centerline and the full patrol support corridor.
-    const wx = key % SIZE,
-      wz = Math.floor(key / SIZE);
+    const wx = key % size,
+      wz = Math.floor(key / size);
     if (wx >= bounds.minX && wx < bounds.maxX && wz >= bounds.minZ && wz < bounds.maxZ) continue;
     for (let z = wz * scale; z < (wz + 1) * scale; z += 1)
       for (let x = wx * scale; x < (wx + 1) * scale; x += 1)
@@ -586,6 +631,14 @@ function gradeSite(world: VoxelWorld, site: PlannedSite, existingRoads: Uint8Arr
   }
   world.applyEdits(roadEdits);
   return elevation;
+}
+
+function battlefieldSize(sortie: GeneratedSortie): number {
+  const { x, z } = sortie.mission.worldSize;
+  if (x !== z || !Number.isSafeInteger(x)) {
+    throw new RangeError('Military installations require an integer square battlefield.');
+  }
+  return x;
 }
 
 function gradeColumn(

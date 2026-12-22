@@ -87,6 +87,7 @@ export const CONVOY_DESERT_FINE_GENERATOR_VERSION = '1.44.0';
 export const CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.45.0';
 export const CONVOY_FOREST_FINE_GENERATOR_VERSION = '1.46.0';
 export const CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.47.0';
+export const LARGE_DESERT_FINE_GENERATOR_VERSION = '1.48.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -138,11 +139,13 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  LARGE_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
 const WORLD_SIZE = 128;
 const EXPANDED_WORLD_SIZE = 256;
+const LARGE_WORLD_SIZE = 512;
 const WORLD_HEIGHT = 32;
 const SAND = 1;
 const ROCK = 2;
@@ -250,6 +253,7 @@ interface SortieAssembly {
 
 interface GenerationContext {
   readonly expanded: true;
+  readonly worldSize?: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE;
 }
 
 interface PatrolRoad {
@@ -394,7 +398,8 @@ export function generateSortie(
           version === OPERATIONS_DESERT_FINE_GENERATOR_VERSION ||
           version === OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === CONVOY_DESERT_FINE_GENERATOR_VERSION ||
-          version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION
+          version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+          version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
             version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
@@ -511,6 +516,8 @@ function generateSortieInternal(
     case CONVOY_FOREST_FINE_GENERATOR_VERSION:
     case CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateConvoySortie(seed, version, materials);
+    case LARGE_DESERT_FINE_GENERATOR_VERSION:
+      return generateLargeDesertSortie(seed, materials);
   }
 }
 
@@ -545,14 +552,15 @@ function generateAerialSortie(
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Generated aerial sortie requires a seeded base mission.');
   }
+  const patrolExtent = context?.worldSize ?? EXPANDED_WORLD_SIZE;
   const aerialPatrolWaypoints =
     context === undefined
       ? AERIAL_PATROL_WAYPOINTS
       : Object.freeze([
           Object.freeze({ x: 3, z: 3 }),
-          Object.freeze({ x: EXPANDED_WORLD_SIZE - 3, z: 3 }),
-          Object.freeze({ x: EXPANDED_WORLD_SIZE - 3, z: EXPANDED_WORLD_SIZE - 3 }),
-          Object.freeze({ x: 3, z: EXPANDED_WORLD_SIZE - 3 }),
+          Object.freeze({ x: patrolExtent - 3, z: 3 }),
+          Object.freeze({ x: patrolExtent - 3, z: patrolExtent - 3 }),
+          Object.freeze({ x: 3, z: patrolExtent - 3 }),
         ]);
   const initial = aerialPatrolWaypoints[0]!;
   const supportHeight = surfaceHeight(sortie.world, initial.x, initial.z);
@@ -1191,7 +1199,8 @@ type ExpandedGeneratorVersion =
   | typeof CONVOY_DESERT_FINE_GENERATOR_VERSION
   | typeof CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof CONVOY_FOREST_FINE_GENERATOR_VERSION
-  | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof LARGE_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1218,8 +1227,16 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === CONVOY_DESERT_FINE_GENERATOR_VERSION ||
     version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
-    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === LARGE_DESERT_FINE_GENERATOR_VERSION
   );
+}
+
+/** Identifies the explicit 512-unit performance experiment. */
+export function isLargeBattlefieldGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof LARGE_DESERT_FINE_GENERATOR_VERSION {
+  return version === LARGE_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the opt-in forest generator family without changing historical defaults. */
@@ -1518,6 +1535,30 @@ function generateConvoySortie(
   };
 }
 
+/** Builds the explicit 512-unit Fine battlefield through the existing authoritative feature pipeline. */
+function generateLargeDesertSortie(seed: number, materials: readonly MaterialDefinition[]): GeneratedSortie {
+  const camp = generateSortieInternal(seed, CAMP_FINE_GENERATOR_VERSION, materials, {
+    expanded: true,
+    worldSize: LARGE_WORLD_SIZE,
+  });
+  const base = decorateDesert(addMilitaryInstallations(addExpandedHydrology(camp)));
+  const roads = captureRoadNetwork(base);
+  const operation = addInstallationOperations(base);
+  const armed = addExplosiveInstallations(operation, installationOperationProtectedFootprints(operation));
+  const sortie = addRoadConvoy(armed, roads);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Large desert sortie requires a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-v148-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: LARGE_DESERT_FINE_GENERATOR_VERSION },
+    },
+  };
+}
+
 function generateOperationsSortie(
   seed: number,
   version: OperationsGeneratorVersion,
@@ -1602,7 +1643,7 @@ function generateFineSortie(
   const coarse =
     context === undefined
       ? generatePatrolSortie(seed, RIDGE_GENERATOR_VERSION)
-      : generateExpandedPatrolSortie(seed);
+      : generateExpandedPatrolSortie(seed, context.worldSize ?? EXPANDED_WORLD_SIZE);
   const scale = 1 / voxelSize;
   const world = new VoxelWorld({
     dimensions: {
@@ -2147,36 +2188,39 @@ function generatePatrolSortie(
   });
 }
 
-function generateExpandedPatrolSortie(seed: number): GeneratedSortie {
+function generateExpandedPatrolSortie(
+  seed: number,
+  worldSize: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE = EXPANDED_WORLD_SIZE,
+): GeneratedSortie {
   assertSeed(seed);
   const layoutRandom = new SeededRandom((seed ^ 0x7f4a_7c15) >>> 0);
   const contentRandom = new SeededRandom(seed);
   const sourceLayout = RIDGE_LAYOUTS[layoutRandom.integer(0, RIDGE_LAYOUTS.length - 1)]!;
   const targetIds = TARGET_PAIRS[layoutRandom.integer(0, TARGET_PAIRS.length - 1)]!;
   const placement: SortiePlacement = {
-    spawn: jitter(contentRandom, expandPoint(sourceLayout.spawn), 2),
-    extraction: jitter(contentRandom, expandPoint(sourceLayout.extraction), 2),
-    pickup: jitter(contentRandom, expandPoint(sourceLayout.pickup), 3),
-    bunker: jitter(contentRandom, expandPoint(sourceLayout.bunker), 3),
-    warehouse: jitter(contentRandom, expandPoint(sourceLayout.warehouse), 3),
-    tower: jitter(contentRandom, expandPoint(sourceLayout.tower), 3),
-    wall: jitter(contentRandom, expandPoint(sourceLayout.wall), 2),
-    forwardSupply: jitter(contentRandom, expandPoint(sourceLayout.forwardSupply), 2),
-    deepSupply: jitter(contentRandom, expandPoint(sourceLayout.deepSupply), 2),
-    serviceShelter: expandPoint(sourceLayout.serviceShelter),
+    spawn: jitter(contentRandom, expandPoint(sourceLayout.spawn, worldSize), 2),
+    extraction: jitter(contentRandom, expandPoint(sourceLayout.extraction, worldSize), 2),
+    pickup: jitter(contentRandom, expandPoint(sourceLayout.pickup, worldSize), 3),
+    bunker: jitter(contentRandom, expandPoint(sourceLayout.bunker, worldSize), 3),
+    warehouse: jitter(contentRandom, expandPoint(sourceLayout.warehouse, worldSize), 3),
+    tower: jitter(contentRandom, expandPoint(sourceLayout.tower, worldSize), 3),
+    wall: jitter(contentRandom, expandPoint(sourceLayout.wall, worldSize), 2),
+    forwardSupply: jitter(contentRandom, expandPoint(sourceLayout.forwardSupply, worldSize), 2),
+    deepSupply: jitter(contentRandom, expandPoint(sourceLayout.deepSupply, worldSize), 2),
+    serviceShelter: expandPoint(sourceLayout.serviceShelter, worldSize),
   };
   const road = PATROL_ROADS[sourceLayout.id];
   const expandedRoad: PatrolRoad = {
     waypoints: [
-      expandPoint(road.waypoints[0]),
-      expandPoint(road.waypoints[1]),
-      expandPoint(road.waypoints[2]),
-      expandPoint(road.waypoints[3]),
+      expandPoint(road.waypoints[0], worldSize),
+      expandPoint(road.waypoints[1], worldSize),
+      expandPoint(road.waypoints[2], worldSize),
+      expandPoint(road.waypoints[3], worldSize),
     ],
-    elevationPoint: expandPoint(road.elevationPoint),
+    elevationPoint: expandPoint(road.elevationPoint, worldSize),
   };
-  const world = createWorld(seed, EXPANDED_WORLD_SIZE);
-  if (sourceLayout.id === 'ridge-outpost') paintExpandedRockRidge(world);
+  const world = createWorld(seed, worldSize);
+  if (sourceLayout.id === 'ridge-outpost') paintExpandedRockRidge(world, worldSize);
   return assembleSortie({
     seed,
     version: RIDGE_GENERATOR_VERSION,
@@ -2190,8 +2234,11 @@ function generateExpandedPatrolSortie(seed: number): GeneratedSortie {
   });
 }
 
-function expandPoint(point: Point2): Point2 {
-  return { x: Math.round(16 + point.x * 1.75), z: Math.round(16 + point.z * 1.75) };
+function expandPoint(point: Point2, worldSize: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE): Point2 {
+  if (worldSize === EXPANDED_WORLD_SIZE) {
+    return { x: Math.round(16 + point.x * 1.75), z: Math.round(16 + point.z * 1.75) };
+  }
+  return { x: Math.round(32 + point.x * 3.5), z: Math.round(32 + point.z * 3.5) };
 }
 
 function createConnectedRoads(
@@ -2505,16 +2552,20 @@ function paintRockRidge(world: VoxelWorld): void {
   world.applyEdits(edits);
 }
 
-function paintExpandedRockRidge(world: VoxelWorld): void {
+function paintExpandedRockRidge(
+  world: VoxelWorld,
+  worldSize: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE,
+): void {
+  const landscapeScale = worldSize / EXPANDED_WORLD_SIZE;
   const edits: VoxelEdit[] = [];
   for (const [minimumX, maximumX, rising] of [
-    [97, 119, true],
-    [143, 165, false],
+    [97 * landscapeScale, 119 * landscapeScale, true],
+    [143 * landscapeScale, 165 * landscapeScale, false],
   ] as const) {
     for (let x = minimumX; x <= maximumX; x += 1) {
       const progress = rising ? x - minimumX : maximumX - x;
-      const top = Math.min(12, 9 + Math.floor(progress / 7));
-      for (let z = 105; z <= 109; z += 1) {
+      const top = Math.min(12, 9 + Math.floor(progress / (7 * landscapeScale)));
+      for (let z = 105 * landscapeScale; z <= 109 * landscapeScale; z += 1) {
         const bottom = surfaceHeight(world, x + 0.5, z + 0.5) ?? 0;
         for (let y = bottom; y < top; y += 1) edits.push({ coordinate: { x, y, z }, materialId: ROCK });
       }

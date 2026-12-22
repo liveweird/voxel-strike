@@ -8,6 +8,8 @@ import type { GeneratedSortie, WaterBody, WaterSpan } from './types.js';
 const WATER_LEVEL = 2.5;
 const RIVER_HALF_WIDTH = 4;
 const LAKE_RADIUS = 10;
+const LEGACY_BATTLEFIELD_SIZE = 256;
+const LARGE_BATTLEFIELD_SIZE = 512;
 
 interface Segment {
   readonly start: InfrastructurePoint;
@@ -16,8 +18,9 @@ interface Segment {
 
 /** Carves bounded fixed-level water and restores real, destructible road crossings. */
 export function addExpandedHydrology(sortie: GeneratedSortie): GeneratedSortie {
-  if (sortie.mission.worldSize.x !== 256 || sortie.mission.worldSize.z !== 256) {
-    throw new RangeError('Expanded hydrology requires a 256-unit battlefield.');
+  const size = battlefieldSize(sortie);
+  if (size !== LEGACY_BATTLEFIELD_SIZE && size !== LARGE_BATTLEFIELD_SIZE) {
+    throw new RangeError('Expanded hydrology requires a 256- or 512-unit square battlefield.');
   }
   const segments = collectTravelSegments(sortie);
   const river = createRiver(sortie, segments);
@@ -41,14 +44,16 @@ function createRiver(sortie: GeneratedSortie, segments: readonly Segment[]): Wat
 }
 
 function routeRiver(sortie: GeneratedSortie, segments: readonly Segment[]): WaterSpan[] {
+  const size = battlefieldSize(sortie);
   const minimumX = 24;
-  const maximumX = 232;
+  const maximumX = size - 24;
   const width = maximumX - minimumX + 1;
-  const seedCenter = 104 + Math.floor(coordinateNoise(sortie.mission.seed ^ 0x71a4_b39d, 0, 0) * 49);
+  const seedCenter =
+    size / 2 - 24 + Math.floor(coordinateNoise(sortie.mission.seed ^ 0x71a4_b39d, 0, 0) * 49);
   const bounds = structureBounds(sortie);
   const predecessors: Int16Array[] = [];
   let costs = new Float64Array(width).fill(Number.POSITIVE_INFINITY);
-  for (let z = 0; z < 256; z += 1) {
+  for (let z = 0; z < size; z += 1) {
     const target =
       seedCenter + Math.round((coordinateNoise(sortie.mission.seed ^ 0x71a4_b39d, 0, z >> 4) - 0.5) * 16);
     const next = new Float64Array(width).fill(Number.POSITIVE_INFINITY);
@@ -86,8 +91,8 @@ function routeRiver(sortie: GeneratedSortie, segments: readonly Segment[]): Wate
     (best, cost, candidate, values) => (cost < values[best]! ? candidate : best),
     0,
   );
-  const centers = new Array<number>(256);
-  for (let row = 255; row >= 0; row -= 1) {
+  const centers = new Array<number>(size);
+  for (let row = size - 1; row >= 0; row -= 1) {
     centers[row] = minimumX + index;
     const prior = predecessors[row]![index]!;
     if (row > 0 && prior < 0) throw new Error('Generated river route is discontinuous.');
@@ -136,9 +141,11 @@ function riverRowReserved(
 
 function createLake(sortie: GeneratedSortie, segments: readonly Segment[], river: WaterBody): WaterBody {
   const bounds = structureBounds(sortie);
-  const candidates = [48, 80, 112, 144, 176, 208].flatMap((z) =>
-    [40, 72, 104, 152, 184, 216].map((x) => ({ x, z })),
-  );
+  const size = battlefieldSize(sortie);
+  const candidates =
+    size === LEGACY_BATTLEFIELD_SIZE
+      ? [48, 80, 112, 144, 176, 208].flatMap((z) => [40, 72, 104, 152, 184, 216].map((x) => ({ x, z })))
+      : sequence(48, size - 48, 32).flatMap((z) => sequence(40, size - 40, 32).map((x) => ({ x, z })));
   const center = candidates
     .filter((point) => !spansOverlap(createLakeSpans(point), river.spans, 4))
     .map((point) => ({
@@ -186,11 +193,12 @@ function carveWater(
   bodies: readonly WaterBody[],
   segments: readonly Segment[],
 ): void {
+  const size = battlefieldSize(sortie);
   const scale = 1 / sortie.world.voxelSize;
   const bounds = structureBounds(sortie);
   const targets = new Map<string, { x: number; z: number; top: number; wet: boolean }>();
   const setTarget = (x: number, z: number, top: number, wet: boolean): void => {
-    if (x < 0 || z < 0 || x >= 256 || z >= 256) return;
+    if (x < 0 || z < 0 || x >= size || z >= size) return;
     const key = `${x},${z}`;
     const current = targets.get(key);
     if (!current || top < current.top) targets.set(key, { x, z, top, wet: wet || current?.wet === true });
@@ -225,6 +233,20 @@ function carveWater(
     }
   }
   sortie.world.applyEdits(edits);
+}
+
+function battlefieldSize(sortie: GeneratedSortie): number {
+  const { x, z } = sortie.mission.worldSize;
+  if (x !== z || !Number.isSafeInteger(x)) {
+    throw new RangeError('Expanded hydrology requires an integer square battlefield.');
+  }
+  return x;
+}
+
+function sequence(start: number, end: number, step: number): number[] {
+  const values: number[] = [];
+  for (let value = start; value <= end; value += step) values.push(value);
+  return values;
 }
 
 function shoreProtected(
