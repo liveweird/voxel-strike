@@ -14,6 +14,7 @@ import {
   CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
   EXPLOSIVE_SORTIE_RULES_VERSION,
   OPERATIONS_SORTIE_RULES_VERSION,
+  CONVOY_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -216,6 +217,18 @@ describe('versioned sortie rules', () => {
     expectRecursivelyFrozen(operations);
   });
 
+  it.each(['relaxed', 'standard', 'veteran'] as const)(
+    'preserves operation combat and resources for convoy %s',
+    (difficulty) => {
+      const operations = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.40.0'));
+      const convoy = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.44.0'));
+      expect(convoy.descriptor.rulesVersion).toBe(CONVOY_SORTIE_RULES_VERSION);
+      expect(convoy.combat).toEqual(operations.combat);
+      expect(convoy.resourceBudget).toEqual(operations.resourceBudget);
+      expectRecursivelyFrozen(convoy);
+    },
+  );
+
   it('rejects operations rules on published explosive generators and explosive rules on operations generators', () => {
     expect(() =>
       resolveSortieRules({
@@ -405,6 +418,10 @@ describe('versioned sortie rules', () => {
       '1.41.0/1.13.0',
       '1.42.0/1.13.0',
       '1.43.0/1.13.0',
+      '1.44.0/1.14.0',
+      '1.45.0/1.14.0',
+      '1.46.0/1.14.0',
+      '1.47.0/1.14.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -420,6 +437,7 @@ describe('versioned sortie rules', () => {
       CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
       EXPLOSIVE_SORTIE_RULES_VERSION,
       OPERATIONS_SORTIE_RULES_VERSION,
+      CONVOY_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

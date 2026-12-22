@@ -5,7 +5,11 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import type { GroundEquipmentId } from '@voxel-strike/generation';
-import type { ThreatDefinition } from '@voxel-strike/simulation';
+import {
+  roadConvoyDirectionAtDistance,
+  type RoadConvoyRouteDefinition,
+  type ThreatDefinition,
+} from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
 import {
   createGroundEquipment,
@@ -102,6 +106,7 @@ export function createGroundThreatView(
   definition: ThreatDefinition,
   equipment: GroundEquipmentId,
   surfaceHeight: (x: number, z: number) => number | undefined,
+  roadRoute?: Readonly<RoadConvoyRouteDefinition>,
 ): GroundThreatView {
   const model = createAuthoredEquipment(scene, materials, definition.id, equipment);
   const { root, swivel, primaryWeaponAnchor } = model;
@@ -109,6 +114,10 @@ export function createGroundThreatView(
   root.position.set(position.x, position.y - radius, position.z);
   const waypoint = definition.patrol?.waypoints[1];
   if (waypoint) root.rotation.y = Math.atan2(waypoint.x - position.x, waypoint.z - position.z);
+  if (roadRoute && definition.roadTravel) {
+    const direction = roadConvoyDirectionAtDistance(roadRoute, definition.roadTravel.initialDistance);
+    root.rotation.y = Math.atan2(direction.x, direction.z);
+  }
   const beam = CreateBox(`ground-aim-${definition.id}`, { width: 0.055, height: 0.045, depth: 1 }, scene);
   beam.material = materials.hostileBeam;
   beam.isPickable = false;
@@ -156,8 +165,14 @@ export function createGroundThreatView(
       if (disposed) return;
       const mx = snapshot.position.x - root.position.x;
       const mz = snapshot.position.z - root.position.z;
-      if (!destroyed && definition.patrol && Math.hypot(mx, mz) > 0.0001)
+      const horizontalMovement = Math.hypot(mx, mz);
+      if (!destroyed && (definition.patrol || definition.roadTravel) && horizontalMovement > 0.0001) {
         root.rotation.y = Math.atan2(mx, mz);
+        if (definition.roadTravel) {
+          const rise = snapshot.position.y - radius - root.position.y;
+          root.rotation.x = Math.max(-0.35, Math.min(0.35, Math.atan2(-rise, horizontalMovement)));
+        }
+      }
       root.position.x = snapshot.position.x;
       root.position.z = snapshot.position.z;
       if (snapshot.armor <= 0) markDestroyed();

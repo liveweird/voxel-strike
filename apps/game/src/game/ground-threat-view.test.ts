@@ -100,6 +100,49 @@ describe('authored ground threat presentation', () => {
     }
   });
 
+  it('initializes convoy heading and follows authoritative slope without changing combat state', () => {
+    const { engine, scene, materials } = fixture();
+    const route = {
+      id: 'road-route',
+      waypoints: [
+        { x: 10, z: 10 },
+        { x: 40, z: 10 },
+        { x: 40, z: 40 },
+      ],
+      speedPerTick: 0.06,
+      footprintRadius: 1.5,
+      spacing: 6,
+    };
+    const definition: ThreatDefinition = {
+      id: 'convoy',
+      position: { x: 20, y: 6.4, z: 10 },
+      radius: 1.4,
+      armor: 60,
+      roadTravel: { routeId: route.id, initialDistance: 10 },
+    };
+    const view = createGroundThreatView(scene, materials, definition, 'bmp-2', () => 5, route);
+    const root = scene.getTransformNodeByName('ground-convoy-bmp-2-root')!;
+    try {
+      expect(root.rotation.y).toBeCloseTo(Math.PI / 2);
+      const state = snapshot(definition);
+      state.position = { x: 20.2, y: 6.45, z: 10 };
+      const before = structuredClone(state);
+      view.update(state, 1 / 60, 1);
+      expect(root.position.y).toBeCloseTo(5.05);
+      expect(root.rotation.y).toBeCloseTo(Math.PI / 2);
+      expect(root.rotation.x).toBeLessThan(0);
+      expect(state).toEqual(before);
+      state.position = { x: 20.2, y: 6.4, z: 10.2 };
+      view.update(state, 1 / 60, 2);
+      expect(root.rotation.y).toBeCloseTo(0);
+      expect(root.rotation.x).toBeGreaterThan(0);
+    } finally {
+      view.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it.each(['scud-b', 'bm-21-grad'] as const)(
     'presents a stationary passive %s objective and settles its wreck',
     (equipment) => {

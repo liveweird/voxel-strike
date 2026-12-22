@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Versioned expanded convoy rules and selection, preserving the existing operation budgets and objective chains. Road vehicle markers follow authoritative position, direction and slope.
+
 ## [0.40.0] - 2026-12-22
 
 ### Added

@@ -135,7 +135,8 @@ export class TacticalMap {
       const color = active ? '#e98669' : '#817f73';
       const definition = threatDefinitions.get(threat.id);
       if (definition?.aerial) airThreat(threat.position, active ? '#ffc095' : color, active);
-      else if (definition?.patrol?.kind === 'scout-loop') patrol(threat.position, color, active);
+      else if (definition?.patrol?.kind === 'scout-loop' || definition?.roadTravel)
+        patrol(threat.position, color, active);
       else circle(threat.position, 3.2, color, active);
     }
     if (snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION) {

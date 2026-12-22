@@ -8,7 +8,7 @@ import {
 import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation';
 
 import type { SortieRuntime } from './sortie-replay.js';
-import { isOperationsGenerator, resolveSortieRules } from './sortie-rules.js';
+import { isConvoyGenerator, isOperationsGenerator, resolveSortieRules } from './sortie-rules.js';
 
 const MAX_REFERENCE_TICKS = 9_000;
 const MAX_OPERATIONS_REFERENCE_TICKS = 12_000;
@@ -52,7 +52,10 @@ export function flyReferenceSortie(
   readonly runtime: SortieRuntime;
   readonly metrics: ReferenceSortieMetrics;
 } {
-  if (isOperationsGenerator(runtime.descriptor.generatorVersion)) {
+  if (
+    isOperationsGenerator(runtime.descriptor.generatorVersion) ||
+    isConvoyGenerator(runtime.descriptor.generatorVersion)
+  ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);
   }
   const combatConfig = resolveSortieRules(runtime.descriptor).combat;

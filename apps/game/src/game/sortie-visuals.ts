@@ -159,8 +159,14 @@ export function createSortieVisuals(
     }
     const equipment = generated.equipment?.[threat.id];
     if (equipment) {
-      const view = createGroundThreatView(scene, materials, threat, equipment, (x, z) =>
-        surfaceHeight(generated.world, x, z),
+      const roadRoute = generated.combat.roadRoutes?.find(({ id }) => id === threat.roadTravel?.routeId);
+      const view = createGroundThreatView(
+        scene,
+        materials,
+        threat,
+        equipment,
+        (x, z) => surfaceHeight(generated.world, x, z),
+        roadRoute,
       );
       for (const mesh of view.shadowMeshes) registerShadow(mesh);
       authoredGroundThreats.set(threat.id, view);

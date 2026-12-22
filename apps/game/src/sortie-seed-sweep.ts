@@ -13,6 +13,7 @@ import {
   CURRENT_SAVE_FORMAT_VERSION,
   DIFFICULTIES,
   isOperationsGenerator,
+  isConvoyGenerator,
   latestSortieDescriptor,
 } from './game/sortie-rules.js';
 import {
@@ -265,7 +266,7 @@ function validateCompletedResult(
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
   }
-  if (isOperationsGenerator(descriptor.generatorVersion)) {
+  if (isOperationsGenerator(descriptor.generatorVersion) || isConvoyGenerator(descriptor.generatorVersion)) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>
         objective.type === 'destroy' ? objective.targetIds : [],
