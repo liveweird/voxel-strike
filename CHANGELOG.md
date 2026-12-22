@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-22
+
+### Added
+
+- Experimental Large Desert Fine generator 1.60 with rules 1.21 adds a third strategic missile battery operation where a complete safe site fits: neutralize an S-300PS air-defense system and a Scud-B launcher near a destructible radar installation before extracting. The site uses existing weapon and vehicle profiles, bounded independently owned scenery and a tactical map label.
+- Earlier Large generators and save identities remain supported.
+
 ## [0.49.0] - 2026-12-22
 
 ### Added

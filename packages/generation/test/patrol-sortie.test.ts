@@ -134,6 +134,7 @@ describe('generator 1.2 patrol roads', () => {
       '1.57.0',
       '1.58.0',
       '1.59.0',
+      '1.60.0',
     ]);
     expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
     expect(isSortieGeneratorVersion('1.1.0')).toBe(true);

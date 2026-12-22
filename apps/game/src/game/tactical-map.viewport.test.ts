@@ -10,6 +10,7 @@ class FakeContext {
   readonly arcs: number[] = [];
   readonly fillRectCalls: number[][] = [];
   readonly drawImageCalls: unknown[][] = [];
+  readonly fillTexts: string[] = [];
   lineWidth = 1;
   strokeStyle: string | CanvasGradient | CanvasPattern = '';
   fillStyle: string | CanvasGradient | CanvasPattern = '';
@@ -38,7 +39,9 @@ class FakeContext {
   rotate(): void {}
   rect(): void {}
   restore(): void {}
-  fillText(): void {}
+  fillText(text: string): void {
+    this.fillTexts.push(text);
+  }
   moveTo(): void {}
   lineTo(): void {}
   closePath(): void {}
@@ -181,6 +184,32 @@ describe('tactical map viewport', () => {
     expect(overviewThreatRadius).toBeCloseTo(4.16);
     expect(overviewThreatRadius).toBeLessThan(6);
   });
+
+  it('prefers an authored installation label and retains the historical kind fallback', () => {
+    const canvas = new FakeCanvas();
+    const map = new TacticalMap(canvas as unknown as HTMLCanvasElement);
+    map.draw(
+      generated([
+        {
+          id: 'missile-site',
+          kind: 'base',
+          label: 'MISSILE SITE',
+          bounds: { minX: 10, maxX: 30, minZ: 10, maxZ: 30 },
+        },
+        {
+          id: 'airfield',
+          kind: 'airfield',
+          bounds: { minX: 50, maxX: 70, minZ: 50, maxZ: 70 },
+        },
+      ]),
+      snapshot(),
+      1_000,
+      undefined,
+    );
+
+    expect(canvas.context.fillTexts).toContain('MISSILE SITE');
+    expect(canvas.context.fillTexts).toContain('AIRFIELD');
+  });
 });
 
 function viewport(
@@ -192,7 +221,7 @@ function viewport(
   return { logicalSize: { width, height }, pixelRatio, mode };
 }
 
-function generated(): SortiePresentation {
+function generated(installations: readonly unknown[] = []): SortiePresentation {
   return {
     mission: {
       worldSize: { x: 100, y: 20, z: 100 },
@@ -207,7 +236,7 @@ function generated(): SortiePresentation {
       getMaterial: () => undefined,
     },
     combat: { threats: [{ id: 'threat' }] },
-    installations: [],
+    installations,
   } as unknown as SortiePresentation;
 }
 

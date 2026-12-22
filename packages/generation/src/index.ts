@@ -57,6 +57,7 @@ export {
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
   WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -73,6 +74,7 @@ export {
   isLargeOperationsGenerator,
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
+  isStrategicBatteryGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';

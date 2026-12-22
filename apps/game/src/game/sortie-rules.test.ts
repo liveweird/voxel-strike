@@ -21,6 +21,7 @@ import {
   LARGE_OPERATIONS_SORTIE_RULES_VERSION,
   CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION,
   WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+  STRATEGIC_BATTERY_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -113,6 +114,7 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.57.0').rulesVersion).toBe('1.18.0');
     expect(latestSortieDescriptor(1, 'standard', '1.58.0').rulesVersion).toBe('1.19.0');
     expect(latestSortieDescriptor(1, 'standard', '1.59.0').rulesVersion).toBe('1.20.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.60.0').rulesVersion).toBe('1.21.0');
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -311,6 +313,7 @@ describe('versioned sortie rules', () => {
       const current = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.57.0'));
       const checkpoint = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.58.0'));
       const widePads = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.59.0'));
+      const strategicBattery = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.60.0'));
 
       expect(current.descriptor.rulesVersion).toBe(LARGE_OPERATIONS_SORTIE_RULES_VERSION);
       expect(current.combat).toEqual(operations.combat);
@@ -325,6 +328,11 @@ describe('versioned sortie rules', () => {
       expect(widePads.mission).toEqual(checkpoint.mission);
       expect(widePads.resourceBudget).toEqual(checkpoint.resourceBudget);
       expectRecursivelyFrozen(widePads);
+      expect(strategicBattery.descriptor.rulesVersion).toBe(STRATEGIC_BATTERY_SORTIE_RULES_VERSION);
+      expect(strategicBattery.combat).toEqual(widePads.combat);
+      expect(strategicBattery.mission).toEqual(widePads.mission);
+      expect(strategicBattery.resourceBudget).toEqual(widePads.resourceBudget);
+      expectRecursivelyFrozen(strategicBattery);
     },
   );
 
@@ -365,6 +373,18 @@ describe('versioned sortie rules', () => {
         rulesVersion: WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
       }),
     ).toThrow(/Incompatible modern sortie generator 1\.58\.0 and rules 1\.20\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.60.0'),
+        rulesVersion: WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.60\.0 and rules 1\.20\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.59.0'),
+        rulesVersion: STRATEGIC_BATTERY_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.59\.0 and rules 1\.21\.0/);
   });
 
   it('keeps Large generator and rules identities exclusive', () => {
@@ -608,6 +628,7 @@ describe('versioned sortie rules', () => {
       '1.57.0/1.18.0',
       '1.58.0/1.19.0',
       '1.59.0/1.20.0',
+      '1.60.0/1.21.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -630,6 +651,7 @@ describe('versioned sortie rules', () => {
       LARGE_OPERATIONS_SORTIE_RULES_VERSION,
       CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION,
       WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+      STRATEGIC_BATTERY_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

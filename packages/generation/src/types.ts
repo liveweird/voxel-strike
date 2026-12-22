@@ -71,6 +71,8 @@ export interface InstallationBounds {
 export interface GeneratedInstallation {
   readonly id: StableId;
   readonly kind: 'airfield' | 'base';
+  /** Optional tactical map label for an augmented installation. */
+  readonly label?: string;
   /** Half-open world-space rectangle. */
   readonly bounds: InstallationBounds;
   readonly position: Readonly<WorldVector3>;
