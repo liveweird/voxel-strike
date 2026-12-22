@@ -30,6 +30,7 @@ import { INSTALLATION_MATERIALS } from './installation-modules.js';
 import { addMilitaryInstallations } from './military-installations.js';
 import { addRoadConvoy, captureRoadNetwork } from './road-convoys.js';
 import { addConvoyCargo } from './convoy-cargo.js';
+import { addAirfieldResponse } from './airfield-response.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -93,6 +94,10 @@ export const CARGO_DESERT_FINE_GENERATOR_VERSION = '1.49.0';
 export const CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.50.0';
 export const CARGO_FOREST_FINE_GENERATOR_VERSION = '1.51.0';
 export const CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.52.0';
+export const AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION = '1.53.0';
+export const AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.54.0';
+export const AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION = '1.55.0';
+export const AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.56.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -149,6 +154,10 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CARGO_FOREST_FINE_GENERATOR_VERSION,
   CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -402,7 +411,9 @@ export function generateSortie(
     version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
-    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
       ? EXPLOSIVE_FOREST_PALETTE
       : version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
@@ -412,6 +423,8 @@ export function generateSortie(
           version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === CARGO_DESERT_FINE_GENERATOR_VERSION ||
           version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+          version === AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION ||
+          version === AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -536,6 +549,11 @@ function generateSortieInternal(
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateCargoSortie(seed, version, materials);
+    case AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION:
+    case AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION:
+    case AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION:
+    case AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION:
+      return generateAirfieldResponseSortie(seed, version, materials);
   }
 }
 
@@ -1193,7 +1211,9 @@ type ForestGeneratorVersion =
   | typeof CONVOY_FOREST_FINE_GENERATOR_VERSION
   | typeof CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof CARGO_FOREST_FINE_GENERATOR_VERSION
-  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 type ExpandedGeneratorVersion =
   | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
@@ -1224,7 +1244,11 @@ type ExpandedGeneratorVersion =
   | typeof CARGO_DESERT_FINE_GENERATOR_VERSION
   | typeof CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof CARGO_FOREST_FINE_GENERATOR_VERSION
-  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1256,7 +1280,8 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === CARGO_DESERT_FINE_GENERATOR_VERSION ||
     version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
-    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    isAirfieldResponseGenerator(version)
   );
 }
 
@@ -1285,7 +1310,9 @@ export function isForestGenerator(version: SortieGeneratorVersion): version is F
     version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
     version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
-    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1296,6 +1323,24 @@ export function isCargoGenerator(version: SortieGeneratorVersion): version is Ca
     version === CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_FINE_GENERATOR_VERSION ||
     version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  );
+}
+
+type AirfieldResponseGeneratorVersion =
+  | typeof AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
+  | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Identifies exact profiles which may stage the optional helicopter at its defended airfield. */
+export function isAirfieldResponseGenerator(
+  version: SortieGeneratorVersion,
+): version is AirfieldResponseGeneratorVersion {
+  return (
+    version === AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1608,6 +1653,44 @@ function generateCargoSortie(
         : version === CARGO_FOREST_FINE_GENERATOR_VERSION
           ? 'v151'
           : 'v152';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+function generateAirfieldResponseSortie(
+  seed: number,
+  version: AirfieldResponseGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const cargoVersion =
+    version === AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION
+      ? CARGO_DESERT_FINE_GENERATOR_VERSION
+      : version === AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        : version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
+          ? CARGO_FOREST_FINE_GENERATOR_VERSION
+          : CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  const sortie = addAirfieldResponse(generateCargoSortie(seed, cargoVersion, materials));
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Airfield-response sortie requires a seeded base mission.');
+  }
+  const forest =
+    version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
+    version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  const suffix =
+    version === AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION
+      ? 'v153'
+      : version === AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? 'v154'
+        : version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
+          ? 'v155'
+          : 'v156';
   return {
     ...sortie,
     mission: {

@@ -1,6 +1,7 @@
 import type { CombatEvent, FlightInput, WorldVector3 } from '@voxel-strike/contracts';
 
 import { stepFlightWithImpact } from '../flight.js';
+import { resolveAirfieldResponse, updateAirfieldAircraft } from './airfield-response.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { evaluateRoadConvoySupport, roadConvoySweepIsSupported } from './road-convoy.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MutableThreat } from './types.js';
@@ -23,6 +24,7 @@ export function updateThreats(
   for (const threat of [...state.threats].sort((a, b) => a.id.localeCompare(b.id))) {
     if (threat.armor <= 0) continue;
     if (threat.aerial) {
+      if (updateAirfieldAircraft(state, threat, environment, config, emit)) continue;
       advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit);
       if (threat.armor <= 0) continue;
     } else if (threat.roadTravel) {
@@ -112,6 +114,7 @@ export function updateThreats(
       projectileId,
     });
   }
+  resolveAirfieldResponse(state, tick, environment, config, emit);
 }
 
 function advanceRoadConvoy(threat: MutableThreat, state: CombatState, environment: CombatEnvironment): void {

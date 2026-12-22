@@ -204,6 +204,30 @@ export interface CombatDefinition {
   readonly supplies?: readonly SupplyDefinition[];
   readonly cargoDrops?: readonly CargoDropDefinition[];
   readonly explosives?: readonly ExplosiveDefinition[];
+  readonly airfieldResponse?: Readonly<AirfieldResponseDefinition>;
+}
+
+/** Authored one-shot launch of an existing aerial actor from a defended installation. */
+export interface AirfieldResponseDefinition {
+  readonly aircraftId: StableId;
+  readonly installationId: StableId;
+  readonly triggerTargetIds: readonly StableId[];
+  readonly launchPad: Readonly<{
+    /** Authoritative ground center; the parked aircraft center is 1.1 units above it. */
+    position: Readonly<WorldVector3>;
+    radius: number;
+  }>;
+  readonly launchDelayTicks: number;
+}
+
+export interface AirfieldResponseSnapshot {
+  readonly formatVersion: '1.0.0';
+  readonly aircraftId: StableId;
+  readonly installationId: StableId;
+  readonly phase: 'ready' | 'warning' | 'takeoff' | 'active' | 'destroyed';
+  readonly launchTicksRemaining: number;
+  /** True only after authoritative upward movement has lifted the aircraft from its pad. */
+  readonly lifted: boolean;
 }
 
 export interface CannonConfig {
@@ -279,6 +303,7 @@ export interface CombatFrame {
 
 export interface CombatSession {
   getSnapshot(): CombatSnapshot;
+  getAirfieldResponse(): AirfieldResponseSnapshot | undefined;
   getClearance(): number;
   step(command: SortieCommand): CombatFrame;
 }
@@ -373,4 +398,21 @@ export interface CombatState {
   collisionDamageReadyAtTick: number;
   nextProjectileSequence: number;
   nextDetonationAtTick: number;
+  airfieldResponse?: MutableAirfieldResponse;
+}
+
+export interface MutableAirfieldResponse {
+  aircraftId: StableId;
+  installationId: StableId;
+  triggerTargetIds: StableId[];
+  launchPad: {
+    position: WorldVector3;
+    radius: number;
+  };
+  launchDelayTicks: number;
+  phase: AirfieldResponseSnapshot['phase'];
+  launchAtTick: number | null;
+  initialArmor: Record<StableId, number>;
+  supportCheckPending: boolean;
+  lifted: boolean;
 }

@@ -16,7 +16,7 @@ import type {
   ThreatSnapshot,
   WorldVector3,
 } from '@voxel-strike/contracts';
-import { isObjectiveAvailable } from '@voxel-strike/simulation';
+import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
 import { surfaceHeight } from '@voxel-strike/voxels';
@@ -34,6 +34,7 @@ export interface SortieVisuals {
     frameSeconds: number,
     timeSeconds: number,
     crashFrameSeconds?: number,
+    airfieldResponse?: AirfieldResponseSnapshot,
   ): void;
   consumeEvents(events: readonly SortieEvent[]): readonly SortieEvent[];
   dispose(): void;
@@ -246,6 +247,7 @@ export function createSortieVisuals(
       frameSeconds: number,
       timeSeconds: number,
       crashFrameSeconds = frameSeconds,
+      airfieldResponse?: AirfieldResponseSnapshot,
     ): void {
       if (disposed) return;
       const delta = Number.isFinite(frameSeconds) ? Math.min(Math.max(frameSeconds, 0), 0.1) : 0;
@@ -265,7 +267,7 @@ export function createSortieVisuals(
       for (const view of aerialThreats.values()) {
         const threat = threatSnapshots.get(view.id);
         if (!threat) continue;
-        view.update(threat, delta, crashDelta, timeSeconds);
+        view.update(threat, delta, crashDelta, timeSeconds, airfieldResponse);
         const wreckPosition = view.wreckPosition;
         if (wreckPosition) aerialWreckPositions.set(view.id, wreckPosition);
       }

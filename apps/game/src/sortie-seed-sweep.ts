@@ -4,7 +4,13 @@ import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
 import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
-import { GENERATOR_ID, isCargoGenerator, isLargeBattlefieldGenerator } from '@voxel-strike/generation';
+import {
+  GENERATOR_ID,
+  isAirfieldResponseGenerator,
+  isCargoGenerator,
+  isLargeBattlefieldGenerator,
+} from '@voxel-strike/generation';
+import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
 import { version as gameVersion } from '../../../package.json';
 import { flyReferenceSortie, type ReferenceSortieMetrics } from './game/sortie-balance-pilot.js';
@@ -46,6 +52,7 @@ interface SweepCaseResult {
     readonly rockets: number;
   };
   readonly collectedSupplies: readonly string[];
+  readonly airfieldResponse?: AirfieldResponseSnapshot | null;
 }
 
 interface SweepFailure {
@@ -100,6 +107,9 @@ for (const seed of options.seeds) {
           rockets: metrics.rocketsRemaining,
         },
         collectedSupplies: [...metrics.collectedSupplies],
+        ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
+          ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
+          : {}),
       };
       results.push(result);
       const reason = validateCompletedResult(runtime, metrics, snapshot, result);
@@ -270,7 +280,8 @@ function validateCompletedResult(
     isOperationsGenerator(descriptor.generatorVersion) ||
     isConvoyGenerator(descriptor.generatorVersion) ||
     isLargeBattlefieldGenerator(descriptor.generatorVersion) ||
-    isCargoGenerator(descriptor.generatorVersion)
+    isCargoGenerator(descriptor.generatorVersion) ||
+    isAirfieldResponseGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

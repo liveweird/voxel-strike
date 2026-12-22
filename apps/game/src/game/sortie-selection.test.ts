@@ -8,10 +8,10 @@ describe('sortie battlefield selection', () => {
     ['desert', 'compact', true, '1.21.0'],
     ['forest', 'compact', false, '1.22.0'],
     ['forest', 'compact', true, '1.23.0'],
-    ['desert', 'expanded', false, '1.49.0'],
-    ['desert', 'expanded', true, '1.50.0'],
-    ['forest', 'expanded', false, '1.51.0'],
-    ['forest', 'expanded', true, '1.52.0'],
+    ['desert', 'expanded', false, '1.53.0'],
+    ['desert', 'expanded', true, '1.54.0'],
+    ['forest', 'expanded', false, '1.55.0'],
+    ['forest', 'expanded', true, '1.56.0'],
     ['desert', 'large', false, '1.48.0'],
   ] as const)(
     'maps %s %s extra-fine=%s to generator %s',
@@ -30,6 +30,8 @@ describe('sortie battlefield selection', () => {
     ['1.44.0', 'expanded'],
     ['1.49.0', 'expanded'],
     ['1.48.0', 'large'],
+    ['1.53.0', 'expanded'],
+    ['1.56.0', 'expanded'],
   ] as const)('maps generator %s back to battlefield %s', (version, battlefield) => {
     expect(battlefieldSizeForGenerator(version)).toBe(battlefield);
   });

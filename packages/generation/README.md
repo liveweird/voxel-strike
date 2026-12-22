@@ -144,3 +144,16 @@ contract to the convoy leader when a safe convoy exists. Disabling that carrier 
 extraction and recovery footprints retain their authored clearance. Sorties without a safe convoy
 remain unchanged and receive no cargo opportunity. `isCargoGenerator` identifies these exact
 identities; the compact defaults and the experimental `1.48.0` identity remain unchanged.
+
+Versions `1.53.0`–`1.56.0` wrap those four cargo profiles with an optional defended-airfield
+response. When the existing runway or apron contains a deterministic dry, level and vertically open
+launch site, the existing `helicopter-patrol` actor is parked there and retains its armor, aircraft
+protection, weapon and actor identity. Damaging that aircraft or any of the airfield operation's three
+required ground defenders starts a 360-tick scramble delay. The three-unit launch footprint remains
+clear of operation hover pads, actors, supplies, explosive blast envelopes and the complete convoy
+corridor; the resulting four-waypoint patrol is inset within the airfield and begins at the launch pad.
+Candidate search is finite and does not grade or reserve new terrain. If no complete pad and route pass
+validation, generation preserves the ordinary airborne patrol and omits response metadata without
+changing actor count, objectives or voxel allocation. `isAirfieldResponseGenerator` identifies exactly
+these four profiles; all published identities through `1.52.0`, compact defaults and `1.48.0` remain
+unchanged.

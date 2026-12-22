@@ -87,6 +87,10 @@ const FAST_CONFIG: MissionConfig = {
 };
 
 class FakeCombatSession implements CombatSession {
+  getAirfieldResponse(): undefined {
+    return undefined;
+  }
+
   #snapshot: CombatSnapshot;
   readonly #onStep: (snapshot: CombatSnapshot, command: SortieCommand) => readonly CombatEvent[];
   steps = 0;
