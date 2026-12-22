@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ChunkRenderTiming } from '../chunk-renderer';
-import { ChunkResidency, type HorizontalBounds, type ResidencySource } from './chunk-residency';
+import {
+  ChunkResidency,
+  type ChunkResidencyOptions,
+  type HorizontalBounds,
+  type ResidencySource,
+} from './chunk-residency';
 
 const NO_WORK: ChunkRenderTiming = {
   meshGenerationMs: 0,
@@ -13,7 +18,14 @@ function point(x: number, z: number): HorizontalBounds {
   return { minX: x, maxX: x, minZ: z, maxZ: z };
 }
 
-function fixture(size = 256, chunkWidth = 16, layers = 1, simulatedBuildMs = 0) {
+function fixture(
+  size = 256,
+  chunkWidth = 16,
+  layers = 1,
+  simulatedBuildMs = 0,
+  options: Readonly<ChunkResidencyOptions> = {},
+  buildTiming: Readonly<ChunkRenderTiming> = NO_WORK,
+) {
   const width = Math.ceil(size / chunkWidth);
   const allocated = new Set<string>();
   for (let z = 0; z < width; z += 1) {
@@ -26,6 +38,9 @@ function fixture(size = 256, chunkWidth = 16, layers = 1, simulatedBuildMs = 0) 
   let now = 0;
   const builds: string[] = [];
   const evictions: string[] = [];
+  const requestedColliders = new Set<string>();
+  const activeColliders = new Set<string>();
+  const colliderChanges: string[] = [];
   const source: ResidencySource = {
     hasAllocatedChunk: (key) => allocated.has(key),
     getChunks: () => {
@@ -45,11 +60,27 @@ function fixture(size = 256, chunkWidth = 16, layers = 1, simulatedBuildMs = 0) 
       const revision = geometry.get(key) ?? 1;
       if (revision === 0) meshes.delete(key);
       else meshes.set(key, revision);
-      return NO_WORK;
+      if (requestedColliders.has(key) && revision !== 0) activeColliders.add(key);
+      else activeColliders.delete(key);
+      return { ...buildTiming };
     },
     removeChunk: (key: string) => {
       evictions.push(key);
+      requestedColliders.delete(key);
+      activeColliders.delete(key);
       meshes.delete(key);
+    },
+    setChunkColliderActive: (key: string, active: boolean) => {
+      if (active) requestedColliders.add(key);
+      else requestedColliders.delete(key);
+      const wasActive = activeColliders.has(key);
+      const shouldBeActive = active && (geometry.get(key) ?? 1) !== 0;
+      if (shouldBeActive) activeColliders.add(key);
+      else activeColliders.delete(key);
+      const changed = wasActive !== shouldBeActive;
+      if (!changed) return { changed: false, elapsedMs: 0 };
+      colliderChanges.push(`${active ? 'on' : 'off'}:${key}`);
+      return { changed: true, elapsedMs: active ? 2 : 1 };
     },
   };
   const residency = new ChunkResidency(
@@ -62,8 +93,20 @@ function fixture(size = 256, chunkWidth = 16, layers = 1, simulatedBuildMs = 0) 
       chunkWidth,
     },
     () => now,
+    options,
   );
-  return { residency, meshes, builds, evictions, geometry, allocated };
+  return {
+    residency,
+    meshes,
+    builds,
+    evictions,
+    geometry,
+    allocated,
+    source,
+    requestedColliders,
+    activeColliders,
+    colliderChanges,
+  };
 }
 
 describe('ChunkResidency', () => {
@@ -193,5 +236,156 @@ describe('ChunkResidency', () => {
     f.residency.rebuildDirty(new Set(['0,0,0']));
     f.residency.sync(point(1, 1), []);
     expect(f.meshes.has('0,0,0')).toBe(true);
+  });
+
+  it('keeps a debris-free camera admission free of terrain colliders in debris mode', () => {
+    const f = fixture(256, 16, 2, 0, { colliderActivation: 'manual' });
+    f.residency.sync(point(1, 1), [], true);
+    expect(f.meshes.size).toBeGreaterThan(0);
+    expect(f.activeColliders).toEqual(new Set());
+    expect(f.residency.getDiagnostics()).toMatchObject({
+      totalColliderActivations: 0,
+      totalColliderDeactivations: 0,
+      totalRequiredAdmissions: 2,
+    });
+  });
+
+  it('synchronously activates complete disjoint debris columns and retains nearby colliders', () => {
+    const f = fixture(256, 16, 2, 0, { colliderActivation: 'manual' });
+    f.residency.sync(point(1, 1), [point(33, 33), point(225, 225)], true);
+    expect(f.activeColliders).toEqual(new Set(['2,0,2', '2,1,2', '14,0,14', '14,1,14']));
+    expect(f.residency.getDiagnostics()).toMatchObject({
+      totalColliderActivations: 4,
+      totalColliderDeactivations: 0,
+      lastColliderActivationMs: 8,
+      totalColliderActivationMs: 8,
+    });
+
+    // Moving within the one-column retention margin does not churn the old shapes.
+    f.residency.sync(point(1, 1), [point(49, 33), point(225, 225)]);
+    expect(f.activeColliders.has('2,0,2')).toBe(true);
+    expect(f.activeColliders.has('3,0,2')).toBe(true);
+    expect(f.residency.getDiagnostics().totalColliderDeactivations).toBe(0);
+
+    f.residency.sync(point(1, 1), [point(225, 225)]);
+    expect([...f.activeColliders]).toEqual(['14,0,14', '14,1,14']);
+    expect(f.residency.getDiagnostics()).toMatchObject({
+      totalColliderDeactivations: 4,
+      lastColliderDeactivationMs: 4,
+      totalColliderDeactivationMs: 4,
+    });
+  });
+
+  it('preserves active state through dirty rebuilds and activates newly allocated debris chunks', () => {
+    const f = fixture(256, 16, 1, 0, { colliderActivation: 'manual' });
+    f.allocated.delete('8,0,8');
+    f.residency.sync(point(1, 1), [point(129, 129)], true);
+    expect(f.activeColliders.has('8,0,8')).toBe(false);
+
+    f.allocated.add('8,0,8');
+    f.geometry.set('8,0,8', 2);
+    f.residency.rebuildDirty(new Set(['8,0,8']));
+    f.residency.sync(point(1, 1), [point(129, 129)]);
+    expect(f.meshes.get('8,0,8')).toBe(2);
+    expect(f.activeColliders.has('8,0,8')).toBe(true);
+
+    const changes = f.colliderChanges.length;
+    f.geometry.set('8,0,8', 3);
+    f.residency.rebuildDirty(new Set(['8,0,8']));
+    expect(f.meshes.get('8,0,8')).toBe(3);
+    expect(f.activeColliders.has('8,0,8')).toBe(true);
+    expect(f.colliderChanges).toHaveLength(changes);
+  });
+
+  it('tracks empty collider requests independently from actual shape transitions', () => {
+    const f = fixture(256, 16, 1, 0, { colliderActivation: 'manual' });
+    f.geometry.set('0,0,0', 0);
+    f.residency.sync(point(1, 1), [point(1, 1)], true);
+    expect(f.requestedColliders.has('0,0,0')).toBe(true);
+    expect(f.activeColliders.has('0,0,0')).toBe(false);
+    expect(f.residency.getDiagnostics().totalColliderActivations).toBe(0);
+
+    // An active request survives the empty rebuild and materializes when the
+    // authoritative chunk exposes geometry again.
+    f.geometry.set('0,0,0', 2);
+    f.residency.rebuildDirty(new Set(['0,0,0']));
+    expect(f.requestedColliders.has('0,0,0')).toBe(true);
+    expect(f.activeColliders.has('0,0,0')).toBe(true);
+
+    // Rebuilding to empty removes the shape while preserving the request.
+    f.geometry.set('0,0,0', 0);
+    f.residency.rebuildDirty(new Set(['0,0,0']));
+    expect(f.requestedColliders.has('0,0,0')).toBe(true);
+    expect(f.activeColliders.has('0,0,0')).toBe(false);
+
+    // Leaving debris coverage clears the request even though no shape remains
+    // to dispose, so later geometry stays inactive until debris returns.
+    f.residency.sync(point(1, 1), []);
+    expect(f.requestedColliders.has('0,0,0')).toBe(false);
+    expect(f.residency.getDiagnostics().totalColliderDeactivations).toBe(0);
+    f.geometry.set('0,0,0', 3);
+    f.residency.rebuildDirty(new Set(['0,0,0']));
+    expect(f.activeColliders.has('0,0,0')).toBe(false);
+
+    f.residency.sync(point(1, 1), [point(1, 1)]);
+    expect(f.requestedColliders.has('0,0,0')).toBe(true);
+    expect(f.activeColliders.has('0,0,0')).toBe(true);
+    expect(f.residency.getDiagnostics().totalColliderActivations).toBe(1);
+  });
+
+  it('reports required and bounded preload construction phases separately', () => {
+    const f = fixture(
+      256,
+      16,
+      1,
+      0,
+      {},
+      {
+        meshGenerationMs: 1,
+        collisionGeometryMs: 2,
+        meshUpdateMs: 3,
+        colliderRebuildMs: 4,
+      },
+    );
+    f.residency.sync(point(1, 1), []);
+    expect(f.residency.getDiagnostics()).toMatchObject({
+      totalRequiredAdmissions: 1,
+      totalPreloadAdmissions: 3,
+      lastRequiredAdmission: {
+        chunks: 1,
+        meshGenerationMs: 1,
+        collisionGeometryMs: 2,
+        meshUpdateMs: 3,
+        colliderRebuildMs: 4,
+      },
+      lastPreloadAdmission: {
+        chunks: 3,
+        meshGenerationMs: 3,
+        collisionGeometryMs: 6,
+        meshUpdateMs: 9,
+        colliderRebuildMs: 12,
+      },
+      totalRequiredAdmission: { chunks: 1, meshGenerationMs: 1 },
+      totalPreloadAdmission: { chunks: 3, meshGenerationMs: 3 },
+    });
+  });
+
+  it('rejects debris collider residency when the renderer cannot activate shapes manually', () => {
+    const f = fixture();
+    const rendererWithoutActivation = {
+      residentMeshCount: 0,
+      rebuildChunk: () => NO_WORK,
+      removeChunk: () => undefined,
+    };
+    expect(
+      () =>
+        new ChunkResidency(
+          f.source,
+          rendererWithoutActivation,
+          { width: 256, height: 16, depth: 256, chunkWidth: 16 },
+          () => 0,
+          { colliderActivation: 'manual' },
+        ),
+    ).toThrow('requires manual renderer collider activation');
   });
 });

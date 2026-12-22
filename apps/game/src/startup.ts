@@ -27,7 +27,9 @@ function loadEntry(entry: StartupEntry | undefined): Promise<unknown> {
     case 'flight':
       return import('./game/main');
     case 'benchmark':
-      return import('./main');
+      return new URLSearchParams(location.search).get('workload') === 'generated'
+        ? import('./generated-traversal-benchmark')
+        : import('./main');
     default:
       return Promise.reject(new Error(`Unknown startup entry: ${String(entry)}`));
   }

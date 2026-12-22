@@ -167,9 +167,13 @@ const ambientOcclusion = connectAmbientOcclusion(
 const flightLighting = createFlightLighting(scene);
 const shadows = flightLighting.shadows;
 const terrainMaterial = createTerrainMaterial(scene);
+// Keep an explicit eager mode for comparable diagnostics and rollback.
+const colliderActivation =
+  new URLSearchParams(location.search).get('colliders') === 'eager' ? 'eager' : 'manual';
 const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadows, {
   physicsColliders: true,
   colliderTopology: 'merged',
+  colliderActivation,
   shadeVoxelColors: true,
   terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
 });
@@ -342,12 +346,18 @@ function installRuntime(next: SortieRuntime): void {
   resize();
   configureTerrainShadowExtent(flightLighting, generated.mission.worldSize);
   const worldSize = generated.mission.worldSize;
-  residency = new ChunkResidency(terrain, chunkRenderer, {
-    width: worldSize.x,
-    height: worldSize.y,
-    depth: worldSize.z,
-    chunkWidth: generated.world.chunkSize * generated.world.voxelSize,
-  });
+  residency = new ChunkResidency(
+    terrain,
+    chunkRenderer,
+    {
+      width: worldSize.x,
+      height: worldSize.y,
+      depth: worldSize.z,
+      chunkWidth: generated.world.chunkSize * generated.world.voxelSize,
+    },
+    undefined,
+    { colliderActivation },
+  );
   syncTerrainResidency(true);
   waterView = createWaterView(scene, generated.waterBodies ?? [], generated.mission.biome);
   visuals = createSortieVisuals(scene, shadows, generated);
@@ -800,7 +810,7 @@ function exportPerformance(): void {
   if (!telemetry || restoring || disposed) return;
   downloadJson(
     {
-      schemaVersion: 2,
+      schemaVersion: 3,
       capturedAt: new Date().toISOString(),
       runtime: getRuntimeMetadata(engine),
       ambientOcclusion: {
@@ -842,8 +852,11 @@ function exportPerformance(): void {
       measurements: telemetry.snapshot(),
       residency: {
         ...residency.getDiagnostics(),
+        colliderActivation,
         renderGeometryBytes: chunkRenderer.trackedGeometryBytes,
         collisionGeometryBytes: chunkRenderer.trackedCollisionGeometryBytes,
+        activeColliders: chunkRenderer.activeColliderCount,
+        activeCollisionGeometryBytes: chunkRenderer.trackedActiveCollisionGeometryBytes,
       },
       presentation: {
         biome: presentationBiome,
