@@ -24,3 +24,24 @@ The fixed reference seeds all accept both pads. Synthetic regressions cover the 
 ## Ordinary flight and interaction regression
 
 The seed-42 runtime regression uses the ordinary reference pilot, changing only flight commands during the unlocked pickups to approach a point 2.1 units from each center (one cardinal, one diagonal offset). It enables interaction only within the measured 1.7–2.5-unit horizontal band and near the requested offset. Both pickups complete, the sortie succeeds, and the save restores the exact state and airfield response. The initial focused test passed in 26 seconds. This is measured authoritative simulation evidence.
+
+## Reference sorties
+
+All 24 calibrated cases (eight seeds, three difficulties) completed successfully. Every case included both widened pads. The reference pilot uses normal commands and completed the same four required objectives. Compared with 1.58, minimum remaining armor was 71 (previously 62), fuel 8,949 ticks (previously 9,021), cannon ammunition 36 (previously 37), and maximum completion length 4,211 ticks (previously 4,179). The new positions change route lengths and individual combat trajectories; these results cover deterministic reference inputs, with human difficulty validation still open. [Full sweep](reference-sweeps/1.59.0-24.json).
+
+The full historical compatibility and per-seed pad coverage suite passed all 15 tests, including the exact published 1.48, 1.57 and 1.58 occupied-voxel and metadata fingerprints and convoy cargo exclusions matching all current protected landmarks. Independent review found no actionable correctness defects.
+
+## Ordinary keyboard and pointer browser acceptance
+
+The seed-42 Chromium candidate used normal movement keys and pointer-aimed combat to clear all three required ground-base defenders. With the base intelligence pickup unlocked, it approached the wider pad and completed retrieval while interaction was gated to the measured 1.7–2.5-unit horizontal offset. The visible HUD reading at completion was (224.6, 364.4), relative to the pickup at (222.5, 364.5), with 3.3 m clearance, zero speed and Low hover. The browser test passed in 1.4 minutes. [Secured off-center retrieval](wide-hover-pad-off-center-secured.png). This initial screenshot predates the integration of the final tactical overview interface; the static release acceptance exercises the integrated candidate.
+
+## Matched 512-unit CPU workloads
+
+The project container uses Linux arm64, Node 24.24.0, Babylon NullEngine and Havok WASM. The matched seed-8 generated fixtures run the same eager geometry and residency traversal, and the same ordinary seed-42 Standard reference pilot and seed-0 explosive chain. The new benchmark identity uses the established Large explosive workload seed to permit a like-for-like comparison.
+
+| Generator | Generation and adapter | Eager startup | Occupied voxels | Reference step p95 / p99 |
+| --------- | ---------------------- | ------------- | --------------- | ------------------------ |
+| 1.58      | 11,961 ms              | 3,569 ms      | 11,453,809      | 1.95 / 4.19 ms           |
+| 1.59      | 9,932 ms               | 3,156 ms      | 11,454,178      | 1.97 / 4.18 ms           |
+
+Both fixtures allocate 33,554,432 authoritative voxel bytes, 829,440 surface-cache bytes and 214 structures. They retain the same 100 initial and returned resident meshes and identical tracked geometry at those points. Seed 8 adds 369 occupied voxels. The recorded seed-42 flight has 14 initial threats in both cases and peak projectile counts of four and five respectively; both completed. Both seed-0 explosive chains detonated their complete pairs. These individual measurements were collected under concurrent container work and do not establish native GPU frame timing. [Complete CPU report](wide-hover-pads-cpu.json).

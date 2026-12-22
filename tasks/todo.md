@@ -332,6 +332,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Reuse the existing authoritative map and markers in a larger paused overview, preserve simulation input ownership and restore the responsive minimap on resume/reset/load.
   - Evidence: bounded viewport/DPR/cache tests, pause and resize regression tests, ordinary browser coverage in Compact/Expanded/Large including actual map redraw and save identity. [Evidence](../docs/performance-results/2026-12-22-v048-tactical-overview/README.md).
 
+- [x] **6.43 Wide Large installation hover pads (VS-037, v0.49)**
+  - Use a versioned post-generation pass to reserve and grade two independent pickup areas, preserve previous generator identities, and support ordinary off-center low-hover interactions while protecting operation routes and targets.
+  - Evidence: all 16 actual pickup placements, exact previous voxel/metadata fingerprints, cargo exclusion consistency, ordinary off-center authoritative simulation and all 24 reference sorties. Ordinary off-center browser retrieval and matched CPU/geometry workloads also passed. [Evidence](../docs/performance-results/2026-12-22-v049-wide-hover-pads/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
