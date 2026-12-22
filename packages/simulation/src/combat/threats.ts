@@ -2,6 +2,7 @@ import type { CombatEvent, FlightInput, WorldVector3 } from '@voxel-strike/contr
 
 import { stepFlightWithImpact } from '../flight.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
+import { evaluateRoadConvoySupport, roadConvoySweepIsSupported } from './road-convoy.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MutableThreat } from './types.js';
 import { hasExplosionLineOfSight } from './weapons.js';
 
@@ -24,6 +25,12 @@ export function updateThreats(
     if (threat.aerial) {
       advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit);
       if (threat.armor <= 0) continue;
+    } else if (threat.roadTravel) {
+      const route = state.roadRoutes.find(({ id }) => id === threat.roadTravel!.routeId)!;
+      if (!evaluateRoadConvoySupport(route, threat.roadTravel.distance, environment).supported) {
+        destroyUnsupportedThreat(threat, emit);
+        continue;
+      }
     } else if (!hasCurrentSupport(threat, environment, config)) {
       destroyUnsupportedThreat(threat, emit);
       continue;
@@ -31,6 +38,9 @@ export function updateThreats(
 
     if (threat.patrol && threat.windupTicksRemaining === 0) {
       advanceGroundPatrol(threat, environment, config);
+    }
+    if (threat.roadTravel && threat.windupTicksRemaining === 0) {
+      advanceRoadConvoy(threat, state, environment);
     }
 
     const attack = threat.attackConfig;
@@ -102,6 +112,35 @@ export function updateThreats(
       projectileId,
     });
   }
+}
+
+function advanceRoadConvoy(threat: MutableThreat, state: CombatState, environment: CombatEnvironment): void {
+  const travel = threat.roadTravel;
+  if (!travel || travel.parked) return;
+  const route = state.roadRoutes.find(({ id }) => id === travel.routeId);
+  if (!route) throw new Error(`Prepared road route ${travel.routeId} is unavailable.`);
+  const predecessor = state.threats
+    .filter(
+      (candidate) =>
+        candidate.id !== threat.id &&
+        candidate.roadTravel?.routeId === travel.routeId &&
+        candidate.roadTravel.distance > travel.distance,
+    )
+    .sort((a, b) => a.roadTravel!.distance - b.roadTravel!.distance || a.id.localeCompare(b.id))[0];
+  const queueLimit = predecessor ? predecessor.roadTravel!.distance - route.spacing : route.totalDistance;
+  const proposedDistance = Math.min(route.totalDistance, queueLimit, travel.distance + route.speedPerTick);
+  if (proposedDistance <= travel.distance) return;
+  if (!roadConvoySweepIsSupported(route, travel.distance, proposedDistance, environment)) return;
+  const support = evaluateRoadConvoySupport(route, proposedDistance, environment);
+  if (!support.supported) return;
+  travel.distance = proposedDistance;
+  travel.parked = proposedDistance >= route.totalDistance;
+  threat.position = {
+    x: support.position.x,
+    y: support.position.y + threat.radius,
+    z: support.position.z,
+  };
+  threat.supportHeight = support.position.y;
 }
 
 function canLaunchHostileProjectile(state: CombatState, config: Readonly<CombatConfig>): boolean {

@@ -52,6 +52,52 @@ export interface AerialPatrolDefinition {
   readonly waypoints: readonly Readonly<{ x: number; z: number }>[];
 }
 
+/** Authored open road followed by a convoy without wrapping at its endpoint. */
+export interface RoadConvoyRouteDefinition {
+  readonly id: StableId;
+  readonly waypoints: readonly Readonly<{ x: number; z: number }>[];
+  readonly speedPerTick: number;
+  readonly footprintRadius: number;
+  readonly spacing: number;
+}
+
+export interface RoadTravelDefinition {
+  readonly routeId: StableId;
+  readonly initialDistance: number;
+}
+
+export interface RoadConvoySupportEvaluation {
+  readonly position: Readonly<WorldVector3>;
+  readonly supported: boolean;
+}
+
+export interface PreparedRoadConvoyRoute {
+  readonly id: StableId;
+  readonly waypoints: readonly Readonly<{ x: number; z: number }>[];
+  readonly speedPerTick: number;
+  readonly footprintRadius: number;
+  readonly spacing: number;
+  readonly totalDistance: number;
+  readonly terrainCellSize: 1 | 0.5 | 0.25;
+  readonly segments: readonly RoadConvoyRouteSegment[];
+  readonly baselineColumns: readonly Readonly<{ x: number; z: number; height: number }>[];
+  readonly baselineByColumn: ReadonlyMap<string, number>;
+  /** Private-by-convention immutable preparation data; callers must not author it. */
+  readonly samples: readonly RoadConvoyRouteSample[];
+}
+
+export interface RoadConvoyRouteSegment {
+  readonly startDistance: number;
+  readonly endDistance: number;
+  readonly start: Readonly<{ x: number; z: number }>;
+  readonly end: Readonly<{ x: number; z: number }>;
+}
+
+export interface RoadConvoyRouteSample {
+  readonly distance: number;
+  readonly position: Readonly<WorldVector3>;
+}
+
 export interface ThreatDefinition {
   readonly id: StableId;
   readonly position: Readonly<WorldVector3>;
@@ -61,6 +107,7 @@ export interface ThreatDefinition {
   readonly protectionClass?: ThreatProtectionClass;
   readonly patrol?: GroundPatrolDefinition;
   readonly aerial?: AerialPatrolDefinition;
+  readonly roadTravel?: RoadTravelDefinition;
   /** Optional fictional ground-actor attack profile; absent uses the published global tuning. */
   readonly attackProfile?: ThreatAttackProfileId | 'passive';
   /** Versioned hostile loadout. Omitted definitions retain the published generic enemy round. */
@@ -139,6 +186,7 @@ export interface CombatDefinition {
   readonly flightSpawn: FlightSpawn;
   readonly resources: Readonly<PlayerResources>;
   readonly resourceCapacities: Readonly<ResourceCapacities>;
+  readonly roadRoutes?: readonly RoadConvoyRouteDefinition[];
   readonly threats?: readonly ThreatDefinition[];
   readonly supplies?: readonly SupplyDefinition[];
   readonly explosives?: readonly ExplosiveDefinition[];
@@ -244,6 +292,11 @@ export interface MutableThreat {
     speedPerTick: number;
     nextWaypointIndex: number;
   };
+  roadTravel?: {
+    routeId: StableId;
+    distance: number;
+    parked: boolean;
+  };
   aerial?: {
     flight: FlightSnapshot;
     kind: 'helicopter-patrol';
@@ -287,6 +340,7 @@ export interface CombatState {
   flight: FlightSnapshot;
   resources: PlayerResources;
   threats: MutableThreat[];
+  roadRoutes: PreparedRoadConvoyRoute[];
   projectiles: MutableProjectile[];
   supplies: MutableSupply[];
   explosives: MutableExplosive[];
