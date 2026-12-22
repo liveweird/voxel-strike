@@ -15,6 +15,13 @@ import {
 
 import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
+import {
+  createAirfieldResponse,
+  observeAirfieldTerrainRemoval,
+  parkAirfieldAircraft,
+  snapshotAirfieldResponse,
+  validateAirfieldResponse,
+} from './airfield-response.js';
 import { cloneCargoDrops, updateCargoDrops } from './cargo.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
@@ -70,6 +77,13 @@ export function createCombatSession(
   validateAerialRequirements(definition, environment, config);
   validateExplosiveRequirements(definition, environment, config);
   validateActorBounds(definition, environment, config);
+  validateAirfieldResponse(
+    definition.airfieldResponse,
+    definition.threats ?? [],
+    environment,
+    MAX_COMBAT_DISTANCE,
+    MAX_COMBAT_TICKS,
+  );
   for (const {
     id,
     position: { x, z },
@@ -187,12 +201,18 @@ export function createCombatSession(
     nextDetonationAtTick: 1,
   };
   for (const threat of state.threats) {
-    if (threat.aerial) threat.position = { ...threat.aerial.flight.position };
+    if (definition.airfieldResponse?.aircraftId === threat.id) {
+      parkAirfieldAircraft(threat, definition.airfieldResponse);
+    } else if (threat.aerial) {
+      threat.position = { ...threat.aerial.flight.position };
+    }
   }
+  state.airfieldResponse = createAirfieldResponse(definition.airfieldResponse, state.threats);
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
     getSnapshot: () => snapshotOf(state, combatFormatVersion),
+    getAirfieldResponse: () => snapshotAirfieldResponse(state.airfieldResponse, state.flight.tick),
     getClearance: () => getFlightClearance(state.flight, environment, sessionConfig.flight),
     step(command): CombatFrame {
       validateCommand(command, state);
@@ -223,6 +243,11 @@ export function createCombatSession(
         destructionCommits.push(cloneCommit(commit));
         for (const key of commit.dirtyChunks) dirtyChunks.add(key);
         if (commit.removedVoxels.length > 0) {
+          observeAirfieldTerrainRemoval(
+            state.airfieldResponse,
+            commit.removedVoxels,
+            environment.terrainCellSize ?? 1,
+          );
           observeExplosiveDamage(state, environment, sessionConfig, command.tick, emit);
         }
       };
