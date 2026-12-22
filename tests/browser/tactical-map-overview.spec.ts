@@ -14,38 +14,35 @@ async function flightState(page: Page) {
 
 async function expectOverviewFits(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Tactical map' });
-  const viewport = page.viewportSize();
-  const layoutBox = (selector: string) =>
-    dialog.locator(selector).evaluate((element) => {
-      const rect = element.getBoundingClientRect();
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-    });
-  const canvas = await layoutBox('#map');
-  const legend = await layoutBox('.map-legend');
-  const resume = await layoutBox('#resume-button');
-  if (!viewport) throw new Error('Expected the complete tactical overview.');
-  const geometry = await dialog.locator('.pause-card').evaluate((card) => {
-    const map = card.querySelector<HTMLCanvasElement>('#map');
-    const overview = card.querySelector<HTMLElement>('#tactical-map-overview');
-    const mount = card.querySelector<HTMLElement>('#tactical-map-mount');
-    const rect = card.getBoundingClientRect();
-    return {
-      card: { top: rect.top, bottom: rect.bottom, height: rect.height, scrollHeight: card.scrollHeight },
-      canvas: map ? { height: map.getBoundingClientRect().height } : undefined,
-      overview: overview ? { height: overview.getBoundingClientRect().height } : undefined,
-      mount: mount ? { height: mount.getBoundingClientRect().height } : undefined,
-    };
-  });
-  expect(Math.abs(canvas.width - canvas.height)).toBeLessThanOrEqual(1);
-  expect(canvas.width).toBeGreaterThan(192);
-  for (const [name, box] of Object.entries({ canvas, legend, resume })) {
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
-    expect(box.y + box.height, `${name} overflowed: ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(
-      viewport.height + 1,
-    );
-  }
+  await expect
+    .poll(
+      () =>
+        dialog.evaluate((element) => {
+          const box = (selector: string) => {
+            const target = element.querySelector<HTMLElement>(selector);
+            if (!target) throw new Error(`Missing tactical overview element: ${selector}`);
+            const rect = target.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+          };
+          const canvas = box('#map');
+          const legend = box('.map-legend');
+          const resume = box('#resume-button');
+          const card = box('.pause-card');
+          const contained = (rect: ReturnType<typeof box>) =>
+            rect.x >= 0 &&
+            rect.y >= 0 &&
+            rect.x + rect.width <= window.innerWidth + 1 &&
+            rect.y + rect.height <= window.innerHeight + 1;
+          return {
+            square: Math.abs(canvas.width - canvas.height) <= 1,
+            expanded: canvas.width > 192,
+            contained: contained(canvas) && contained(legend) && contained(resume),
+            measurements: { viewport: [window.innerWidth, window.innerHeight], card, canvas, legend, resume },
+          };
+        }),
+      { timeout: 2_000, intervals: [50, 100, 150, 200] },
+    )
+    .toMatchObject({ square: true, expanded: true, contained: true });
   await expect(dialog.locator('#overview-waypoint-name')).toHaveText(
     await page.locator('#waypoint-name').innerText(),
   );
