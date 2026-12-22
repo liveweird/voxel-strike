@@ -15,6 +15,7 @@ import {
   isStrategicBatteryGenerator,
   isExpandedWideHoverPadsGenerator,
   isExpandedForestWideHoverPadsGenerator,
+  isExpandedDesertExtraFineWideHoverPadsGenerator,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -115,7 +116,8 @@ for (const seed of options.seeds) {
       const hasStrategicBattery = isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
       const hasExpandedWideHoverPads =
         isExpandedWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
-        isExpandedForestWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
+        isExpandedForestWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
+        isExpandedDesertExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
       const hasWideHoverPads =
         isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) || hasStrategicBattery;
       const hasCheckpointInfrastructure =
@@ -361,7 +363,8 @@ function validateCompletedResult(
   }
   if (
     isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion)
+    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion) ||
+    isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)
   ) {
     const padIssue =
       result.pickupPads === undefined
@@ -380,7 +383,8 @@ function validateCompletedResult(
     isWideHoverPadsGenerator(descriptor.generatorVersion) ||
     isStrategicBatteryGenerator(descriptor.generatorVersion) ||
     isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion)
+    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion) ||
+    isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

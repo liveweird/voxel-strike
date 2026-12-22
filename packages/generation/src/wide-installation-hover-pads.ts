@@ -8,6 +8,7 @@ import type { GeneratedInstallation, GeneratedSortie } from './types.js';
 
 const LARGE_INPUT_GENERATOR_VERSION = '1.58.0';
 const EXPANDED_INPUT_GENERATOR_VERSION = '1.53.0';
+const EXPANDED_EXTRA_FINE_INPUT_GENERATOR_VERSION = '1.54.0';
 const EXPANDED_FOREST_INPUT_GENERATOR_VERSION = '1.55.0';
 const CORE_HALF_WIDTH = 4.5;
 const ROTOR_HALF_WIDTH = 6.5;
@@ -16,7 +17,7 @@ const NEIGHBORHOOD_EXTENSION = 32;
 const CANDIDATE_SPACING = 4;
 const MAXIMUM_CANDIDATES_PER_SITE = 512;
 const MAXIMUM_SITES = 2;
-const MAXIMUM_CHANGED_CELLS = 4_096;
+const FINE_MAXIMUM_CHANGED_CELLS = 4_096;
 const MAXIMUM_FILL_HEIGHT = 2;
 const ROAD_HALF_WIDTH = 3.5;
 const SPAWN_CLEARANCE = 50;
@@ -81,12 +82,13 @@ export function addWideInstallationHoverPads(
   const reservations = createReservationIndex(sortie, roads);
   const plans: PadPlan[] = [];
   let changedCellCount = 0;
+  const maximumChangedCells = FINE_MAXIMUM_CHANGED_CELLS * Math.round((0.5 / sortie.world.voxelSize) ** 3);
   for (const site of sites) {
     const otherPickups = sites
       .filter(({ objective }) => objective.id !== site.objective.id)
       .map(({ objective }) => ({ position: objective.pickupPosition, radius: LANDMARK_RADIUS }));
     const plan = planSite(sortie, site, reservations, [...plans.map(({ bounds }) => bounds)], otherPickups);
-    if (!plan || changedCellCount + plan.edits.length > MAXIMUM_CHANGED_CELLS) continue;
+    if (!plan || changedCellCount + plan.edits.length > maximumChangedCells) continue;
     plans.push(plan);
     changedCellCount += plan.edits.length;
   }
@@ -115,9 +117,7 @@ export function addWideInstallationHoverPads(
 function eligibleSites(sortie: GeneratedSortie): readonly Site[] | undefined {
   if (
     sortie.mission.source.type !== 'seeded' ||
-    sortie.world.voxelSize !== 0.5 ||
     sortie.mission.worldSize.y !== 32 ||
-    sortie.world.dimensions.y !== 64 ||
     !isSupportedInputProfile(sortie)
   ) {
     return undefined;
@@ -154,19 +154,23 @@ function isSupportedInputProfile(sortie: GeneratedSortie): boolean {
   const version = sortie.mission.source.generatorVersion;
   const profile =
     version === LARGE_INPUT_GENERATOR_VERSION
-      ? { biome: 'desert', physicalSize: 512 }
+      ? { biome: 'desert', physicalSize: 512, voxelSize: 0.5 }
       : version === EXPANDED_INPUT_GENERATOR_VERSION
-        ? { biome: 'desert', physicalSize: 256 }
-        : version === EXPANDED_FOREST_INPUT_GENERATOR_VERSION
-          ? { biome: 'forest', physicalSize: 256 }
-          : undefined;
+        ? { biome: 'desert', physicalSize: 256, voxelSize: 0.5 }
+        : version === EXPANDED_EXTRA_FINE_INPUT_GENERATOR_VERSION
+          ? { biome: 'desert', physicalSize: 256, voxelSize: 0.25 }
+          : version === EXPANDED_FOREST_INPUT_GENERATOR_VERSION
+            ? { biome: 'forest', physicalSize: 256, voxelSize: 0.5 }
+            : undefined;
   return (
     profile !== undefined &&
     sortie.mission.biome === profile.biome &&
+    sortie.world.voxelSize === profile.voxelSize &&
     sortie.mission.worldSize.x === profile.physicalSize &&
     sortie.mission.worldSize.z === profile.physicalSize &&
-    sortie.world.dimensions.x === profile.physicalSize * 2 &&
-    sortie.world.dimensions.z === profile.physicalSize * 2
+    sortie.world.dimensions.x === profile.physicalSize / sortie.world.voxelSize &&
+    sortie.world.dimensions.y === sortie.mission.worldSize.y / sortie.world.voxelSize &&
+    sortie.world.dimensions.z === profile.physicalSize / sortie.world.voxelSize
   );
 }
 
@@ -207,15 +211,16 @@ function candidates(sortie: GeneratedSortie, site: Site): readonly Point[] {
     maxZ: site.installation.bounds.maxZ + NEIGHBORHOOD_EXTENSION - ROTOR_HALF_WIDTH,
   };
   const points: Point[] = [];
-  const startX = Math.ceil(domain.minX * 2) / 2;
-  const startZ = Math.ceil(domain.minZ * 2) / 2;
+  const scale = 1 / sortie.world.voxelSize;
+  const startX = Math.ceil(domain.minX * scale) / scale;
+  const startZ = Math.ceil(domain.minZ * scale) / scale;
   for (let z = startZ; z <= domain.maxZ; z += CANDIDATE_SPACING)
     for (let x = startX; x <= domain.maxX; x += CANDIDATE_SPACING) points.push({ x, z });
   points.sort((left, right) => {
     const displacement = squaredDistance(left, old) - squaredDistance(right, old);
     if (displacement !== 0) return displacement;
-    const leftRank = coordinateNoise(sortie.mission.seed ^ CANDIDATE_SALT, left.x * 2, left.z * 2);
-    const rightRank = coordinateNoise(sortie.mission.seed ^ CANDIDATE_SALT, right.x * 2, right.z * 2);
+    const leftRank = coordinateNoise(sortie.mission.seed ^ CANDIDATE_SALT, left.x * scale, left.z * scale);
+    const rightRank = coordinateNoise(sortie.mission.seed ^ CANDIDATE_SALT, right.x * scale, right.z * scale);
     return leftRank - rightRank || left.z - right.z || left.x - right.x;
   });
   return [old, ...points.filter((point) => point.x !== old.x || point.z !== old.z)].slice(

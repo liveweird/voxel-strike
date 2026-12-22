@@ -60,6 +60,7 @@ export {
   STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -79,6 +80,7 @@ export {
   isStrategicBatteryGenerator,
   isExpandedWideHoverPadsGenerator,
   isExpandedForestWideHoverPadsGenerator,
+  isExpandedDesertExtraFineWideHoverPadsGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
