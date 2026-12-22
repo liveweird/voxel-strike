@@ -54,6 +54,7 @@ export {
   LATEST_GENERATOR_VERSION,
   LATEST_EXTRA_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
+  LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -67,10 +68,12 @@ export {
   isCargoGenerator,
   isForestGenerator,
   isLargeBattlefieldGenerator,
+  isLargeOperationsGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
 export { addAirfieldResponse } from './airfield-response.js';
+export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 export {
   addInstallationOperations,
