@@ -340,6 +340,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Add at most one complete seeded S-300PS/Scud-B operation with an independently owned radar and barriers, protecting original installations, roads, actor routes and mission assets. Omit the site atomically when unsafe.
   - Evidence: seven of eight sites, exact prior-world additive compatibility, ordinary battery completion and mid-operation replay, corrected omission validation, all 24 reference cases and measured CPU/radar destruction. Integrated ordinary browser combat, tactical map, replay and responsive six-row HUD acceptance also passed. [Evidence](../docs/performance-results/2026-12-22-v050-strategic-battery/README.md).
 
+- [x] **6.45 Expanded Desert Fine wide hover pads (VS-037, v0.51)**
+  - Reuse the bounded wide-pad planner after the existing Expanded installation, convoy cargo and airfield response world, retaining the original captured roads and exact historical identities.
+  - Evidence: 16/16 sites across eight seeds, exact prior 1.53/1.59 compatibility, ordinary off-center rescue/retrieval and save restore, all 24 reference sorties, real browser pickup and matched CPU workload. [Evidence](../docs/performance-results/2026-12-22-v051-expanded-hover-pads/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

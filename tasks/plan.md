@@ -251,3 +251,7 @@ Extend Large operations with independently owned checkpoint huts and barriers wh
 ### v0.50 strategic battery increment
 
 Broaden experimental Large sorties with one complete third operation where a bounded roadside battery fits. Reuse the current S-300PS air-defense and Scud-B target profiles, the authored radar and barriers, exact support and protected route/mission reservations, and the existing Large resource tuning. Apply placement after the original two installations, convoy, checkpoint, airfield and pickup passes. Verify the complete optional omission path, all prior occupied cells, ordinary objective completion and replay, required-target sweep coverage, measured radar damage and the six-row mission HUD before shipping. [Evidence](../docs/performance-results/2026-12-22-v050-strategic-battery/README.md).
+
+### v0.51 Expanded hover-pad increment
+
+Reuse the established wide-pad geometry and unchanged Expanded resource tuning for the Desert Fine 256-unit profile. Retain the original captured road network through the generation pipeline, preserve original published profiles, verify per-site safe fallback and cargo exclusion correspondence, and calibrate the actual generated placements, ordinary interactions, reference sorties, replay and measured residency workload. The remaining forest and Extra fine profiles need independent feasibility and resource checks. [Evidence](../docs/performance-results/2026-12-22-v051-expanded-hover-pads/README.md).
