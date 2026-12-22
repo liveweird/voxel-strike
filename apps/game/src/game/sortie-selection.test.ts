@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { generatorVersionForSelection } from './sortie-selection.js';
+import { battlefieldSizeForGenerator, generatorVersionForSelection } from './sortie-selection.js';
 
 describe('sortie battlefield selection', () => {
   it.each([
@@ -12,10 +12,24 @@ describe('sortie battlefield selection', () => {
     ['desert', 'expanded', true, '1.45.0'],
     ['forest', 'expanded', false, '1.46.0'],
     ['forest', 'expanded', true, '1.47.0'],
+    ['desert', 'large', false, '1.48.0'],
   ] as const)(
     'maps %s %s extra-fine=%s to generator %s',
     (biome, battlefieldSize, extraFine, generatorVersion) => {
       expect(generatorVersionForSelection(biome, battlefieldSize, extraFine)).toBe(generatorVersion);
     },
   );
+
+  it('rejects unsupported Large biome and terrain combinations', () => {
+    expect(() => generatorVersionForSelection('forest', 'large', false)).toThrow(/requires the Desert biome/);
+    expect(() => generatorVersionForSelection('desert', 'large', true)).toThrow(/requires.*Fine terrain/);
+  });
+
+  it.each([
+    ['1.20.0', 'compact'],
+    ['1.44.0', 'expanded'],
+    ['1.48.0', 'large'],
+  ] as const)('maps generator %s back to battlefield %s', (version, battlefield) => {
+    expect(battlefieldSizeForGenerator(version)).toBe(battlefield);
+  });
 });

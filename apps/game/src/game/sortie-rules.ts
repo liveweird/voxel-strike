@@ -53,6 +53,7 @@ import {
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   VARIED_GENERATOR_VERSION,
   isExpandedGenerator,
+  isLargeBattlefieldGenerator,
   isSortieGeneratorVersion,
   isForestGenerator,
   type SortieGeneratorVersion,
@@ -76,7 +77,8 @@ export const CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION = '1.11.0';
 export const EXPLOSIVE_SORTIE_RULES_VERSION = '1.12.0';
 export const OPERATIONS_SORTIE_RULES_VERSION = '1.13.0';
 export const CONVOY_SORTIE_RULES_VERSION = '1.14.0';
-export const LATEST_SORTIE_RULES_VERSION = CONVOY_SORTIE_RULES_VERSION;
+export const LARGE_BATTLEFIELD_SORTIE_RULES_VERSION = '1.15.0';
+export const LATEST_SORTIE_RULES_VERSION = LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -96,7 +98,8 @@ export type SortieRulesVersion =
   | typeof CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
   | typeof EXPLOSIVE_SORTIE_RULES_VERSION
   | typeof OPERATIONS_SORTIE_RULES_VERSION
-  | typeof CONVOY_SORTIE_RULES_VERSION;
+  | typeof CONVOY_SORTIE_RULES_VERSION
+  | typeof LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -344,6 +347,20 @@ const OPERATIONS_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieRes
   },
 });
 
+const LARGE_BATTLEFIELD_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieResourceBudget>>> =
+  deepFreeze({
+    standard: {
+      ...CALIBRATED_RESOURCE_BUDGETS.standard!,
+      initial: { armor: 100, fuelTicks: 13_200, cannonAmmo: 90, rockets: 4 },
+      capacities: { ...CALIBRATED_RESOURCE_BUDGETS.standard!.capacities, fuelTicks: 18_000 },
+    },
+    veteran: {
+      ...CALIBRATED_RESOURCE_BUDGETS.veteran!,
+      initial: { armor: 100, fuelTicks: 11_400, cannonAmmo: 70, rockets: 3 },
+      capacities: { ...CALIBRATED_RESOURCE_BUDGETS.veteran!.capacities, fuelTicks: 15_000 },
+    },
+  });
+
 /** Fictional arcade profiles keep sustained damage within the earlier difficulty budget. */
 function groundThreatProfiles(
   base: Readonly<CombatConfig['threat']>,
@@ -454,7 +471,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION &&
         isOperationsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === CONVOY_SORTIE_RULES_VERSION &&
-        isConvoyGenerator(descriptor.generatorVersion));
+        isConvoyGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION &&
+        isLargeBattlefieldGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -489,17 +508,20 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (
     resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION
+    resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
   )
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
-    resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION
-      ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
-      : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
-        ? CALIBRATED_RESOURCE_BUDGETS[resolved.difficulty]
-        : undefined;
+    resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
+      ? LARGE_BATTLEFIELD_RESOURCE_BUDGETS[resolved.difficulty]
+      : resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION
+        ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
+        : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
+            resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
+          ? CALIBRATED_RESOURCE_BUDGETS[resolved.difficulty]
+          : undefined;
   return Object.freeze({
     descriptor: resolved,
     combat,
@@ -524,11 +546,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
     value === EXPLOSIVE_SORTIE_RULES_VERSION ||
     value === OPERATIONS_SORTIE_RULES_VERSION ||
-    value === CONVOY_SORTIE_RULES_VERSION
+    value === CONVOY_SORTIE_RULES_VERSION ||
+    value === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isLargeBattlefieldGenerator(version)) return LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
   if (isConvoyGenerator(version)) return CONVOY_SORTIE_RULES_VERSION;
   if (isOperationsGenerator(version)) return OPERATIONS_SORTIE_RULES_VERSION;
   if (isExplosiveGenerator(version)) return EXPLOSIVE_SORTIE_RULES_VERSION;
@@ -571,6 +595,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isLargeBattlefieldGenerator(version) &&
     !isConvoyGenerator(version) &&
     !isOperationsGenerator(version) &&
     !isExplosiveGenerator(version) &&

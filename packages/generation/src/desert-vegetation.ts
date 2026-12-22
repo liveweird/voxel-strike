@@ -75,7 +75,7 @@ export function decorateDesert(sortie: GeneratedSortie): GeneratedSortie {
     ...(sortie.installations?.map(({ bounds }) => bounds) ?? []),
   ];
   const accepted: DetailPlan[] = [];
-  const densityMultiplier = sortie.mission.worldSize.x > 128 ? 2 : 1;
+  const densityMultiplier = sortie.mission.worldSize.x >= 512 ? 3 : sortie.mission.worldSize.x > 128 ? 2 : 1;
   const targets = [
     { kind: 'shrub' as const, count: (24 + random.integer(0, 24)) * densityMultiplier, spacing: 2.25 },
     { kind: 'grass' as const, count: (8 + random.integer(0, 4)) * densityMultiplier, spacing: 1.25 },

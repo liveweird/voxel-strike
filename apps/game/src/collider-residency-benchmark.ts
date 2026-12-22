@@ -32,7 +32,7 @@ import {
   GENERATED_TRAVERSAL_BLAST_STRENGTH,
   GENERATED_TRAVERSAL_SEED,
   GENERATED_TRAVERSAL_VIEW_HEIGHT,
-  GENERATED_TRAVERSAL_WORKLOAD,
+  traversalWorkloadId,
 } from './generated-traversal-workload.js';
 
 const options = parseArgs({
@@ -72,7 +72,11 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
   const ammunition = props.find(({ kind }) => kind === 'ammunition-store');
   if (!fuel || !ammunition)
     throw new Error('Collider comparison requires explosive installation generators.');
-  const phases = createGeneratedTraversalPhases(fuel.position, ammunition.position);
+  const phases = createGeneratedTraversalPhases(
+    fuel.position,
+    ammunition.position,
+    generated.mission.worldSize.x,
+  );
   const engine = new NullEngine({
     renderWidth: 1920,
     renderHeight: 1080,
@@ -197,6 +201,9 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
     renderer.dispose();
     return {
       version,
+      workload: traversalWorkloadId(generated.mission.worldSize.x),
+      worldSize: generated.mission.worldSize,
+      allocatedVoxelBytes: generated.world.getStats().allocatedVoxelBytes,
       mode,
       generationMs,
       initialMs,
@@ -213,7 +220,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
   }
 }
 
-const results = [];
+const results: Array<Awaited<ReturnType<typeof run>> & { readonly repeat: number }> = [];
 for (const version of versions) {
   for (let index = 0; index < runs; index += 1) {
     // Alternate ordering across repetitions to limit systematic cache bias.
@@ -230,5 +237,5 @@ for (const version of versions) {
 await mkdir(dirname(output), { recursive: true });
 await writeFile(
   output,
-  `${JSON.stringify({ recordedAt: new Date().toISOString(), node: process.version, platform: process.platform, arch: process.arch, workload: GENERATED_TRAVERSAL_WORKLOAD, seed: GENERATED_TRAVERSAL_SEED, runs, caveat: 'NullEngine measures CPU construction and real Havok shape installation. Two fixed 24-unit debris regions exercise residency without simulating dynamic bodies; native traversal measures individual live debris.', results }, null, 2)}\n`,
+  `${JSON.stringify({ recordedAt: new Date().toISOString(), node: process.version, platform: process.platform, arch: process.arch, workload: results.every((result) => result.workload === results[0]?.workload) ? results[0]?.workload : 'generated-terrain-traversal-comparison-v1', seed: GENERATED_TRAVERSAL_SEED, runs, caveat: 'NullEngine measures CPU construction and real Havok shape installation. Two fixed 24-unit debris regions exercise residency without simulating dynamic bodies; native traversal measures individual live debris.', results }, null, 2)}\n`,
 );
