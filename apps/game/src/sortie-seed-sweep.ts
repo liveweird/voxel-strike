@@ -3,7 +3,12 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
-import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
+import {
+  validateContract,
+  type Difficulty,
+  type SortieSnapshot,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
 import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
@@ -11,6 +16,7 @@ import {
   isCheckpointInfrastructureGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
+  isWideHoverPadsGenerator,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -55,6 +61,11 @@ interface SweepCaseResult {
   };
   readonly collectedSupplies: readonly string[];
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
+  readonly pickupPads?: readonly {
+    readonly objectiveId: string;
+    readonly position: Readonly<WorldVector3>;
+    readonly radius: number;
+  }[];
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
   readonly checkpointInfrastructure?: {
     readonly structures: number;
@@ -96,9 +107,9 @@ for (const seed of options.seeds) {
         }),
       );
       const snapshot = runtime.snapshot;
-      const hasCheckpointInfrastructure = isCheckpointInfrastructureGenerator(
-        runtime.descriptor.generatorVersion,
-      );
+      const hasWideHoverPads = isWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
+      const hasCheckpointInfrastructure =
+        isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) || hasWideHoverPads;
       const hasCheckpoints =
         isLargeOperationsGenerator(runtime.descriptor.generatorVersion) || hasCheckpointInfrastructure;
       const checkpointActors = hasCheckpoints
@@ -128,6 +139,13 @@ for (const seed of options.seeds) {
         collectedSupplies: [...metrics.collectedSupplies],
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) || hasCheckpoints
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
+          : {}),
+        ...(hasWideHoverPads
+          ? {
+              pickupPads: runtime.generated.landmarks.flatMap(({ objectiveId, position, radius }) =>
+                objectiveId ? [{ objectiveId, position, radius }] : [],
+              ),
+            }
           : {}),
         ...(checkpointStructures === undefined
           ? {}
@@ -324,7 +342,8 @@ function validateCompletedResult(
     isCargoGenerator(descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
-    isCheckpointInfrastructureGenerator(descriptor.generatorVersion)
+    isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
+    isWideHoverPadsGenerator(descriptor.generatorVersion)
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>

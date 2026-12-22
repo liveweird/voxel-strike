@@ -14,25 +14,35 @@ import {
   LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
 } from '../src/index.js';
 
-// Captured before extracting the road-network builder in v0.47. The digest covers
-// every occupied voxel coordinate/material and the complete generated metadata.
+// Captured before extracting the Large road-network builder in v0.47 and the
+// completed checkpoint builder in v0.49. The digests cover every occupied voxel
+// coordinate/material and the complete generated metadata.
+const BASE_VOXEL_SHA256 = '3f93fd2c5116b9d44487dc4d7f6c3f746b08bdded8a1a19948d12f13797a9d0b';
 const HISTORICAL = [
   {
     version: LARGE_DESERT_FINE_GENERATOR_VERSION,
     metadataSha256: 'd3005c2d547f8a27200e8a9273bd18c28a863d46c5ddf019527b369441cf904f',
+    voxelSha256: BASE_VOXEL_SHA256,
+    occupiedVoxels: 11_452_412,
   },
   {
     version: LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
     metadataSha256: 'abc715137e9606ffb21bba8146c5ee6ac0f9f15cfae16dc82e0feabc7aa8564c',
+    voxelSha256: BASE_VOXEL_SHA256,
+    occupiedVoxels: 11_452_412,
+  },
+  {
+    version: CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
+    metadataSha256: '29c05be6fd4be3abb2f58c669a16a9a820cc278f75e8466073e5c233c732a4b5',
+    voxelSha256: 'fdd2c9e85d049c13b2b5b33fd7ea623a1eefa7586497d4accb94128af1edc189',
+    occupiedVoxels: 11_452_715,
   },
 ] as const;
-
-const VOXEL_SHA256 = '3f93fd2c5116b9d44487dc4d7f6c3f746b08bdded8a1a19948d12f13797a9d0b';
 
 describe('published Large generator compatibility', () => {
   it.each(HISTORICAL)(
     'preserves all authoritative data for $version seed 42',
-    ({ version, metadataSha256 }) => {
+    ({ version, metadataSha256, voxelSha256, occupiedVoxels }) => {
       const { world, ...metadata } = generateSortie(42, version);
       const hash = createHash('sha256');
       const buffer = Buffer.allocUnsafe(world.chunkSize ** 3 * 16);
@@ -47,9 +57,9 @@ describe('published Large generator compatibility', () => {
         });
         hash.update(buffer.subarray(0, offset));
       }
-      expect(hash.digest('hex')).toBe(VOXEL_SHA256);
+      expect(hash.digest('hex')).toBe(voxelSha256);
       expect(createHash('sha256').update(JSON.stringify(metadata)).digest('hex')).toBe(metadataSha256);
-      expect(world.getStats().occupiedVoxels).toBe(11_452_412);
+      expect(world.getStats().occupiedVoxels).toBe(occupiedVoxels);
     },
     120_000,
   );

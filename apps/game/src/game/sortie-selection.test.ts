@@ -12,7 +12,7 @@ describe('sortie battlefield selection', () => {
     ['desert', 'expanded', true, '1.54.0'],
     ['forest', 'expanded', false, '1.55.0'],
     ['forest', 'expanded', true, '1.56.0'],
-    ['desert', 'large', false, '1.58.0'],
+    ['desert', 'large', false, '1.59.0'],
   ] as const)(
     'maps %s %s extra-fine=%s to generator %s',
     (biome, battlefieldSize, extraFine, generatorVersion) => {
@@ -32,6 +32,7 @@ describe('sortie battlefield selection', () => {
     ['1.48.0', 'large'],
     ['1.57.0', 'large'],
     ['1.58.0', 'large'],
+    ['1.59.0', 'large'],
     ['1.53.0', 'expanded'],
     ['1.56.0', 'expanded'],
   ] as const)('maps generator %s back to battlefield %s', (version, battlefield) => {
