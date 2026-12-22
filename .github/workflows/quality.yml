@@ -43,12 +43,50 @@ jobs:
           --env VOXEL_STRIKE_TEST_URL=http://production:8080
           --volume "${{ github.workspace }}/playwright-report:/workspace/playwright-report"
           --volume "${{ github.workspace }}/test-results:/workspace/test-results"
-          voxel-strike-browser-tests pnpm exec playwright test --shard=${{ matrix.shard }}/2
+          voxel-strike-browser-tests pnpm exec playwright test --grep-invert @generated-traversal --shard=${{ matrix.shard }}/2
       - name: Upload browser failure artifacts
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: playwright-report-${{ matrix.shard }}
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop production server
+        if: ${{ always() }}
+        run: docker compose --profile production stop production
+
+  generated-traversal:
+    name: Generated ${{ matrix.size }} traversal
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [256, 512]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build and start the checked production server
+        run: docker compose --profile production up --build --wait production
+      - name: Build the pinned Playwright test image
+        run: docker build --target browser-tests --tag voxel-strike-browser-tests .
+      - name: Run every generated traversal phase
+        run: >-
+          docker run --rm --init --ipc=host
+          --network voxel-strike_production-internal
+          --env CI=true
+          --env VOXEL_STRIKE_TEST_URL=http://production:8080
+          --volume "${{ github.workspace }}/playwright-report:/workspace/playwright-report"
+          --volume "${{ github.workspace }}/test-results:/workspace/test-results"
+          voxel-strike-browser-tests pnpm exec playwright test tests/browser/generated-traversal.spec.ts
+          --grep "runs a generated ${{ matrix.size }} traversal" --retries=0
+      - name: Upload traversal report and failure evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: generated-traversal-${{ matrix.size }}
           path: |
             playwright-report
             test-results
