@@ -7,6 +7,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Optional debris-region terrain collider activation with independent prepared greedy geometry, synchronous dirty updates, and separate admission/activation diagnostics.
+- Repeatable generated-world traversal benchmark with matched eager/manual CPU diagnostics, live Havok debris, complete phase reports and resource cleanup.
+
+### Changed
+
+- Normal sorties enable debris-region terrain colliders by default; `?colliders=eager` retains the diagnostic fallback. Exported gameplay performance reports distinguish prepared and active collider geometry.
 
 ## [0.39.0] - 2026-12-22
 

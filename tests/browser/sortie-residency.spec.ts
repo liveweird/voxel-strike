@@ -16,6 +16,10 @@ interface ResidencyReport {
     readonly totalAdmissions: number;
     readonly totalEvictions: number;
     readonly totalDirtyRebuilds: number;
+    readonly colliderActivation: 'eager' | 'manual';
+    readonly activeColliders: number;
+    readonly activeCollisionGeometryBytes: number;
+    readonly collisionGeometryBytes: number;
   };
 }
 
@@ -30,7 +34,7 @@ test('loads and evicts woodland chunks during ordinary flight and restores commi
   });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.install();
-  await page.goto('/?seed=42&difficulty=relaxed&generator=1.23.0&rules=1.11.0&perf=1');
+  await page.goto('/?seed=42&difficulty=relaxed&generator=1.23.0&rules=1.11.0&perf=1&colliders=manual');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
   await pauseFlightClock(page);
   const held = new Set<string>();
@@ -52,6 +56,10 @@ test('loads and evicts woodland chunks during ordinary flight and restores commi
     expect(initial.terrain.geometryMode).toBe('paired-greedy');
     expect(initial.residency.admittedChunks).toBeLessThan(initial.terrain.chunkCount);
     expect(initial.residency.residentMeshes).toBeGreaterThan(0);
+    expect(initial.residency.colliderActivation).toBe('manual');
+    expect(initial.residency.activeColliders).toBe(0);
+    expect(initial.residency.activeCollisionGeometryBytes).toBe(0);
+    expect(initial.residency.collisionGeometryBytes).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Resume flight' }).click();
 
     await page.mouse.move(605, 500);
@@ -68,6 +76,11 @@ test('loads and evicts woodland chunks during ordinary flight and restores commi
     const damaged = await capture(page);
     expect(damaged.terrain.occupiedVoxels).toBeLessThan(initial.terrain.occupiedVoxels);
     expect(damaged.residency.totalDirtyRebuilds).toBeGreaterThan(0);
+    expect(damaged.residency.activeColliders).toBeGreaterThan(0);
+    expect(damaged.residency.activeCollisionGeometryBytes).toBeGreaterThan(0);
+    expect(damaged.residency.activeCollisionGeometryBytes).toBeLessThanOrEqual(
+      damaged.residency.collisionGeometryBytes,
+    );
     await page.getByRole('button', { name: 'Resume flight' }).click();
 
     // Fly towards the opposite side of the terrain, then back toward the blast.
@@ -111,6 +124,7 @@ test('loads and evicts woodland chunks during ordinary flight and restores commi
     expect(restarted.terrain.occupiedVoxels).toBe(initial.terrain.occupiedVoxels);
     expect(restarted.residency.totalDirtyRebuilds).toBe(0);
     expect(restarted.residency.totalEvictions).toBe(0);
+    expect(restarted.residency.activeColliders).toBe(0);
     expect(errors).toEqual([]);
   } finally {
     await page.mouse.up({ button: 'right' });
