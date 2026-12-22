@@ -16,6 +16,7 @@ import {
 import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
+import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
 import { updateThreats } from './threats.js';
 import type {
   CombatConfig,
@@ -26,6 +27,7 @@ import type {
   CombatState,
   DestructionCommit,
   MutableProjectile,
+  PreparedRoadConvoyRoute,
   ThreatAttackConfig,
   ThreatAttackProfileId,
   ThreatDefinition,
@@ -49,6 +51,7 @@ const MAX_RESOURCE = 1_000_000_000;
 const MAX_SPEED_PER_TICK = 256;
 const MAX_EXPLOSIVES = 16;
 const MAX_EXPLOSIVE_VOXELS = 4_096;
+const MAX_ROAD_ROUTES = 64;
 
 export function createCombatSession(
   definition: CombatDefinition,
@@ -56,6 +59,10 @@ export function createCombatSession(
   config: Readonly<CombatConfig> = DEFAULT_COMBAT_CONFIG,
 ): CombatSession {
   validateDefinition(definition);
+  const preparedRoadRoutes = (definition.roadRoutes ?? []).map((route) =>
+    prepareRoadConvoyRoute(route, environment),
+  );
+  validateRoadTravelRequirements(definition, preparedRoadRoutes, environment);
   validateConfig(config);
   validateThreatProfileRequirements(definition, config);
   validateAerialRequirements(definition, environment, config);
@@ -105,6 +112,15 @@ export function createCombatSession(
               nextWaypointIndex: 1,
             }
           : undefined,
+        roadTravel: threat.roadTravel
+          ? {
+              routeId: threat.roadTravel.routeId,
+              distance: threat.roadTravel.initialDistance,
+              parked:
+                threat.roadTravel.initialDistance >=
+                preparedRoadRoutes.find(({ id }) => id === threat.roadTravel!.routeId)!.totalDistance,
+            }
+          : undefined,
         aerial: threat.aerial
           ? {
               kind: threat.aerial.kind,
@@ -128,6 +144,7 @@ export function createCombatSession(
       }))
       .sort((a, b) => a.id.localeCompare(b.id)),
     projectiles: [],
+    roadRoutes: preparedRoadRoutes,
     supplies: [...(definition.supplies ?? [])]
       .map((supply) => ({
         id: supply.id,
@@ -847,6 +864,14 @@ function validateDefinition(definition: CombatDefinition): void {
   if (!validateContract('StableId', definition.playerId)) {
     throw new RangeError('Combat player id must be a valid stable identity.');
   }
+  const routeIds = new Set<string>();
+  if ((definition.roadRoutes?.length ?? 0) > MAX_ROAD_ROUTES) {
+    throw new RangeError(`Combat definitions support at most ${MAX_ROAD_ROUTES} road convoy routes.`);
+  }
+  for (const route of definition.roadRoutes ?? []) {
+    if (routeIds.has(route.id)) throw new RangeError(`Duplicate road convoy route ${route.id}.`);
+    routeIds.add(route.id);
+  }
   const actorCount = (definition.threats?.length ?? 0) + (definition.supplies?.length ?? 0);
   if (actorCount > MAX_ACTORS)
     throw new RangeError(`Combat definitions support at most ${MAX_ACTORS} actors.`);
@@ -1273,6 +1298,9 @@ function validateExplosiveRequirements(
 function validateGroundPatrol(threat: NonNullable<CombatDefinition['threats']>[number]): void {
   const patrol = threat.patrol;
   if (!patrol) return;
+  if (threat.roadTravel) {
+    throw new RangeError(`Threat ${threat.id} cannot combine road travel with a ground patrol.`);
+  }
   if (patrol.kind !== 'scout-loop') {
     throw new RangeError(`Threat ${threat.id} patrol kind is unsupported.`);
   }
@@ -1304,7 +1332,9 @@ function validateGroundPatrol(threat: NonNullable<CombatDefinition['threats']>[n
 function validateAerialPatrol(threat: NonNullable<CombatDefinition['threats']>[number]): void {
   const aerial = threat.aerial;
   if (!aerial) return;
-  if (threat.patrol) throw new RangeError(`Threat ${threat.id} cannot combine ground and aerial patrols.`);
+  if (threat.patrol || threat.roadTravel) {
+    throw new RangeError(`Threat ${threat.id} cannot combine aerial and ground movement.`);
+  }
   if (aerial.kind !== 'helicopter-patrol') {
     throw new RangeError(`Threat ${threat.id} aerial patrol kind is unsupported.`);
   }
@@ -1325,6 +1355,56 @@ function validateAerialPatrol(threat: NonNullable<CombatDefinition['threats']>[n
       throw new RangeError(
         `Threat ${threat.id} aerial patrol must not repeat consecutive or closure waypoints.`,
       );
+    }
+  }
+}
+
+function validateRoadTravelRequirements(
+  definition: CombatDefinition,
+  routes: readonly PreparedRoadConvoyRoute[],
+  environment: CombatEnvironment,
+): void {
+  const byId = new Map(routes.map((route) => [route.id, route]));
+  const actorsByRoute = new Map<string, Array<{ id: string; distance: number }>>();
+  for (const threat of definition.threats ?? []) {
+    const travel = threat.roadTravel;
+    if (!travel) continue;
+    if (threat.patrol || threat.aerial) {
+      throw new RangeError(
+        `Threat ${threat.id} cannot combine road travel with another movement definition.`,
+      );
+    }
+    const route = byId.get(travel.routeId);
+    if (!route) throw new RangeError(`Threat ${threat.id} references unknown road route ${travel.routeId}.`);
+    if (
+      !Number.isFinite(travel.initialDistance) ||
+      travel.initialDistance < 0 ||
+      travel.initialDistance > route.totalDistance
+    ) {
+      throw new RangeError(`Threat ${threat.id} initial road distance lies outside route ${route.id}.`);
+    }
+    if (Math.max(threat.radius, threat.groundFootprintRadius ?? 0) > route.footprintRadius) {
+      throw new RangeError(`Threat ${threat.id} footprint exceeds road route ${route.id} clearance.`);
+    }
+    const support = evaluateRoadConvoySupport(route, travel.initialDistance, environment);
+    if (
+      Math.abs(threat.position.x - support.position.x) > 1e-6 ||
+      Math.abs(threat.position.z - support.position.z) > 1e-6 ||
+      Math.abs(threat.position.y - (support.position.y + threat.radius)) > 1e-6
+    ) {
+      throw new RangeError(`Threat ${threat.id} position must match its initial road route pose.`);
+    }
+    const actors = actorsByRoute.get(route.id) ?? [];
+    actors.push({ id: threat.id, distance: travel.initialDistance });
+    actorsByRoute.set(route.id, actors);
+  }
+  for (const [routeId, actors] of actorsByRoute) {
+    const route = byId.get(routeId)!;
+    actors.sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+    for (let index = 1; index < actors.length; index += 1) {
+      if (actors[index]!.distance - actors[index - 1]!.distance < route.spacing - 1e-6) {
+        throw new RangeError(`Road convoy actors on route ${routeId} must respect route spacing.`);
+      }
     }
   }
 }

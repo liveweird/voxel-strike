@@ -60,9 +60,10 @@ export class SortieHud {
     const hasScout =
       generated.combat.threats?.some((threat) => threat.patrol?.kind === 'scout-loop') ?? false;
     const hasAircraft = generated.combat.threats?.some((threat) => threat.aerial !== undefined) ?? false;
+    const hasConvoy = generated.combat.threats?.some((threat) => threat.roadTravel !== undefined) ?? false;
     const patrolKey = getElement('scout-key');
-    patrolKey.hidden = !hasScout;
-    patrolKey.textContent = generated.equipment ? 'Patrol' : 'Scout';
+    patrolKey.hidden = !hasScout && !hasConvoy;
+    patrolKey.textContent = hasConvoy ? 'Patrol/convoy' : generated.equipment ? 'Patrol' : 'Scout';
     getElement('air-key').hidden = !hasAircraft;
     const launcherObjectives = new Set(
       generated.mission.objectives
@@ -86,11 +87,13 @@ export class SortieHud {
         : hasAircraft
           ? 'Disable defenses, secure the field objective and extract.'
           : 'Disable air defenses, secure the field objective and extract.';
-    const patrolWarning = hasAircraft
-      ? ' Watch for ground and air patrols.'
-      : hasScout
-        ? ' Watch for the mobile scout.'
-        : '';
+    const patrolWarning = hasConvoy
+      ? ' Watch for road convoys and hostile patrols.'
+      : hasAircraft
+        ? ' Watch for ground and air patrols.'
+        : hasScout
+          ? ' Watch for the mobile scout.'
+          : '';
     getElement('mission-brief').textContent = objectiveInstruction + patrolWarning;
     for (const objective of generated.mission.objectives) {
       const label =

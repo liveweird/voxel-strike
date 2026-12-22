@@ -22,6 +22,10 @@ import {
   OPERATIONS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   OPERATIONS_FOREST_FINE_GENERATOR_VERSION,
   OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  CONVOY_DESERT_FINE_GENERATOR_VERSION,
+  CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  CONVOY_FOREST_FINE_GENERATOR_VERSION,
+  CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   BASE_DESERT_FINE_GENERATOR_VERSION,
   BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
@@ -228,6 +232,30 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 1,
   },
+  {
+    id: 'convoy-desert-fine-256',
+    version: CONVOY_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'convoy-desert-extra-fine-256',
+    version: CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'convoy-forest-fine-256',
+    version: CONVOY_FOREST_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'convoy-forest-extra-fine-256',
+    version: CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -385,6 +413,17 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
   let peakDirtyChunks = 0;
   let secondaryDetonations = 0;
   const initialThreatCount = runtime.snapshot.combat.threats.length;
+  const convoyIds = new Set(
+    (runtime.generated.combat.threats ?? [])
+      .filter(({ roadTravel }) => roadTravel !== undefined)
+      .map(({ id }) => id),
+  );
+  const traveled = new Map([...convoyIds].map((id) => [id, 0]));
+  const previousPositions = new Map(
+    runtime.snapshot.combat.threats
+      .filter(({ id }) => convoyIds.has(id))
+      .map(({ id, position }) => [id, position]),
+  );
   // Observe the existing command boundary without changing the pilot or authoritative state.
   const measured: SortieRuntime = {
     descriptor: runtime.descriptor,
@@ -405,6 +444,16 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
       peakDirtyChunks = Math.max(peakDirtyChunks, frame.dirtyChunks.length);
       peakProjectiles = Math.max(peakProjectiles, frame.snapshot.combat.projectiles.length);
       secondaryDetonations += frame.events.filter(({ type }) => type === 'infrastructure-detonated').length;
+      for (const threat of frame.snapshot.combat.threats) {
+        const previous = previousPositions.get(threat.id);
+        if (!previous) continue;
+        traveled.set(
+          threat.id,
+          (traveled.get(threat.id) ?? 0) +
+            Math.hypot(threat.position.x - previous.x, threat.position.z - previous.z),
+        );
+        previousPositions.set(threat.id, threat.position);
+      }
       return frame;
     },
     getClearance: () => runtime.getClearance(),
@@ -435,6 +484,25 @@ function benchmarkReferenceFlight(version: SortieGeneratorVersion) {
     peakDirtyChunks,
     secondaryDetonations,
     removedVoxels: runtime.removedVoxels,
+    ...(convoyIds.size === 0
+      ? {}
+      : {
+          convoy: {
+            vehicles: convoyIds.size,
+            routes: runtime.generated.combat.roadRoutes?.map(({ id, waypoints, speedPerTick }) => ({
+              id,
+              speedPerTick,
+              length: waypoints
+                .slice(1)
+                .reduce(
+                  (sum, point, index) =>
+                    sum + Math.hypot(point.x - waypoints[index]!.x, point.z - waypoints[index]!.z),
+                  0,
+                ),
+            })),
+            traveled: Object.fromEntries(traveled),
+          },
+        }),
   };
 }
 

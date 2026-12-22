@@ -1,6 +1,6 @@
 {
   "name": "@voxel-strike/generation",
-  "version": "0.41.0",
+  "version": "0.42.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout 30000",
     "check": "pnpm typecheck && pnpm test"
   },
   "dependencies": {

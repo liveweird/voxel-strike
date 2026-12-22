@@ -68,18 +68,20 @@ export class TargetIndicators {
       element.className = 'target-indicator';
       element.dataset.threatId = threat.id;
       if (threat.hostileWeapon) element.dataset.hostileWeapon = threat.hostileWeapon;
-      const mobile = threat.patrol?.kind === 'scout-loop';
+      const mobile = threat.patrol?.kind === 'scout-loop' || threat.roadTravel !== undefined;
       const aerial = threat.aerial !== undefined;
       const equipment = generated.equipment?.[threat.id];
-      element.dataset.threatKind = aerial
-        ? 'helicopter'
-        : equipment
-          ? mobile
-            ? 'patrol'
-            : 'ground'
-          : mobile
-            ? 'scout'
-            : 'turret';
+      element.dataset.threatKind = threat.roadTravel
+        ? 'convoy'
+        : aerial
+          ? 'helicopter'
+          : equipment
+            ? mobile
+              ? 'patrol'
+              : 'ground'
+            : mobile
+              ? 'scout'
+              : 'turret';
       if (equipment) element.dataset.equipment = equipment;
       element.title = aerial
         ? enemyHelicopterName(generated.mission.seed)

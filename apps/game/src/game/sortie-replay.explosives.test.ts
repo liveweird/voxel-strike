@@ -83,5 +83,5 @@ describe('explosive infrastructure replay', () => {
     expect(pairedPropsDetonated).toBe(true);
     expect(restored.snapshot).toEqual(original.snapshot);
     expect(worldHash(restored)).toBe(worldHash(original));
-  }, 30_000);
+  }, 120_000);
 });

@@ -32,6 +32,10 @@ import {
   OPERATIONS_DESERT_FINE_GENERATOR_VERSION,
   OPERATIONS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   OPERATIONS_FOREST_FINE_GENERATOR_VERSION,
+  CONVOY_DESERT_FINE_GENERATOR_VERSION,
+  CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  CONVOY_FOREST_FINE_GENERATOR_VERSION,
+  CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   HOSTILE_FINE_GENERATOR_VERSION,
   HOSTILE_EXTRA_FINE_GENERATOR_VERSION,
   GROUND_EXTRA_FINE_GENERATOR_VERSION,
@@ -71,7 +75,8 @@ export const STABILIZED_COLLISION_SORTIE_RULES_VERSION = '1.10.0';
 export const CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION = '1.11.0';
 export const EXPLOSIVE_SORTIE_RULES_VERSION = '1.12.0';
 export const OPERATIONS_SORTIE_RULES_VERSION = '1.13.0';
-export const LATEST_SORTIE_RULES_VERSION = OPERATIONS_SORTIE_RULES_VERSION;
+export const CONVOY_SORTIE_RULES_VERSION = '1.14.0';
+export const LATEST_SORTIE_RULES_VERSION = CONVOY_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -90,7 +95,8 @@ export type SortieRulesVersion =
   | typeof STABILIZED_COLLISION_SORTIE_RULES_VERSION
   | typeof CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION
   | typeof EXPLOSIVE_SORTIE_RULES_VERSION
-  | typeof OPERATIONS_SORTIE_RULES_VERSION;
+  | typeof OPERATIONS_SORTIE_RULES_VERSION
+  | typeof CONVOY_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -446,7 +452,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION &&
         isExplosiveGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION &&
-        isOperationsGenerator(descriptor.generatorVersion));
+        isOperationsGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === CONVOY_SORTIE_RULES_VERSION &&
+        isConvoyGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -479,10 +487,14 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = CALIBRATED_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION)
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
-  if (resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION)
+  if (
+    resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION
+  )
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
-    resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION
+    resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION
       ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
       : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -511,11 +523,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === STABILIZED_COLLISION_SORTIE_RULES_VERSION ||
     value === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
     value === EXPLOSIVE_SORTIE_RULES_VERSION ||
-    value === OPERATIONS_SORTIE_RULES_VERSION
+    value === OPERATIONS_SORTIE_RULES_VERSION ||
+    value === CONVOY_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isConvoyGenerator(version)) return CONVOY_SORTIE_RULES_VERSION;
   if (isOperationsGenerator(version)) return OPERATIONS_SORTIE_RULES_VERSION;
   if (isExplosiveGenerator(version)) return EXPLOSIVE_SORTIE_RULES_VERSION;
   if (isCalibratedDifficultyGenerator(version)) return CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION;
@@ -537,6 +551,15 @@ export function isOperationsGenerator(version: SortieGeneratorVersion): boolean 
   );
 }
 
+export function isConvoyGenerator(version: SortieGeneratorVersion): boolean {
+  return (
+    version === CONVOY_DESERT_FINE_GENERATOR_VERSION ||
+    version === CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === CONVOY_FOREST_FINE_GENERATOR_VERSION ||
+    version === CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  );
+}
+
 function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
   return (
     version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
@@ -548,6 +571,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isConvoyGenerator(version) &&
     !isOperationsGenerator(version) &&
     !isExplosiveGenerator(version) &&
     (isDesertDetailGenerator(version) || isForestGenerator(version) || isExpandedGenerator(version))
