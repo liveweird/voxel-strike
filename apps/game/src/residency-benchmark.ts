@@ -14,6 +14,10 @@ import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import {
+  BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  BASE_DESERT_FINE_GENERATOR_VERSION,
+  BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  BASE_FOREST_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION,
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
   EXPANDED_DESERT_FINE_GENERATOR_VERSION,
@@ -28,6 +32,7 @@ import {
   WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   generateSortie,
   isExpandedGenerator,
+  type GeneratedSortie,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import type { ChunkMesh, GreedyChunkMeshPair, MergedSurfaceMesh } from '@voxel-strike/voxels';
@@ -135,6 +140,30 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 1,
   },
+  {
+    id: 'base-desert-fine-256',
+    version: BASE_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'base-desert-extra-fine-256',
+    version: BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'base-forest-fine-256',
+    version: BASE_FOREST_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'base-forest-extra-fine-256',
+    version: BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -193,6 +222,7 @@ for (const benchmarkCase of selected) {
     addTiming(rebuildTiming, renderer.rebuildChunk(source, key));
   }
   const rebuildWallMs = performance.now() - rebuildAt;
+  const installationBlast = benchmarkInstallationBlast(generated, terrain, source, renderer);
 
   results.push({
     id: benchmarkCase.id,
@@ -237,6 +267,7 @@ for (const benchmarkCase of selected) {
       rebuildWallMs,
       phases: rebuildTiming,
     },
+    installationBlast,
     residency: await benchmarkResidency(benchmarkCase),
   });
 
@@ -363,7 +394,6 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
   const dirtyAt = performance.now();
   const dirtyPhases = residency.rebuildDirty(new Set(destruction.dirtyChunks));
   const dirtyWallMs = performance.now() - dirtyAt;
-
   const stages = traversalCenters(benchmarkCase.physicalSize).map(([x, z]) => {
     const bounds = boundsAt(x, z);
     const requiredAt = performance.now();
@@ -390,6 +420,19 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
     measureSmoothTraversal(residency, benchmarkCase.physicalSize, step, boundsAt, true),
   );
   const diagnostics = residency.getDiagnostics();
+  const installationTarget = installationBlastTarget(generated);
+  const installationWorkload =
+    installationTarget === undefined
+      ? undefined
+      : benchmarkInstallationResidency(
+          generated,
+          terrain,
+          residency,
+          renderer,
+          scene,
+          boundsAt,
+          installationTarget,
+        );
 
   renderer.dispose();
   scene.dispose();
@@ -411,11 +454,131 @@ async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
       phases: dirtyPhases,
       dirtyChunks: destruction.dirtyChunks.length,
     },
+    installationWorkload,
     traversal: { stages, measuredSyncs: stages.length * 17 + 1 },
     smoothTraversal,
     smoothDiagonalTraversal,
     returned,
     diagnostics,
+  };
+}
+
+interface InstallationBlastTarget {
+  readonly installationId: string;
+  readonly structureId: string;
+  readonly initialStructureVoxels: number;
+  readonly center: Readonly<{ x: number; y: number; z: number }>;
+}
+
+function installationBlastTarget(generated: GeneratedSortie): InstallationBlastTarget | undefined {
+  const airfield = generated.installations?.find(({ kind }) => kind === 'airfield');
+  if (airfield === undefined) return undefined;
+  const structure = airfield.structureIds
+    .map((id) => generated.structures.find((candidate) => candidate.id === id))
+    .find((candidate) => candidate?.id.includes('hangar'));
+  if (structure === undefined) throw new Error(`Airfield ${airfield.id} has no hangar structure.`);
+  const topY = Math.max(...structure.cells.map(({ y }) => y));
+  const topCells = structure.cells.filter(({ y }) => y === topY);
+  const centerX = (airfield.bounds.minX + airfield.bounds.maxX) / 2;
+  const centerZ = (airfield.bounds.minZ + airfield.bounds.maxZ) / 2;
+  const cell = topCells.reduce((closest, candidate) => {
+    const distance = Math.hypot(
+      (candidate.x + 0.5) * generated.world.voxelSize - centerX,
+      (candidate.z + 0.5) * generated.world.voxelSize - centerZ,
+    );
+    const closestDistance = Math.hypot(
+      (closest.x + 0.5) * generated.world.voxelSize - centerX,
+      (closest.z + 0.5) * generated.world.voxelSize - centerZ,
+    );
+    return distance < closestDistance ? candidate : closest;
+  });
+  return {
+    installationId: airfield.id,
+    structureId: structure.id,
+    initialStructureVoxels: structure.cells.length,
+    center: {
+      x: (cell.x + 0.5) * generated.world.voxelSize,
+      y: (cell.y + 0.5) * generated.world.voxelSize,
+      z: (cell.z + 0.5) * generated.world.voxelSize,
+    },
+  };
+}
+
+function benchmarkInstallationBlast(
+  generated: GeneratedSortie,
+  terrain: SortieTerrain,
+  source: ResidencySource,
+  renderer: ChunkRenderer,
+) {
+  const target = installationBlastTarget(generated);
+  if (target === undefined) return undefined;
+  const editAt = performance.now();
+  const destruction = terrain.destroyTerrain({ center: target.center, radius: 3.5, strength: 0.9 });
+  const authoritativeEditMs = performance.now() - editAt;
+  const rebuildTiming = emptyTiming();
+  const rebuildAt = performance.now();
+  for (const key of destruction.dirtyChunks) addTiming(rebuildTiming, renderer.rebuildChunk(source, key));
+  return {
+    ...target,
+    radius: 3.5,
+    strength: 0.9,
+    removedVoxels: destruction.removedVoxels.length,
+    dirtyChunks: destruction.dirtyChunks.length,
+    fragments: destruction.fragments.length,
+    pendingStructures: destruction.pendingStructureIds.length,
+    authoritativeEditMs,
+    rebuildWallMs: performance.now() - rebuildAt,
+    phases: rebuildTiming,
+  };
+}
+
+function benchmarkInstallationResidency(
+  generated: GeneratedSortie,
+  terrain: SortieTerrain,
+  residency: ChunkResidency,
+  renderer: ChunkRenderer,
+  scene: Scene,
+  boundsAt: (x: number, z: number) => HorizontalBounds,
+  target: InstallationBlastTarget,
+) {
+  const airfield = generated.installations!.find(({ id }) => id === target.installationId)!;
+  const approach = airfield.accessRoad[0] ?? airfield.position;
+  const approachAt = performance.now();
+  residency.sync(boundsAt(approach.x, approach.z), []);
+  const approachRequiredSyncMs = performance.now() - approachAt;
+  const siteAt = performance.now();
+  residency.sync(boundsAt(target.center.x, target.center.z), []);
+  const siteRequiredSyncMs = performance.now() - siteAt;
+  const warmupAt = performance.now();
+  for (let frame = 0; frame < 16; frame += 1) {
+    residency.sync(boundsAt(target.center.x, target.center.z), []);
+  }
+  const backgroundWarmupMs = performance.now() - warmupAt;
+  const beforeBlast = resourceSnapshot(renderer, scene);
+  const editAt = performance.now();
+  const destruction = terrain.destroyTerrain({ center: target.center, radius: 3.5, strength: 0.9 });
+  const authoritativeEditMs = performance.now() - editAt;
+  const rebuildAt = performance.now();
+  const phases = residency.rebuildDirty(new Set(destruction.dirtyChunks));
+  return {
+    ...target,
+    approach,
+    approachRequiredSyncMs,
+    siteRequiredSyncMs,
+    backgroundWarmupMs,
+    beforeBlast,
+    blast: {
+      radius: 3.5,
+      strength: 0.9,
+      removedVoxels: destruction.removedVoxels.length,
+      dirtyChunks: destruction.dirtyChunks.length,
+      fragments: destruction.fragments.length,
+      pendingStructures: destruction.pendingStructureIds.length,
+      authoritativeEditMs,
+      rebuildWallMs: performance.now() - rebuildAt,
+      phases,
+    },
+    afterBlast: resourceSnapshot(renderer, scene),
   };
 }
 

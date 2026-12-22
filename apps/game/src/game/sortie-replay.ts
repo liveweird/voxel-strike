@@ -91,6 +91,7 @@ export interface SortiePresentation {
   readonly landmarks: DeepReadonly<GeneratedSortie['landmarks']>;
   readonly equipment?: DeepReadonly<NonNullable<GeneratedSortie['equipment']>>;
   readonly waterBodies?: DeepReadonly<NonNullable<GeneratedSortie['waterBodies']>>;
+  readonly installations?: DeepReadonly<NonNullable<GeneratedSortie['installations']>>;
 }
 
 /** Presentation terrain capability; destructive combat methods are intentionally absent. */
@@ -365,6 +366,9 @@ function createPresentation(generated: GeneratedSortie): SortiePresentation {
     ...(generated.waterBodies === undefined
       ? {}
       : { waterBodies: deepFreeze(structuredClone(generated.waterBodies)) }),
+    ...(generated.installations === undefined
+      ? {}
+      : { installations: deepFreeze(structuredClone(generated.installations)) }),
   });
 }
 

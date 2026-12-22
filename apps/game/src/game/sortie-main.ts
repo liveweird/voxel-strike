@@ -817,6 +817,7 @@ function exportPerformance(): void {
         ...chunkRenderer.getGeometryStats(),
         geometryScope: 'resident',
         geometryMode: generated.world.voxelSize < 1 ? 'paired-greedy' : 'separate',
+        installations: generated.installations,
         structures: generated.structures.map(({ id, cells }) => ({
           id,
           initialVoxels: cells.length,

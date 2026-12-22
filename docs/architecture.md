@@ -106,6 +106,8 @@ Expanded hydrology generators 1.28–1.31 add regenerated fixed-level river and 
 
 A presentation-only fix can ship without a rules bump. Any change that alters generated occupancy, placement or random consumption needs a new generator version. Any change that changes an existing command stream's authoritative result needs a new rules version, with the old implementation and fixtures retained. A breaking serialized-shape change needs a new format and an explicit compatibility path. Evaluate additive fields against the existing strict schema and consumers before extending the format.
 
+Expanded installation generators 1.32–1.35 compose the existing camp and hydrology passes with dry site planning before biome vegetation. A pure voxel module planner defines building geometry and ownership. Site bounds and dry connectors constrain terrain grading and decoration; the two required stationary ground targets occupy open defense pads. Immutable site metadata feeds the tactical map and performance export. Save restoration regenerates the same sites and subsequently replays ordinary commands. [ADR 0020](adr/0020-versioned-military-installations.md).
+
 ## Future co-op boundary
 
 The command, snapshot and ordered event boundary is the intended seam for future co-op. Stable player IDs and tick-addressed commands already exist. The current runtime is single-player and local. There is no transport, replication, rollback, host migration or network authority implementation.

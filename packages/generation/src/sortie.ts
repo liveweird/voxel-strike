@@ -25,6 +25,8 @@ import {
 } from './battlefield-infrastructure.js';
 import { rebuildMilitaryInstallations } from './military-camps.js';
 import { addExpandedHydrology } from './hydrology.js';
+import { INSTALLATION_MATERIALS } from './installation-modules.js';
+import { addMilitaryInstallations } from './military-installations.js';
 import { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 import type { GeneratedLandmark, GeneratedSortie, GroundEquipmentId } from './types.js';
 
@@ -63,6 +65,10 @@ export const WATER_DESERT_FINE_GENERATOR_VERSION = '1.28.0';
 export const WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.29.0';
 export const WATER_FOREST_FINE_GENERATOR_VERSION = '1.30.0';
 export const WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.31.0';
+export const BASE_DESERT_FINE_GENERATOR_VERSION = '1.32.0';
+export const BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.33.0';
+export const BASE_FOREST_FINE_GENERATOR_VERSION = '1.34.0';
+export const BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.35.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -98,6 +104,10 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   WATER_FOREST_FINE_GENERATOR_VERSION,
   WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  BASE_DESERT_FINE_GENERATOR_VERSION,
+  BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  BASE_FOREST_FINE_GENERATOR_VERSION,
+  BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -148,6 +158,14 @@ const MATERIALS: readonly MaterialDefinition[] = Object.freeze([
 const DESERT_DETAIL_PALETTE: readonly MaterialDefinition[] = Object.freeze([
   ...MATERIALS,
   ...DESERT_DETAIL_MATERIALS,
+]);
+const BASE_DESERT_PALETTE: readonly MaterialDefinition[] = Object.freeze([
+  ...DESERT_DETAIL_PALETTE,
+  ...INSTALLATION_MATERIALS,
+]);
+const BASE_FOREST_PALETTE: readonly MaterialDefinition[] = Object.freeze([
+  ...FOREST_MATERIALS,
+  ...INSTALLATION_MATERIALS,
 ]);
 
 interface Point2 {
@@ -325,11 +343,16 @@ export function generateSortie(
   if (!isSortieGeneratorVersion(version)) {
     throw new RangeError(`Unsupported desert sortie generator version ${String(version)}.`);
   }
-  const materials = isForestGenerator(version)
-    ? FOREST_MATERIALS
-    : isDesertDetailGenerator(version)
-      ? DESERT_DETAIL_PALETTE
-      : MATERIALS;
+  const materials =
+    version === BASE_FOREST_FINE_GENERATOR_VERSION || version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
+      ? BASE_FOREST_PALETTE
+      : version === BASE_DESERT_FINE_GENERATOR_VERSION || version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+        ? BASE_DESERT_PALETTE
+        : isForestGenerator(version)
+          ? FOREST_MATERIALS
+          : isDesertDetailGenerator(version)
+            ? DESERT_DETAIL_PALETTE
+            : MATERIALS;
   return generateSortieInternal(seed, version, materials);
 }
 
@@ -413,6 +436,12 @@ function generateSortieInternal(
     case WATER_FOREST_FINE_GENERATOR_VERSION:
     case WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateWaterForestSortie(seed, version, materials);
+    case BASE_DESERT_FINE_GENERATOR_VERSION:
+    case BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION:
+      return generateBaseDesertSortie(seed, version, materials);
+    case BASE_FOREST_FINE_GENERATOR_VERSION:
+    case BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION:
+      return generateBaseForestSortie(seed, version, materials);
   }
 }
 
@@ -1041,7 +1070,9 @@ function isDesertDetailGenerator(version: SortieGeneratorVersion): boolean {
     version === EXPANDED_DESERT_FINE_GENERATOR_VERSION ||
     version === EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === WATER_DESERT_FINE_GENERATOR_VERSION ||
-    version === WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION
+    version === WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === BASE_DESERT_FINE_GENERATOR_VERSION ||
+    version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1051,7 +1082,9 @@ type ForestGeneratorVersion =
   | typeof EXPANDED_FOREST_FINE_GENERATOR_VERSION
   | typeof EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof WATER_FOREST_FINE_GENERATOR_VERSION
-  | typeof WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof BASE_FOREST_FINE_GENERATOR_VERSION
+  | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 type ExpandedGeneratorVersion =
   | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
@@ -1061,7 +1094,11 @@ type ExpandedGeneratorVersion =
   | typeof WATER_DESERT_FINE_GENERATOR_VERSION
   | typeof WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof WATER_FOREST_FINE_GENERATOR_VERSION
-  | typeof WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof BASE_DESERT_FINE_GENERATOR_VERSION
+  | typeof BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof BASE_FOREST_FINE_GENERATOR_VERSION
+  | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1072,7 +1109,11 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === WATER_DESERT_FINE_GENERATOR_VERSION ||
     version === WATER_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === WATER_FOREST_FINE_GENERATOR_VERSION ||
-    version === WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === BASE_DESERT_FINE_GENERATOR_VERSION ||
+    version === BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === BASE_FOREST_FINE_GENERATOR_VERSION ||
+    version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1084,7 +1125,9 @@ export function isForestGenerator(version: SortieGeneratorVersion): version is F
     version === EXPANDED_FOREST_FINE_GENERATOR_VERSION ||
     version === EXPANDED_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === WATER_FOREST_FINE_GENERATOR_VERSION ||
-    version === WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === WATER_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === BASE_FOREST_FINE_GENERATOR_VERSION ||
+    version === BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1199,6 +1242,60 @@ function generateWaterForestSortie(
   if (sortie.mission.source.type !== 'seeded')
     throw new Error('Water forest sortie requires a seeded base mission.');
   const suffix = version === WATER_FOREST_FINE_GENERATOR_VERSION ? 'v130' : 'v131';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `forest-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+function generateBaseDesertSortie(
+  seed: number,
+  version: typeof BASE_DESERT_FINE_GENERATOR_VERSION | typeof BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const baseVersion =
+    version === BASE_DESERT_FINE_GENERATOR_VERSION
+      ? CAMP_FINE_GENERATOR_VERSION
+      : CAMP_EXTRA_FINE_GENERATOR_VERSION;
+  const sortie = decorateDesert(
+    addMilitaryInstallations(
+      addExpandedHydrology(generateSortieInternal(seed, baseVersion, materials, { expanded: true })),
+    ),
+  );
+  if (sortie.mission.source.type !== 'seeded')
+    throw new Error('Military-base desert sortie requires a seeded base mission.');
+  const suffix = version === BASE_DESERT_FINE_GENERATOR_VERSION ? 'v132' : 'v133';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+function generateBaseForestSortie(
+  seed: number,
+  version: typeof BASE_FOREST_FINE_GENERATOR_VERSION | typeof BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const baseVersion =
+    version === BASE_FOREST_FINE_GENERATOR_VERSION
+      ? CAMP_FINE_GENERATOR_VERSION
+      : CAMP_EXTRA_FINE_GENERATOR_VERSION;
+  const sortie = decorateForest(
+    addMilitaryInstallations(
+      addExpandedHydrology(generateSortieInternal(seed, baseVersion, materials, { expanded: true })),
+    ),
+  );
+  if (sortie.mission.source.type !== 'seeded')
+    throw new Error('Military-base forest sortie requires a seeded base mission.');
+  const suffix = version === BASE_FOREST_FINE_GENERATOR_VERSION ? 'v134' : 'v135';
   return {
     ...sortie,
     mission: {

@@ -42,6 +42,8 @@ export interface GeneratedSortie {
   readonly equipment?: Readonly<Record<StableId, GroundEquipmentId>>;
   /** Fixed-level visual water derived from authoritative solid banks and beds. */
   readonly waterBodies?: readonly WaterBody[];
+  /** Dry, seeded military sites and their road connections. */
+  readonly installations?: readonly GeneratedInstallation[];
 }
 
 export interface WaterSpan {
@@ -57,4 +59,22 @@ export interface WaterBody {
   readonly kind: 'river' | 'lake';
   readonly level: number;
   readonly spans: readonly WaterSpan[];
+}
+
+export interface InstallationBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+export interface GeneratedInstallation {
+  readonly id: StableId;
+  readonly kind: 'airfield' | 'base';
+  /** Half-open world-space rectangle. */
+  readonly bounds: InstallationBounds;
+  readonly position: Readonly<WorldVector3>;
+  readonly structureIds: readonly StableId[];
+  readonly accessRoad: readonly Readonly<{ x: number; z: number }>[];
+  readonly targetId: StableId;
 }

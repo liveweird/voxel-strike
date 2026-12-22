@@ -104,10 +104,13 @@ Expanded vegetation uses a bounded two-times compact budget: forest deployments 
 64 shrubs across 24 groves, while desert shrubs, grass and rock targets retain their seeded ranges at twice
 the compact count.
 
-Versions `1.28.0`–`1.31.0` extend expanded desert Fine, desert Extra fine, forest Fine and forest Extra fine respectively with fixed-level hydrology. `GeneratedSortie.waterBodies` contains immutable `WaterBody` descriptors with integer world-space row spans. The generation pass protects operational sites, creates solid beds and banks, installs supported destructible bridges along roads, and reserves water footprints during vegetation placement. Only these versions generate water. Save restoration regenerates the exact water metadata from the seed and generator version. See [ADR 0019](../../docs/adr/0019-versioned-battlefield-hydrology.md).
+Versions `1.28.0`–`1.31.0` extend expanded desert Fine, desert Extra fine, forest Fine and forest Extra fine respectively with fixed-level hydrology. `GeneratedSortie.waterBodies` contains immutable `WaterBody` descriptors with integer world-space row spans. The generation pass protects operational sites, creates solid beds and banks, installs supported destructible bridges along roads, and reserves water footprints during vegetation placement. These and subsequent installation versions generate water. Save restoration regenerates the exact water metadata from the seed and generator version. See [ADR 0019](../../docs/adr/0019-versioned-battlefield-hydrology.md).
 
 Run checks through the repository container workflow after integration:
 
 ```sh
 docker compose run --rm game pnpm --filter @voxel-strike/generation check
 ```
+
+
+Versions `1.32.0`–`1.35.0` add a military airfield and a ground base to the expanded hydrology worlds. Each site has deterministic dry bounds, a paved connector to the existing road network, independent voxel structure ownership, and an existing required stationary threat on an open defense pad. Site templates rotate in quarter turns, and a shorter runway/compact base template provides a bounded fallback when the existing network and water leave less free space. `GeneratedSortie.installations` describes site bounds, access road, module IDs and objective target ID. The generator excludes vegetation from the complete site and connector, registers installation-specific material IDs 20–24, and retains the original mission, supply and resource contracts. Historical generators retain their existing layouts and palettes. See [ADR 0020](../../docs/adr/0020-versioned-military-installations.md).

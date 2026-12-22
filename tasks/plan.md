@@ -213,3 +213,9 @@ Validate generation and collision invariants, ordinary deployment and replay flo
 ### v0.37 implementation
 
 Generate fixed-level rivers and lakes in the optional expanded worlds (1.28–1.31). Reserve dry operational locations and vegetation clearances, integrate solid voxel banks and supported destructible bridge crossings with existing roads, and maintain the published compact and earlier expanded identities. Use water for aircraft clearance while maintaining solid collision authority. Require dry support for ground actors and helicopter interactions. Render animated water with bounded surface meshes, shoreline accents, lighting highlights and hover feedback. Verify water exposure after bridge destruction, ordinary input, restoration, and comparative residency and GPU measurements. Moving water and generalized ford/convoy traversal remain backlog items.
+
+### v0.38 implementation
+
+Introduce expanded installation generator versions 1.32–1.35 for desert and forest at both voxel densities. Derive a deterministic dry site layout after the existing rivers and crossings and before vegetation placement. Use independently supported voxel building modules, marked paved surfaces, connected access roads and protective perimeter works. Retain the current mission and resource contracts and integrate existing encounter/supply roles with the sites. Preserve every published generator and the opt-in expanded deployment selection. Keep the 0.39 explosive-infrastructure behavior separate.
+
+Validate seed coverage, full building support, dry placement, road and airfield clearances, localized destruction, deterministic replay, mission feasibility and comparative CPU residency. Inspect the ordinary browser deployment and presentation at the current expanded scale. Record release evidence before packaging and deployment.

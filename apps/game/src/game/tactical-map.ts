@@ -109,6 +109,20 @@ export class TacticalMap {
       context.stroke();
       circle(point, 2.8, color, active);
     };
+    for (const site of generated.installations ?? []) {
+      const [left, top] = project({ x: site.bounds.minX, y: 0, z: site.bounds.maxZ });
+      const [right, bottom] = project({ x: site.bounds.maxX, y: 0, z: site.bounds.minZ });
+      context.save();
+      context.strokeStyle = '#b7c5bd';
+      context.lineWidth = 0.8;
+      context.strokeRect(left, top, right - left, bottom - top);
+      context.fillStyle = '#e2e8de';
+      context.font = 'bold 7px sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'bottom';
+      context.fillText(site.kind === 'airfield' ? 'AIRFIELD' : 'BASE', (left + right) / 2, top - 1);
+      context.restore();
+    }
     const threatDefinitions = new Map((generated.combat.threats ?? []).map((threat) => [threat.id, threat]));
     const waypoint = selectWaypoint(generated, snapshot);
     for (const threat of snapshot.combat.threats) {

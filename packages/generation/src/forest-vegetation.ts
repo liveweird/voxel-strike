@@ -68,7 +68,10 @@ export function decorateForest(sortie: GeneratedSortie): GeneratedSortie {
   const random = new SeededRandom((sortie.mission.seed ^ FOREST_SALT) >>> 0);
   const occupied = new Set(sortie.structures.flatMap(({ cells }) => cells.map(coordinateKey)));
   const protectedSegments = collectProtectedSegments(sortie);
-  const structureBounds = sortie.structures.map((structure) => horizontalBounds(sortie.world, structure));
+  const structureBounds = [
+    ...sortie.structures.map((structure) => horizontalBounds(sortie.world, structure)),
+    ...(sortie.installations?.map(({ bounds }) => bounds) ?? []),
+  ];
   const spawn = sortie.landmarks.find(({ id }) => id === 'pilot-spawn')?.position;
   if (spawn === undefined) throw new RangeError('Forest decoration requires a pilot spawn landmark.');
   const inwardX = spawn.x < sortie.mission.worldSize.x / 2 ? 1 : -1;
@@ -340,6 +343,15 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
         radius: 3,
       });
     }
+  }
+  for (const installation of sortie.installations ?? []) {
+    segments.push(
+      ...installation.accessRoad.slice(1).map((end, index) => ({
+        start: installation.accessRoad[index]!,
+        end,
+        radius: 3.5,
+      })),
+    );
   }
   return segments;
 }

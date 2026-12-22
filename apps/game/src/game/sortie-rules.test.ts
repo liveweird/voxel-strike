@@ -317,6 +317,10 @@ describe('versioned sortie rules', () => {
       '1.29.0/1.11.0',
       '1.30.0/1.11.0',
       '1.31.0/1.11.0',
+      '1.32.0/1.11.0',
+      '1.33.0/1.11.0',
+      '1.34.0/1.11.0',
+      '1.35.0/1.11.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,

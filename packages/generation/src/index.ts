@@ -1,4 +1,8 @@
 export {
+  BASE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  BASE_DESERT_FINE_GENERATOR_VERSION,
+  BASE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  BASE_FOREST_FINE_GENERATOR_VERSION,
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
@@ -44,9 +48,11 @@ export {
 } from './sortie.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 export type {
+  GeneratedInstallation,
   GeneratedLandmark,
   GeneratedSortie,
   GroundEquipmentId,
+  InstallationBounds,
   LandmarkKind,
   WaterBody,
   WaterSpan,
