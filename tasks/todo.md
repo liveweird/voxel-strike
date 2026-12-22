@@ -286,6 +286,14 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Acceptance: pooled scene lifetime and pause/reload behavior hold; container checks, reference sorties, browser smoke and release packaging pass.
   - Evidence: 1,184 automated tests, 96/96 reference sorties, four Chromium preview scenarios, CPU chain fixture and release checks pass. Native GPU and audio playtesting remain open. [Evidence](../docs/performance-results/2026-12-22-v039-explosives/README.md).
 
+- [x] **6.32 Versioned installation operation objective chains (VS-036, v0.40)**
+  - Implement four new generator identities, two independent defense and pickup chains, six required defenders, protected recovery placements, versioned resource budgets and authoritative next-tick availability.
+  - Evidence: objective contract, simulation, generation, replay, and historical compatibility pass. Independent reviews found no unresolved functional issues; a broader pickup clearance improvement is parked as VS-037.
+
+- [x] **6.33 Operation navigation, ordinary flight and comparative workload (VS-036, v0.40)**
+  - Implement compact objective HUD, locked map/world markers and nearest available guidance; verify full operation, resupply, extraction, save restoration and desktop viewport separation.
+  - Evidence: four Chromium browser scenarios and comparative real-Havok-WASM CPU fixture pass. Fine reference step cost remains similar with four additional threats. [Evidence](../docs/performance-results/2026-12-22-v040-operations/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
