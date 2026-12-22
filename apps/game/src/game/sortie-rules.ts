@@ -56,6 +56,7 @@ import {
   isCargoGenerator,
   isAirfieldResponseGenerator,
   isLargeBattlefieldGenerator,
+  isLargeOperationsGenerator,
   isSortieGeneratorVersion,
   isForestGenerator,
   type SortieGeneratorVersion,
@@ -82,7 +83,8 @@ export const CONVOY_SORTIE_RULES_VERSION = '1.14.0';
 export const LARGE_BATTLEFIELD_SORTIE_RULES_VERSION = '1.15.0';
 export const CARGO_SORTIE_RULES_VERSION = '1.16.0';
 export const AIRFIELD_RESPONSE_SORTIE_RULES_VERSION = '1.17.0';
-export const LATEST_SORTIE_RULES_VERSION = AIRFIELD_RESPONSE_SORTIE_RULES_VERSION;
+export const LARGE_OPERATIONS_SORTIE_RULES_VERSION = '1.18.0';
+export const LATEST_SORTIE_RULES_VERSION = LARGE_OPERATIONS_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -105,7 +107,8 @@ export type SortieRulesVersion =
   | typeof CONVOY_SORTIE_RULES_VERSION
   | typeof LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
   | typeof CARGO_SORTIE_RULES_VERSION
-  | typeof AIRFIELD_RESPONSE_SORTIE_RULES_VERSION;
+  | typeof AIRFIELD_RESPONSE_SORTIE_RULES_VERSION
+  | typeof LARGE_OPERATIONS_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -483,7 +486,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === CARGO_SORTIE_RULES_VERSION &&
         isCargoGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION &&
-        isAirfieldResponseGenerator(descriptor.generatorVersion));
+        isAirfieldResponseGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION &&
+        isLargeOperationsGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -521,11 +526,13 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === CARGO_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
+    resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION
   )
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
-    resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION
+    resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION
       ? LARGE_BATTLEFIELD_RESOURCE_BUDGETS[resolved.difficulty]
       : resolved.rulesVersion === OPERATIONS_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === CONVOY_SORTIE_RULES_VERSION ||
@@ -563,11 +570,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === CONVOY_SORTIE_RULES_VERSION ||
     value === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION ||
     value === CARGO_SORTIE_RULES_VERSION ||
-    value === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION
+    value === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION ||
+    value === LARGE_OPERATIONS_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isLargeOperationsGenerator(version)) return LARGE_OPERATIONS_SORTIE_RULES_VERSION;
   if (isAirfieldResponseGenerator(version)) return AIRFIELD_RESPONSE_SORTIE_RULES_VERSION;
   if (isCargoGenerator(version)) return CARGO_SORTIE_RULES_VERSION;
   if (isLargeBattlefieldGenerator(version)) return LARGE_BATTLEFIELD_SORTIE_RULES_VERSION;
@@ -615,6 +624,7 @@ function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boole
   return (
     !isAirfieldResponseGenerator(version) &&
     !isCargoGenerator(version) &&
+    !isLargeOperationsGenerator(version) &&
     !isLargeBattlefieldGenerator(version) &&
     !isConvoyGenerator(version) &&
     !isOperationsGenerator(version) &&

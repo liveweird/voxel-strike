@@ -25,6 +25,8 @@ import {
   CONVOY_DESERT_FINE_GENERATOR_VERSION,
   CARGO_DESERT_FINE_GENERATOR_VERSION,
   CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_FOREST_FINE_GENERATOR_VERSION,
@@ -57,6 +59,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
   type SortieInput,
+  type WorldVector3,
 } from '@voxel-strike/contracts';
 import { igniteNearestExplosive } from './game/explosive-chain-pilot.js';
 import { createLatestSortieRuntime, type SortieRuntime } from './game/sortie-replay.js';
@@ -70,6 +73,8 @@ import { createFlightCamera, getTerrainCameraBounds } from './game/flight-view.j
 interface BenchmarkCase {
   readonly id: string;
   readonly version: SortieGeneratorVersion;
+  readonly seed?: 8 | 42;
+  readonly airfieldBaselineVersion?: SortieGeneratorVersion;
   readonly physicalSize: 128 | 256 | 512;
   readonly tilesPerAxis: 1 | 2 | 4;
 }
@@ -88,6 +93,18 @@ interface CliOptions {
   readonly fixtureIds: ReadonlySet<string>;
   readonly eagerGeometryMode: EagerGeometryMode;
 }
+
+const IDLE_AIRFIELD_INPUT: SortieInput = {
+  flight: {
+    move: { x: 0, z: 0 },
+    aim: { x: 0, z: 0 },
+    hover: false,
+    firePrimary: false,
+    fireSecondary: false,
+    interact: false,
+  },
+  aimPoint: null,
+};
 
 const CASES: readonly BenchmarkCase[] = [
   {
@@ -279,6 +296,22 @@ const CASES: readonly BenchmarkCase[] = [
     physicalSize: 256,
     tilesPerAxis: 1,
   },
+  {
+    id: 'airfield-response-desert-fine-256',
+    version: AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
+    seed: 42,
+    airfieldBaselineVersion: CARGO_DESERT_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
+  {
+    id: 'airfield-response-desert-extra-fine-256',
+    version: AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    seed: 42,
+    airfieldBaselineVersion: CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+    physicalSize: 256,
+    tilesPerAxis: 1,
+  },
 ];
 
 const require = createRequire(import.meta.url);
@@ -289,8 +322,9 @@ const selected = options.fixtureIds.size === 0 ? CASES : CASES.filter(({ id }) =
 
 const results = [];
 for (const benchmarkCase of selected) {
+  const seed = benchmarkCase.seed ?? 8;
   const generatedAt = performance.now();
-  const generated = generateSortie(8, benchmarkCase.version);
+  const generated = generateSortie(seed, benchmarkCase.version);
   const terrain = new SortieTerrain(
     generated.world,
     generated.structures,
@@ -298,6 +332,9 @@ for (const benchmarkCase of selected) {
     generated.combat.explosives?.map(({ id }) => id),
   );
   const generationMs = performance.now() - generatedAt;
+  const airfieldResponse = benchmarkCase.airfieldBaselineVersion
+    ? benchmarkAirfieldResponse(benchmarkCase.version, benchmarkCase.airfieldBaselineVersion, generated)
+    : undefined;
   const worldStats = generated.world.getStats();
   const basePhysicalSize = generated.mission.worldSize.x;
   if (basePhysicalSize * benchmarkCase.tilesPerAxis !== benchmarkCase.physicalSize) {
@@ -346,7 +383,7 @@ for (const benchmarkCase of selected) {
 
   const result = {
     id: benchmarkCase.id,
-    seed: 8,
+    seed,
     generatorVersion: benchmarkCase.version,
     voxelSize: generated.world.voxelSize,
     physicalSize: benchmarkCase.physicalSize,
@@ -410,6 +447,7 @@ for (const benchmarkCase of selected) {
     ...(cargoRecovery === undefined ? {} : { cargoRecovery }),
     ...(explosiveChain === undefined ? {} : { explosiveChain }),
     ...(referenceFlight === undefined ? {} : { referenceFlight }),
+    ...(airfieldResponse === undefined ? {} : { airfieldResponse }),
   });
   console.log(JSON.stringify(results.at(-1)));
 }
@@ -418,7 +456,8 @@ const output = {
   recordedAt: new Date().toISOString(),
   runtime: { node: process.version, platform: process.platform, arch: process.arch },
   benchmark: {
-    seed: 8,
+    ...(selected.every(({ seed }) => (seed ?? 8) === 8) ? { seed: 8 } : {}),
+    fixtureSeeds: Object.fromEntries(selected.map(({ id, seed }) => [id, seed ?? 8])),
     eagerGeometryMode: options.eagerGeometryMode,
     fixtureIds: selected.map(({ id }) => id),
   },
@@ -429,6 +468,7 @@ const output = {
     'Residency always uses the production paired render/collision path; eagerGeometryMode controls only the eager comparison.',
     'Explosive chain fixture uses seed 42 for 256-unit maps and seed 0 for Large, normal deterministic combat commands and a warmed camera footprint centered on the selected installation. Post-ignition ticks are processed in eight-tick batches before synchronous dirty rebuild.',
     'Reference flight measures seed 42 Standard authoritative step wall time excluding the pilot policy and Babylon rendering. Historical and operations pilots follow their respective mission objectives.',
+    'Airfield response fixtures use seed 42 Relaxed and ordinary flight/cannon commands. Their geometry fingerprint visits occupied voxels only and is compared with the immediately preceding cargo generator family; matching FNV-1a digests and world statistics are evidence, not a cryptographic proof.',
   ],
   results,
 };
@@ -526,6 +566,247 @@ function benchmarkCargoRecovery(version: SortieGeneratorVersion) {
     ordinarySteps: summarize(samples),
     idleSteps: summarize(idle),
     removedVoxels: runtime.removedVoxels,
+  };
+}
+
+/** Measures the authored scramble through the same ordinary movement, aim and cannon boundary as gameplay. */
+function benchmarkAirfieldResponse(
+  version: SortieGeneratorVersion,
+  baselineVersion: SortieGeneratorVersion,
+  responseGenerated: GeneratedSortie,
+) {
+  const runtimeStarted = performance.now();
+  const runtime = createLatestSortieRuntime(42, 'relaxed', version);
+  const runtimeGenerationMs = performance.now() - runtimeStarted;
+  const definition = runtime.generated.combat.airfieldResponse;
+  const initialResponse = runtime.getAirfieldResponse();
+  if (!definition || initialResponse?.phase !== 'ready') {
+    throw new Error(`Airfield CPU fixture ${version} has no ready response.`);
+  }
+  const baselineStarted = performance.now();
+  const baseline = generateSortie(42, baselineVersion);
+  const baselineGenerationMs = performance.now() - baselineStarted;
+  const responseGeometry = occupiedWorldFingerprint(responseGenerated.world);
+  const baselineGeometry = occupiedWorldFingerprint(baseline.world);
+  const responseActors = (responseGenerated.combat.threats ?? []).map(({ id }) => id).sort();
+  const baselineActors = (baseline.combat.threats ?? []).map(({ id }) => id).sort();
+  const responseWorldStats = responseGenerated.world.getStats();
+  const baselineWorldStats = baseline.world.getStats();
+  const responseStructureCells = responseGenerated.structures.reduce(
+    (total, structure) => total + structure.cells.length,
+    0,
+  );
+  const baselineStructureCells = baseline.structures.reduce(
+    (total, structure) => total + structure.cells.length,
+    0,
+  );
+
+  const triggerSamples: number[] = [];
+  let triggerStep:
+    | {
+        readonly tick: number;
+        readonly stepMs: number;
+        readonly damageEvents: number;
+        readonly cannonEvents: number;
+      }
+    | undefined;
+  for (let step = 0; step < 1_600 && runtime.getAirfieldResponse()?.phase === 'ready'; step += 1) {
+    const before = runtime.getAirfieldResponse();
+    const measured = stepAirfield(runtime, airfieldEngagementInput(runtime, definition.aircraftId));
+    triggerSamples.push(measured.elapsedMs);
+    const after = runtime.getAirfieldResponse();
+    if (before?.phase === 'ready' && after?.phase === 'warning') {
+      triggerStep = {
+        tick: runtime.snapshot.combat.tick,
+        stepMs: measured.elapsedMs,
+        damageEvents: measured.frame.events.filter(({ type }) => type === 'damage-applied').length,
+        cannonEvents: measured.frame.events.filter(
+          (event) => event.type === 'weapon-fired' && event.weapon === 'cannon',
+        ).length,
+      };
+    }
+  }
+  const warningStart = runtime.getAirfieldResponse();
+  if (!triggerStep || warningStart?.phase !== 'warning') {
+    throw new Error(`Airfield CPU fixture ${version} did not trigger through ordinary commands.`);
+  }
+
+  const warningSamples: number[] = [];
+  let takeoffTransition: { readonly tick: number; readonly stepMs: number } | undefined;
+  while (runtime.getAirfieldResponse()?.phase === 'warning' && runtime.snapshot.status === 'active') {
+    const measured = stepAirfield(runtime, IDLE_AIRFIELD_INPUT);
+    const after = runtime.getAirfieldResponse();
+    if (after?.phase === 'warning') warningSamples.push(measured.elapsedMs);
+    else if (after?.phase === 'takeoff') {
+      takeoffTransition = { tick: runtime.snapshot.combat.tick, stepMs: measured.elapsedMs };
+    }
+  }
+  if (!takeoffTransition || runtime.getAirfieldResponse()?.phase !== 'takeoff') {
+    throw new Error(`Airfield CPU fixture ${version} did not reach takeoff.`);
+  }
+
+  const takeoffSamples: number[] = [];
+  let firstLift:
+    { readonly tick: number; readonly stepMs: number; readonly altitudeDelta: number } | undefined;
+  let activeTransition:
+    { readonly tick: number; readonly stepMs: number; readonly altitudeDelta: number } | undefined;
+  const parkedY = responseAircraft(runtime, definition.aircraftId).position.y;
+  for (let step = 0; step < 300 && runtime.getAirfieldResponse()?.phase === 'takeoff'; step += 1) {
+    const before = runtime.getAirfieldResponse();
+    const measured = stepAirfield(runtime, IDLE_AIRFIELD_INPUT);
+    const after = runtime.getAirfieldResponse();
+    const altitudeDelta = responseAircraft(runtime, definition.aircraftId).position.y - parkedY;
+    takeoffSamples.push(measured.elapsedMs);
+    if (!before?.lifted && after?.lifted && !firstLift) {
+      firstLift = { tick: runtime.snapshot.combat.tick, stepMs: measured.elapsedMs, altitudeDelta };
+    }
+    if (after?.phase === 'active') {
+      activeTransition = { tick: runtime.snapshot.combat.tick, stepMs: measured.elapsedMs, altitudeDelta };
+    }
+  }
+  if (!firstLift || !activeTransition || runtime.getAirfieldResponse()?.phase !== 'active') {
+    throw new Error(`Airfield CPU fixture ${version} did not complete authoritative liftoff.`);
+  }
+
+  const activeSamples: number[] = [];
+  for (let step = 0; step < 120 && runtime.snapshot.status === 'active'; step += 1) {
+    activeSamples.push(stepAirfield(runtime, IDLE_AIRFIELD_INPUT).elapsedMs);
+  }
+  if (activeSamples.length !== 120) {
+    throw new Error(`Airfield CPU fixture ${version} ended during active idle sampling.`);
+  }
+
+  return {
+    seed: 42,
+    baselineGeneratorVersion: baselineVersion,
+    runtimeGenerationMs,
+    baselineGenerationMs,
+    geometryComparison: {
+      response: {
+        fingerprint: responseGeometry,
+        worldStats: responseWorldStats,
+        structures: responseGenerated.structures.length,
+        structureCells: responseStructureCells,
+      },
+      baseline: {
+        fingerprint: baselineGeometry,
+        worldStats: baselineWorldStats,
+        structures: baseline.structures.length,
+        structureCells: baselineStructureCells,
+      },
+      sameOccupiedGeometry:
+        responseGeometry.hash === baselineGeometry.hash &&
+        responseGeometry.occupiedVoxels === baselineGeometry.occupiedVoxels &&
+        JSON.stringify(responseWorldStats) === JSON.stringify(baselineWorldStats) &&
+        responseStructureCells === baselineStructureCells,
+    },
+    actorComparison: {
+      responseIds: responseActors,
+      baselineIds: baselineActors,
+      actorCountDelta: responseActors.length - baselineActors.length,
+      sameActorIds: JSON.stringify(responseActors) === JSON.stringify(baselineActors),
+    },
+    trigger: {
+      ordinaryCommandSteps: triggerSamples.length,
+      timings: summarizeFixedSteps(triggerSamples),
+      transition: triggerStep,
+    },
+    warning: {
+      launchTicks: definition.launchDelayTicks,
+      idleTimings: summarizeFixedSteps(warningSamples),
+      takeoffTransition,
+    },
+    takeoff: {
+      timings: summarizeFixedSteps(takeoffSamples),
+      firstLift,
+      activeTransition,
+    },
+    active: {
+      idleTimings: summarizeFixedSteps(activeSamples),
+      finalPhase: runtime.getAirfieldResponse()?.phase,
+      finalStatus: runtime.snapshot.status,
+    },
+  };
+}
+
+function airfieldEngagementInput(runtime: SortieRuntime, aircraftId: string): SortieInput {
+  const player = runtime.snapshot.combat.flight.position;
+  const target = responseAircraft(runtime, aircraftId).position;
+  const distance = Math.hypot(target.x - player.x, target.z - player.z);
+  return {
+    flight: {
+      ...IDLE_AIRFIELD_INPUT.flight,
+      move:
+        distance > 24
+          ? horizontalDirection(player, target)
+          : distance < 12
+            ? horizontalDirection(target, player)
+            : { x: 0, z: 0 },
+      aim: horizontalDirection(player, target),
+      firePrimary: distance < 42,
+    },
+    aimPoint: target,
+  };
+}
+
+function horizontalDirection(from: Readonly<WorldVector3>, to: Readonly<WorldVector3>) {
+  const x = to.x - from.x;
+  const z = to.z - from.z;
+  const distance = Math.hypot(x, z);
+  return distance > 0 ? { x: x / distance, z: z / distance } : { x: 0, z: 0 };
+}
+
+function responseAircraft(runtime: SortieRuntime, aircraftId: string) {
+  const aircraft = runtime.snapshot.combat.threats.find(({ id }) => id === aircraftId);
+  if (!aircraft) throw new Error(`Airfield response aircraft ${aircraftId} is absent.`);
+  return aircraft;
+}
+
+function stepAirfield(runtime: SortieRuntime, input: SortieInput) {
+  const started = performance.now();
+  const frame = runtime.step({
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'sortie-input',
+    tick: runtime.snapshot.combat.tick + 1,
+    playerId: runtime.snapshot.combat.flight.playerId,
+    input,
+  });
+  return { frame, elapsedMs: performance.now() - started };
+}
+
+function occupiedWorldFingerprint(world: GeneratedSortie['world']) {
+  let hash = 0x811c_9dc5;
+  let occupiedVoxels = 0;
+  const minimum = { x: 0, y: 0, z: 0 };
+  const maximum = world.dimensions;
+  const mix = (value: number) => {
+    hash = Math.imul(hash ^ value, 0x0100_0193);
+  };
+  mix(world.dimensions.x);
+  mix(world.dimensions.y);
+  mix(world.dimensions.z);
+  for (const key of world.getChunks()) {
+    world.visitOccupiedVoxelsInChunk(key, minimum, maximum, (x, y, z, materialId) => {
+      mix(x);
+      mix(y);
+      mix(z);
+      mix(materialId);
+      occupiedVoxels += 1;
+    });
+  }
+  return { algorithm: 'fnv1a-occupied-voxel-tuples', hash: (hash >>> 0).toString(16), occupiedVoxels };
+}
+
+function summarizeFixedSteps(samples: readonly number[]) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const percentile = (fraction: number) =>
+    sorted[Math.min(sorted.length - 1, Math.floor(fraction * sorted.length))] ?? 0;
+  return {
+    samples: samples.length,
+    p50Ms: percentile(0.5),
+    p95Ms: percentile(0.95),
+    p99Ms: percentile(0.99),
+    maxMs: sorted.at(-1) ?? 0,
   };
 }
 
@@ -818,7 +1099,7 @@ function tileSource(terrain: SortieTerrain, tilesPerAxis: number, pairedGeometry
 }
 
 async function benchmarkResidency(benchmarkCase: BenchmarkCase) {
-  const generated = generateSortie(8, benchmarkCase.version);
+  const generated = generateSortie(benchmarkCase.seed ?? 8, benchmarkCase.version);
   const terrain = new SortieTerrain(
     generated.world,
     generated.structures,

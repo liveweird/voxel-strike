@@ -18,6 +18,7 @@ import {
   CARGO_SORTIE_RULES_VERSION,
   AIRFIELD_RESPONSE_SORTIE_RULES_VERSION,
   LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
+  LARGE_OPERATIONS_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -297,6 +298,35 @@ describe('versioned sortie rules', () => {
     expectRecursivelyFrozen(large);
   });
 
+  it.each(['relaxed', 'standard', 'veteran'] as const)(
+    'preserves Large resources and current operation combat for checkpoint operations on %s',
+    (difficulty) => {
+      const historical = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.48.0'));
+      const operations = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.53.0'));
+      const current = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.57.0'));
+
+      expect(current.descriptor.rulesVersion).toBe(LARGE_OPERATIONS_SORTIE_RULES_VERSION);
+      expect(current.combat).toEqual(operations.combat);
+      expect(current.resourceBudget).toEqual(historical.resourceBudget);
+      expectRecursivelyFrozen(current);
+    },
+  );
+
+  it('keeps historical and checkpoint Large identities exclusive', () => {
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.57.0'),
+        rulesVersion: LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.57\.0 and rules 1\.15\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.48.0'),
+        rulesVersion: LARGE_OPERATIONS_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.48\.0 and rules 1\.18\.0/);
+  });
+
   it('keeps Large generator and rules identities exclusive', () => {
     expect(() =>
       resolveSortieRules({
@@ -535,6 +565,7 @@ describe('versioned sortie rules', () => {
       '1.54.0/1.17.0',
       '1.55.0/1.17.0',
       '1.56.0/1.17.0',
+      '1.57.0/1.18.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -554,6 +585,7 @@ describe('versioned sortie rules', () => {
       LARGE_BATTLEFIELD_SORTIE_RULES_VERSION,
       CARGO_SORTIE_RULES_VERSION,
       AIRFIELD_RESPONSE_SORTIE_RULES_VERSION,
+      LARGE_OPERATIONS_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

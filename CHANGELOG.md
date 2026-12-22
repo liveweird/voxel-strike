@@ -4,6 +4,20 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-22
+
+### Added
+
+- Experimental Large Desert Fine generator 1.57 with rules 1.18 adds up to two optional roadside garrisons, each with a utility truck and a MANPAD operator, as well as recoverable road convoy cargo and a finite airfield scramble where safe placement permits.
+- Large operations retain the existing 512-unit destructible terrain, objectives and resource budget. Earlier Large, Expanded and Compact save identities remain supported.
+
+## [0.45.0] - 2026-12-22
+
+### Added
+
+- Expanded generators 1.53–1.56 and rules 1.17 introduce a finite airfield scramble. The existing optional enemy helicopter starts parked on a validated launch pad, issues a six-second warning when attacked or when a required airfield defender is hit, and takes off into a local patrol.
+- Preemptive destruction of the aircraft or its launch support cancels the response permanently. The grounded aircraft remains targetable; launch countdown, takeoff, active and destroyed presentation use authoritative replay-derived state. Existing objective, weapon, resource and actor budgets remain unchanged.
+
 ## [0.44.0] - 2026-12-22
 
 ### Added
