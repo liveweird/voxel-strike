@@ -134,6 +134,19 @@ describe('tactical map viewport', () => {
     expect(background.context.fillRectCalls).toHaveLength(rebuildCalls);
   });
 
+  it('returns inline sizing to responsive CSS when an overview closes to the minimap', () => {
+    const canvas = new FakeCanvas();
+    const map = new TacticalMap(canvas as unknown as HTMLCanvasElement);
+    map.setViewport(viewport(480, 480, 2, 'overview'));
+    expect(canvas.style).toEqual({ width: '480px', height: '480px' });
+
+    map.setViewport(viewport(192, 192, 2, 'minimap'));
+
+    expect(canvas.style).toEqual({ width: '', height: '' });
+    expect([canvas.width, canvas.height]).toEqual([384, 384]);
+    expect(canvas.context.transforms.at(-1)).toEqual([2, 0, 0, 2, 0, 0]);
+  });
+
   it('projects in logical pixels and rebuilds terrain immediately when viewport geometry changes', () => {
     const canvas = new FakeCanvas();
     const map = new TacticalMap(canvas as unknown as HTMLCanvasElement);

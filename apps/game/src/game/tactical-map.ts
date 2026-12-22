@@ -110,8 +110,8 @@ export class TacticalMap {
     const resolved = resolveViewport(viewport);
     if (sameViewport(this.#viewport, resolved)) return;
     this.#viewport = resolved;
-    this.canvas.style.width = `${resolved.logicalWidth}px`;
-    this.canvas.style.height = `${resolved.logicalHeight}px`;
+    this.canvas.style.width = resolved.mode === 'overview' ? `${resolved.logicalWidth}px` : '';
+    this.canvas.style.height = resolved.mode === 'overview' ? `${resolved.logicalHeight}px` : '';
     this.canvas.width = Math.round(resolved.logicalWidth * resolved.pixelRatio);
     this.canvas.height = Math.round(resolved.logicalHeight * resolved.pixelRatio);
     this.#background.width = this.canvas.width;
