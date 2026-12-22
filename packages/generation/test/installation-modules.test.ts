@@ -23,6 +23,8 @@ const KINDS: readonly InstallationModuleKind[] = [
   'watchtower',
   'hardened-shelter',
   'fence',
+  'guard-hut',
+  'road-barrier',
 ];
 
 const BASE_MATERIALS: readonly MaterialDefinition[] = [
@@ -77,6 +79,79 @@ describe('installation module planning', () => {
     expect(signatures[0]).not.toEqual(signatures[1]);
     expect(signatures[0]).not.toEqual(signatures[2]);
     expect(signatures[1]).not.toEqual(signatures[3]);
+  });
+
+  it('publishes the checkpoint module dimensions in every orientation', () => {
+    expect(installationModuleSize('guard-hut', 0)).toEqual({ x: 4, z: 4, y: 3.5 });
+    expect(installationModuleSize('guard-hut', 1)).toEqual({ x: 4, z: 4, y: 3.5 });
+    expect(installationModuleSize('road-barrier', 0)).toEqual({ x: 4, z: 1, y: 1.5 });
+    expect(installationModuleSize('road-barrier', 1)).toEqual({ x: 1, z: 4, y: 1.5 });
+    expect(installationModuleSize('road-barrier', 2)).toEqual({ x: 4, z: 1, y: 1.5 });
+    expect(installationModuleSize('road-barrier', 3)).toEqual({ x: 1, z: 4, y: 1.5 });
+  });
+
+  it.each([0.5, 0.25] as const)(
+    'keeps the guard-hut doorway open and gives it two connected glazed windows at %f-unit voxels',
+    (voxelSize) => {
+      const scale = 1 / voxelSize;
+      const plan = planInstallationModule({
+        id: 'checkpoint-hut',
+        kind: 'guard-hut',
+        origin: { x: 0, y: 0, z: 0 },
+        quarterTurns: 0,
+        voxelSize,
+      });
+      const width = 4 * scale;
+      const doorWidth = 1 * scale;
+      const doorStart = Math.floor((width - doorWidth) / 2);
+      const occupied = new Map(plan.edits.map((edit) => [key(edit.coordinate), edit.materialId]));
+      for (let y = 0; y < 2 * scale; y += 1) {
+        for (let x = doorStart; x < doorStart + doorWidth; x += 1) {
+          expect(occupied.has(key({ x, y, z: 0 }))).toBe(false);
+        }
+      }
+      const windowZ = Math.floor((4 * scale - 1 * scale) / 2);
+      const windowY = 1 * scale;
+      expect(occupied.get(key({ x: 0, y: windowY, z: windowZ }))).toBe(23);
+      expect(occupied.get(key({ x: width - scale / 2, y: windowY, z: windowZ }))).toBe(23);
+    },
+  );
+
+  it.each([0.5, 0.25] as const)(
+    'builds a rooted concrete road barrier with repeated safety markings at %f-unit voxels',
+    (voxelSize) => {
+      const plan = planInstallationModule({
+        id: 'checkpoint-barrier',
+        kind: 'road-barrier',
+        origin: { x: 0, y: 0, z: 0 },
+        quarterTurns: 0,
+        voxelSize,
+      });
+      expect(plan.edits.some(({ materialId }) => materialId === 3)).toBe(true);
+      expect(plan.edits.filter(({ materialId }) => materialId === 24).length).toBeGreaterThanOrEqual(
+        2 / voxelSize,
+      );
+      const base = plan.definition.cells.filter(({ y }) => y === 0);
+      expect(new Set(base.map(({ x }) => x)).size).toBe(4 / voxelSize);
+      expect(new Set(base.map(({ z }) => z)).size).toBe(1 / voxelSize);
+    },
+  );
+
+  it.each([
+    ['guard-hut', 0.5, 240],
+    ['guard-hut', 0.25, 1_600],
+    ['road-barrier', 0.5, 40],
+    ['road-barrier', 0.25, 300],
+  ] as const)('keeps %s at %f-unit voxels within its dedicated %i-cell budget', (kind, voxelSize, budget) => {
+    const plan = planInstallationModule({
+      id: `${kind}-budget`,
+      kind,
+      origin: { x: 0, y: 0, z: 0 },
+      quarterTurns: 0,
+      voxelSize,
+    });
+    expect(plan.definition.cells.length).toBeGreaterThan(0);
+    expect(plan.definition.cells.length).toBeLessThanOrEqual(budget);
   });
 
   it('publishes a unique solid material palette for airfield and building details', () => {
@@ -150,6 +225,35 @@ describe('installation module planning', () => {
       expect(support.getRemainingVoxelCount(plan.definition.id)).toBe(0);
     },
   );
+
+  it.each([
+    ['guard-hut', 0.5],
+    ['guard-hut', 0.25],
+    ['road-barrier', 0.5],
+    ['road-barrier', 0.25],
+  ] as const)('collapses a %s after its local foundation is removed at %f-unit voxels', (kind, voxelSize) => {
+    const origin = { x: 4, y: 2, z: 5 };
+    const plan = planInstallationModule({
+      id: `unsupported-${kind}`,
+      kind,
+      origin,
+      quarterTurns: 0,
+      voxelSize,
+    });
+    const world = createWorld(voxelSize);
+    const baseY = origin.y / voxelSize;
+    world.applyEdits([...foundation(plan.definition.cells, baseY - 1), ...plan.edits]);
+    const support = new StructureSupport(world, [plan.definition]);
+    const roots = plan.edits.filter(({ coordinate }) => coordinate.y === baseY);
+    expect(roots.length).toBeGreaterThan(0);
+
+    world.applyEdits(roots.map(({ coordinate }) => ({ coordinate, materialId: 0 })));
+    const collapse = support.collapseAffected(roots);
+
+    expect(collapse.fragments.length).toBeGreaterThan(0);
+    expect(collapse.removedVoxels.length).toBe(plan.definition.cells.length - roots.length);
+    expect(support.getRemainingVoxelCount(plan.definition.id)).toBe(0);
+  });
 
   it('rejects origins that do not align with the requested voxel grid', () => {
     expect(() =>

@@ -6,7 +6,16 @@ import {
 import type { StructureDefinition, VoxelEdit } from '@voxel-strike/voxels';
 
 export type InstallationModuleKind =
-  'hangar' | 'barracks' | 'command' | 'radar' | 'depot' | 'watchtower' | 'hardened-shelter' | 'fence';
+  | 'hangar'
+  | 'barracks'
+  | 'command'
+  | 'radar'
+  | 'depot'
+  | 'watchtower'
+  | 'hardened-shelter'
+  | 'fence'
+  | 'guard-hut'
+  | 'road-barrier';
 
 export type InstallationQuarterTurns = 0 | 1 | 2 | 3;
 
@@ -42,6 +51,8 @@ const MODULE_SIZES: Readonly<Record<InstallationModuleKind, Readonly<{ x: number
     watchtower: Object.freeze({ x: 4, z: 4, y: 8 }),
     'hardened-shelter': Object.freeze({ x: 10, z: 8, y: 4.5 }),
     fence: Object.freeze({ x: 4, z: 1, y: 2 }),
+    'guard-hut': Object.freeze({ x: 4, z: 4, y: 3.5 }),
+    'road-barrier': Object.freeze({ x: 4, z: 1, y: 1.5 }),
   });
 
 export const INSTALLATION_MATERIALS: readonly MaterialDefinition[] = Object.freeze([
@@ -123,6 +134,12 @@ function buildModule(
       break;
     case 'fence':
       buildFence(builder, size, scale);
+      break;
+    case 'guard-hut':
+      buildGuardHut(builder, size, scale);
+      break;
+    case 'road-barrier':
+      buildRoadBarrier(builder, size, scale);
       break;
   }
 }
@@ -300,6 +317,61 @@ function buildFence(builder: ModuleBuilder, size: VoxelCoordinate, scale: number
   for (const x of [0, size.x - post]) builder.box(x, 0, 0, post, size.y, size.z, METAL);
   for (const y of [halfUnit(scale), size.y - thickness(scale)]) {
     builder.box(0, y, 0, size.x, thickness(scale), thickness(scale), METAL);
+  }
+}
+
+function buildGuardHut(builder: ModuleBuilder, size: VoxelCoordinate, scale: number): void {
+  const wallTop = units(2.5, scale);
+  const wallThickness = halfUnit(scale);
+  const doorWidth = units(1, scale);
+  const doorHeight = units(2, scale);
+  const doorStart = Math.floor((size.x - doorWidth) / 2);
+  const windowSize = units(1, scale);
+  const windowY = units(1, scale);
+  const windowZ = Math.floor((size.z - windowSize) / 2);
+  builder.shell(size, wallTop, wallThickness, ({ x, y, z }) => {
+    const doorway = z < wallThickness && x >= doorStart && x < doorStart + doorWidth && y < doorHeight;
+    const sideWindow =
+      (x < wallThickness || x >= size.x - wallThickness) &&
+      z >= windowZ &&
+      z < windowZ + windowSize &&
+      y >= windowY &&
+      y < windowY + windowSize;
+    return doorway || sideWindow;
+  });
+  for (const x of [0, size.x - wallThickness]) {
+    builder.box(x, windowY, windowZ, wallThickness, windowSize, windowSize, GLAZING);
+  }
+  addGabledRoof(builder, size, wallTop, scale, ROOF_CLADDING);
+  builder.box(0, 0, 0, wallThickness, units(0.5, scale), wallThickness, INSTALLATION_SAFETY_MARKING);
+  builder.box(
+    size.x - wallThickness,
+    0,
+    0,
+    wallThickness,
+    units(0.5, scale),
+    wallThickness,
+    INSTALLATION_SAFETY_MARKING,
+  );
+}
+
+function buildRoadBarrier(builder: ModuleBuilder, size: VoxelCoordinate, scale: number): void {
+  const baseHeight = halfUnit(scale);
+  const bodyThickness = halfUnit(scale);
+  const bodyZ = Math.floor((size.z - bodyThickness) / 2);
+  builder.box(0, 0, 0, size.x, baseHeight, size.z, CONCRETE);
+  builder.box(0, baseHeight, bodyZ, size.x, size.y - baseHeight, bodyThickness, CONCRETE);
+  const stripeWidth = units(0.5, scale);
+  for (let x = 0; x < size.x; x += stripeWidth * 2) {
+    builder.box(
+      x,
+      size.y - thickness(scale),
+      bodyZ,
+      Math.min(stripeWidth, size.x - x),
+      thickness(scale),
+      bodyThickness,
+      INSTALLATION_SAFETY_MARKING,
+    );
   }
 }
 

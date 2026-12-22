@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-22
+
+### Added
+
+- Experimental Large Desert Fine generator 1.58 with rules 1.19 adds optional destructible roadside checkpoint infrastructure alongside safe garrison pairs. Original guard huts and concrete barriers use owned voxels with localized collapse, preserve road and convoy passage, and retain the existing combat budget.
+- Earlier Large identities and replay behavior remain supported.
+
 ## [0.46.0] - 2026-12-22
 
 ### Added
