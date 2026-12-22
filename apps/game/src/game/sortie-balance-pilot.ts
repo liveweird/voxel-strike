@@ -9,6 +9,7 @@ import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation
 import {
   isAirfieldResponseGenerator,
   isCargoGenerator,
+  isCheckpointInfrastructureGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
 } from '@voxel-strike/generation';
@@ -70,6 +71,7 @@ export function flyReferenceSortie(
     isLargeBattlefieldGenerator(runtime.descriptor.generatorVersion) ||
     isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isCargoGenerator(runtime.descriptor.generatorVersion) ||
+    isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);
@@ -192,7 +194,9 @@ function flyOperationsReferenceSortie(
       objective.type === 'destroy' ? objective.targetIds : [],
     ),
   );
-  const handlesLargeCheckpoints = isLargeOperationsGenerator(runtime.descriptor.generatorVersion);
+  const handlesLargeCheckpoints =
+    isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
+    isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion);
   let snapshot = runtime.snapshot;
   while (snapshot.status === 'active' && snapshot.combat.tick < maximumTicks) {
     const position = snapshot.combat.flight.position;
