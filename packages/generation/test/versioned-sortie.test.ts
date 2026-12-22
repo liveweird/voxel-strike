@@ -79,6 +79,10 @@ describe('versioned desert sortie generation', () => {
       '1.41.0',
       '1.42.0',
       '1.43.0',
+      '1.44.0',
+      '1.45.0',
+      '1.46.0',
+      '1.47.0',
     ]);
     const defaultSortie = generateSortie(91);
     const explicitLegacy = generateSortie(91, '1.0.0');

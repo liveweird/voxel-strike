@@ -117,3 +117,14 @@ Versions `1.32.0`–`1.35.0` add a military airfield and a ground base to the ex
 Versions `1.36.0`–`1.39.0` wrap the corresponding expanded installation generators with four bounded, connected explosive props. Palette IDs 25–27 provide fuel cladding, hazard markings and ammunition-store cladding. Each site's two structures have dry, level footprints clear of the runway, taxiway, modules and full actor footprints, with nearby placement for deterministic chain reactions. Matching registered structure IDs appear in `combat.explosives` and the installation's structure list. Rules 1.12 define ignition and detonation behavior; previous versions retain their published worlds and metadata. [ADR 0021](../../docs/adr/0021-versioned-explosive-infrastructure.md).
 
 Versions `1.40.0`–`1.43.0` add independent airfield and ground-base operations to the same four biome and density combinations. Each site keeps its original required target and gains two explicitly equipped defenders. Destroying all three site defenders unlocks a site-specific rescue or intelligence retrieval objective on the next simulation tick. Interaction footprints are dry, level, clear of structures and road materials, contained by the installation bounds, and reserved ten world units from explosive geometry. The original optional patrols, aircraft, supplies, terrain, water and installation structures remain present. Historical generator identities and default explosive placement behavior remain unchanged.
+
+Versions `1.44.0`–`1.47.0` add one optional two- or three-vehicle road convoy to the four
+operation biome and density combinations. Generation captures the original connected road network
+before operation objectives replace its historical landmark, including the exact half-unit-corrected
+installation access roads. It then validates 48–160 world-unit open runs against the completed terrain,
+water, actors, site reservations, modules and vegetation using the same support evaluator as runtime.
+Unsafe or overly steep spans split the network; water is accepted only where an intact dry deck supports
+the full vehicle footprint, and safe river crossings rank ahead of ordinary road runs. The convoy uses
+existing UAZ-469, BTR-80 and BMP-2 equipment and combat profiles, remains outside mission targets and
+does not alter supplies or player resources. No feasible minimum run is a generation error rather than
+an unsafe fallback. Published `1.40.0`–`1.43.0` output remains unchanged.
