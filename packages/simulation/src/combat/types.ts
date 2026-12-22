@@ -226,6 +226,8 @@ export interface AirfieldResponseSnapshot {
   readonly installationId: StableId;
   readonly phase: 'ready' | 'warning' | 'takeoff' | 'active' | 'destroyed';
   readonly launchTicksRemaining: number;
+  /** True only after authoritative upward movement has lifted the aircraft from its pad. */
+  readonly lifted: boolean;
 }
 
 export interface CannonConfig {

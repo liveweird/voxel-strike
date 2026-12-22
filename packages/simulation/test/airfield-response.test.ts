@@ -107,6 +107,7 @@ describe('one-shot airfield response', () => {
         installationId: 'installation-airfield',
         phase: 'warning',
         launchTicksRemaining: 3,
+        lifted: false,
       });
 
       for (let tick = 2; tick <= 4; tick += 1) {
@@ -151,6 +152,7 @@ describe('one-shot airfield response', () => {
       expect.objectContaining({ type: 'actor-destroyed', targetId: 'response-aircraft' }),
     );
     expect(session.getAirfieldResponse()).toMatchObject({ phase: 'destroyed', launchTicksRemaining: 0 });
+    expect(session.getAirfieldResponse()?.lifted).toBe(false);
     for (let tick = 2; tick <= 6; tick += 1) session.step(command(tick));
     expect(session.getAirfieldResponse()?.phase).toBe('destroyed');
   });
@@ -212,6 +214,22 @@ describe('one-shot airfield response', () => {
     tick += 1;
     session.step(command(tick, { firePrimary: true }, { ...aircraft.position }));
     expect(session.getAirfieldResponse()?.phase).toBe('destroyed');
+    expect(session.getAirfieldResponse()?.lifted).toBe(true);
+  });
+
+  it('retains authoritative liftoff when the aircraft is destroyed during early takeoff', () => {
+    const session = createCombatSession(definition('response-aircraft', 1, 10), new AirfieldEnvironment(), {
+      ...quietConfig(),
+      cannon: { ...DEFAULT_COMBAT_CONFIG.cannon, damage: 10, cooldownTicks: 1 },
+    });
+    session.step(command(1, { firePrimary: true }, defenderPosition('defender-one')));
+    session.step(command(2));
+    const lifted = session.step(command(3));
+    const aircraft = lifted.snapshot.threats.find(({ id }) => id === 'response-aircraft')!;
+    expect(session.getAirfieldResponse()).toMatchObject({ phase: 'takeoff', lifted: true });
+
+    session.step(command(4, { firePrimary: true }, { ...aircraft.position }));
+    expect(session.getAirfieldResponse()).toMatchObject({ phase: 'destroyed', lifted: true });
   });
 
   it('returns detached snapshots and clones authored response collections and geometry', () => {
@@ -228,6 +246,7 @@ describe('one-shot airfield response', () => {
       installationId: 'installation-airfield',
       phase: 'ready',
       launchTicksRemaining: 0,
+      lifted: false,
     });
   });
 

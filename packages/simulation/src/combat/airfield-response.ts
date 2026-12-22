@@ -147,6 +147,7 @@ export function snapshotAirfieldResponse(
     aircraftId: response.aircraftId,
     installationId: response.installationId,
     phase: response.phase,
+    lifted: response.lifted,
     launchTicksRemaining:
       response.phase === 'warning' && response.launchAtTick !== null
         ? Math.max(0, response.launchAtTick - tick)
