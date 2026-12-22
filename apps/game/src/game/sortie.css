@@ -909,6 +909,12 @@ kbd {
     display: none;
   }
 }
+@media (max-height: 760px) and (min-width: 761px) {
+  /* The phase strip carries the immediate warning while the objective rows retain the mission detail. */
+  .mission-panel:has(.airfield-response-status:not([hidden])) #mission-brief {
+    display: none;
+  }
+}
 @media (max-height: 650px) and (min-width: 761px) {
   .brand {
     top: 12px;
@@ -920,6 +926,13 @@ kbd {
   .mission-panel h2 {
     font-size: 21px;
     margin: 8px 0 2px;
+  }
+  .mission-panel:has(#objective-list[data-operations='true']):has(.airfield-response-status:not([hidden])) {
+    padding-block: 5px;
+  }
+  .mission-panel:has(#objective-list[data-operations='true']):has(.airfield-response-status:not([hidden]))
+    h2 {
+    margin: 4px 0 0;
   }
   #mission-brief {
     display: none;
