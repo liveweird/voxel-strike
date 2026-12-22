@@ -19,6 +19,10 @@ export {
   CARGO_DESERT_FINE_GENERATOR_VERSION,
   CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   CARGO_FOREST_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION,
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
   ARMOR_EXTRA_FINE_GENERATOR_VERSION,
@@ -59,12 +63,14 @@ export {
   VARIED_GENERATOR_VERSION,
   generateSortie,
   isExpandedGenerator,
+  isAirfieldResponseGenerator,
   isCargoGenerator,
   isForestGenerator,
   isLargeBattlefieldGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
+export { addAirfieldResponse } from './airfield-response.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 export {
   addInstallationOperations,
