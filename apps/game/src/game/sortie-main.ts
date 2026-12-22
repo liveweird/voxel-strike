@@ -104,6 +104,7 @@ import {
 } from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { TacticalMap } from './tactical-map';
+import { TacticalMapOverview, isTacticalMapOverviewShortcut } from './tactical-map-overview';
 import { TargetIndicators } from './target-indicators';
 import { createWaterView, type WaterView } from './water-view';
 
@@ -133,6 +134,8 @@ const saveError = getElement('save-error');
 const exportLocalRecord = getElement<HTMLButtonElement>('export-local-record');
 const saveFile = getElement<HTMLInputElement>('save-file');
 const pauseDialog = getElement<HTMLDialogElement>('pause-dialog');
+const pauseCard = pauseDialog.querySelector<HTMLElement>('.pause-card');
+if (!pauseCard) throw new Error('Pause dialog card is unavailable.');
 const debriefDialog = getElement<HTMLDialogElement>('debrief-dialog');
 const reticle = getElement('aim-reticle');
 const pauseButton = getElement<HTMLButtonElement>('pause-button');
@@ -142,6 +145,19 @@ const ambientOcclusionControl = getElement<HTMLInputElement>('ambient-occlusion'
 const abort = new AbortController();
 const hud = new SortieHud();
 const map = new TacticalMap(getElement<HTMLCanvasElement>('map'));
+const mapOverview = new TacticalMapOverview(
+  {
+    mapSection: getElement('tactical-map'),
+    mapCanvas: getElement<HTMLCanvasElement>('map'),
+    mapMount: getElement('tactical-map-mount'),
+    panel: getElement('tactical-map-overview'),
+    pauseCard,
+    pauseTitle: getElement('pause-title'),
+    waypointName: getElement('overview-waypoint-name'),
+    waypointDistance: getElement('overview-waypoint-distance'),
+  },
+  map,
+);
 const targetIndicators = new TargetIndicators(getElement('target-indicators'), canvas);
 const damageFeedback = new PlayerDamageFeedback(getElement('damage-feedback'));
 const saveStore = new SortieSaveStore();
@@ -209,6 +225,7 @@ let combatEffects: CombatEffects | undefined;
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
 let paused = false;
+let mapOwnedPause = false;
 let disposed = false;
 let accumulator = 0;
 let previousFrameTime = performance.now();
@@ -386,6 +403,8 @@ function installRuntime(next: SortieRuntime): void {
   visuals = createSortieVisuals(scene, shadows, generated);
   combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
+  mapOverview.close();
+  mapOwnedPause = false;
   if (pauseDialog.open) pauseDialog.close();
   if (debriefDialog.open) debriefDialog.close();
   paused = false;
@@ -697,6 +716,7 @@ function updateHud(nowMs: number): void {
     terrain.waterSurfaceHeight,
     runtime.getAirfieldResponse(),
   );
+  mapOverview.update(generated, current);
   lastHudAt = nowMs;
 }
 
@@ -967,6 +987,8 @@ function restoreProgress(completed: number, total: number): void {
 function setRestorePending(pending: boolean): void {
   restoring = pending;
   if (pending) {
+    mapOverview.close();
+    mapOwnedPause = false;
     audio.pause();
     resetAimFeedback();
   }
@@ -1066,7 +1088,7 @@ function finishSortie(): void {
   getElement<HTMLButtonElement>('retry-button').focus();
 }
 
-function setPaused(next: boolean): void {
+function setPaused(next: boolean, owner: 'settings' | 'map' = 'settings'): void {
   if (restoring || disposed || current.status !== 'active' || next === paused) return;
   paused = next;
   accumulator = 0;
@@ -1076,11 +1098,18 @@ function setPaused(next: boolean): void {
   scene.physicsEnabled = !paused;
   pauseButton.textContent = paused ? 'Resume' : 'Pause';
   if (paused) {
+    mapOwnedPause = owner === 'map';
     audio.pause();
     queueSave(true);
     pauseDialog.showModal();
+    if (mapOwnedPause) {
+      mapOverview.open();
+      mapOverview.update(generated, current);
+    }
     getElement<HTMLButtonElement>('resume-button').focus();
   } else {
+    mapOverview.close();
+    mapOwnedPause = false;
     audio.resume();
     controls.acknowledgeControllerLoss();
     if (pauseDialog.open) pauseDialog.close();
@@ -1091,6 +1120,9 @@ function setPaused(next: boolean): void {
 }
 function togglePause(): void {
   setPaused(!paused);
+}
+function openTacticalMap(): void {
+  if (!paused) setPaused(true, 'map');
 }
 function handleControllerLost(): void {
   if (!paused && current.status === 'active') setPaused(true);
@@ -1117,6 +1149,7 @@ function resize(): void {
   canvas.dataset.cameraFraming = cameraFraming;
   resizeFlightCamera(engine, camera, viewHeight);
   canvas.dataset.cameraViewHeight = ((camera.orthoTop ?? 0) - (camera.orthoBottom ?? 0)).toFixed(2);
+  mapOverview.resize();
 }
 
 getElement<HTMLFormElement>('seed-form').addEventListener(
@@ -1185,6 +1218,7 @@ getElement('next-button').addEventListener('click', randomSortie, { signal: abor
 getElement('retry-button').addEventListener('click', restart, { signal: abort.signal });
 getElement('restart-button').addEventListener('click', restart, { signal: abort.signal });
 pauseButton.addEventListener('click', togglePause, { signal: abort.signal });
+getElement('map-button').addEventListener('click', openTacticalMap, { signal: abort.signal });
 getElement('resume-button').addEventListener('click', togglePause, { signal: abort.signal });
 // Nonmodal pointer actions should return flight input to the battlefield. Keyboard activation retains
 // button focus so the player can continue navigating the controls with Tab.
@@ -1213,7 +1247,25 @@ debriefDialog.addEventListener('cancel', (event) => event.preventDefault(), { si
 window.addEventListener(
   'keydown',
   (event) => {
+    if (!paused && isTacticalMapOverviewShortcut(event, canvas)) {
+      event.preventDefault();
+      openTacticalMap();
+      return;
+    }
     if (!paused || event.defaultPrevented || event.repeat) return;
+    const plainMapShortcut =
+      event.code === 'KeyM' &&
+      mapOwnedPause &&
+      !event.isComposing &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey;
+    if (plainMapShortcut) {
+      event.preventDefault();
+      setPaused(false);
+      return;
+    }
     if (event.code !== 'Escape' && isFormControlTarget(event.target)) return;
     if (event.code === 'Escape' || event.code === 'KeyP') {
       event.preventDefault();
@@ -1419,6 +1471,7 @@ if (import.meta.hot) import.meta.hot.dispose(dispose);
 function dispose(): void {
   if (disposed) return;
   disposed = true;
+  mapOverview.dispose();
   abort.abort();
   saveStore.close();
   void audio.dispose().catch(() => undefined);

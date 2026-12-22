@@ -3,6 +3,119 @@
   overflow: auto;
 }
 
+.pause-card[data-pause-view='map'] {
+  width: min(900px, calc(100vw - 32px));
+  overflow: hidden;
+  padding: 16px;
+}
+
+.pause-card[data-pause-view='map'] > p:first-child {
+  margin-bottom: 0;
+}
+
+.pause-card[data-pause-view='map'] > h2 {
+  margin: 4px 0 10px;
+  font-size: 26px;
+}
+
+.pause-card[data-pause-view='map'] > label,
+.pause-card[data-pause-view='map'] > details,
+.pause-card[data-pause-view='map'] > #controller-status,
+.pause-card[data-pause-view='map'] > [data-export-performance] {
+  display: none;
+}
+
+.tactical-map-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 196px;
+  align-items: start;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 auto 10px;
+}
+
+.tactical-map-overview[hidden] {
+  display: none;
+}
+
+.tactical-map-mount {
+  min-width: 0;
+}
+
+#pause-dialog .tactical-map {
+  position: static;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 8px 9px 7px;
+  pointer-events: auto;
+  box-shadow: none;
+}
+
+#pause-dialog .tactical-map:has(#explosive-key:not([hidden])) {
+  width: max-content;
+}
+
+#pause-dialog .map-title {
+  margin-bottom: 5px;
+}
+
+#pause-dialog .map-legend,
+#pause-dialog .tactical-map:has(#explosive-key:not([hidden])) .map-legend {
+  justify-content: flex-start;
+  gap: 3px 8px;
+  margin-top: 5px;
+}
+
+.tactical-map-summary {
+  border: 1px solid rgb(240 234 216 / 18%);
+  padding: 14px;
+  color: rgb(244 237 218 / 76%);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.tactical-map-summary > p {
+  margin: 0 0 12px;
+}
+
+.tactical-map-summary > p:last-child {
+  margin-bottom: 0;
+}
+
+#overview-waypoint-heading {
+  color: #f0b052;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#overview-waypoint-summary {
+  display: grid;
+  gap: 3px;
+}
+
+#overview-waypoint-name {
+  color: #eee7d4;
+  font-size: 16px;
+}
+
+#overview-waypoint-distance {
+  font-variant-numeric: tabular-nums;
+}
+
+.pause-card[data-pause-view='map'] > #resume-button {
+  min-width: 150px;
+}
+
+.pause-card[data-pause-view='map'] > #resume-button:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
 .pause-controls {
   margin: 0 0 18px;
   border-top: 1px solid rgb(240 234 216 / 18%);
@@ -98,6 +211,16 @@
 @media (max-width: 520px) {
   .pause-control-groups {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .tactical-map-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tactical-map-summary {
+    display: none;
   }
 }
 

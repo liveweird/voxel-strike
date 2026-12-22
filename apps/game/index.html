@@ -147,7 +147,7 @@
           ><span id="terrain-edits" data-removed-voxels="0">0 voxels removed</span>
         </div>
       </section>
-      <section class="tactical-map" aria-labelledby="map-title">
+      <section id="tactical-map" class="tactical-map" aria-labelledby="map-title">
         <div class="map-title">
           <h2 id="map-title">Tactical map</h2>
           <span>N ↑</span>
@@ -156,8 +156,14 @@
           id="map"
           width="192"
           height="192"
+          role="img"
           aria-label="Tactical map of pilot, targets, supply pads and extraction"
+          aria-describedby="map-description overview-waypoint-summary"
         ></canvas>
+        <p id="map-description" class="visually-hidden">
+          North-up battlefield overview showing the pilot, current waypoint, threats, objectives, supplies and
+          extraction.
+        </p>
         <div class="map-legend">
           <span class="key pilot">Pilot</span>
           <span class="key waypoint">Waypoint</span>
@@ -172,6 +178,15 @@
       </section>
       <nav id="sortie-actions" class="actions" aria-label="Sortie actions" inert>
         <button id="pause-button" type="button">Pause</button>
+        <button
+          id="map-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="pause-dialog"
+          aria-keyshortcuts="M"
+        >
+          Map
+        </button>
         <button id="restart-button" type="button">Restart</button>
         <button id="sound-toggle" type="button" aria-label="Start sound" data-audio-status="locked">
           Start sound
@@ -223,13 +238,25 @@
       </details>
       <p class="controls-hint">
         <span><kbd>WASD</kbd> fly</span><span><kbd>LMB</kbd> cannon</span><span><kbd>RMB</kbd> rocket</span
-        ><span><kbd>Space + E</kbd> interact</span><span><kbd>P</kbd> pause</span>
+        ><span><kbd>Space + E</kbd> interact</span><span><kbd>M</kbd> map</span
+        ><span><kbd>P</kbd> pause</span>
       </p>
       <div id="loading" class="loading" role="status">Preparing tactical operation…</div>
       <dialog id="pause-dialog" class="overlay" aria-labelledby="pause-title">
         <div class="dialog-card pause-card">
           <p>Sortie suspended</p>
           <h2 id="pause-title">Paused</h2>
+          <section id="tactical-map-overview" class="tactical-map-overview" aria-label="Map briefing" hidden>
+            <div id="tactical-map-mount" class="tactical-map-mount"></div>
+            <aside class="tactical-map-summary" aria-labelledby="overview-waypoint-heading">
+              <p id="overview-waypoint-heading">Current waypoint</p>
+              <p id="overview-waypoint-summary">
+                <strong id="overview-waypoint-name">—</strong>
+                <span id="overview-waypoint-distance">—</span>
+              </p>
+              <p>Review the route, threats and support points before resuming the sortie.</p>
+            </aside>
+          </section>
           <label class="volume-setting" for="sound-volume"
             >Sound volume <input id="sound-volume" type="range" min="0" max="100" step="5" value="65"
           /></label>
