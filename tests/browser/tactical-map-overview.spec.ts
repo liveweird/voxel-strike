@@ -15,17 +15,36 @@ async function flightState(page: Page) {
 async function expectOverviewFits(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Tactical map' });
   const viewport = page.viewportSize();
-  const canvas = await dialog.locator('#map').boundingBox();
-  const legend = await dialog.locator('.map-legend').boundingBox();
-  const resume = await dialog.getByRole('button', { name: 'Resume flight' }).boundingBox();
-  if (!viewport || !canvas || !legend || !resume) throw new Error('Expected the complete tactical overview.');
+  const layoutBox = (selector: string) =>
+    dialog.locator(selector).evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    });
+  const canvas = await layoutBox('#map');
+  const legend = await layoutBox('.map-legend');
+  const resume = await layoutBox('#resume-button');
+  if (!viewport) throw new Error('Expected the complete tactical overview.');
+  const geometry = await dialog.locator('.pause-card').evaluate((card) => {
+    const map = card.querySelector<HTMLCanvasElement>('#map');
+    const overview = card.querySelector<HTMLElement>('#tactical-map-overview');
+    const mount = card.querySelector<HTMLElement>('#tactical-map-mount');
+    const rect = card.getBoundingClientRect();
+    return {
+      card: { top: rect.top, bottom: rect.bottom, height: rect.height, scrollHeight: card.scrollHeight },
+      canvas: map ? { height: map.getBoundingClientRect().height } : undefined,
+      overview: overview ? { height: overview.getBoundingClientRect().height } : undefined,
+      mount: mount ? { height: mount.getBoundingClientRect().height } : undefined,
+    };
+  });
   expect(Math.abs(canvas.width - canvas.height)).toBeLessThanOrEqual(1);
   expect(canvas.width).toBeGreaterThan(192);
-  for (const box of [canvas, legend, resume]) {
+  for (const [name, box] of Object.entries({ canvas, legend, resume })) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
-    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(box.y + box.height, `${name} overflowed: ${JSON.stringify(geometry)}`).toBeLessThanOrEqual(
+      viewport.height + 1,
+    );
   }
   await expect(dialog.locator('#overview-waypoint-name')).toHaveText(
     await page.locator('#waypoint-name').innerText(),
@@ -33,6 +52,22 @@ async function expectOverviewFits(page: Page) {
   await expect(dialog.locator('#overview-waypoint-distance')).toHaveText(
     await page.locator('#waypoint-distance').innerText(),
   );
+}
+
+async function expectMapDrawn(page: Page) {
+  const map = page.locator('#map');
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const alpha = await map.evaluate((element: HTMLCanvasElement) => {
+      const context = element.getContext('2d');
+      return (
+        context?.getImageData(Math.floor(element.width / 2), Math.floor(element.height / 2), 1, 1).data[3] ??
+        0
+      );
+    });
+    if (alpha > 0) return;
+    await page.clock.fastForward(140);
+  }
+  throw new Error('The tactical overview canvas was cleared without a subsequent draw.');
 }
 
 const profiles = [
@@ -95,10 +130,12 @@ for (const profile of profiles) {
     await page.clock.fastForward(2500);
     expect(await flightState(page)).toEqual(frozen);
     await expectOverviewFits(page);
+    await expectMapDrawn(page);
     await page.screenshot({ path: testInfo.outputPath(`${profile.name.toLowerCase()}-overview-1280.png`) });
     await page.setViewportSize({ width: 1024, height: 600 });
     await page.clock.fastForward(200);
     await expectOverviewFits(page);
+    await expectMapDrawn(page);
     await page.screenshot({ path: testInfo.outputPath(`${profile.name.toLowerCase()}-overview-1024.png`) });
     await page.keyboard.press('m');
     await expect(dialog).toBeHidden();
