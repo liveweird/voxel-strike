@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-22
+
+### Added
+
+- Expanded Desert Fine generator 1.61 with rules 1.22 brings the wider grade-supported installation recovery pads to the 256-unit desert battlefield. The proven flat core and protected rotor envelope apply to both rescue and intelligence retrieval when safe placement is available, preserving the existing Expanded resource and flight tuning.
+- Earlier Expanded, Large and Compact generator and save identities remain supported.
+
 ## [0.50.0] - 2026-12-22
 
 ### Added

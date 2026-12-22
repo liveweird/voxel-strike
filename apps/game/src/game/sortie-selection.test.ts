@@ -8,7 +8,7 @@ describe('sortie battlefield selection', () => {
     ['desert', 'compact', true, '1.21.0'],
     ['forest', 'compact', false, '1.22.0'],
     ['forest', 'compact', true, '1.23.0'],
-    ['desert', 'expanded', false, '1.53.0'],
+    ['desert', 'expanded', false, '1.61.0'],
     ['desert', 'expanded', true, '1.54.0'],
     ['forest', 'expanded', false, '1.55.0'],
     ['forest', 'expanded', true, '1.56.0'],
@@ -34,6 +34,7 @@ describe('sortie battlefield selection', () => {
     ['1.58.0', 'large'],
     ['1.59.0', 'large'],
     ['1.60.0', 'large'],
+    ['1.61.0', 'expanded'],
     ['1.53.0', 'expanded'],
     ['1.56.0', 'expanded'],
   ] as const)('maps generator %s back to battlefield %s', (version, battlefield) => {

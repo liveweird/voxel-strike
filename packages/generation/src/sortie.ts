@@ -106,6 +106,7 @@ export const LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION = '1.57.0';
 export const CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION = '1.58.0';
 export const WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION = '1.59.0';
 export const STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION = '1.60.0';
+export const EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION = '1.61.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -170,6 +171,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION,
   WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -441,6 +443,7 @@ export function generateSortie(
           version === CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION ||
           version === WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
           version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION ||
+          version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -568,6 +571,8 @@ function generateSortieInternal(
       return generateWideHoverPadsDesertSortie(seed, materials);
     case STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION:
       return generateStrategicBatteryDesertSortie(seed, materials);
+    case EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION:
+      return generateExpandedWideHoverPadsDesertSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
     case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
@@ -1276,7 +1281,8 @@ type ExpandedGeneratorVersion =
   | typeof LARGE_OPERATIONS_DESERT_FINE_GENERATOR_VERSION
   | typeof CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION
   | typeof WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION
-  | typeof STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION;
+  | typeof STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION
+  | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1313,6 +1319,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === CHECKPOINT_INFRASTRUCTURE_DESERT_FINE_GENERATOR_VERSION ||
     version === WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
     version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION ||
+    version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1350,6 +1357,13 @@ export function isStrategicBatteryGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION {
   return version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the exact 256-unit Desert/Fine wide pickup pad profile. */
+export function isExpandedWideHoverPadsGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION {
+  return version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the opt-in forest generator family without changing historical defaults. */
@@ -1641,11 +1655,11 @@ type CargoGeneratorVersion =
   | typeof CARGO_FOREST_FINE_GENERATOR_VERSION
   | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
-function generateConvoySortie(
+function buildConvoySortie(
   seed: number,
   version: ConvoyGeneratorVersion,
   materials: readonly MaterialDefinition[],
-): GeneratedSortie {
+): { readonly sortie: GeneratedSortie; readonly roads: CapturedRoadNetwork } {
   const baseVersion =
     version === CONVOY_DESERT_FINE_GENERATOR_VERSION
       ? BASE_DESERT_FINE_GENERATOR_VERSION
@@ -1677,20 +1691,31 @@ function generateConvoySortie(
           ? 'v146'
           : 'v147';
   return {
-    ...sortie,
-    mission: {
-      ...sortie.mission,
-      id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
-      source: { ...sortie.mission.source, generatorVersion: version },
+    roads,
+    sortie: {
+      ...sortie,
+      mission: {
+        ...sortie.mission,
+        id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+        source: { ...sortie.mission.source, generatorVersion: version },
+      },
     },
   };
 }
 
-function generateCargoSortie(
+function generateConvoySortie(
+  seed: number,
+  version: ConvoyGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  return buildConvoySortie(seed, version, materials).sortie;
+}
+
+function buildCargoSortie(
   seed: number,
   version: CargoGeneratorVersion,
   materials: readonly MaterialDefinition[],
-): GeneratedSortie {
+): { readonly sortie: GeneratedSortie; readonly roads: CapturedRoadNetwork } {
   const convoyVersion =
     version === CARGO_DESERT_FINE_GENERATOR_VERSION
       ? CONVOY_DESERT_FINE_GENERATOR_VERSION
@@ -1699,7 +1724,8 @@ function generateCargoSortie(
         : version === CARGO_FOREST_FINE_GENERATOR_VERSION
           ? CONVOY_FOREST_FINE_GENERATOR_VERSION
           : CONVOY_FOREST_EXTRA_FINE_GENERATOR_VERSION;
-  const sortie = addConvoyCargo(generateConvoySortie(seed, convoyVersion, materials));
+  const { sortie: convoy, roads } = buildConvoySortie(seed, convoyVersion, materials);
+  const sortie = addConvoyCargo(convoy);
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Convoy-cargo sortie requires a seeded base mission.');
   }
@@ -1714,20 +1740,31 @@ function generateCargoSortie(
           ? 'v151'
           : 'v152';
   return {
-    ...sortie,
-    mission: {
-      ...sortie.mission,
-      id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
-      source: { ...sortie.mission.source, generatorVersion: version },
+    roads,
+    sortie: {
+      ...sortie,
+      mission: {
+        ...sortie.mission,
+        id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+        source: { ...sortie.mission.source, generatorVersion: version },
+      },
     },
   };
 }
 
-function generateAirfieldResponseSortie(
+function generateCargoSortie(
+  seed: number,
+  version: CargoGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  return buildCargoSortie(seed, version, materials).sortie;
+}
+
+function buildAirfieldResponseSortie(
   seed: number,
   version: AirfieldResponseGeneratorVersion,
   materials: readonly MaterialDefinition[],
-): GeneratedSortie {
+): { readonly sortie: GeneratedSortie; readonly roads: CapturedRoadNetwork } {
   const cargoVersion =
     version === AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION
       ? CARGO_DESERT_FINE_GENERATOR_VERSION
@@ -1736,7 +1773,8 @@ function generateAirfieldResponseSortie(
         : version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
           ? CARGO_FOREST_FINE_GENERATOR_VERSION
           : CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION;
-  const sortie = addAirfieldResponse(generateCargoSortie(seed, cargoVersion, materials));
+  const { sortie: cargo, roads } = buildCargoSortie(seed, cargoVersion, materials);
+  const sortie = addAirfieldResponse(cargo);
   if (sortie.mission.source.type !== 'seeded') {
     throw new Error('Airfield-response sortie requires a seeded base mission.');
   }
@@ -1752,11 +1790,50 @@ function generateAirfieldResponseSortie(
           ? 'v155'
           : 'v156';
   return {
+    roads,
+    sortie: {
+      ...sortie,
+      mission: {
+        ...sortie.mission,
+        id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+        source: { ...sortie.mission.source, generatorVersion: version },
+      },
+    },
+  };
+}
+
+function generateAirfieldResponseSortie(
+  seed: number,
+  version: AirfieldResponseGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  return buildAirfieldResponseSortie(seed, version, materials).sortie;
+}
+
+/** Adds independently optional wide interaction pads to the complete 256-unit Desert/Fine sortie. */
+function generateExpandedWideHoverPadsDesertSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const { sortie: base, roads } = buildAirfieldResponseSortie(
+    seed,
+    AIRFIELD_RESPONSE_DESERT_FINE_GENERATOR_VERSION,
+    materials,
+  );
+  const upgraded = addWideInstallationHoverPads(base, roads);
+  const sortie = upgraded === base ? base : refreshConvoyCargoExclusions(upgraded);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Expanded wide hover pads require a seeded base mission.');
+  }
+  return {
     ...sortie,
     mission: {
       ...sortie.mission,
-      id: `${forest ? 'forest' : 'desert'}-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
-      source: { ...sortie.mission.source, generatorVersion: version },
+      id: `desert-sortie-v161-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
+      },
     },
   };
 }
