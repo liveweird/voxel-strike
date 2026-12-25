@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-25
+
 ### Added
 
 - Expanded Forest Extra fine now has wider, graded rescue and intelligence pickup areas where the terrain allows. The new sortie profile preserves woodland vegetation, routes and mission assets. Earlier saves and links keep their original generation and rules versions.

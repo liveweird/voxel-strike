@@ -352,6 +352,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Resolve the existing physical hover-pad geometry at 0.25-unit voxels, scale the edit limit with cell volume, preserve all earlier profiles and protect the complete installation and route reservations.
   - Evidence: 16/16 sites, exact earlier profile compatibility, all four ordinary off-center runtime cases, all 24 Extra fine reference sorties and real browser recovery. Matched Extra fine CPU, geometry, collider and residency workload also completed; native GPU validation remains open. [Evidence](../docs/performance-results/2026-12-22-v053-extra-fine-hover-pads/README.md).
 
+- [x] **6.48 Expanded Forest Extra fine wide hover pads (VS-037, v0.54)**
+  - Reuse the density-scaled planner on the historical Expanded Extra fine woodland mission pipeline, protecting vegetation ownership and existing route and mission assets.
+  - Evidence: 16/16 placements across eight seeds, all 24 reference sorties, ordinary off-center recovery and replay, browser deployment and restoration, and matched Extra fine CPU, geometry, collider and residency workloads. [Evidence](../docs/performance-results/2026-12-25-v054-forest-extra-fine-hover-pads/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
