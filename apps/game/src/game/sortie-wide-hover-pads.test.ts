@@ -3,6 +3,7 @@ import {
   EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
 } from '@voxel-strike/generation';
 import { isObjectiveAvailable } from '@voxel-strike/simulation';
@@ -38,6 +39,7 @@ describe('wide pickup pads with ordinary off-center hover inputs', () => {
     [EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION, '1.22.0'],
     [EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION, '1.23.0'],
     [EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION, '1.24.0'],
+    [EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION, '1.25.0'],
   ] as const)(
     'rescues and retrieves from a 2.1-unit offset with generator %s',
     (generatorVersion, rulesVersion) => {

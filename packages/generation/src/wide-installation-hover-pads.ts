@@ -10,6 +10,7 @@ const LARGE_INPUT_GENERATOR_VERSION = '1.58.0';
 const EXPANDED_INPUT_GENERATOR_VERSION = '1.53.0';
 const EXPANDED_EXTRA_FINE_INPUT_GENERATOR_VERSION = '1.54.0';
 const EXPANDED_FOREST_INPUT_GENERATOR_VERSION = '1.55.0';
+const EXPANDED_FOREST_EXTRA_FINE_INPUT_GENERATOR_VERSION = '1.56.0';
 const CORE_HALF_WIDTH = 4.5;
 const ROTOR_HALF_WIDTH = 6.5;
 const LANDMARK_RADIUS = 9.25;
@@ -161,7 +162,9 @@ function isSupportedInputProfile(sortie: GeneratedSortie): boolean {
           ? { biome: 'desert', physicalSize: 256, voxelSize: 0.25 }
           : version === EXPANDED_FOREST_INPUT_GENERATOR_VERSION
             ? { biome: 'forest', physicalSize: 256, voxelSize: 0.5 }
-            : undefined;
+            : version === EXPANDED_FOREST_EXTRA_FINE_INPUT_GENERATOR_VERSION
+              ? { biome: 'forest', physicalSize: 256, voxelSize: 0.25 }
+              : undefined;
   return (
     profile !== undefined &&
     sortie.mission.biome === profile.biome &&
