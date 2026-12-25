@@ -71,26 +71,27 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(status).toHaveAttribute('data-biome', 'desert');
   await expect(status).toHaveAttribute('data-voxel-size', '0.25');
 
+  await biome.selectOption('forest');
   await battlefield.selectOption('expanded');
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
-  await expect(status).toHaveAttribute('data-generator-version', '1.63.0', { timeout: 180_000 });
-  await expect(status).toHaveAttribute('data-rules-version', '1.24.0');
-  await expect(status).toHaveAttribute('data-biome', 'desert');
+  await expect(status).toHaveAttribute('data-generator-version', '1.64.0', { timeout: 180_000 });
+  await expect(status).toHaveAttribute('data-rules-version', '1.25.0');
+  await expect(status).toHaveAttribute('data-biome', 'forest');
   await expect(status).toHaveAttribute('data-voxel-size', '0.25');
   await expect(status).toHaveAttribute('data-battlefield-size', 'expanded');
   await expect(status).toHaveAttribute('data-world-width', '256');
   await expect(page.locator('#mission-mode')).toContainText('Expanded');
   await expect(page.locator('#objective-list li')).toHaveCount(5);
   await expect(page.locator('#objective-list li[data-objective-status="locked"]')).toHaveCount(3);
-  await expect(page).toHaveURL(/generator=1\.63\.0/);
+  await expect(page).toHaveURL(/generator=1\.64\.0/);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({ timeout: 180_000 });
   await expect(battlefield).toHaveValue('expanded');
-  await expect(biome).toHaveValue('desert');
+  await expect(biome).toHaveValue('forest');
   await expect(detail).toHaveValue('1.21.0');
-  await expect(status).toHaveAttribute('data-generator-version', '1.63.0');
+  await expect(status).toHaveAttribute('data-generator-version', '1.64.0');
   await expect(status).toHaveAttribute('data-world-width', '256');
 
   await battlefield.selectOption('large');

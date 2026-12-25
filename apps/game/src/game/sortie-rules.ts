@@ -61,6 +61,7 @@ import {
   isExpandedWideHoverPadsGenerator,
   isExpandedForestWideHoverPadsGenerator,
   isExpandedDesertExtraFineWideHoverPadsGenerator,
+  isExpandedForestExtraFineWideHoverPadsGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
   isSortieGeneratorVersion,
@@ -96,7 +97,8 @@ export const STRATEGIC_BATTERY_SORTIE_RULES_VERSION = '1.21.0';
 export const EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.22.0';
 export const EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.23.0';
 export const EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.24.0';
-export const LATEST_SORTIE_RULES_VERSION = EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
+export const EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.25.0';
+export const LATEST_SORTIE_RULES_VERSION = EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -126,7 +128,8 @@ export type SortieRulesVersion =
   | typeof STRATEGIC_BATTERY_SORTIE_RULES_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   | typeof EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
-  | typeof EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
+  | typeof EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
+  | typeof EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -507,7 +510,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
         isAirfieldResponseGenerator(descriptor.generatorVersion) &&
         !isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) &&
         !isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion) &&
-        !isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)) ||
+        !isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion) &&
+        !isExpandedForestExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION &&
         isLargeOperationsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION &&
@@ -521,7 +525,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION &&
         isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION &&
-        isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion));
+        isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION &&
+        isExpandedForestExtraFineWideHoverPadsGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -566,7 +572,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     resolved.rulesVersion === STRATEGIC_BATTERY_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
+    resolved.rulesVersion === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   )
     combat = EXPLOSIVE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
@@ -582,7 +589,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
           resolved.rulesVersion === AIRFIELD_RESPONSE_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
+          resolved.rulesVersion === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
         ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
         : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
             resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -622,11 +630,14 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === STRATEGIC_BATTERY_SORTIE_RULES_VERSION ||
     value === EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
     value === EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
-    value === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
+    value === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
+    value === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isExpandedForestExtraFineWideHoverPadsGenerator(version))
+    return EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
   if (isExpandedDesertExtraFineWideHoverPadsGenerator(version))
     return EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION;
   if (isExpandedForestWideHoverPadsGenerator(version))
@@ -683,6 +694,7 @@ function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boole
   return (
     !isAirfieldResponseGenerator(version) &&
     !isCargoGenerator(version) &&
+    !isExpandedForestExtraFineWideHoverPadsGenerator(version) &&
     !isExpandedDesertExtraFineWideHoverPadsGenerator(version) &&
     !isExpandedForestWideHoverPadsGenerator(version) &&
     !isExpandedWideHoverPadsGenerator(version) &&

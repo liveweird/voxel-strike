@@ -263,3 +263,7 @@ Apply the same physical pad dimensions and bounded grading to the existing Expan
 ### v0.53 Expanded Desert Extra fine hover-pad increment
 
 Resolve the same physical pad and rotor-clearance geometry at 0.25-unit voxel density, scaling the deterministic maximum edit count with voxel volume while retaining the two-unit grading height and exact reservations. Preserve all prior Fine and Extra fine generation/save identities and the Expanded resource tuning. Verify actual 16-site placement and bounded edits, ordinary off-center recovery and replay, reference sortie viability, and matched Extra fine generation, geometry, collider and residency workload. Extra fine forest remains a separately measured extension. [Evidence](../docs/performance-results/2026-12-22-v053-extra-fine-hover-pads/README.md).
+
+### v0.54 Expanded Forest Extra fine hover-pad increment
+
+Apply the 9×9 flat core, 13×13 rotor envelope and two-unit grading limit to the 256-unit Forest Extra fine profile using 0.25-unit voxels. Reuse the density-scaled write cap and retain vegetation ownership, protected assets and the historical generation and rules identities. Verify actual placement across reference seeds, off-center recovery and replay, comparable CPU geometry and residency, and keyboard and pointer recovery against the packaged preview. [Evidence](../docs/performance-results/2026-12-25-v054-forest-extra-fine-hover-pads/README.md).

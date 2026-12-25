@@ -109,6 +109,7 @@ export const STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION = '1.60.0';
 export const EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION = '1.61.0';
 export const EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION = '1.62.0';
 export const EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.63.0';
+export const EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.64.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -176,6 +177,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -432,7 +434,8 @@ export function generateSortie(
     version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
     version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
-    version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
       ? EXPLOSIVE_FOREST_PALETTE
       : version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
@@ -583,6 +586,8 @@ function generateSortieInternal(
       return generateExpandedWideHoverPadsForestSortie(seed, materials);
     case EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION:
       return generateExpandedWideHoverPadsDesertExtraFineSortie(seed, materials);
+    case EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION:
+      return generateExpandedWideHoverPadsForestExtraFineSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
     case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
@@ -1253,7 +1258,8 @@ type ForestGeneratorVersion =
   | typeof CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
   | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
-  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION;
+  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
+  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 type ExpandedGeneratorVersion =
   | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
@@ -1295,7 +1301,8 @@ type ExpandedGeneratorVersion =
   | typeof STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
-  | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION
+  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1335,6 +1342,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1395,6 +1403,13 @@ export function isExpandedDesertExtraFineWideHoverPadsGenerator(
   return version === EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION;
 }
 
+/** Identifies the exact 256-unit Forest/Extra Fine wide pickup pad profile. */
+export function isExpandedForestExtraFineWideHoverPadsGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION {
+  return version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+}
+
 /** Identifies the opt-in forest generator family without changing historical defaults. */
 export function isForestGenerator(version: SortieGeneratorVersion): version is ForestGeneratorVersion {
   return (
@@ -1416,7 +1431,8 @@ export function isForestGenerator(version: SortieGeneratorVersion): version is F
     version === CARGO_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
     version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
-    version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION ||
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
   );
 }
 
@@ -1919,6 +1935,34 @@ function generateExpandedWideHoverPadsDesertExtraFineSortie(
       source: {
         ...sortie.mission.source,
         generatorVersion: EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+      },
+    },
+  };
+}
+
+/** Adds independently optional wide interaction pads to the complete 256-unit Forest/Extra Fine sortie. */
+function generateExpandedWideHoverPadsForestExtraFineSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const { sortie: base, roads } = buildAirfieldResponseSortie(
+    seed,
+    AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+    materials,
+  );
+  const upgraded = addWideInstallationHoverPads(base, roads);
+  const sortie = upgraded === base ? base : refreshConvoyCargoExclusions(upgraded);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Expanded forest extra-fine wide hover pads require a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `forest-sortie-v164-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
       },
     },
   };

@@ -16,6 +16,8 @@ import {
   isExpandedWideHoverPadsGenerator,
   isExpandedForestWideHoverPadsGenerator,
   isExpandedDesertExtraFineWideHoverPadsGenerator,
+  isExpandedForestExtraFineWideHoverPadsGenerator,
+  type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 
@@ -114,10 +116,7 @@ for (const seed of options.seeds) {
       );
       const snapshot = runtime.snapshot;
       const hasStrategicBattery = isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
-      const hasExpandedWideHoverPads =
-        isExpandedWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
-        isExpandedForestWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
-        isExpandedDesertExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion);
+      const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(runtime.descriptor.generatorVersion);
       const hasWideHoverPads =
         isWideHoverPadsGenerator(runtime.descriptor.generatorVersion) || hasStrategicBattery;
       const hasCheckpointInfrastructure =
@@ -333,6 +332,7 @@ function validateCompletedResult(
   result: SweepCaseResult,
 ): string | undefined {
   const { descriptor, generated } = runtime;
+  const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(descriptor.generatorVersion);
   if (
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
     descriptor.generatorId !== GENERATOR_ID ||
@@ -361,11 +361,7 @@ function validateCompletedResult(
         : validateStrategicBatterySweep(result.strategicBattery);
     if (batteryIssue !== undefined) return batteryIssue;
   }
-  if (
-    isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)
-  ) {
+  if (hasExpandedWideHoverPads) {
     const padIssue =
       result.pickupPads === undefined
         ? 'Missing Expanded hover pad sweep evidence.'
@@ -382,9 +378,7 @@ function validateCompletedResult(
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
     isWideHoverPadsGenerator(descriptor.generatorVersion) ||
     isStrategicBatteryGenerator(descriptor.generatorVersion) ||
-    isExpandedWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isExpandedForestWideHoverPadsGenerator(descriptor.generatorVersion) ||
-    isExpandedDesertExtraFineWideHoverPadsGenerator(descriptor.generatorVersion)
+    hasExpandedWideHoverPads
   ) {
     const requiredTargetIds = new Set(
       generated.mission.objectives.flatMap((objective) =>
@@ -400,6 +394,15 @@ function validateCompletedResult(
     return `Only ${result.disabledThreats}/${result.threatsTotal} threats were disabled.`;
   }
   return undefined;
+}
+
+function hasExpandedInstallationHoverPads(version: SortieGeneratorVersion): boolean {
+  return (
+    isExpandedWideHoverPadsGenerator(version) ||
+    isExpandedForestWideHoverPadsGenerator(version) ||
+    isExpandedDesertExtraFineWideHoverPadsGenerator(version) ||
+    isExpandedForestExtraFineWideHoverPadsGenerator(version)
+  );
 }
 
 function failure(
