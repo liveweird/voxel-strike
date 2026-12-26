@@ -7,6 +7,7 @@ import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-s
 import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
+  isAmmoDropGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
   isLargeBattlefieldGenerator,
@@ -71,6 +72,7 @@ interface SweepCaseResult {
     readonly rockets: number;
   };
   readonly collectedSupplies: readonly string[];
+  readonly ammoDrop?: readonly [collected: number, total: number];
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
   readonly pickupPads?: readonly ExpandedWideHoverPadSweepEvidence[];
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
@@ -129,6 +131,7 @@ for (const seed of options.seeds) {
       const checkpointStructures = hasCheckpointInfrastructure
         ? runtime.generated.structures.filter(({ id }) => id.startsWith('large-checkpoint-'))
         : undefined;
+      const ammoDrop = 'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined;
       const result: SweepCaseResult = {
         seed,
         difficulty,
@@ -148,7 +151,11 @@ for (const seed of options.seeds) {
           rockets: metrics.rocketsRemaining,
         },
         collectedSupplies: [...metrics.collectedSupplies],
+        ...(ammoDrop === undefined
+          ? {}
+          : { ammoDrop: [ammoDrop.deliveriesCollected, ammoDrop.deliveriesTotal] }),
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
+        isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
@@ -354,6 +361,9 @@ function validateCompletedResult(
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
   }
+  if (isAmmoDropGenerator(descriptor.generatorVersion) && result.ammoDrop === undefined) {
+    return 'Missing ammo-drop lifecycle evidence.';
+  }
   if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
     const batteryIssue =
       result.strategicBattery === undefined
@@ -374,6 +384,7 @@ function validateCompletedResult(
     isLargeBattlefieldGenerator(descriptor.generatorVersion) ||
     isCargoGenerator(descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
+    isAmmoDropGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
     isWideHoverPadsGenerator(descriptor.generatorVersion) ||
