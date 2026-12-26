@@ -162,6 +162,16 @@ export interface SupplyDefinition {
   readonly resources: Partial<PlayerResources>;
 }
 
+/** Authored recurring ammunition delivery with two deterministic landing alternatives. */
+export interface AmmoDropDefinition {
+  readonly id: StableId;
+  /** Ground-surface positions; the collectible hover position is derived at runtime. */
+  readonly landingSites: readonly [Readonly<WorldVector3>, Readonly<WorldVector3>];
+  readonly radius: number;
+  readonly interactionTicks: number;
+  readonly resources: Readonly<Pick<PlayerResources, 'cannonAmmo' | 'rockets'>>;
+}
+
 /** Authored one-shot salvage carried by an existing ground convoy actor. */
 export interface CargoDropDefinition {
   readonly carrierId: StableId;
@@ -203,6 +213,7 @@ export interface CombatDefinition {
   readonly threats?: readonly ThreatDefinition[];
   readonly supplies?: readonly SupplyDefinition[];
   readonly cargoDrops?: readonly CargoDropDefinition[];
+  readonly ammoDrop?: AmmoDropDefinition;
   readonly explosives?: readonly ExplosiveDefinition[];
   readonly airfieldResponse?: Readonly<AirfieldResponseDefinition>;
 }
@@ -292,6 +303,15 @@ export interface CombatConfig {
   >;
   readonly hostileWeapons?: Readonly<Record<HostileWeaponKind, Readonly<HostileWeaponConfig>>>;
   readonly explosives?: Readonly<ExplosiveConfig>;
+  readonly ammoDrop?: Readonly<AmmoDropConfig>;
+}
+
+export interface AmmoDropConfig {
+  readonly initialDelayTicks: number;
+  readonly descentTicks: number;
+  readonly cooldownTicks: number;
+  readonly retryTicks: number;
+  readonly deliveries: number;
 }
 
 export interface CombatFrame {
@@ -365,6 +385,17 @@ export interface MutableCargoDrop {
   status: 'pending' | 'available' | 'lost' | 'collected';
 }
 
+export interface MutableAmmoDrop {
+  definition: AmmoDropDefinition;
+  phase: 'waiting' | 'descending' | 'ready' | 'delayed' | 'exhausted';
+  position: WorldVector3;
+  landingSiteIndex: 0 | 1;
+  deliveriesCollected: number;
+  deliveriesTotal: number;
+  phaseStartedAtTick: number;
+  phaseEndsAtTick: number | null;
+}
+
 export interface MutableProjectile {
   id: StableId;
   ownerId: StableId;
@@ -390,6 +421,7 @@ export interface CombatState {
   projectiles: MutableProjectile[];
   supplies: MutableSupply[];
   cargoDrops: MutableCargoDrop[];
+  ammoDrop?: MutableAmmoDrop;
   explosives: MutableExplosive[];
   status: 'active' | 'failed';
   failureReason: 'armor-depleted' | 'fuel-exhausted' | null;

@@ -23,6 +23,12 @@ import {
   validateAirfieldResponse,
 } from './airfield-response.js';
 import { cloneCargoDrops, updateCargoDrops } from './cargo.js';
+import {
+  ammoDropHasCapacity,
+  createAmmoDrop,
+  finishAmmoDropCollection,
+  updateAmmoDrop,
+} from './ammo-drop.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
 import { updateThreats } from './threats.js';
@@ -76,6 +82,7 @@ export function createCombatSession(
   validateThreatProfileRequirements(definition, config);
   validateAerialRequirements(definition, environment, config);
   validateExplosiveRequirements(definition, environment, config);
+  validateAmmoDropRequirements(definition, environment, config);
   validateActorBounds(definition, environment, config);
   validateAirfieldResponse(
     definition.airfieldResponse,
@@ -100,7 +107,7 @@ export function createCombatSession(
 
   const sessionConfig = cloneCombatConfig(config);
   const combatFormatVersion =
-    definition.explosives === undefined
+    definition.explosives === undefined && definition.ammoDrop === undefined
       ? sessionConfig.hostileWeapons === undefined
         ? CONTRACT_FORMAT_VERSION
         : HOSTILE_COMBAT_FORMAT_VERSION
@@ -174,6 +181,7 @@ export function createCombatSession(
       }))
       .sort((a, b) => a.id.localeCompare(b.id)),
     cargoDrops: cloneCargoDrops(definition.cargoDrops ?? []),
+    ammoDrop: createAmmoDrop(definition.ammoDrop, sessionConfig.ammoDrop, playerFlight.tick),
     explosives: [...(definition.explosives ?? [])]
       .map((explosive) => {
         const initialVoxelCount = environment.structureVoxelCount!(explosive.id)!;
@@ -271,7 +279,9 @@ export function createCombatSession(
       processRocketLaunch(state, command, environment, sessionConfig, emit);
       updateThreats(state, command.tick, environment, sessionConfig, emit);
       updateCargoDrops(state, environment, sessionConfig, command.tick, destructionCommits);
+      updateAmmoDrop(state, environment, sessionConfig, command.tick, destructionCommits);
       processSupplies(state, command, environment, sessionConfig, capacities, emit);
+      finishAmmoDropCollection(state, sessionConfig, command.tick);
       applyFailure(state, emit);
 
       return {
@@ -776,6 +786,10 @@ function processSupplies(
   for (const supply of state.supplies) {
     if (supply.collected) continue;
     if (supply.availableAfterTick !== undefined && command.tick <= supply.availableAfterTick) continue;
+    if (state.ammoDrop?.definition.id === supply.id && !ammoDropHasCapacity(state, capacities)) {
+      supply.interactionTicks = 0;
+      continue;
+    }
     const inRange = distanceBetween(state.flight.position, supply.position) <= supply.radius;
     const stable =
       command.input.flight.interact &&
@@ -846,6 +860,19 @@ function snapshotOf(
       collected: supply.collected,
       interactionTicks: supply.interactionTicks,
     })),
+    ...(formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION && state.ammoDrop
+      ? {
+          ammoDrop: {
+            id: state.ammoDrop.definition.id,
+            position: state.ammoDrop.position,
+            phase: state.ammoDrop.phase,
+            deliveriesCollected: state.ammoDrop.deliveriesCollected,
+            deliveriesTotal: state.ammoDrop.deliveriesTotal,
+            phaseStartedAtTick: state.ammoDrop.phaseStartedAtTick,
+            phaseEndsAtTick: state.ammoDrop.phaseEndsAtTick,
+          },
+        }
+      : {}),
     ...(formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
       ? {
           explosives: state.explosives.map((explosive) => ({
@@ -909,7 +936,8 @@ function validateDefinition(definition: CombatDefinition): void {
   const actorCount =
     (definition.threats?.length ?? 0) +
     (definition.supplies?.length ?? 0) +
-    (definition.cargoDrops?.length ?? 0);
+    (definition.cargoDrops?.length ?? 0) +
+    (definition.ammoDrop ? 1 : 0);
   if (actorCount > MAX_ACTORS)
     throw new RangeError(`Combat definitions support at most ${MAX_ACTORS} actors.`);
   const ids = new Set<string>([definition.playerId]);
@@ -1022,6 +1050,46 @@ function validateDefinition(definition: CombatDefinition): void {
       }
     }
   }
+  const ammoDrop = definition.ammoDrop;
+  if (ammoDrop) {
+    if (!validateContract('StableId', ammoDrop.id)) {
+      throw new RangeError(`Ammo drop id ${ammoDrop.id} is invalid.`);
+    }
+    if (ids.has(ammoDrop.id)) throw new RangeError(`Duplicate combat identity ${ammoDrop.id}.`);
+    if (!Number.isFinite(ammoDrop.radius) || ammoDrop.radius <= 0 || ammoDrop.radius > MAX_COMBAT_DISTANCE) {
+      throw new RangeError(`Ammo drop ${ammoDrop.id} must have a finite positive radius.`);
+    }
+    if (
+      !Number.isSafeInteger(ammoDrop.interactionTicks) ||
+      ammoDrop.interactionTicks <= 0 ||
+      ammoDrop.interactionTicks > MAX_COMBAT_TICKS
+    ) {
+      throw new RangeError(`Ammo drop ${ammoDrop.id} interaction ticks must be positive and bounded.`);
+    }
+    if (
+      ammoDrop.landingSites.length !== 2 ||
+      ammoDrop.landingSites.some(
+        ({ x, y, z }) =>
+          ![x, y, z].every(Number.isFinite) ||
+          Math.abs(x) > MAX_COMBAT_DISTANCE ||
+          Math.abs(y) > MAX_COMBAT_DISTANCE ||
+          Math.abs(z) > MAX_COMBAT_DISTANCE,
+      ) ||
+      (ammoDrop.landingSites[0].x === ammoDrop.landingSites[1].x &&
+        ammoDrop.landingSites[0].z === ammoDrop.landingSites[1].z)
+    ) {
+      throw new RangeError(`Ammo drop ${ammoDrop.id} requires two distinct finite landing sites.`);
+    }
+    if (
+      Object.keys(ammoDrop.resources).some((key) => key !== 'cannonAmmo' && key !== 'rockets') ||
+      ![ammoDrop.resources.cannonAmmo, ammoDrop.resources.rockets].every(
+        (value) => Number.isSafeInteger(value) && value >= 0 && value <= MAX_RESOURCE,
+      ) ||
+      ammoDrop.resources.cannonAmmo + ammoDrop.resources.rockets === 0
+    ) {
+      throw new RangeError(`Ammo drop ${ammoDrop.id} resources must contain bounded ammunition.`);
+    }
+  }
 }
 
 function validateConfig(config: Readonly<CombatConfig>): void {
@@ -1128,6 +1196,20 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   validateHostileWeaponConfig(config.hostileWeapons);
   validatePlayerDamageByProtection(config.playerDamageByProtection);
   validateExplosiveConfig(config.explosives);
+  validateAmmoDropConfig(config.ammoDrop);
+}
+
+function validateAmmoDropConfig(config: CombatConfig['ammoDrop']): void {
+  if (!config) return;
+  const ticks = [config.initialDelayTicks, config.descentTicks, config.cooldownTicks, config.retryTicks];
+  if (
+    !ticks.every((value) => Number.isSafeInteger(value) && value > 0 && value <= MAX_COMBAT_TICKS) ||
+    !Number.isSafeInteger(config.deliveries) ||
+    config.deliveries < 1 ||
+    config.deliveries > 8
+  ) {
+    throw new RangeError('Ammo drop tuning must use positive bounded tick counts and 1 to 8 deliveries.');
+  }
 }
 
 const EXPLOSIVE_KINDS: readonly ExplosiveKind[] = ['fuel-tank', 'ammunition-store'];
@@ -1383,6 +1465,27 @@ function validateExplosiveRequirements(
       throw new RangeError(
         `Explosive structure ${explosive.id} must own 1 to ${MAX_EXPLOSIVE_VOXELS} voxels.`,
       );
+    }
+  }
+}
+
+function validateAmmoDropRequirements(
+  definition: CombatDefinition,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+): void {
+  const drop = definition.ammoDrop;
+  if (!drop) return;
+  if (!config.ammoDrop) throw new RangeError('Ammo drop definitions require ammo drop tuning.');
+  const footprint = config.flight.footprintRadius + 0.5;
+  for (const site of drop.landingSites) {
+    if (
+      site.x - footprint < environment.bounds.minX ||
+      site.x + footprint > environment.bounds.maxX ||
+      site.z - footprint < environment.bounds.minZ ||
+      site.z + footprint > environment.bounds.maxZ
+    ) {
+      throw new RangeError(`Ammo drop ${drop.id} landing footprint lies outside the flight bounds.`);
     }
   }
 }
@@ -1722,6 +1825,7 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
           },
         }
       : {}),
+    ...(config.ammoDrop ? { ammoDrop: { ...config.ammoDrop } } : {}),
   };
 }
 
