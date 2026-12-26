@@ -24,12 +24,19 @@ import {
 } from './airfield-response.js';
 import { cloneCargoDrops, updateCargoDrops } from './cargo.js';
 import {
+  COUNTERMEASURE_INTERCEPT_RADIUS,
+  countIncomingProjectiles,
+  processCountermeasureDeployment,
+  pruneCountermeasureLocks,
+  replenishCountermeasures,
+} from './countermeasures.js';
+import {
   ammoDropHasCapacity,
   createAmmoDrop,
   finishAmmoDropCollection,
   updateAmmoDrop,
 } from './ammo-drop.js';
-import { addScaled, directionBetween, distanceBetween } from './intersections.js';
+import { addScaled, directionBetween, distanceBetween, intersectSegmentSphere } from './intersections.js';
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
 import { updateSceneryFires } from './scenery-fire.js';
 import { updateThreats } from './threats.js';
@@ -68,6 +75,7 @@ const MAX_EXPLOSIVES = 16;
 const MAX_EXPLOSIVE_VOXELS = 4_096;
 const MAX_ROAD_ROUTES = 64;
 const MAX_CARGO_EXCLUDED_AREAS = 64;
+const MAX_COUNTERMEASURE_CHARGES = 8;
 
 export function createCombatSession(
   definition: CombatDefinition,
@@ -84,6 +92,7 @@ export function createCombatSession(
   validateAerialRequirements(definition, environment, config);
   validateExplosiveRequirements(definition, environment, config);
   validateAmmoDropRequirements(definition, environment, config);
+  validateCountermeasureRequirements(definition, config);
   validateActorBounds(definition, environment, config);
   validateAirfieldResponse(
     definition.airfieldResponse,
@@ -110,7 +119,8 @@ export function createCombatSession(
   const combatFormatVersion =
     definition.explosives === undefined &&
     definition.ammoDrop === undefined &&
-    sessionConfig.sceneryFire === undefined
+    sessionConfig.sceneryFire === undefined &&
+    sessionConfig.countermeasures === undefined
       ? sessionConfig.hostileWeapons === undefined
         ? CONTRACT_FORMAT_VERSION
         : HOSTILE_COMBAT_FORMAT_VERSION
@@ -212,6 +222,16 @@ export function createCombatSession(
     collisionDamageReadyAtTick: 1,
     nextProjectileSequence: 1,
     nextDetonationAtTick: 1,
+    ...(sessionConfig.countermeasures
+      ? {
+          countermeasures: {
+            charges: sessionConfig.countermeasures.initialCharges,
+            maxCharges: sessionConfig.countermeasures.maxCharges,
+            readyAtTick: playerFlight.tick + 1,
+            decoy: null,
+          },
+        }
+      : {}),
   };
   for (const threat of state.threats) {
     if (definition.airfieldResponse?.aircraftId === threat.id) {
@@ -224,11 +244,12 @@ export function createCombatSession(
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
-    getSnapshot: () => snapshotOf(state, combatFormatVersion),
+    getSnapshot: () => snapshotOf(state, combatFormatVersion, sessionConfig),
     getAirfieldResponse: () => snapshotAirfieldResponse(state.airfieldResponse, state.flight.tick),
     getClearance: () => getFlightClearance(state.flight, environment, sessionConfig.flight),
     step(command): CombatFrame {
       validateCommand(command, state);
+      validateCountermeasureCommand(command, sessionConfig);
       const events: CombatEvent[] = [];
       const dirtyChunks = new Set<string>();
       const destructionCommits: DestructionCommit[] = [];
@@ -277,6 +298,7 @@ export function createCombatSession(
 
       const continuedDestruction = environment.continueDestruction();
       if (continuedDestruction) commitDestruction(continuedDestruction);
+      processCountermeasureDeployment(state, command, environment, sessionConfig);
       advanceProjectiles(state, environment, sessionConfig, emit, commitDestruction);
       processCannon(state, command, environment, sessionConfig, emit, commitDestruction);
       processExplosiveDetonation(state, command.tick, environment, sessionConfig, emit, commitDestruction);
@@ -298,7 +320,7 @@ export function createCombatSession(
       applyFailure(state, emit);
 
       return {
-        snapshot: snapshotOf(state, combatFormatVersion),
+        snapshot: snapshotOf(state, combatFormatVersion, sessionConfig),
         events: events.map((event) => structuredClone(event)),
         dirtyChunks: [...dirtyChunks].sort(),
         destructionCommits,
@@ -425,17 +447,19 @@ function advanceProjectiles(
   const survivors: MutableProjectile[] = [];
   for (const projectile of [...state.projectiles].sort((a, b) => a.id.localeCompare(b.id))) {
     const typedHostile = isHostileWeaponKind(projectile.kind);
+    const diverted = state.countermeasures?.decoy?.divertedProjectileIds.includes(projectile.id) ?? false;
+    const guidedTarget = diverted ? state.countermeasures!.decoy!.position : state.flight.position;
     const velocity =
       projectile.trajectory === 'guided'
         ? guidedVelocity(
             projectile.velocity,
             projectile.position,
-            state.flight.position,
+            guidedTarget,
             projectile.turnRateRadiansPerTick ?? 0,
           )
         : projectile.velocity;
     const end = addScaled(projectile.position, velocity, 1);
-    const impact =
+    let impact: ProjectileImpact | undefined =
       projectile.trajectory === 'ballistic'
         ? terrainImpact(environment, projectile.position, end)
         : projectile.kind === 'enemy-round' || typedHostile
@@ -447,6 +471,17 @@ function advanceProjectiles(
               config.threat.playerCollisionRadius,
             )
           : findWeaponImpact(environment, projectile.position, end, state.threats);
+    if (diverted) {
+      const decoy = intersectSegmentSphere(
+        projectile.position,
+        end,
+        state.countermeasures!.decoy!.position,
+        COUNTERMEASURE_INTERCEPT_RADIUS,
+      );
+      if (decoy && (!impact || decoy.distance < impact.distance)) {
+        impact = { kind: 'decoy' as const, ...decoy };
+      }
+    }
     if (impact) {
       if (typedHostile) {
         emit(
@@ -516,7 +551,18 @@ function advanceProjectiles(
     }
   }
   state.projectiles = survivors;
+  pruneCountermeasureLocks(state);
 }
+
+type ProjectileImpact =
+  | NonNullable<ReturnType<typeof findPlayerOrTerrainImpact>>
+  | NonNullable<ReturnType<typeof findWeaponImpact>>
+  | {
+      readonly kind: 'decoy';
+      readonly distance: number;
+      readonly point: WorldVector3;
+      readonly normal: WorldVector3;
+    };
 
 function terrainImpact(
   environment: CombatEnvironment,
@@ -817,6 +863,7 @@ function processSupplies(
     for (const key of RESOURCE_KEYS) {
       state.resources[key] = Math.min(capacities[key], state.resources[key] + (supply.resources[key] ?? 0));
     }
+    replenishCountermeasures(state, supply.id, config);
     emit({ type: 'supply-collected', supplyId: supply.id });
   }
 }
@@ -844,6 +891,7 @@ function snapshotOf(
     | typeof CONTRACT_FORMAT_VERSION
     | typeof HOSTILE_COMBAT_FORMAT_VERSION
     | typeof EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  config: Readonly<CombatConfig>,
 ): CombatSnapshot {
   return structuredClone({
     formatVersion,
@@ -893,6 +941,17 @@ function snapshotOf(
             position: { ...explosive.position },
           })),
           ...(state.sceneryFires ? { sceneryFires: state.sceneryFires } : {}),
+          ...(state.countermeasures && config.countermeasures
+            ? {
+                countermeasures: {
+                  charges: state.countermeasures.charges,
+                  maxCharges: state.countermeasures.maxCharges,
+                  readyAtTick: state.countermeasures.readyAtTick,
+                  incoming: countIncomingProjectiles(state, config.countermeasures.warningRadius),
+                  decoy: state.countermeasures.decoy,
+                },
+              }
+            : {}),
         }
       : {}),
     status: state.status,
@@ -916,6 +975,12 @@ function validateCommand(command: SortieCommand, state: CombatState): void {
     throw new RangeError('Sortie command player does not own this session.');
   if (command.tick !== state.flight.tick + 1)
     throw new RangeError('Sortie command tick must immediately follow the snapshot tick.');
+}
+
+function validateCountermeasureCommand(command: SortieCommand, config: Readonly<CombatConfig>): void {
+  if (command.input.deployCountermeasure && !config.countermeasures) {
+    throw new RangeError('Countermeasure deployment requires countermeasure combat tuning.');
+  }
 }
 
 function validateDefinition(definition: CombatDefinition): void {
@@ -1212,6 +1277,43 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   validateExplosiveConfig(config.explosives);
   validateAmmoDropConfig(config.ammoDrop);
   validateSceneryFireConfig(config.sceneryFire);
+  validateCountermeasureConfig(config.countermeasures);
+}
+
+function validateCountermeasureConfig(config: CombatConfig['countermeasures']): void {
+  if (!config) return;
+  if (
+    !Number.isSafeInteger(config.initialCharges) ||
+    config.initialCharges < 0 ||
+    !Number.isSafeInteger(config.maxCharges) ||
+    config.maxCharges < 1 ||
+    config.maxCharges > MAX_COUNTERMEASURE_CHARGES ||
+    config.initialCharges > config.maxCharges ||
+    !Number.isSafeInteger(config.durationTicks) ||
+    config.durationTicks < 1 ||
+    config.durationTicks > MAX_COMBAT_TICKS ||
+    !Number.isSafeInteger(config.cooldownTicks) ||
+    config.cooldownTicks < config.durationTicks ||
+    config.cooldownTicks > MAX_COMBAT_TICKS ||
+    !Number.isFinite(config.attractionRadius) ||
+    config.attractionRadius <= 0 ||
+    config.attractionRadius > MAX_COMBAT_DISTANCE ||
+    !Number.isFinite(config.warningRadius) ||
+    config.warningRadius <= 0 ||
+    config.warningRadius > MAX_COMBAT_DISTANCE
+  ) {
+    throw new RangeError('Countermeasure tuning must use bounded charges, ticks, and world ranges.');
+  }
+  for (const [supplyId, charges] of Object.entries(config.supplyCharges)) {
+    if (
+      !validateContract('StableId', supplyId) ||
+      !Number.isSafeInteger(charges) ||
+      charges < 1 ||
+      charges > config.maxCharges
+    ) {
+      throw new RangeError(`Countermeasure supply ${supplyId} must grant bounded positive charges.`);
+    }
+  }
 }
 
 function validateSceneryFireConfig(config: CombatConfig['sceneryFire']): void {
@@ -1515,6 +1617,19 @@ function validateAmmoDropRequirements(
       site.z + footprint > environment.bounds.maxZ
     ) {
       throw new RangeError(`Ammo drop ${drop.id} landing footprint lies outside the flight bounds.`);
+    }
+  }
+}
+
+function validateCountermeasureRequirements(
+  definition: CombatDefinition,
+  config: Readonly<CombatConfig>,
+): void {
+  if (!config.countermeasures) return;
+  const groundSupplyIds = new Set((definition.supplies ?? []).map(({ id }) => id));
+  for (const supplyId of Object.keys(config.countermeasures.supplyCharges)) {
+    if (!groundSupplyIds.has(supplyId)) {
+      throw new RangeError(`Countermeasure supply ${supplyId} must identify an ordinary ground supply.`);
     }
   }
 }
@@ -1856,6 +1971,14 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
       : {}),
     ...(config.ammoDrop ? { ammoDrop: { ...config.ammoDrop } } : {}),
     ...(config.sceneryFire ? { sceneryFire: { ...config.sceneryFire } } : {}),
+    ...(config.countermeasures
+      ? {
+          countermeasures: {
+            ...config.countermeasures,
+            supplyCharges: { ...config.countermeasures.supplyCharges },
+          },
+        }
+      : {}),
   };
 }
 

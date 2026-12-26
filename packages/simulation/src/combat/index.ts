@@ -20,6 +20,7 @@ export type {
   AerialThreatConfig,
   CollisionDamageConfig,
   CombatConfig,
+  CountermeasureConfig,
   CombatDefinition,
   CombatEnvironment,
   CombatFrame,
