@@ -98,6 +98,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.57   | Completed: damage-triggered fire on Expanded Forest Fine trees and timber (VS-039). |
 | v0.58   | Completed: arcade flares and chaff in Expanded Desert Fine (VS-040). |
 | v0.59   | Completed: aircraft, named ground, moving convoy and marked sector assignments in Expanded Desert Fine (VS-041). |
+| v0.59.1 | Completed: aim and fire through faded sortie HUD panels. |
 | v0.60   | Named structure destruction (VS-042). |
 | v0.61   | POW and pilot rescue, crash-site equipment salvage (VS-043). |
 | v0.62   | Photo and area reconnaissance (VS-044). |
