@@ -114,6 +114,7 @@ export const EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.6
 export const EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.64.0';
 export const AMMO_DROP_DESERT_FINE_GENERATOR_VERSION = '1.65.0';
 export const SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION = '1.66.0';
+export const COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION = '1.67.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -184,6 +185,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
+  COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -461,6 +463,7 @@ export function generateSortie(
           version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
           version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ||
+          version === COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -597,7 +600,8 @@ function generateSortieInternal(
     case EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateExpandedWideHoverPadsForestExtraFineSortie(seed, materials);
     case AMMO_DROP_DESERT_FINE_GENERATOR_VERSION:
-      return generateAmmoDropDesertFineSortie(seed, materials);
+    case COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION:
+      return generateAmmoDropDesertFineSortie(seed, materials, version);
     case SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION:
       return generateSceneryFireForestFineSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
@@ -1317,7 +1321,8 @@ type ExpandedGeneratorVersion =
   | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION
-  | typeof SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION;
+  | typeof SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION
+  | typeof COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1360,6 +1365,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ||
     version === SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION ||
+    version === COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1411,6 +1417,13 @@ export function isAmmoDropGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION {
   return version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the Expanded Desert/Fine profile with countermeasures and parachute ammunition. */
+export function isCountermeasuresGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION {
+  return version === COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the exact Expanded Forest/Fine damage-triggered scenery-fire profile. */
@@ -2004,6 +2017,8 @@ function generateExpandedWideHoverPadsForestExtraFineSortie(
 function generateAmmoDropDesertFineSortie(
   seed: number,
   materials: readonly MaterialDefinition[],
+  version:
+    typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION | typeof COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
 ): GeneratedSortie {
   const base = generateExpandedWideHoverPadsDesertSortie(seed, materials);
   const sortie = addAmmoDrop(base);
@@ -2014,10 +2029,10 @@ function generateAmmoDropDesertFineSortie(
     ...sortie,
     mission: {
       ...sortie.mission,
-      id: `desert-sortie-v165-${seed.toString(16).padStart(8, '0')}`,
+      id: `desert-sortie-v${version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ? 165 : 167}-${seed.toString(16).padStart(8, '0')}`,
       source: {
         ...sortie.mission.source,
-        generatorVersion: AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
+        generatorVersion: version,
       },
     },
   };

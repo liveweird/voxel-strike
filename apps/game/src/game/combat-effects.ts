@@ -52,6 +52,7 @@ export interface CombatEffectsDiagnostics {
   readonly activeWrecks: number;
   readonly activeInfrastructureFires: number;
   readonly activeSceneryFires: number;
+  readonly activeCountermeasureDecoys: number;
   readonly particleSystems: number;
   readonly activeParticles: number;
   readonly explosionParticles: number;
@@ -116,6 +117,12 @@ interface SceneryFireSlot extends InfrastructureFireSlot {
   readonly kind: SceneryFireKind;
 }
 
+interface CountermeasureDecoySlot {
+  readonly core: Mesh;
+  readonly trails: readonly Mesh[];
+  active: boolean;
+}
+
 interface ParticleResources {
   readonly scene: Scene;
   readonly glow: DynamicTexture;
@@ -154,6 +161,7 @@ class BabylonCombatEffects implements CombatEffects {
   readonly #rocketPositions = new Map<string, RocketSample>();
   readonly #infrastructureFires = new Map<string, InfrastructureFireSlot>();
   readonly #sceneryFires = new Map<string, SceneryFireSlot>();
+  readonly #countermeasureDecoy: CountermeasureDecoySlot;
   #explosionCursor = 0;
   #impactCursor = 0;
   #tracerCursor = 0;
@@ -175,6 +183,7 @@ class BabylonCombatEffects implements CombatEffects {
     const tankShellMaterial = material(scene, 'combat-effect-tank-shell', '#fff2ca', '#ff9d38', 0.96);
     const mortarMaterial = material(scene, 'combat-effect-mortar', '#ffca76', '#ff6b26', 0.92);
     const missileMaterial = material(scene, 'combat-effect-missile', '#fff0bd', '#ff7b28', 0.96);
+    const countermeasureMaterial = material(scene, 'combat-effect-countermeasure', '#fffbe6', '#ff6f32', 1);
     this.#materials = [
       coreMaterial,
       impactMaterial,
@@ -184,6 +193,7 @@ class BabylonCombatEffects implements CombatEffects {
       tankShellMaterial,
       mortarMaterial,
       missileMaterial,
+      countermeasureMaterial,
     ];
     this.#tracerMaterials = {
       default: tracerMaterial,
@@ -239,6 +249,20 @@ class BabylonCombatEffects implements CombatEffects {
       return { mesh, remaining: 0, duration: MUZZLE_SECONDS };
     });
     this.#particles = createParticleResources(scene);
+    const decoyCore = CreateSphere('combat-countermeasure-decoy', { diameter: 0.48, segments: 6 }, scene);
+    decoyCore.material = countermeasureMaterial;
+    prepareTransient(decoyCore);
+    const decoyTrails = Array.from({ length: 4 }, (_, index) => {
+      const trail = CreateBox(
+        `combat-countermeasure-trail-${index}`,
+        { width: 0.055, height: 0.055, depth: 1 },
+        scene,
+      );
+      trail.material = countermeasureMaterial;
+      prepareTransient(trail);
+      return trail;
+    });
+    this.#countermeasureDecoy = { core: decoyCore, trails: decoyTrails, active: false };
   }
 
   consumeFrame(snapshot: Readonly<SortieSnapshot>, events: readonly SortieEvent[]): void {
@@ -256,6 +280,7 @@ class BabylonCombatEffects implements CombatEffects {
 
     this.#syncInfrastructureFires(snapshot);
     this.#syncSceneryFires(snapshot);
+    this.#syncCountermeasureDecoy(snapshot);
 
     const impactByWeapon = new Map<string, Extract<SortieEvent, { type: 'impact' }>>();
     for (const event of events) {
@@ -327,6 +352,9 @@ class BabylonCombatEffects implements CombatEffects {
   ): void {
     if (this.#disposed) return;
     const paused = mode === 'paused';
+    const showDecoy = this.#countermeasureDecoy.active && mode !== 'terminal';
+    this.#countermeasureDecoy.core.setEnabled(showDecoy);
+    for (const trail of this.#countermeasureDecoy.trails) trail.setEnabled(showDecoy);
     const delta = paused || !Number.isFinite(frameSeconds) ? 0 : clamp(frameSeconds, 0, 0.1);
     this.#updateParticles(delta, mode, renderedRocketPositions);
     if (delta === 0) return;
@@ -372,6 +400,7 @@ class BabylonCombatEffects implements CombatEffects {
         activeWrecks: 0,
         activeInfrastructureFires: 0,
         activeSceneryFires: 0,
+        activeCountermeasureDecoys: 0,
         particleSystems: 0,
         activeParticles: 0,
         explosionParticles: 0,
@@ -398,6 +427,7 @@ class BabylonCombatEffects implements CombatEffects {
       activeWrecks: this.#particles?.wrecks.filter(({ remaining }) => remaining > 0).length ?? 0,
       activeInfrastructureFires: this.#infrastructureFires.size,
       activeSceneryFires: this.#sceneryFires.size,
+      activeCountermeasureDecoys: Number(this.#countermeasureDecoy.core.isEnabled()),
       particleSystems: systems.length,
       activeParticles: systems.reduce((count, system) => count + system.getActiveCount(), 0),
       explosionParticles: this.#explosions.reduce(
@@ -434,6 +464,8 @@ class BabylonCombatEffects implements CombatEffects {
     this.#infrastructureFires.clear();
     for (const fire of this.#sceneryFires.values()) this.#disposeInfrastructureFire(fire);
     this.#sceneryFires.clear();
+    this.#countermeasureDecoy.core.dispose();
+    for (const trail of this.#countermeasureDecoy.trails) trail.dispose();
     for (const value of this.#materials) value.dispose();
     this.#rocketPositions.clear();
   }
@@ -624,6 +656,38 @@ class BabylonCombatEffects implements CombatEffects {
       const width = slot.kind === 'timber' ? 1 : 0.82;
       slot.core.scaling.set(width * pulse, 1.65 * pulse, width * pulse);
       slot.core.visibility = 0.9;
+    }
+  }
+
+  #syncCountermeasureDecoy(snapshot: Readonly<SortieSnapshot>): void {
+    const decoy =
+      snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+        ? snapshot.combat.countermeasures?.decoy
+        : undefined;
+    const active = decoy !== null && decoy !== undefined;
+    this.#countermeasureDecoy.active = active;
+    this.#countermeasureDecoy.core.setEnabled(active);
+    for (const trail of this.#countermeasureDecoy.trails) trail.setEnabled(active);
+    if (!decoy) return;
+
+    const origin = decoy.position;
+    this.#countermeasureDecoy.core.position.copyFromFloats(origin.x, origin.y, origin.z);
+    const pulse = 0.9 + 0.1 * Math.sin(snapshot.combat.tick * 0.8);
+    this.#countermeasureDecoy.core.scaling.setAll(pulse);
+    this.#countermeasureDecoy.core.visibility = 1;
+    const phase = decoy.deployedAtTick * 0.73;
+    for (let index = 0; index < this.#countermeasureDecoy.trails.length; index += 1) {
+      const trail = this.#countermeasureDecoy.trails[index];
+      if (!trail) continue;
+      const angle = phase + (index * Math.PI) / 2;
+      const length = 1.15 + index * 0.16;
+      const end = {
+        x: origin.x - Math.cos(angle) * length,
+        y: origin.y - 0.32 - index * 0.09,
+        z: origin.z - Math.sin(angle) * length,
+      };
+      setSegment(trail, origin, end);
+      trail.visibility = 0.92 - index * 0.08;
     }
   }
 

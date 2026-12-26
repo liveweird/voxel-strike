@@ -168,6 +168,12 @@ const telemetry =
   new URLSearchParams(location.search).get('perf') === '1' ? new GameplayTelemetry() : undefined;
 const performancePanel = getElement<HTMLDetailsElement>('performance-panel');
 performancePanel.hidden = !telemetry;
+const countermeasureStock = getElement('countermeasure-stock');
+const countermeasureCharges = getElement('countermeasure-charges');
+const countermeasureStatus = getElement('countermeasure-status');
+const countermeasureReadiness = getElement('countermeasure-readiness');
+const missileWarning = getElement('missile-warning');
+const countermeasureHints = document.querySelectorAll<HTMLElement>('[data-countermeasure-hint]');
 configureDesertScene(scene);
 const havok = await HavokPhysics();
 scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
@@ -571,12 +577,20 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
       const distance = Math.hypot(dx, dz);
       input.aim = { x: dx / distance, z: dz / distance };
     }
+    const deployCountermeasure = controls.consumeCountermeasure();
+    const countermeasuresSupported =
+      current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION &&
+      current.combat.countermeasures !== undefined;
     const command: SortieCommand = {
       formatVersion: CONTRACT_FORMAT_VERSION,
       type: 'sortie-input',
       tick: current.combat.tick + 1,
       playerId: flight.playerId,
-      input: { flight: input, aimPoint },
+      input: {
+        flight: input,
+        aimPoint,
+        ...(deployCountermeasure && countermeasuresSupported ? { deployCountermeasure: true } : {}),
+      },
     };
     const stepStartedAtMs = measure ? performance.now() : 0;
     const frame = runtime.step(command);
@@ -711,6 +725,7 @@ function updateHud(nowMs: number): void {
     resourceAdvisory,
     runtime.getAirfieldResponse(),
   );
+  updateCountermeasureHud();
   map.draw(
     generated,
     current,
@@ -721,6 +736,50 @@ function updateHud(nowMs: number): void {
   );
   mapOverview.update(generated, current);
   lastHudAt = nowMs;
+}
+
+function updateCountermeasureHud(): void {
+  const countermeasures =
+    current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+      ? current.combat.countermeasures
+      : undefined;
+  const supported = countermeasures !== undefined;
+  if (countermeasureStatus.hidden === supported) {
+    countermeasureStock.hidden = !supported;
+    countermeasureStatus.hidden = !supported;
+    for (const hint of countermeasureHints) hint.hidden = !supported;
+    if (supported) canvas.setAttribute('aria-keyshortcuts', 'C');
+    else canvas.removeAttribute('aria-keyshortcuts');
+  }
+  if (!countermeasures) {
+    missileWarning.hidden = true;
+    countermeasureStatus.dataset.countermeasureCharges = '0';
+    countermeasureStatus.dataset.countermeasureMaxCharges = '0';
+    countermeasureStatus.dataset.countermeasureReadyInTicks = '0';
+    countermeasureStatus.dataset.countermeasureIncoming = '0';
+    countermeasureStatus.dataset.countermeasureDecoyActive = 'false';
+    return;
+  }
+
+  const readyInTicks = Math.max(0, countermeasures.readyAtTick - current.combat.tick);
+  countermeasureCharges.textContent = `${countermeasures.charges} / ${countermeasures.maxCharges}`;
+  countermeasureStatus.dataset.countermeasureCharges = String(countermeasures.charges);
+  countermeasureStatus.dataset.countermeasureMaxCharges = String(countermeasures.maxCharges);
+  countermeasureStatus.dataset.countermeasureReadyInTicks = String(readyInTicks);
+  countermeasureStatus.dataset.countermeasureIncoming = String(countermeasures.incoming);
+  countermeasureStatus.dataset.countermeasureDecoyActive = String(countermeasures.decoy !== null);
+  countermeasureReadiness.textContent =
+    countermeasures.charges === 0
+      ? 'Countermeasures empty'
+      : readyInTicks > 0
+        ? `Flares cooling ${Math.ceil(readyInTicks / SIMULATION_TICKS_PER_SECOND)}s`
+        : 'Countermeasures ready';
+  missileWarning.hidden = countermeasures.incoming === 0;
+  if (countermeasures.incoming > 0) {
+    const warning =
+      countermeasures.incoming === 1 ? 'Incoming missile' : `Incoming missiles ×${countermeasures.incoming}`;
+    if (missileWarning.textContent !== warning) missileWarning.textContent = warning;
+  }
 }
 
 function updateReticle(): void {
@@ -887,6 +946,9 @@ function exportPerformance(): void {
               ...(current.combat.sceneryFires === undefined
                 ? {}
                 : { sceneryFires: current.combat.sceneryFires }),
+              ...(current.combat.countermeasures === undefined
+                ? {}
+                : { countermeasures: current.combat.countermeasures }),
             }
           : {}),
         activeProjectiles: current.combat.projectiles.map((projectile) => ({

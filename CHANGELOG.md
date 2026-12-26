@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Expanded Desert Fine sorties warn of incoming guided missiles. Press **C** to deploy a combined flares-and-chaff charge. Ground supply caches refill charges, and saves restore active decoys and missile diversion.
+
 ## [0.57.0] - 2026-12-26
 
 ### Added

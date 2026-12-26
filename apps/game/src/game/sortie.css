@@ -374,6 +374,12 @@ button:disabled {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
+.stock:has(#countermeasure-stock:not([hidden])) {
+  grid-template-columns: repeat(5, 1fr);
+}
+#countermeasure-stock[hidden] {
+  display: none;
+}
 .stock div {
   border-right: 1px solid var(--line);
   padding-left: 9px;
@@ -443,6 +449,43 @@ button:disabled {
 }
 #ammo-drop-status[hidden] {
   display: none;
+}
+.countermeasure-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: #ffe59a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.countermeasure-status[hidden] {
+  display: none;
+}
+#missile-warning {
+  border: 1px solid #ff795f;
+  padding: 3px 6px;
+  background: #5a1717d9;
+  box-shadow: 0 0 12px #ff5a3f7a;
+  color: #fff3d4;
+  animation: missile-warning-pulse 0.6s ease-in-out infinite alternate;
+}
+#missile-warning[hidden] {
+  display: none;
+}
+@keyframes missile-warning-pulse {
+  to {
+    background: #9c2c1ce8;
+    box-shadow: 0 0 18px #ff745fc2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #missile-warning {
+    animation: none;
+  }
 }
 .instrument-footer {
   display: flex;
