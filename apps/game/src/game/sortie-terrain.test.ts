@@ -1,4 +1,5 @@
 import { CONTRACT_FORMAT_VERSION, validateContract } from '@voxel-strike/contracts';
+import { SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION, generateSortie } from '@voxel-strike/generation';
 import { VoxelWorld, type StructureDefinition } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
@@ -7,6 +8,123 @@ import { createSortieRuntime } from './sortie-replay';
 import { SortieTerrain } from './sortie-terrain';
 
 describe('authoritative sortie integration', () => {
+  it('reports selective scenery damage at the nearest surviving combustible cell', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 16, y: 8, z: 16 },
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-timber',
+          solid: true,
+          blastResistance: 0,
+          color: { r: 0.4, g: 0.25, b: 0.1, a: 1 },
+        },
+      ],
+    });
+    const first = { x: 5, y: 0, z: 5 };
+    const second = { x: 6, y: 0, z: 5 };
+    const nonCombustible = { x: 10, y: 0, z: 5 };
+    world.applyEdits([first, second, nonCombustible].map((coordinate) => ({ coordinate, materialId: 1 })));
+    const terrain = new SortieTerrain(world, [
+      {
+        id: 'timber-wall',
+        cells: [first, second, nonCombustible],
+        sceneryFire: { kind: 'timber', cells: [first, second] },
+      },
+    ]);
+
+    const nonCombustibleHit = terrain.destroyTerrain({
+      center: { x: 10.5, y: 0.5, z: 5.5 },
+      radius: 0.6,
+      strength: 1,
+    });
+    expect(nonCombustibleHit.sceneryFireDamage).toBeUndefined();
+
+    const partialHit = terrain.destroyTerrain({
+      center: { x: 5.5, y: 0.5, z: 5.5 },
+      radius: 0.6,
+      strength: 1,
+    });
+    expect(partialHit.sceneryFireDamage).toEqual([
+      { id: 'timber-wall', kind: 'timber', position: { x: 6.5, y: 1, z: 5.5 } },
+    ]);
+
+    const completeHit = terrain.destroyTerrain({
+      center: { x: 6.5, y: 0.5, z: 5.5 },
+      radius: 0.6,
+      strength: 1,
+    });
+    expect(completeHit.sceneryFireDamage).toEqual([{ id: 'timber-wall', kind: 'timber', position: null }]);
+  });
+
+  it('rejects combustible cells outside their authoritative structure owner', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 8, y: 4, z: 8 },
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-wood',
+          solid: true,
+          blastResistance: 0,
+          color: { r: 0.4, g: 0.25, b: 0.1, a: 1 },
+        },
+      ],
+    });
+    world.applyEdits([
+      { coordinate: { x: 1, y: 0, z: 1 }, materialId: 1 },
+      { coordinate: { x: 2, y: 0, z: 1 }, materialId: 1 },
+    ]);
+
+    expect(
+      () =>
+        new SortieTerrain(world, [
+          {
+            id: 'bad-timber',
+            cells: [{ x: 1, y: 0, z: 1 }],
+            sceneryFire: { kind: 'timber', cells: [{ x: 2, y: 0, z: 1 }] },
+          },
+        ]),
+    ).toThrow(/not owned/);
+  });
+
+  it('keeps a generated timber-wall fire anchor exposed beneath the roof', () => {
+    const generated = generateSortie(42, SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION);
+    const barracks = generated.structures.find(({ sceneryFire }) => sceneryFire?.kind === 'timber');
+    expect(barracks).toBeDefined();
+    const wallCell = barracks?.sceneryFire?.cells.find(
+      ({ x, y, z }) =>
+        generated.world.isSolidMaterial(generated.world.getVoxel(x, y + 1, z)) &&
+        [
+          { x: x - 1, y, z },
+          { x: x + 1, y, z },
+          { x, y, z: z - 1 },
+          { x, y, z: z + 1 },
+        ].some(
+          (neighbor) =>
+            !generated.world.isSolidMaterial(generated.world.getVoxel(neighbor.x, neighbor.y, neighbor.z)),
+        ),
+    );
+    expect(wallCell).toBeDefined();
+    const terrain = new SortieTerrain(generated.world, generated.structures);
+    const voxelSize = generated.world.voxelSize;
+    const commit = terrain.destroyTerrain({
+      center: {
+        x: (wallCell!.x + 0.5) * voxelSize,
+        y: (wallCell!.y + 0.5) * voxelSize,
+        z: (wallCell!.z + 0.5) * voxelSize,
+      },
+      radius: voxelSize * 0.6,
+      strength: 1,
+    });
+    const damage = commit.sceneryFireDamage?.find(({ id }) => id === barracks?.id);
+
+    expect(damage?.position).not.toBeNull();
+    expect(damage?.position).toBeDefined();
+    expect((damage!.position!.y / voxelSize) % 1).toBe(0.5);
+  });
+
   it('reveals fixed-level water when a destructible crossing disappears', () => {
     const world = new VoxelWorld({
       dimensions: { x: 16, y: 8, z: 16 },

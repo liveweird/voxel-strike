@@ -27,6 +27,7 @@ import {
   EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
   EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
   AMMO_DROP_SORTIE_RULES_VERSION,
+  SCENERY_FIRE_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -145,6 +146,18 @@ describe('versioned sortie rules', () => {
       deliveries,
     });
     expect(currentCombat).toEqual(historical.combat);
+    expect(current.resourceBudget).toEqual(historical.resourceBudget);
+    expectRecursivelyFrozen(current);
+  });
+
+  it.each(['relaxed', 'standard', 'veteran'] as const)('adds bounded scenery fires for %s', (difficulty) => {
+    const historical = resolveSortieRules(latestSortieDescriptor(42, difficulty, '1.62.0'));
+    const current = resolveSortieRules(latestSortieDescriptor(42, difficulty, '1.66.0'));
+    const { sceneryFire, ...establishedCombat } = current.combat;
+
+    expect(current.descriptor.rulesVersion).toBe(SCENERY_FIRE_SORTIE_RULES_VERSION);
+    expect(sceneryFire).toEqual({ durationTicks: 600, maximumActive: 12 });
+    expect(establishedCombat).toEqual(historical.combat);
     expect(current.resourceBudget).toEqual(historical.resourceBudget);
     expectRecursivelyFrozen(current);
   });
@@ -815,6 +828,7 @@ describe('versioned sortie rules', () => {
       '1.63.0/1.24.0',
       '1.64.0/1.25.0',
       '1.65.0/1.26.0',
+      '1.66.0/1.27.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -843,6 +857,7 @@ describe('versioned sortie rules', () => {
       EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
       EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
       AMMO_DROP_SORTIE_RULES_VERSION,
+      SCENERY_FIRE_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

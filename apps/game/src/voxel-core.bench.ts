@@ -9,8 +9,10 @@ import {
   DESERT_DETAIL_FINE_GENERATOR_VERSION,
   FOREST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_FINE_GENERATOR_VERSION,
+  SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   generateSortie,
 } from '@voxel-strike/generation';
+import type { DestructionCommit, Explosion } from '@voxel-strike/simulation';
 import {
   StructureSupport,
   applyBlast,
@@ -261,6 +263,61 @@ test('authoritative fixed-tick sortie throughput', async ({ bench }) => {
       blackhole ^= runtime.removedVoxels + snapshot.combat.tick;
     },
   ).run();
+});
+
+test('expanded forest scenery fire blast throughput', async ({ bench }) => {
+  const { world, structures, waterBodies } = generateSortie(8, SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION);
+  const baseline = structures.map(({ id, cells }) => ({ id, cells }));
+  const targets = [
+    ...structures.filter(({ sceneryFire }) => sceneryFire?.kind === 'vegetation').slice(0, 8),
+    ...structures.filter(({ sceneryFire }) => sceneryFire?.kind === 'timber'),
+  ];
+  const blasts: Explosion[] = targets.map(({ sceneryFire }) => {
+    const cells = sceneryFire!.cells;
+    const top = cells.reduce((highest, cell) => (cell.y > highest.y ? cell : highest));
+    return {
+      center: {
+        x: (top.x + 0.5) * world.voxelSize,
+        y: (top.y + 0.5) * world.voxelSize,
+        z: (top.z + 0.5) * world.voxelSize,
+      },
+      radius: 2.5,
+      strength: 0.85,
+    };
+  });
+  let commits: DestructionCommit[] = [];
+  let terrain: SortieTerrain;
+  const reset = (registered: typeof structures) => {
+    world.applyEdits(commits.flatMap(({ removedVoxels }) => removedVoxels));
+    commits = [];
+    terrain = new SortieTerrain(world, registered, waterBodies);
+  };
+  const blastBatch = () => {
+    const batch = blasts.map((blast) => terrain.destroyTerrain(blast));
+    commits.push(...batch);
+    return batch;
+  };
+  reset(structures);
+  blastBatch();
+  const removed = commits.reduce((total, commit) => total + commit.removedVoxels.length, 0);
+  const surviving = commits.reduce(
+    (total, commit) =>
+      total + (commit.sceneryFireDamage?.filter(({ position }) => position !== null).length ?? 0),
+    0,
+  );
+  if (surviving === 0) throw new Error('Forest blast fixture must leave partially damaged woody scenery.');
+  const workload = `${blasts.length} blasts, ${removed} removals, ${surviving} surviving anchor reports`;
+  for (const [label, registered] of [
+    ['without combustible registration', baseline],
+    ['with combustible registration', structures],
+  ] as const) {
+    await bench(`${label} (${workload})`, { beforeEach: () => reset(registered) }, () => {
+      const batch = blastBatch();
+      const actual = batch.reduce((total, commit) => total + commit.removedVoxels.length, 0);
+      if (actual !== removed) throw new Error(`Forest blast removed ${actual} voxels; expected ${removed}.`);
+      blackhole ^= actual;
+    }).run();
+  }
 });
 
 test('authoritative recorded combat throughput', async ({ bench }) => {

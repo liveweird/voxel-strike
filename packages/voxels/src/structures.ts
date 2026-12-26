@@ -1,4 +1,9 @@
-import { validateContract, type StableId, type VoxelCoordinate } from '@voxel-strike/contracts';
+import {
+  validateContract,
+  type SceneryFireKind,
+  type StableId,
+  type VoxelCoordinate,
+} from '@voxel-strike/contracts';
 
 import type { RemovedVoxel } from './blast.js';
 import type { VoxelEditResult } from './types.js';
@@ -10,6 +15,11 @@ const DEFAULT_MAX_CELLS_PER_EVALUATION = 65_536;
 export interface StructureDefinition {
   readonly id: StableId;
   readonly cells: readonly Readonly<VoxelCoordinate>[];
+  /** Optional explicitly combustible subset used by damage-triggered scenery effects. */
+  readonly sceneryFire?: {
+    readonly kind: SceneryFireKind;
+    readonly cells: readonly Readonly<VoxelCoordinate>[];
+  };
 }
 
 export interface StructureSupportOptions {

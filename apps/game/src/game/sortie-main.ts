@@ -882,7 +882,12 @@ function exportPerformance(): void {
       endTick: current.combat.tick,
       combat: {
         ...(current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
-          ? { explosives: current.combat.explosives }
+          ? {
+              explosives: current.combat.explosives,
+              ...(current.combat.sceneryFires === undefined
+                ? {}
+                : { sceneryFires: current.combat.sceneryFires }),
+            }
           : {}),
         activeProjectiles: current.combat.projectiles.map((projectile) => ({
           ...projectile,

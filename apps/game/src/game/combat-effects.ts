@@ -13,6 +13,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import {
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
   type HostileWeaponKind,
+  type SceneryFireKind,
   type SortieEvent,
   type SortieSnapshot,
   type WorldVector3,
@@ -28,6 +29,7 @@ const MAX_MUZZLES = 8;
 const MAX_ROCKET_TRAILS = 8;
 const MAX_WRECKS = 4;
 const MAX_INFRASTRUCTURE_FIRES = 4;
+const MAX_SCENERY_FIRES = 12;
 const EXPLOSION_SECONDS = 0.42;
 const IMPACT_SECONDS = 0.22;
 const TRACER_SECONDS = 0.09;
@@ -49,6 +51,7 @@ export interface CombatEffectsDiagnostics {
   readonly activeRocketTrails: number;
   readonly activeWrecks: number;
   readonly activeInfrastructureFires: number;
+  readonly activeSceneryFires: number;
   readonly particleSystems: number;
   readonly activeParticles: number;
   readonly explosionParticles: number;
@@ -109,6 +112,10 @@ interface InfrastructureFireSlot {
   readonly smoke: GPUParticleSystem | undefined;
 }
 
+interface SceneryFireSlot extends InfrastructureFireSlot {
+  readonly kind: SceneryFireKind;
+}
+
 interface ParticleResources {
   readonly scene: Scene;
   readonly glow: DynamicTexture;
@@ -146,6 +153,7 @@ class BabylonCombatEffects implements CombatEffects {
   readonly #surfaceHeight: SurfaceHeightQuery;
   readonly #rocketPositions = new Map<string, RocketSample>();
   readonly #infrastructureFires = new Map<string, InfrastructureFireSlot>();
+  readonly #sceneryFires = new Map<string, SceneryFireSlot>();
   #explosionCursor = 0;
   #impactCursor = 0;
   #tracerCursor = 0;
@@ -247,6 +255,7 @@ class BabylonCombatEffects implements CombatEffects {
     }
 
     this.#syncInfrastructureFires(snapshot);
+    this.#syncSceneryFires(snapshot);
 
     const impactByWeapon = new Map<string, Extract<SortieEvent, { type: 'impact' }>>();
     for (const event of events) {
@@ -362,6 +371,7 @@ class BabylonCombatEffects implements CombatEffects {
         activeRocketTrails: 0,
         activeWrecks: 0,
         activeInfrastructureFires: 0,
+        activeSceneryFires: 0,
         particleSystems: 0,
         activeParticles: 0,
         explosionParticles: 0,
@@ -371,6 +381,9 @@ class BabylonCombatEffects implements CombatEffects {
       ? [
           ...particleSystems(this.#explosions, this.#particles),
           ...[...this.#infrastructureFires.values()]
+            .flatMap(({ fire, smoke }) => [fire, smoke])
+            .filter((system): system is GPUParticleSystem => system !== undefined),
+          ...[...this.#sceneryFires.values()]
             .flatMap(({ fire, smoke }) => [fire, smoke])
             .filter((system): system is GPUParticleSystem => system !== undefined),
         ]
@@ -384,6 +397,7 @@ class BabylonCombatEffects implements CombatEffects {
         this.#particles?.trails.filter(({ rocketId }) => rocketId !== undefined).length ?? 0,
       activeWrecks: this.#particles?.wrecks.filter(({ remaining }) => remaining > 0).length ?? 0,
       activeInfrastructureFires: this.#infrastructureFires.size,
+      activeSceneryFires: this.#sceneryFires.size,
       particleSystems: systems.length,
       activeParticles: systems.reduce((count, system) => count + system.getActiveCount(), 0),
       explosionParticles: this.#explosions.reduce(
@@ -418,6 +432,8 @@ class BabylonCombatEffects implements CombatEffects {
     }
     for (const fire of this.#infrastructureFires.values()) this.#disposeInfrastructureFire(fire);
     this.#infrastructureFires.clear();
+    for (const fire of this.#sceneryFires.values()) this.#disposeInfrastructureFire(fire);
+    this.#sceneryFires.clear();
     for (const value of this.#materials) value.dispose();
     this.#rocketPositions.clear();
   }
@@ -570,6 +586,47 @@ class BabylonCombatEffects implements CombatEffects {
     slot.core.dispose();
   }
 
+  #syncSceneryFires(snapshot: Readonly<SortieSnapshot>): void {
+    const burning =
+      snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION && 'sceneryFires' in snapshot.combat
+        ? (snapshot.combat.sceneryFires ?? []).slice(0, MAX_SCENERY_FIRES)
+        : [];
+    const activeIds = new Set(burning.map(({ id }) => id));
+    for (const [id, slot] of this.#sceneryFires) {
+      if (activeIds.has(id)) continue;
+      this.#disposeInfrastructureFire(slot);
+      this.#sceneryFires.delete(id);
+    }
+    for (const prop of burning) {
+      let slot = this.#sceneryFires.get(prop.id);
+      if (!slot) {
+        const diameter = prop.kind === 'timber' ? 0.48 : 0.38;
+        const core = CreateSphere(`scenery-fire-${prop.id}`, { diameter, segments: 6 }, this.scene);
+        core.material = this.#explosions[0]!.core.material;
+        prepareTransient(core);
+        core.setEnabled(true);
+        const emitter = new Vector3();
+        const fire = this.#particles
+          ? sceneryFireSystem(this.scene, this.#particles.glow, `scenery-flame-${prop.id}`, emitter)
+          : undefined;
+        const smoke = this.#particles
+          ? scenerySmokeSystem(this.scene, this.#particles.smoke, `scenery-smoke-${prop.id}`, emitter)
+          : undefined;
+        fire?.start();
+        smoke?.start();
+        slot = { core, emitter, fire, smoke, kind: prop.kind };
+        this.#sceneryFires.set(prop.id, slot);
+      }
+      const { x, y, z } = prop.position;
+      slot.emitter.set(x, y, z);
+      slot.core.position.copyFrom(slot.emitter);
+      const pulse = 0.82 + 0.18 * Math.sin(snapshot.combat.tick * 0.41 + prop.id.length);
+      const width = slot.kind === 'timber' ? 1 : 0.82;
+      slot.core.scaling.set(width * pulse, 1.65 * pulse, width * pulse);
+      slot.core.visibility = 0.9;
+    }
+  }
+
   #activateWreck(targetId: string, position: Readonly<WorldVector3>): void {
     if (!this.#particles) return;
     const slot = this.#particles.wrecks[this.#wreckCursor++ % this.#particles.wrecks.length];
@@ -630,6 +687,12 @@ class BabylonCombatEffects implements CombatEffects {
       setPaused(slot.smoke, paused);
       if (slot.fire) slot.fire.emitRate = mode === 'active' ? 100 : 0;
       if (slot.smoke) slot.smoke.emitRate = mode === 'active' ? 90 : 0;
+    }
+    for (const slot of this.#sceneryFires.values()) {
+      setPaused(slot.fire, paused);
+      setPaused(slot.smoke, paused);
+      if (slot.fire) slot.fire.emitRate = mode === 'active' ? 32 : 0;
+      if (slot.smoke) slot.smoke.emitRate = mode === 'active' ? 22 : 0;
     }
     if (paused) {
       for (const slot of this.#particles.trails) {
@@ -847,6 +910,53 @@ function wreckSmokeSystem(
   system.color1 = new Color4(0.25, 0.23, 0.22, 0.55);
   system.color2 = new Color4(0.4, 0.35, 0.31, 0.38);
   system.colorDead = new Color4(0.36, 0.32, 0.29, 0);
+  return system;
+}
+
+function sceneryFireSystem(
+  scene: Scene,
+  texture: DynamicTexture,
+  name: string,
+  emitter: Vector3,
+): GPUParticleSystem {
+  const system = particleSystem(scene, texture, name, 128);
+  system.emitter = emitter;
+  system.emitRate = 0;
+  system.minLifeTime = 0.18;
+  system.maxLifeTime = 0.55;
+  system.minSize = 0.1;
+  system.maxSize = 0.58;
+  system.minEmitPower = 0.45;
+  system.maxEmitPower = 1.35;
+  system.direction1 = new Vector3(-0.2, 0.55, -0.2);
+  system.direction2 = new Vector3(0.2, 1.1, 0.2);
+  system.color1 = new Color4(1, 0.74, 0.18, 0.95);
+  system.color2 = new Color4(1, 0.18, 0.025, 0.76);
+  system.colorDead = new Color4(0.28, 0.035, 0, 0);
+  system.blendMode = ParticleSystem.BLENDMODE_ADD;
+  return system;
+}
+
+function scenerySmokeSystem(
+  scene: Scene,
+  texture: DynamicTexture,
+  name: string,
+  emitter: Vector3,
+): GPUParticleSystem {
+  const system = particleSystem(scene, texture, name, 192);
+  system.emitter = emitter;
+  system.emitRate = 0;
+  system.minLifeTime = 1.15;
+  system.maxLifeTime = 2.45;
+  system.minSize = 0.32;
+  system.maxSize = 1.38;
+  system.minEmitPower = 0.55;
+  system.maxEmitPower = 1.5;
+  system.direction1 = new Vector3(-0.2, 0.55, -0.2);
+  system.direction2 = new Vector3(0.2, 1.1, 0.2);
+  system.color1 = new Color4(0.19, 0.17, 0.15, 0.56);
+  system.color2 = new Color4(0.37, 0.32, 0.28, 0.44);
+  system.colorDead = new Color4(0.37, 0.33, 0.29, 0);
   return system;
 }
 

@@ -4,6 +4,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
   type ExplosiveSnapshot,
+  type SceneryFireSnapshot,
   type SortieSnapshotV3,
   type HostileProjectileSnapshot,
   type HostileWeaponKind,
@@ -142,7 +143,11 @@ function typedSnapshot(projectiles: readonly HostileProjectileSnapshot[]): Sorti
   };
 }
 
-function explosiveSnapshot(explosives: ExplosiveSnapshot[], tick = 4): SortieSnapshotV3 {
+function explosiveSnapshot(
+  explosives: ExplosiveSnapshot[],
+  tick = 4,
+  sceneryFires?: readonly SceneryFireSnapshot[],
+): SortieSnapshotV3 {
   const legacy = snapshot();
   return {
     ...legacy,
@@ -153,6 +158,9 @@ function explosiveSnapshot(explosives: ExplosiveSnapshot[], tick = 4): SortieSna
       tick,
       projectiles: [],
       explosives: explosives as SortieSnapshotV3['combat']['explosives'],
+      ...(sceneryFires === undefined
+        ? {}
+        : { sceneryFires: sceneryFires as SortieSnapshotV3['combat']['sceneryFires'] }),
     },
   };
 }
@@ -211,6 +219,49 @@ describe('combat effects presentation', () => {
       expect(core.scaling.x).toBeGreaterThan(1.2);
       effects.dispose();
       expect(scene.meshes).toHaveLength(0);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('restores bounded scenery fires at authoritative anchors and follows snapshot relocation', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    let surfaceQueries = 0;
+    const effects = createCombatEffects(scene, () => {
+      surfaceQueries += 1;
+      return 40;
+    });
+    const initial = scene.meshes.length;
+    const fires: SceneryFireSnapshot[] = Array.from({ length: 14 }, (_, index) => ({
+      id: `tree-${index}`,
+      kind: index === 0 ? 'timber' : 'vegetation',
+      position: { x: 4 + index, y: 2 + index * 0.1, z: 8 },
+      ignitedAtTick: 4,
+      expiresAtTick: 604,
+    }));
+    try {
+      effects.consumeFrame(explosiveSnapshot([], 4, fires), []);
+      expect(effects.diagnostics().activeSceneryFires).toBe(12);
+      expect(scene.meshes.length).toBe(initial + 12);
+      const timber = scene.getMeshByName('scenery-fire-tree-0')!;
+      expect(timber.position).toMatchObject({ x: 4, y: 2, z: 8 });
+      expect(surfaceQueries).toBe(0);
+
+      const relocated = [{ ...fires[0]!, position: { x: 7, y: 3.25, z: 9 } }];
+      effects.consumeFrame(explosiveSnapshot([], 5, relocated), []);
+      expect(effects.diagnostics().activeSceneryFires).toBe(1);
+      expect(scene.meshes.length).toBe(initial + 1);
+      expect(timber.position).toMatchObject(relocated[0]!.position);
+      expect(surfaceQueries).toBe(0);
+
+      effects.update(0.5, 'paused');
+      expect(timber.isEnabled()).toBe(true);
+      effects.consumeFrame(explosiveSnapshot([], 604, []), []);
+      expect(effects.diagnostics().activeSceneryFires).toBe(0);
+      expect(scene.meshes.length).toBe(initial);
     } finally {
       effects.dispose();
       scene.dispose();

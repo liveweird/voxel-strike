@@ -31,6 +31,7 @@ import {
 } from './ammo-drop.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
+import { updateSceneryFires } from './scenery-fire.js';
 import { updateThreats } from './threats.js';
 import type {
   CombatConfig,
@@ -107,7 +108,9 @@ export function createCombatSession(
 
   const sessionConfig = cloneCombatConfig(config);
   const combatFormatVersion =
-    definition.explosives === undefined && definition.ammoDrop === undefined
+    definition.explosives === undefined &&
+    definition.ammoDrop === undefined &&
+    sessionConfig.sceneryFire === undefined
       ? sessionConfig.hostileWeapons === undefined
         ? CONTRACT_FORMAT_VERSION
         : HOSTILE_COMBAT_FORMAT_VERSION
@@ -182,6 +185,7 @@ export function createCombatSession(
       .sort((a, b) => a.id.localeCompare(b.id)),
     cargoDrops: cloneCargoDrops(definition.cargoDrops ?? []),
     ammoDrop: createAmmoDrop(definition.ammoDrop, sessionConfig.ammoDrop, playerFlight.tick),
+    ...(sessionConfig.sceneryFire ? { sceneryFires: [] } : {}),
     explosives: [...(definition.explosives ?? [])]
       .map((explosive) => {
         const initialVoxelCount = environment.structureVoxelCount!(explosive.id)!;
@@ -276,6 +280,15 @@ export function createCombatSession(
       advanceProjectiles(state, environment, sessionConfig, emit, commitDestruction);
       processCannon(state, command, environment, sessionConfig, emit, commitDestruction);
       processExplosiveDetonation(state, command.tick, environment, sessionConfig, emit, commitDestruction);
+      if (state.sceneryFires && sessionConfig.sceneryFire) {
+        updateSceneryFires(
+          state.sceneryFires,
+          destructionCommits,
+          command.tick,
+          sessionConfig.sceneryFire,
+          environment,
+        );
+      }
       processRocketLaunch(state, command, environment, sessionConfig, emit);
       updateThreats(state, command.tick, environment, sessionConfig, emit);
       updateCargoDrops(state, environment, sessionConfig, command.tick, destructionCommits);
@@ -879,6 +892,7 @@ function snapshotOf(
             ...explosive,
             position: { ...explosive.position },
           })),
+          ...(state.sceneryFires ? { sceneryFires: state.sceneryFires } : {}),
         }
       : {}),
     status: state.status,
@@ -1197,6 +1211,21 @@ function validateConfig(config: Readonly<CombatConfig>): void {
   validatePlayerDamageByProtection(config.playerDamageByProtection);
   validateExplosiveConfig(config.explosives);
   validateAmmoDropConfig(config.ammoDrop);
+  validateSceneryFireConfig(config.sceneryFire);
+}
+
+function validateSceneryFireConfig(config: CombatConfig['sceneryFire']): void {
+  if (!config) return;
+  if (
+    !Number.isSafeInteger(config.durationTicks) ||
+    config.durationTicks < 1 ||
+    config.durationTicks > MAX_COMBAT_TICKS ||
+    !Number.isSafeInteger(config.maximumActive) ||
+    config.maximumActive < 1 ||
+    config.maximumActive > 12
+  ) {
+    throw new RangeError('Scenery fire tuning requires a bounded duration and 1 to 12 active fires.');
+  }
 }
 
 function validateAmmoDropConfig(config: CombatConfig['ammoDrop']): void {
@@ -1826,6 +1855,7 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
         }
       : {}),
     ...(config.ammoDrop ? { ammoDrop: { ...config.ammoDrop } } : {}),
+    ...(config.sceneryFire ? { sceneryFire: { ...config.sceneryFire } } : {}),
   };
 }
 
