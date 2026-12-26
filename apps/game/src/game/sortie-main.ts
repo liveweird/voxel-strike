@@ -1533,6 +1533,7 @@ if (!disposed) {
       current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION ? current.combat.explosives : [],
       current.combat.supplies,
       runtime.getAirfieldResponse(),
+      current.objectives,
     );
     if (telemetry && work) {
       const { destruction, ...frameWork } = work;

@@ -253,6 +253,33 @@ describe('tactical map viewport', () => {
     expect(canvas.context.ellipses).toHaveLength(ellipseCount);
     expect(canvas.context.arcs.filter((radius) => radius === 6.4)).toHaveLength(highlightCount);
   });
+
+  it('exposes stable structure progress hooks and removes map emphasis when disabled', () => {
+    const canvas = new FakeCanvas();
+    const map = new TacticalMap(canvas as unknown as HTMLCanvasElement);
+
+    map.draw(structureGenerated(), structureSnapshot('pending', 18), 1_000, undefined);
+
+    expect(canvas.dataset).toMatchObject({
+      structureObjectiveId: 'destroy-relay',
+      structureId: 'relay-tower-7',
+      structureKind: 'communications-post',
+      structureStatus: 'pending',
+      structureCompletedCount: '18',
+      structureRequiredCount: '36',
+    });
+    expect(canvas.context.arcs.filter((radius) => radius === 6.4)).toHaveLength(1);
+
+    const highlighted = canvas.context.arcs.filter((radius) => radius === 6.4).length;
+    map.draw(structureGenerated(), structureSnapshot('complete', 36), 1_050, undefined);
+
+    expect(canvas.dataset).toMatchObject({
+      structureStatus: 'complete',
+      structureCompletedCount: '36',
+      structureRequiredCount: '36',
+    });
+    expect(canvas.context.arcs.filter((radius) => radius === 6.4)).toHaveLength(highlighted);
+  });
 });
 
 function viewport(
@@ -354,6 +381,51 @@ function fieldSnapshot(status: 'pending' | 'complete', destroyed = 0): SortieSna
           armor: status === 'complete' ? 0 : 100,
         },
       ],
+      supplies: [],
+    },
+  } as unknown as SortieSnapshot;
+}
+
+function structureGenerated(): SortiePresentation {
+  return {
+    ...generated(),
+    mission: {
+      seed: 1,
+      worldSize: { x: 100, y: 20, z: 100 },
+      extractionPosition: { x: 5, y: 0, z: 5 },
+      objectives: [
+        {
+          id: 'destroy-relay',
+          type: 'destroy-structure',
+          label: 'Disable command post',
+          structureId: 'relay-tower-7',
+          targetKind: 'communications-post',
+          targetPosition: { x: 62, y: 4, z: 37 },
+          initialVoxelCount: 48,
+          requiredRemovedVoxels: 36,
+        },
+      ],
+    },
+  } as unknown as SortiePresentation;
+}
+
+function structureSnapshot(status: 'pending' | 'complete', completedCount: number): SortieSnapshot {
+  return {
+    objectives: [
+      {
+        id: 'destroy-relay',
+        type: 'destroy-structure',
+        status,
+        completedCount,
+        requiredCount: 36,
+        interactionTicks: 0,
+        requiredInteractionTicks: 0,
+      },
+    ],
+    combat: {
+      formatVersion: '2.0.0',
+      flight: { position: { x: 25, y: 5, z: 75 }, yawRadians: 0 },
+      threats: [],
       supplies: [],
     },
   } as unknown as SortieSnapshot;

@@ -2,9 +2,35 @@ import { RIDGE_GENERATOR_VERSION } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
 import { createSortieRuntimeFromDescriptor, type SortiePresentation } from './sortie-replay';
-import { fieldObjectivePresentation, selectWaypoint } from './waypoint-presentation';
+import {
+  fieldObjectivePresentation,
+  selectWaypoint,
+  structureObjectivePresentation,
+} from './waypoint-presentation';
 
 describe('mission waypoint presentation', () => {
+  it('navigates to a named voxel structure until its removal threshold is complete', () => {
+    const generated = structurePresentation();
+    const pending = structureSnapshot('pending', 18);
+
+    expect(selectWaypoint(generated, pending)).toEqual({
+      id: 'relay-tower-7',
+      kind: 'objective',
+      name: 'Disable command post',
+      position: { x: 62, y: 4, z: 37 },
+    });
+    expect(structureObjectivePresentation(generated, pending)).toMatchObject({
+      status: 'pending',
+      completedCount: 18,
+      requiredCount: 36,
+    });
+
+    expect(selectWaypoint(generated, structureSnapshot('complete', 36))).toMatchObject({
+      id: 'extraction',
+      name: 'Extraction',
+    });
+  });
+
   it('identifies the passive required strategic launcher and preserves its equipment name', () => {
     const runtime = createSortieRuntimeFromDescriptor({
       saveFormatVersion: '2.0.0',
@@ -260,3 +286,50 @@ it('guides operations toward the nearest available site and never selects a lock
     position: pickup.pickupPosition,
   });
 }, 30_000);
+
+function structurePresentation(): SortiePresentation {
+  return {
+    mission: {
+      seed: 1,
+      worldSize: { x: 100, y: 20, z: 100 },
+      extractionPosition: { x: 5, y: 2, z: 5 },
+      objectives: [
+        {
+          id: 'destroy-relay',
+          type: 'destroy-structure',
+          label: 'Disable command post',
+          structureId: 'relay-tower-7',
+          targetKind: 'communications-post',
+          targetPosition: { x: 62, y: 4, z: 37 },
+          initialVoxelCount: 48,
+          requiredRemovedVoxels: 36,
+        },
+      ],
+    },
+    combat: { threats: [] },
+  } as unknown as SortiePresentation;
+}
+
+function structureSnapshot(
+  status: 'pending' | 'complete',
+  completedCount: number,
+): Parameters<typeof selectWaypoint>[1] {
+  return {
+    objectives: [
+      {
+        id: 'destroy-relay',
+        type: 'destroy-structure',
+        status,
+        completedCount,
+        requiredCount: 36,
+        interactionTicks: 0,
+        requiredInteractionTicks: 0,
+      },
+    ],
+    combat: {
+      flight: { position: { x: 20, y: 10, z: 20 } },
+      threats: [],
+      supplies: [],
+    },
+  } as unknown as Parameters<typeof selectWaypoint>[1];
+}

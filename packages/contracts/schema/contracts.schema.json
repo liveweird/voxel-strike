@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.8.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.9.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.8.0 adds an optional countermeasure input pulse and version 3 combat state.",
+  "description": "Schema revision 1.9.0 adds authoritative voxel-destruction mission objectives.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -210,6 +210,33 @@
         "requiredCount": { "type": "integer", "minimum": 1, "maximum": 64 }
       }
     },
+    "DestroyStructureObjective": {
+      "description": "Destroys an authored voxel structure by removing a declared number of its initially solid cells.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "label",
+        "structureId",
+        "targetKind",
+        "targetPosition",
+        "initialVoxelCount",
+        "requiredRemovedVoxels"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "destroy-structure" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "structureId": { "$ref": "#/$defs/StableId" },
+        "targetKind": {
+          "enum": ["bridge", "fuel-tank", "communications-post", "radar"]
+        },
+        "targetPosition": { "$ref": "#/$defs/WorldVector3" },
+        "initialVoxelCount": { "$ref": "#/$defs/PositiveSafeInteger" },
+        "requiredRemovedVoxels": { "$ref": "#/$defs/PositiveSafeInteger" }
+      }
+    },
     "RescueObjective": {
       "type": "object",
       "additionalProperties": false,
@@ -251,6 +278,7 @@
     "MissionObjective": {
       "oneOf": [
         { "$ref": "#/$defs/DestroyObjective" },
+        { "$ref": "#/$defs/DestroyStructureObjective" },
         { "$ref": "#/$defs/RescueObjective" },
         { "$ref": "#/$defs/RetrieveObjective" }
       ]
@@ -1161,7 +1189,7 @@
       ],
       "properties": {
         "id": { "$ref": "#/$defs/StableId" },
-        "type": { "enum": ["destroy", "rescue", "retrieve"] },
+        "type": { "enum": ["destroy", "destroy-structure", "rescue", "retrieve"] },
         "status": { "enum": ["pending", "complete"] },
         "completedCount": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "requiredCount": { "$ref": "#/$defs/PositiveSafeInteger" },

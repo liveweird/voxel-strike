@@ -1,5 +1,7 @@
-import type { PlayerResources } from '@voxel-strike/contracts';
+import type { MissionObjective, PlayerResources } from '@voxel-strike/contracts';
 import type { CombatDefinition, SupplyDefinition } from '@voxel-strike/simulation';
+
+const BRIDGE_ROCKET_LOADOUT = 6;
 
 export interface SortieResourceBudget {
   readonly initial: Readonly<PlayerResources>;
@@ -11,6 +13,7 @@ export interface SortieResourceBudget {
 export function applySortieResourceBudget(
   generated: Readonly<CombatDefinition>,
   budget: Readonly<SortieResourceBudget> | undefined,
+  objectives: readonly MissionObjective[] = [],
 ): CombatDefinition {
   if (budget === undefined) return generated;
   const supplies = generated.supplies?.map((supply) => applySupplyBudget(supply, budget));
@@ -19,9 +22,20 @@ export function applySortieResourceBudget(
       throw new RangeError(`Resource budget references missing generated supply ${id}.`);
     }
   }
+  const resources = { ...budget.initial };
+  if (
+    objectives.some(
+      (objective) => objective.type === 'destroy-structure' && objective.targetKind === 'bridge',
+    )
+  ) {
+    resources.rockets = Math.min(
+      budget.capacities.rockets,
+      Math.max(resources.rockets, BRIDGE_ROCKET_LOADOUT),
+    );
+  }
   return {
     ...generated,
-    resources: { ...budget.initial },
+    resources,
     resourceCapacities: { ...budget.capacities },
     ...(supplies === undefined ? {} : { supplies }),
   };

@@ -38,6 +38,7 @@ import { addStrategicFieldBattery } from './strategic-field-battery.js';
 import { addAmmoDrop } from './ammo-drop.js';
 import { addSceneryFireOwnership } from './scenery-fire.js';
 import { addFieldObjective } from './field-objectives.js';
+import { addStructureObjective } from './structure-objectives.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -117,6 +118,7 @@ export const AMMO_DROP_DESERT_FINE_GENERATOR_VERSION = '1.65.0';
 export const SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION = '1.66.0';
 export const COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION = '1.67.0';
 export const FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.68.0';
+export const STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.69.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -189,6 +191,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
   FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+  STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -468,6 +471,7 @@ export function generateSortie(
           version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ||
           version === COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION ||
           version === FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
+          version === STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -608,6 +612,8 @@ function generateSortieInternal(
       return generateAmmoDropDesertFineSortie(seed, materials, version);
     case FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION:
       return generateFieldObjectivesDesertFineSortie(seed, materials);
+    case STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION:
+      return generateStructureObjectivesDesertFineSortie(seed, materials);
     case SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION:
       return generateSceneryFireForestFineSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
@@ -1329,7 +1335,8 @@ type ExpandedGeneratorVersion =
   | typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION
   | typeof SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION
   | typeof COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION
-  | typeof FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
+  | typeof FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION
+  | typeof STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1374,6 +1381,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION ||
     version === COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION ||
     version === FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
+    version === STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1439,6 +1447,13 @@ export function isFieldObjectivesGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION {
   return version === FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the Expanded Desert/Fine profile with exact actor or structure assignments. */
+export function isStructureObjectivesGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION {
+  return version === STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the exact Expanded Forest/Fine damage-triggered scenery-fire profile. */
@@ -2075,6 +2090,36 @@ function generateFieldObjectivesDesertFineSortie(
       source: {
         ...sortie.mission.source,
         generatorVersion: FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+      },
+    },
+  };
+}
+
+/**
+ * Wraps immutable 1.67 content with the published actor assignment on half of
+ * seeds and one authored destructible-structure assignment on the other half.
+ */
+function generateStructureObjectivesDesertFineSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const base = generateAmmoDropDesertFineSortie(
+    seed,
+    materials,
+    COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
+  );
+  const sortie = (seed & 16) === 0 ? addFieldObjective(base) : addStructureObjective(base);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Structure-objective sortie requires a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-v169-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
       },
     },
   };

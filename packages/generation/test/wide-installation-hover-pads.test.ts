@@ -25,7 +25,9 @@ describe('wide installation hover pads', () => {
     'keeps bounded actual pad coverage on Large/Fine seed %i',
     (seed, rescue, retrieve) => {
       const current = generateSortie(seed, '1.59.0');
-      const pickups = current.mission.objectives.filter((objective) => objective.type !== 'destroy');
+      const pickups = current.mission.objectives.filter(
+        (objective) => objective.type === 'rescue' || objective.type === 'retrieve',
+      );
       const moved = pickups.filter(
         (objective) =>
           current.landmarks.find(({ objectiveId }) => objectiveId === objective.id)?.radius === 9.25,
@@ -291,7 +293,8 @@ function installation(kind: 'airfield' | 'base', center: number) {
 
 function pickup(sortie: GeneratedSortie, id: string) {
   const objective = sortie.mission.objectives.find((candidate) => candidate.id === id);
-  if (!objective || objective.type === 'destroy') throw new Error(`Missing pickup ${id}.`);
+  if (!objective || (objective.type !== 'rescue' && objective.type !== 'retrieve'))
+    throw new Error(`Missing pickup ${id}.`);
   return objective.pickupPosition;
 }
 

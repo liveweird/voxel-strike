@@ -131,6 +131,51 @@ describe('contract boundary validation', () => {
     expect(() => assertContract('MissionDefinition', impossibleMission)).toThrow(/requiredCount/);
   });
 
+  it('accepts a bounded voxel-destruction objective', () => {
+    expect(
+      validateContract('MissionDefinition', {
+        ...mission,
+        objectives: [
+          {
+            id: 'demolish-bridge',
+            type: 'destroy-structure',
+            label: 'Demolish the bridge',
+            structureId: 'river-bridge',
+            targetKind: 'bridge',
+            targetPosition: { x: 48, y: 6, z: 48 },
+            initialVoxelCount: 240,
+            requiredRemovedVoxels: 180,
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
+
+  it.each([
+    ['missing label', { label: undefined }],
+    ['unsupported target kind', { targetKind: 'bunker' }],
+    ['zero initial count', { initialVoxelCount: 0 }],
+    ['unsafe required count', { requiredRemovedVoxels: Number.MAX_SAFE_INTEGER + 1 }],
+    ['threshold above initial count', { initialVoxelCount: 100, requiredRemovedVoxels: 101 }],
+    ['out-of-bounds target', { targetPosition: { x: -1, y: 6, z: 48 } }],
+  ])('rejects a destroy-structure objective with %s', (_label, override) => {
+    const objective = {
+      id: 'demolish-bridge',
+      type: 'destroy-structure',
+      label: 'Demolish the bridge',
+      structureId: 'river-bridge',
+      targetKind: 'bridge',
+      targetPosition: { x: 48, y: 6, z: 48 },
+      initialVoxelCount: 240,
+      requiredRemovedVoxels: 180,
+      ...override,
+    };
+    if ('label' in override && override.label === undefined) delete (objective as { label?: string }).label;
+    const invalidMission = { ...mission, objectives: [objective] };
+
+    expect(validateContract('MissionDefinition', invalidMission)).toBe(false);
+  });
+
   it('rejects duplicate objective identities in the same sortie', () => {
     const duplicateMission = { ...mission, objectives: [...mission.objectives, mission.objectives[0]] };
 

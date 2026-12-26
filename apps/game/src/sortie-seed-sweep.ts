@@ -3,13 +3,19 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute } from 'node:path';
 import process from 'node:process';
 
-import { validateContract, type Difficulty, type SortieSnapshot } from '@voxel-strike/contracts';
+import {
+  validateContract,
+  type DestroyStructureObjective,
+  type Difficulty,
+  type SortieSnapshot,
+} from '@voxel-strike/contracts';
 import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
   isCountermeasuresGenerator,
   isFieldObjectivesGenerator,
+  isStructureObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -83,6 +89,7 @@ interface SweepCaseResult {
     readonly targetIds: readonly string[];
     readonly completedCount: number;
   };
+  readonly structureAssignment?: StructureSweepEvidence;
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
   readonly pickupPads?: readonly ExpandedWideHoverPadSweepEvidence[];
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
@@ -92,6 +99,17 @@ interface SweepCaseResult {
     readonly removedCells: number;
   };
   readonly strategicBattery?: StrategicBatterySweepEvidence;
+}
+
+interface StructureSweepEvidence {
+  readonly kind: DestroyStructureObjective['targetKind'];
+  readonly id: string;
+  readonly label: string;
+  readonly structureId: string;
+  readonly initialVoxelCount: number;
+  readonly remainingVoxelCount: number;
+  readonly requiredRemovedVoxels: number;
+  readonly completedCount: number;
 }
 
 interface SweepFailure {
@@ -145,6 +163,7 @@ for (const seed of options.seeds) {
         ? runtime.generated.structures.filter(({ id }) => id.startsWith('large-checkpoint-'))
         : undefined;
       const ammoDrop = 'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined;
+      const structureAssignment = structureSweepEvidence(runtime, snapshot);
       const result: SweepCaseResult = {
         seed,
         difficulty,
@@ -178,10 +197,12 @@ for (const seed of options.seeds) {
               },
             }
           : {}),
+        ...(structureAssignment ? { structureAssignment } : {}),
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
         isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
         isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
         isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+        isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
@@ -367,6 +388,7 @@ function validateCompletedResult(
 ): string | undefined {
   const { descriptor, generated } = runtime;
   const hasFieldObjectives = isFieldObjectivesGenerator(descriptor.generatorVersion);
+  const hasStructureObjectives = isStructureObjectivesGenerator(descriptor.generatorVersion);
   const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(descriptor.generatorVersion);
   if (
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
@@ -384,7 +406,11 @@ function validateCompletedResult(
   }
   if (!validateContract('SortieSnapshot', snapshot)) return 'Final sortie snapshot failed its contract.';
   if (result.status !== 'succeeded') {
-    return `Reference pilot ended ${result.status} at tick ${result.ticks} (${result.failureReason ?? 'no reason'}).`;
+    const structure = result.structureAssignment;
+    const progress = structure
+      ? ` ${structure.structureId}: ${structure.completedCount}/${structure.requiredRemovedVoxels} voxels removed toward completion.`
+      : '';
+    return `Reference pilot ended ${result.status} at tick ${result.ticks} (${result.failureReason ?? 'no reason'}).${progress}`;
   }
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
@@ -392,23 +418,36 @@ function validateCompletedResult(
   if (
     (isAmmoDropGenerator(descriptor.generatorVersion) ||
       isCountermeasuresGenerator(descriptor.generatorVersion) ||
-      hasFieldObjectives) &&
+      hasFieldObjectives ||
+      hasStructureObjectives) &&
     result.ammoDrop === undefined
   ) {
     return 'Missing ammo-drop lifecycle evidence.';
   }
   if (
-    (isCountermeasuresGenerator(descriptor.generatorVersion) || hasFieldObjectives) &&
+    (isCountermeasuresGenerator(descriptor.generatorVersion) ||
+      hasFieldObjectives ||
+      hasStructureObjectives) &&
     !('countermeasures' in snapshot.combat && snapshot.combat.countermeasures)
   ) {
     return 'Missing countermeasure state on the completed sortie.';
   }
   if (
-    hasFieldObjectives &&
+    (hasFieldObjectives || (hasStructureObjectives && !result.structureAssignment)) &&
     (!result.fieldAssignment ||
       result.fieldAssignment.completedCount !== result.fieldAssignment.targetIds.length)
   ) {
     return 'The field assignment must complete its entire named target roster.';
+  }
+  if (hasStructureObjectives && result.structureAssignment) {
+    const target = result.structureAssignment;
+    if (result.fieldAssignment) return 'Expected exactly one field assignment.';
+    if (
+      target.completedCount !== target.requiredRemovedVoxels ||
+      target.initialVoxelCount - target.remainingVoxelCount < target.requiredRemovedVoxels
+    ) {
+      return `Structure assignment ${target.structureId} must reach its owned voxel damage threshold.`;
+    }
   }
   if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
     const batteryIssue =
@@ -433,6 +472,7 @@ function validateCompletedResult(
     isAmmoDropGenerator(descriptor.generatorVersion) ||
     isCountermeasuresGenerator(descriptor.generatorVersion) ||
     hasFieldObjectives ||
+    hasStructureObjectives ||
     isSceneryFireGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
@@ -454,6 +494,31 @@ function validateCompletedResult(
     return `Only ${result.disabledThreats}/${result.threatsTotal} threats were disabled.`;
   }
   return undefined;
+}
+
+function structureSweepEvidence(
+  runtime: SortieRuntime,
+  snapshot: SortieSnapshot,
+): StructureSweepEvidence | undefined {
+  const { mission, world, structures } = runtime.generated;
+  const objective = mission.objectives.find((candidate) => candidate.type === 'destroy-structure');
+  if (!objective) return undefined;
+  const owned = structures.find(({ id }) => id === objective.structureId);
+  const progress = snapshot.objectives.find(({ id }) => id === objective.id);
+  if (!owned || !progress) throw new Error(`Missing owned target or progress for ${objective.structureId}.`);
+  const remainingVoxelCount = owned.cells.filter(({ x, y, z }) =>
+    world.isSolidMaterial(world.getVoxel(x, y, z)),
+  ).length;
+  return {
+    kind: objective.targetKind,
+    id: objective.id,
+    label: objective.label,
+    structureId: objective.structureId,
+    initialVoxelCount: objective.initialVoxelCount,
+    remainingVoxelCount,
+    requiredRemovedVoxels: objective.requiredRemovedVoxels,
+    completedCount: progress.completedCount,
+  };
 }
 
 function hasExpandedInstallationHoverPads(version: SortieGeneratorVersion): boolean {

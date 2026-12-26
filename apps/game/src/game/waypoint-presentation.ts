@@ -21,6 +21,32 @@ export interface FieldObjectivePresentation {
   readonly liveTargets: readonly SortieSnapshot['combat']['threats'][number][];
 }
 
+export interface StructureObjectivePresentation {
+  readonly objective: Extract<
+    SortiePresentation['mission']['objectives'][number],
+    { type: 'destroy-structure' }
+  >;
+  readonly status: SortieSnapshot['objectives'][number]['status'];
+  readonly completedCount: number;
+  readonly requiredCount: number;
+}
+
+/** Resolve the authored voxel target against its authoritative destruction progress. */
+export function structureObjectivePresentation(
+  generated: SortiePresentation,
+  snapshot: SortieSnapshot,
+): StructureObjectivePresentation | undefined {
+  const objective = generated.mission.objectives.find((candidate) => candidate.type === 'destroy-structure');
+  if (objective?.type !== 'destroy-structure') return undefined;
+  const progress = snapshot.objectives.find(({ id }) => id === objective.id);
+  return {
+    objective,
+    status: progress?.status ?? 'pending',
+    completedCount: progress?.completedCount ?? 0,
+    requiredCount: progress?.requiredCount ?? objective.requiredRemovedVoxels,
+  };
+}
+
 /** Resolve the assigned objective against the live authoritative combat roster. */
 export function fieldObjectivePresentation(
   generated: SortiePresentation,
@@ -58,9 +84,24 @@ function fieldTargetName(
 
 /** Select the next required mission location for both HUD navigation and map emphasis. */
 export function selectWaypoint(generated: SortiePresentation, snapshot: SortieSnapshot): SelectedWaypoint {
+  const structure = generated.mission.objectives.find(
+    (objective) =>
+      objective.type === 'destroy-structure' &&
+      snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete',
+  );
+  if (structure?.type === 'destroy-structure') {
+    return {
+      id: structure.structureId,
+      kind: 'objective',
+      name: structure.label,
+      position: structure.targetPosition,
+    };
+  }
   const flight = snapshot.combat.flight.position;
   const operations = generated.mission.objectives.some(
-    (objective) => objective.type !== 'destroy' && objective.prerequisiteIds !== undefined,
+    (objective) =>
+      (objective.type === 'rescue' || objective.type === 'retrieve') &&
+      objective.prerequisiteIds !== undefined,
   );
   const candidates: SelectedWaypoint[] = [];
   const distance = (position: Readonly<WorldVector3>): number =>
@@ -102,7 +143,7 @@ export function selectWaypoint(generated: SortiePresentation, snapshot: SortieSn
           position: target.position,
         });
       }
-    } else {
+    } else if (objective.type === 'rescue' || objective.type === 'retrieve') {
       candidates.push({
         id: objective.id,
         kind: 'objective',

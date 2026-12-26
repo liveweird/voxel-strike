@@ -36,8 +36,13 @@ interface MutableMissionState {
   extractionTicks: number;
 }
 
+/** Flight surface plus optional authoritative ownership counts for voxel objectives. */
+export interface MissionEnvironment extends FlightEnvironment {
+  readonly structureVoxelCount?: (id: string) => number | undefined;
+}
+
 export type ObjectiveAvailabilityInput =
-  | { readonly type: 'destroy' }
+  | { readonly type: 'destroy' | 'destroy-structure' }
   | {
       readonly type: 'rescue' | 'retrieve';
       readonly prerequisiteIds?: readonly string[];
@@ -50,7 +55,8 @@ export function isObjectiveAvailable(
   objective: ObjectiveAvailabilityInput,
   progress: readonly ObjectiveAvailabilityProgress[],
 ): boolean {
-  if (objective.type === 'destroy' || objective.prerequisiteIds === undefined) return true;
+  if (objective.type !== 'rescue' && objective.type !== 'retrieve') return true;
+  if (objective.prerequisiteIds === undefined) return true;
   return objective.prerequisiteIds.every((id) =>
     progress.some((candidate) => candidate.id === id && candidate.status === 'complete'),
   );
@@ -60,7 +66,7 @@ export function isObjectiveAvailable(
 export function createSortieSession(
   definition: MissionDefinition,
   combat: CombatSession,
-  environment: FlightEnvironment,
+  environment: MissionEnvironment,
   tuning: Readonly<MissionConfig> = DEFAULT_MISSION_CONFIG,
 ): SortieSession {
   const mission = structuredClone(definition);
@@ -72,7 +78,9 @@ export function createSortieSession(
   validateMissionEnvironment(mission, initialCombat, environment);
   validateDestroyReferences(mission, initialCombat);
   const hasObjectivePrerequisites = mission.objectives.some(
-    (objective) => objective.type !== 'destroy' && objective.prerequisiteIds !== undefined,
+    (objective) =>
+      (objective.type === 'rescue' || objective.type === 'retrieve') &&
+      objective.prerequisiteIds !== undefined,
   );
 
   const state: MutableMissionState = {
@@ -175,6 +183,18 @@ function initialProgress(
     };
   }
 
+  if (objective.type === 'destroy-structure') {
+    return {
+      id: objective.id,
+      type: objective.type,
+      status: 'pending',
+      completedCount: 0,
+      requiredCount: objective.requiredRemovedVoxels,
+      interactionTicks: 0,
+      requiredInteractionTicks: 0,
+    };
+  }
+
   return {
     id: objective.id,
     type: objective.type,
@@ -191,12 +211,18 @@ function updateObjective(
   objective: MissionObjective,
   combat: CombatSnapshot,
   command: SortieCommand,
-  environment: FlightEnvironment,
+  environment: MissionEnvironment,
   clearance: number,
   config: Readonly<MissionConfig>,
 ): boolean {
   if (objective.type === 'destroy') {
     progress.completedCount = destroyedTargetCount(objective, combat);
+    if (progress.completedCount === progress.requiredCount) progress.status = 'complete';
+    return progress.status === 'complete';
+  }
+
+  if (objective.type === 'destroy-structure') {
+    progress.completedCount = removedStructureVoxelCount(objective, environment);
     if (progress.completedCount === progress.requiredCount) progress.status = 'complete';
     return progress.status === 'complete';
   }
@@ -224,11 +250,29 @@ function destroyedTargetCount(
   );
 }
 
+function removedStructureVoxelCount(
+  objective: Extract<MissionObjective, { type: 'destroy-structure' }>,
+  environment: MissionEnvironment,
+): number {
+  const remaining = environment.structureVoxelCount?.(objective.structureId);
+  if (!Number.isSafeInteger(remaining) || remaining === undefined || remaining < 0) {
+    throw new RangeError(
+      `Structure objective ${objective.id} requires a nonnegative authoritative voxel count for ${objective.structureId}.`,
+    );
+  }
+  if (remaining > objective.initialVoxelCount) {
+    throw new RangeError(
+      `Structure ${objective.structureId} voxel count ${remaining} exceeds its declared initial count ${objective.initialVoxelCount}.`,
+    );
+  }
+  return Math.min(objective.requiredRemovedVoxels, objective.initialVoxelCount - remaining);
+}
+
 function stableInteraction(
   combat: CombatSnapshot,
   command: SortieCommand,
   target: Readonly<WorldVector3>,
-  environment: FlightEnvironment,
+  environment: MissionEnvironment,
   clearance: number,
   config: Readonly<MissionConfig>,
 ): boolean {
@@ -265,7 +309,7 @@ function validateDestroyReferences(mission: MissionDefinition, combat: CombatSna
 function validateMissionEnvironment(
   mission: MissionDefinition,
   combat: CombatSnapshot,
-  environment: FlightEnvironment,
+  environment: MissionEnvironment,
 ): void {
   const { bounds } = environment;
   if (
@@ -287,7 +331,7 @@ function validateMissionEnvironment(
   const groundTargets = [
     mission.extractionPosition,
     ...mission.objectives.flatMap((objective) =>
-      objective.type === 'destroy' ? [] : [objective.pickupPosition],
+      objective.type === 'rescue' || objective.type === 'retrieve' ? [objective.pickupPosition] : [],
     ),
   ];
   for (const target of groundTargets) {
@@ -300,6 +344,25 @@ function validateMissionEnvironment(
     const water = environment.waterLevel?.(target.x, target.z);
     if (water !== undefined && surface < water) {
       throw new RangeError('Mission pickup and extraction positions must start on dry ground.');
+    }
+  }
+  for (const objective of mission.objectives) {
+    if (objective.type !== 'destroy-structure') continue;
+    const initialVoxelCount = environment.structureVoxelCount?.(objective.structureId);
+    if (initialVoxelCount === undefined) {
+      throw new RangeError(
+        `Structure objective ${objective.id} references unknown structure ${objective.structureId}.`,
+      );
+    }
+    if (!Number.isSafeInteger(initialVoxelCount) || initialVoxelCount <= 0) {
+      throw new RangeError(
+        `Structure objective ${objective.id} requires a positive safe authoritative voxel count.`,
+      );
+    }
+    if (initialVoxelCount !== objective.initialVoxelCount) {
+      throw new RangeError(
+        `Structure objective ${objective.id} declares ${objective.initialVoxelCount} initial voxels but ${objective.structureId} has ${initialVoxelCount}.`,
+      );
     }
   }
 }

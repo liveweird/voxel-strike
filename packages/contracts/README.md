@@ -20,7 +20,7 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
 - `MaterialDefinition` assigns voxel IDs `1..255`; ID `0` is reserved for empty space. It also
   defines solidity, normalized blast resistance, and a linear RGBA fallback color.
 - `MissionDefinition` describes a deterministic authored or seeded desert or forest sortie, its voxel
-  dimensions, spawn and extraction positions, and destroy, rescue, or retrieve objectives. Objectives
+  dimensions, spawn and extraction positions, and destroy, destroy-structure, rescue, or retrieve objectives. Objectives
   may carry a display label. Rescue and retrieve objectives may depend on one or more destroy
   objectives, which gates their interaction until every prerequisite is complete. A
   seeded source identifies the exact generator and semantic version; an authored source
@@ -39,7 +39,7 @@ Internal code should use the narrowed TypeScript types without repeatedly valida
   needed by combat presentation while `CombatSnapshot` composes them with the flight snapshot.
 - `CombatEvent` is a dedicated discriminated union for weapon fire, impact, damage, actor
   destruction, supply collection, and sortie failure. It does not extend or replace `GameEvent`.
-- `ObjectiveProgress` records count and interaction progress for one destroy, rescue, or retrieve
+- `ObjectiveProgress` records count and interaction progress for one destroy, destroy-structure, rescue, or retrieve
   objective. `SortieSnapshot` wraps combat state with mission identity, objective progress,
   extraction progress, and the active, failed, or succeeded sortie status.
 - `SortieEvent` unifies `CombatEvent`, the existing `ObjectiveCompleted`, and the additive
@@ -71,8 +71,9 @@ as a loaded mission, replay command stream, worker message, or network payload.
 
 Mission validation also enforces rules that JSON Schema cannot express directly: objective IDs
 are unique within a sortie, objective prerequisites reference destroy objectives in the same sortie,
-a destroy objective cannot require more targets than it declares, and
-spawn, extraction, rescue, and retrieval positions lie within the half-open world bounds
+a destroy objective cannot require more targets than it declares, a destroy-structure objective
+cannot require more removed voxels than its declared initial count, and spawn, extraction, rescue,
+retrieval, and structure-target positions lie within the half-open world bounds
 `[0,size.x) x [0,size.y) x [0,size.z)`.
 
 A combat snapshot with `status: "active"` must have a null `failureReason`; a snapshot with
@@ -81,7 +82,7 @@ the same deterministic `(tick, sequence)` ordering convention as game events. Ev
 responsible for assigning a unique sequence within each tick.
 
 Objective count and interaction progress never exceed their required values. An objective is
-`complete` exactly when its completed count reaches its required count. Destroy objectives have no
+`complete` exactly when its completed count reaches its required count. Destroy and destroy-structure objectives have no
 interaction timer; rescue and retrieve objectives each represent one target and require a positive
 interaction duration. Objective IDs are unique within a sortie snapshot.
 
@@ -112,7 +113,7 @@ sorties contain active combat state.
 
 ## Versioning and generation
 
-The package follows repository SemVer. Schema revision `1.8.0` adds the optional countermeasure pulse and version `3.0.0` combat state. That state includes the charge reserve, cooldown, incoming guided missile count and at most one decoy with its active projectile IDs. Save format `2.0.0` records the pulse through the existing canonical command runs. Schema revisions `1.7.0` and `1.6.0` add optional scenery fire and parachute ammo lifecycle state to format `3.0.0` combat snapshots. Historical generator and rules pairs omit these fields. Schema revision `1.5.0` adds optional mission objective labels and destroy-objective prerequisites for rescue and retrieve objectives without changing serialized format identities. Schema revision `1.4.0` adds format `3.0.0` combat and sortie snapshots with authoritative explosive-infrastructure state, plus versioned ignition and detonation events. Revision `1.3.0` extended the mission biome enum with `forest`; serialized payload formats remained unchanged. Revision `1.2.0` added typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. Format `2.0.0` combat and sortie snapshots carry typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, nested flight snapshots, and sortie save versions retain their published identities. Sortie saves use their
+The package follows repository SemVer. Schema revision `1.9.0` adds destroy-structure objectives whose progress is derived from authoritative live voxel ownership without changing mission, snapshot, or save format identities. Schema revision `1.8.0` adds the optional countermeasure pulse and version `3.0.0` combat state. That state includes the charge reserve, cooldown, incoming guided missile count and at most one decoy with its active projectile IDs. Save format `2.0.0` records the pulse through the existing canonical command runs. Schema revisions `1.7.0` and `1.6.0` add optional scenery fire and parachute ammo lifecycle state to format `3.0.0` combat snapshots. Historical generator and rules pairs omit these fields. Schema revision `1.5.0` adds optional mission objective labels and destroy-objective prerequisites for rescue and retrieve objectives without changing serialized format identities. Schema revision `1.4.0` adds format `3.0.0` combat and sortie snapshots with authoritative explosive-infrastructure state, plus versioned ignition and detonation events. Revision `1.3.0` extended the mission biome enum with `forest`; serialized payload formats remained unchanged. Revision `1.2.0` added typed hostile weapons. Serialized payloads separately carry `formatVersion`. The original combat and sortie snapshots and weapon-fire/impact events accept format `1.0.0` exactly. Format `2.0.0` combat and sortie snapshots carry typed hostile projectile kinds, and typed hostile launch and impact events use `2.0.0`. Hostile impacts identify the original shooter and projectile. Commands, unrelated event payloads, nested flight snapshots, and sortie save versions retain their published identities. Sortie saves use their
 own format evolution: strict legacy `1.0.0` and current `2.0.0` variants are discriminated by
 `formatVersion`; unknown versions and fields are rejected. Generator and rules versions remain
 Semantic Versions that identify deterministic source behavior, not save-schema versions. Breaking field changes require a new format and an explicit migration. Optional derived snapshot fields may use a compatible schema revision when historical rules continue to emit exactly their published state.

@@ -216,7 +216,7 @@ export function createSortieVisuals(
   }
 
   for (const objective of generated.mission.objectives) {
-    if (objective.type === 'destroy') continue;
+    if (objective.type !== 'rescue' && objective.type !== 'retrieve') continue;
     const position = objective.pickupPosition;
     const groundY = queryGround(generated, position.x, position.z, position.y);
     const view = createObjective(

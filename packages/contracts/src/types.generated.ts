@@ -14,7 +14,11 @@ export type MissionSource = SeededMissionSource | AuthoredMissionSource;
  * Semantic version identifying immutable generator behavior or authored content.
  */
 export type SemanticVersion = string;
-export type MissionObjective = DestroyObjective | RescueObjective | RetrieveObjective;
+export type MissionObjective = DestroyObjective | DestroyStructureObjective | RescueObjective | RetrieveObjective;
+/**
+ * Positive integer representable exactly by JavaScript and JSON consumers.
+ */
+export type PositiveSafeInteger = number;
 /**
  * Monotonic 60 Hz simulation tick, starting at zero.
  */
@@ -72,10 +76,6 @@ export type NullableStableId = StableId | null;
  */
 export type ImpactEvent = ImpactEventV1 | HostileImpactEvent;
 /**
- * Positive integer representable exactly by JavaScript and JSON consumers.
- */
-export type PositiveSafeInteger = number;
-/**
  * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
  */
 export type SortieSnapshot = SortieSnapshotV1 | SortieSnapshotV2 | SortieSnapshotV3;
@@ -106,7 +106,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.8.0 adds an optional countermeasure input pulse and version 3 combat state.
+ * Schema revision 1.9.0 adds authoritative voxel-destruction mission objectives.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -212,6 +212,19 @@ export interface DestroyObjective {
    */
   targetIds: [StableId, ...StableId[]];
   requiredCount: number;
+}
+/**
+ * Destroys an authored voxel structure by removing a declared number of its initially solid cells.
+ */
+export interface DestroyStructureObjective {
+  id: StableId;
+  type: 'destroy-structure';
+  label: string;
+  structureId: StableId;
+  targetKind: 'bridge' | 'fuel-tank' | 'communications-post' | 'radar';
+  targetPosition: WorldVector3;
+  initialVoxelCount: PositiveSafeInteger;
+  requiredRemovedVoxels: PositiveSafeInteger;
 }
 export interface RescueObjective {
   id: StableId;
@@ -849,7 +862,7 @@ export interface InfrastructureDetonatedEvent {
  */
 export interface ObjectiveProgress {
   id: StableId;
-  type: 'destroy' | 'rescue' | 'retrieve';
+  type: 'destroy' | 'destroy-structure' | 'rescue' | 'retrieve';
   status: 'pending' | 'complete';
   completedCount: NonnegativeSafeInteger;
   requiredCount: PositiveSafeInteger;
