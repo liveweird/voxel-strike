@@ -62,6 +62,7 @@ export {
   EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
@@ -83,9 +84,11 @@ export {
   isExpandedForestWideHoverPadsGenerator,
   isExpandedDesertExtraFineWideHoverPadsGenerator,
   isExpandedForestExtraFineWideHoverPadsGenerator,
+  isAmmoDropGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
+export { addAmmoDrop } from './ammo-drop.js';
 export { addAirfieldResponse } from './airfield-response.js';
 export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';

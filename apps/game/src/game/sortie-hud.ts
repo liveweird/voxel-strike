@@ -1,4 +1,8 @@
-import { SIMULATION_TICKS_PER_SECOND, type SortieSnapshot } from '@voxel-strike/contracts';
+import {
+  SIMULATION_TICKS_PER_SECOND,
+  type AmmoDropSnapshot,
+  type SortieSnapshot,
+} from '@voxel-strike/contracts';
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
@@ -27,6 +31,38 @@ export interface AirfieldHudCue {
   readonly phase: AirfieldResponseSnapshot['phase'];
   readonly text: string;
   readonly announcement: string;
+}
+
+export function ammoDropHudText(drop: Readonly<AmmoDropSnapshot>, tick: number): string {
+  const seconds = Math.ceil(Math.max(0, (drop.phaseEndsAtTick ?? tick) - tick) / SIMULATION_TICKS_PER_SECOND);
+  const remaining = drop.deliveriesTotal - drop.deliveriesCollected;
+  switch (drop.phase) {
+    case 'waiting':
+      return `Ammo drop · In ${seconds} s · ${remaining} left`;
+    case 'descending':
+      return `Ammo drop · Descending · ${seconds} s`;
+    case 'ready':
+      return `Ammo drop · Ready · ${remaining} left`;
+    case 'delayed':
+      return `Ammo drop · Landing blocked · Retry in ${seconds} s`;
+    case 'exhausted':
+      return 'Ammo drop · Reserve exhausted';
+  }
+}
+
+export function ammoDropAnnouncement(phase: AmmoDropSnapshot['phase']): string {
+  switch (phase) {
+    case 'descending':
+      return 'Ammunition drop descending.';
+    case 'ready':
+      return 'Ammunition drop ready for recovery.';
+    case 'delayed':
+      return 'Ammunition drop delayed. Landing zone blocked.';
+    case 'exhausted':
+      return 'Ammunition drop reserve exhausted.';
+    case 'waiting':
+      return '';
+  }
 }
 
 export function airfieldHudCue(response: AirfieldResponseSnapshot): AirfieldHudCue {
@@ -114,7 +150,10 @@ export class SortieHud {
   readonly #resourceAdvisoryArrow = getElement('resource-advisory-arrow');
   readonly #resourceAdvisoryDistance = getElement('resource-advisory-distance');
   readonly #airfieldStatus = createAirfieldStatus();
+  readonly #ammoDropStatus = getElement('ammo-drop-status');
+  readonly #ammoDropLive = getElement('ammo-drop-live');
   #lastAirfieldPhase: AirfieldResponseSnapshot['phase'] | undefined;
+  #lastAmmoDropPhase: AmmoDropSnapshot['phase'] | undefined;
 
   reset(generated: SortiePresentation): void {
     this.#rows.clear();
@@ -184,6 +223,7 @@ export class SortieHud {
     this.#status.dataset.seed = String(generated.mission.seed);
     this.#setResourceAdvisory(undefined);
     this.#setAirfieldResponse(undefined);
+    this.#setAmmoDrop(undefined, 0);
   }
 
   update(
@@ -232,6 +272,10 @@ export class SortieHud {
     this.#removed.dataset.removedVoxels = String(removedVoxels);
     this.#setResourceAdvisory(resourceAdvisory, flight.position, basis);
     this.#setAirfieldResponse(airfieldResponse);
+    this.#setAmmoDrop(
+      'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined,
+      snapshot.combat.tick,
+    );
 
     for (const objective of snapshot.objectives) {
       const definition = generated.mission.objectives.find(({ id }) => id === objective.id);
@@ -391,6 +435,27 @@ export class SortieHud {
     if (this.#lastAirfieldPhase !== cue.phase) {
       this.#airfieldStatus.live.textContent = cue.announcement;
       this.#lastAirfieldPhase = cue.phase;
+    }
+  }
+
+  #setAmmoDrop(drop: Readonly<AmmoDropSnapshot> | undefined, tick: number): void {
+    this.#ammoDropStatus.hidden = drop === undefined;
+    this.#ammoDropStatus.dataset.ammoDropPhase = drop?.phase ?? '';
+    this.#ammoDropStatus.dataset.ammoDropPosition = drop
+      ? [drop.position.x, drop.position.y, drop.position.z].join(',')
+      : '';
+    this.#ammoDropStatus.dataset.ammoDropCollected = String(drop?.deliveriesCollected ?? 0);
+    this.#ammoDropStatus.dataset.ammoDropRemaining = String(
+      drop ? drop.deliveriesTotal - drop.deliveriesCollected : 0,
+    );
+    const text = drop ? ammoDropHudText(drop, tick) : '';
+    if (this.#ammoDropStatus.textContent !== text) this.#ammoDropStatus.textContent = text;
+    if (!drop) {
+      this.#ammoDropLive.textContent = '';
+      this.#lastAmmoDropPhase = undefined;
+    } else if (drop.phase !== this.#lastAmmoDropPhase) {
+      this.#ammoDropLive.textContent = ammoDropAnnouncement(drop.phase);
+      this.#lastAmmoDropPhase = drop.phase;
     }
   }
 }

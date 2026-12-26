@@ -8,6 +8,7 @@ import {
 import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation';
 import {
   isAirfieldResponseGenerator,
+  isAmmoDropGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
@@ -84,6 +85,7 @@ export function flyReferenceSortie(
     isExpandedForestWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isExpandedDesertExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isExpandedForestExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
+    isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);
@@ -188,6 +190,7 @@ function flyOperationsReferenceSortie(
   readonly metrics: ReferenceSortieMetrics;
 } {
   const combatConfig = resolveSortieRules(runtime.descriptor).combat;
+  const ammoDropId = runtime.generated.combat.ammoDrop?.id;
   const protectionById = new Map(
     (runtime.generated.combat.threats ?? []).map(({ id, protectionClass }) => [id, protectionClass]),
   );
@@ -289,7 +292,10 @@ function flyOperationsReferenceSortie(
       checkpointThreat === undefined &&
       shouldResupply(snapshot.combat.resources, heavyThreatRemains)
         ? nearest(
-            snapshot.combat.supplies.filter(({ collected }) => !collected),
+            snapshot.combat.supplies.filter(
+              ({ id, collected }) =>
+                !collected && (id !== ammoDropId || snapshot.combat.resources.fuelTicks > 3_600),
+            ),
             position,
           )
         : undefined;

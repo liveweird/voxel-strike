@@ -434,6 +434,16 @@ button:disabled {
   font-size: 10px;
   text-align: right;
 }
+#ammo-drop-status {
+  margin: 7px 0 0;
+  color: #b8fff0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+#ammo-drop-status[hidden] {
+  display: none;
+}
 .instrument-footer {
   display: flex;
   flex-wrap: wrap;

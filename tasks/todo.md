@@ -360,10 +360,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Profile the latest woodland and large desert fixtures with repeatable reference and stress paths, quantify the largest CPU work, and compare the candidate against the same workload.
   - Evidence: 24 paired CPU runs, exact voxel geometry and Havok behavior tests, and four native 1080p traversals with matching voxel blasts, complete geometry admission and collider cleanup. The faster woodland diagnostic reduced CPU sync p99 from 11.43 to 5.73 ms. [Evidence](../docs/performance-results/2026-12-26-v055-terrain-traversal/README.md). Ordinary large-sortie performance and playtesting remain open under VS-007 and VS-031.
 
-- [ ] **6.50 Renewable parachute ammo (VS-038, v0.56)**
+- [x] **6.50 Renewable parachute ammo (VS-038, v0.56)**
   - Define the drop zone, cycle, reserve and availability contract. Test countdown, inbound, ready and exhausted transitions, cap enforcement and replay between rounds.
   - Integrate a marked Expanded drop zone, support-checked landing, parachute view and HUD guidance. Test pickup and repeat delivery through ordinary browser hover after running low on cannon rounds and rockets.
   - Calibrate across reference sorties and difficulty. Verify Standard can complete a representative sortie while using a replacement drop.
+  - All 24 reference sorties passed. Seed 42 depleted cannon and rockets, restored the replacement schedule and extracted after collecting a second crate. Chromium verified descent, collection and a repeated pickup after reload. [Evidence](../docs/performance-results/2026-12-26-v056-ammo-drop/README.md).
 
 - [ ] **6.51 Damage-triggered fire (VS-039, v0.57)**
   - Tag authored timber and vegetation explicitly. Ignite surviving owned material from committed damage and expose bounded fixed-tick fire state to the existing effects adapter.

@@ -1,6 +1,7 @@
 import {
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
   type SortieSnapshot,
+  type AmmoDropSnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
@@ -48,6 +49,21 @@ export interface AirfieldMapCue {
   readonly color: string;
   readonly label: string;
   readonly filled: boolean;
+}
+
+export function ammoDropMapCue(phase: AmmoDropSnapshot['phase']): CargoMapCue {
+  switch (phase) {
+    case 'waiting':
+      return { color: '#f7d686', label: 'D', filled: false };
+    case 'descending':
+      return { color: '#b8fff0', label: '↓', filled: true };
+    case 'ready':
+      return { color: '#93d2c2', label: 'A', filled: true };
+    case 'delayed':
+      return { color: '#ffad62', label: '!', filled: false };
+    case 'exhausted':
+      return { color: '#817f73', label: '×', filled: false };
+  }
 }
 
 export function airfieldMapCue(phase: AirfieldResponseSnapshot['phase']): AirfieldMapCue {
@@ -296,10 +312,17 @@ export class TacticalMap {
         if (prop.status === 'burning') circle(prop.position, marker(5), '#ff8754', false);
       }
     }
+    const ammoDrop = 'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined;
     for (const supply of snapshot.combat.supplies) {
       if (supply.collected) continue;
+      if (supply.id === ammoDrop?.id) continue;
       square(supply.position, marker(3.1), '#93d2c2');
       if (supply.id === resourceAdvisory?.supply?.id) square(supply.position, marker(6), '#b8fff0');
+    }
+    if (ammoDrop) {
+      const cue = ammoDropMapCue(ammoDrop.phase);
+      patrol(ammoDrop.position, cue.color, cue.filled, cue.label);
+      if (ammoDrop.id === resourceAdvisory?.supply?.id) square(ammoDrop.position, marker(6), '#b8fff0');
     }
     for (const objective of generated.mission.objectives) {
       if (

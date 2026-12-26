@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.5.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.6.0",
   "title": "VoxelStrikeContracts",
   "description": "Schema revision 1.5.0 for labeled mission objectives and destroy-gated interactions, including authoritative explosive infrastructure combat state.",
   "type": "object",
@@ -509,6 +509,29 @@
         "interactionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" }
       }
     },
+    "AmmoDropSnapshot": {
+      "description": "Authoritative lifecycle of the sortie's renewable ammunition drop. Position is the terrain landing point.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "position",
+        "phase",
+        "deliveriesCollected",
+        "deliveriesTotal",
+        "phaseStartedAtTick",
+        "phaseEndsAtTick"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "phase": { "enum": ["waiting", "descending", "ready", "delayed", "exhausted"] },
+        "deliveriesCollected": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "deliveriesTotal": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "phaseStartedAtTick": { "$ref": "#/$defs/Tick" },
+        "phaseEndsAtTick": { "oneOf": [{ "$ref": "#/$defs/Tick" }, { "type": "null" }] }
+      }
+    },
     "ExplosiveKind": {
       "description": "Destructible infrastructure category with authored ignition and blast behavior.",
       "enum": ["fuel-tank", "ammunition-store"]
@@ -704,6 +727,7 @@
           "maxItems": 16,
           "items": { "$ref": "#/$defs/ExplosiveSnapshot" }
         },
+        "ammoDrop": { "$ref": "#/$defs/AmmoDropSnapshot" },
         "status": { "enum": ["active", "failed"] },
         "failureReason": {
           "oneOf": [{ "$ref": "#/$defs/FailureReason" }, { "type": "null" }]

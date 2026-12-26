@@ -35,6 +35,7 @@ import { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js
 import { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';
 import { addWideInstallationHoverPads } from './wide-installation-hover-pads.js';
 import { addStrategicFieldBattery } from './strategic-field-battery.js';
+import { addAmmoDrop } from './ammo-drop.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -110,6 +111,7 @@ export const EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION = '1.61.0';
 export const EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION = '1.62.0';
 export const EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.63.0';
 export const EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.64.0';
+export const AMMO_DROP_DESERT_FINE_GENERATOR_VERSION = '1.65.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -178,6 +180,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -453,6 +456,7 @@ export function generateSortie(
           version === STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
+          version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -588,6 +592,8 @@ function generateSortieInternal(
       return generateExpandedWideHoverPadsDesertExtraFineSortie(seed, materials);
     case EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateExpandedWideHoverPadsForestExtraFineSortie(seed, materials);
+    case AMMO_DROP_DESERT_FINE_GENERATOR_VERSION:
+      return generateAmmoDropDesertFineSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
     case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
@@ -1302,7 +1308,8 @@ type ExpandedGeneratorVersion =
   | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION
-  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1343,6 +1350,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1387,6 +1395,13 @@ export function isExpandedWideHoverPadsGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION {
   return version === EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the exact Expanded Desert/Fine recurring ammunition-drop profile. */
+export function isAmmoDropGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION {
+  return version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the exact 256-unit Forest/Fine wide pickup pad profile. */
@@ -1963,6 +1978,29 @@ function generateExpandedWideHoverPadsForestExtraFineSortie(
       source: {
         ...sortie.mission.source,
         generatorVersion: EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+      },
+    },
+  };
+}
+
+/** Wraps immutable 1.61 terrain and content with two deterministic ammunition-drop sites. */
+function generateAmmoDropDesertFineSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const base = generateExpandedWideHoverPadsDesertSortie(seed, materials);
+  const sortie = addAmmoDrop(base);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Expanded ammunition-drop sortie requires a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-v165-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
       },
     },
   };

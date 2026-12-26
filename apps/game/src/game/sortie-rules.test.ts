@@ -26,6 +26,7 @@ import {
   EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
   EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
   EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+  AMMO_DROP_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -123,6 +124,44 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.62.0').rulesVersion).toBe('1.23.0');
     expect(latestSortieDescriptor(1, 'standard', '1.63.0').rulesVersion).toBe('1.24.0');
     expect(latestSortieDescriptor(1, 'standard', '1.64.0').rulesVersion).toBe('1.25.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.65.0').rulesVersion).toBe('1.26.0');
+  });
+
+  it.each([
+    ['relaxed', 1_440, 4],
+    ['standard', 1_800, 3],
+    ['veteran', 2_400, 2],
+  ] as const)('configures recurring ammunition delivery for %s', (difficulty, cooldownTicks, deliveries) => {
+    const historical = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.61.0'));
+    const current = resolveSortieRules(latestSortieDescriptor(43, difficulty, '1.65.0'));
+    const { ammoDrop, ...currentCombat } = current.combat;
+
+    expect(current.descriptor.rulesVersion).toBe(AMMO_DROP_SORTIE_RULES_VERSION);
+    expect(ammoDrop).toEqual({
+      initialDelayTicks: 180,
+      descentTicks: 240,
+      cooldownTicks,
+      retryTicks: 180,
+      deliveries,
+    });
+    expect(currentCombat).toEqual(historical.combat);
+    expect(current.resourceBudget).toEqual(historical.resourceBudget);
+    expectRecursivelyFrozen(current);
+  });
+
+  it('pairs ammunition-drop rules exclusively with generator 1.65', () => {
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.65.0'),
+        rulesVersion: EXPANDED_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.65\.0 and rules 1\.22\.0/);
+    expect(() =>
+      resolveSortieRules({
+        ...latestSortieDescriptor(43, 'standard', '1.61.0'),
+        rulesVersion: AMMO_DROP_SORTIE_RULES_VERSION,
+      }),
+    ).toThrow(/Incompatible modern sortie generator 1\.61\.0 and rules 1\.26\.0/);
   });
 
   it.each(['1.6.0', '1.7.0'] as const)(
@@ -775,6 +814,7 @@ describe('versioned sortie rules', () => {
       '1.62.0/1.23.0',
       '1.63.0/1.24.0',
       '1.64.0/1.25.0',
+      '1.65.0/1.26.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -802,6 +842,7 @@ describe('versioned sortie rules', () => {
       EXPANDED_FOREST_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
       EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
       EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
+      AMMO_DROP_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

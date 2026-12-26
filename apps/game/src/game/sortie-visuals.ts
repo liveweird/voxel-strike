@@ -67,6 +67,7 @@ interface SupplyView {
   z: number;
   groundY: number;
   collected: boolean;
+  readonly parachute?: TransformNode;
   readonly shadowMeshes: readonly AbstractMesh[];
 }
 
@@ -143,6 +144,7 @@ export function createSortieVisuals(
   const collectedSupplies = new Set<string>();
   const authoredSupplyIds = new Set((generated.combat.supplies ?? []).map(({ id }) => id));
   const cargoSupplyIds = new Set((generated.combat.cargoDrops ?? []).map(({ supplyId }) => supplyId));
+  const ammoDropId = generated.combat.ammoDrop?.id;
   let disposed = false;
   let sortieComplete = false;
 
@@ -278,6 +280,21 @@ export function createSortieVisuals(
       }
 
       const supplySnapshots = new Map(snapshot.combat.supplies.map((supply) => [supply.id, supply]));
+      const ammoDrop = 'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined;
+      if (ammoDrop && !supplies.has(ammoDrop.id)) {
+        const groundY = queryGround(generated, ammoDrop.position.x, ammoDrop.position.z, ammoDrop.position.y);
+        const view = createSupply(
+          scene,
+          materials,
+          ammoDrop.id,
+          ammoDrop.position.x,
+          groundY,
+          ammoDrop.position.z,
+          true,
+        );
+        for (const mesh of view.shadowMeshes) registerShadow(mesh);
+        supplies.set(ammoDrop.id, view);
+      }
       for (const supply of snapshot.combat.supplies) {
         if (!cargoSupplyIds.has(supply.id) || supplies.has(supply.id)) continue;
         const groundY = queryGround(generated, supply.position.x, supply.position.z, supply.position.y);
@@ -287,7 +304,8 @@ export function createSortieVisuals(
       }
       for (const view of supplies.values()) {
         const state = supplySnapshots.get(view.id);
-        if (!state && !authoredSupplyIds.has(view.id)) {
+        const isAmmoDrop = view.id === ammoDropId && ammoDrop?.id === view.id;
+        if (!state && !authoredSupplyIds.has(view.id) && !isAmmoDrop) {
           for (const mesh of view.shadowMeshes) {
             shadows.removeShadowCaster(mesh);
             shadowMeshes.delete(mesh);
@@ -296,17 +314,38 @@ export function createSortieVisuals(
           supplies.delete(view.id);
           continue;
         }
-        if (state?.collected || collectedSupplies.has(view.id)) view.collected = true;
+        if (isAmmoDrop) view.collected = ammoDrop.phase !== 'ready' && ammoDrop.phase !== 'descending';
+        else if (state?.collected || collectedSupplies.has(view.id)) view.collected = true;
         if (state) {
           view.x = state.position.x;
           view.z = state.position.z;
           view.groundY = state.position.y;
         }
+        if (isAmmoDrop) {
+          view.x = ammoDrop.position.x;
+          view.z = ammoDrop.position.z;
+          view.groundY = ammoDrop.position.y;
+        }
         view.groundY = queryGround(generated, view.x, view.z, view.groundY);
         view.root.position.x = view.x;
         view.root.position.z = view.z;
-        view.root.position.y = view.groundY + 0.06;
+        const descentProgress =
+          isAmmoDrop && ammoDrop.phase === 'descending' && ammoDrop.phaseEndsAtTick !== null
+            ? Math.min(
+                1,
+                Math.max(
+                  0,
+                  (snapshot.combat.tick - ammoDrop.phaseStartedAtTick) /
+                    Math.max(1, ammoDrop.phaseEndsAtTick - ammoDrop.phaseStartedAtTick),
+                ),
+              )
+            : 1;
+        const descentHeight = isAmmoDrop && ammoDrop.phase === 'descending' ? 22 * (1 - descentProgress) : 0;
+        view.root.position.y = view.groundY + 0.06 + descentHeight;
+        view.root.setEnabled(!isAmmoDrop || ammoDrop.phase === 'descending' || ammoDrop.phase === 'ready');
         view.crate.setEnabled(!view.collected);
+        view.parachute?.setEnabled(isAmmoDrop && ammoDrop.phase === 'descending');
+        view.ring.setEnabled(!isAmmoDrop || ammoDrop.phase === 'ready');
         view.ring.material = view.collected ? materials.complete : materials.supply;
         const interactionPulse = state && state.interactionTicks > 0 ? 0.08 : 0.025;
         view.ring.scaling.setAll(1 + Math.sin(timeSeconds * 4.5) * interactionPulse);
@@ -394,7 +433,7 @@ export function createSortieVisuals(
             break;
           }
           case 'supply-collected':
-            collectedSupplies.add(event.supplyId);
+            if (event.supplyId !== ammoDropId) collectedSupplies.add(event.supplyId);
             break;
           case 'objective-completed':
             completedObjectives.add(event.objectiveId);
@@ -637,6 +676,7 @@ function createSupply(
   x: number,
   groundY: number,
   z: number,
+  withParachute = false,
 ): SupplyView {
   const root = new TransformNode(`supply-${id}`, scene);
   root.position.set(x, groundY + 0.06, z);
@@ -654,6 +694,30 @@ function createSupply(
   const bandZ = CreateBox(`supply-band-z-${id}`, { width: 0.18, height: 1.14, depth: 1.34 }, scene);
   bandZ.parent = crate;
   bandZ.material = materials.supply;
+  let parachute: TransformNode | undefined;
+  if (withParachute) {
+    parachute = new TransformNode(`supply-parachute-${id}`, scene);
+    parachute.parent = root;
+    parachute.position.y = 4.2;
+    const canopy = CreateSphere(`supply-canopy-${id}`, { diameter: 4.2, segments: 12 }, scene);
+    canopy.parent = parachute;
+    canopy.scaling.y = 0.22;
+    canopy.material = materials.supply;
+    for (const xOffset of [-1.25, 1.25]) {
+      for (const zOffset of [-0.85, 0.85]) {
+        const cord = CreateCylinder(
+          `supply-cord-${id}-${xOffset}-${zOffset}`,
+          { height: 3.4, diameter: 0.035, tessellation: 5 },
+          scene,
+        );
+        cord.parent = parachute;
+        cord.position.set(xOffset * 0.45, -1.72, zOffset * 0.45);
+        cord.rotation.x = zOffset * 0.16;
+        cord.rotation.z = -xOffset * 0.16;
+        cord.material = materials.sand;
+      }
+    }
+  }
   return {
     id,
     root,
@@ -663,7 +727,8 @@ function createSupply(
     z,
     groundY,
     collected: false,
-    shadowMeshes: crate.getChildMeshes(),
+    ...(parachute ? { parachute } : {}),
+    shadowMeshes: [...crate.getChildMeshes(), ...(parachute?.getChildMeshes() ?? [])],
   };
 }
 

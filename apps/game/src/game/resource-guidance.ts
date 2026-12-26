@@ -1,5 +1,6 @@
 import {
   SIMULATION_TICKS_PER_SECOND,
+  type AmmoDropSnapshot,
   type PlayerResources,
   type SupplySnapshot,
   type WorldVector3,
@@ -24,6 +25,10 @@ export interface ResourceGuidanceDefinition {
     supplyId: string;
     resources: Readonly<Partial<PlayerResources>>;
   }>[];
+  readonly ammoDrop?: Readonly<{
+    id: string;
+    resources: Readonly<Partial<PlayerResources>>;
+  }>;
 }
 
 export interface ResourceGuidanceState {
@@ -31,6 +36,8 @@ export interface ResourceGuidanceState {
   readonly flightPosition: Readonly<WorldVector3>;
   readonly resources: Readonly<PlayerResources>;
   readonly supplies: readonly Readonly<SupplySnapshot>[];
+  readonly tick?: number;
+  readonly ammoDrop?: Readonly<AmmoDropSnapshot>;
 }
 
 export interface ResourceAdvisory {
@@ -41,6 +48,7 @@ export interface ResourceAdvisory {
         id: string;
         position: Readonly<WorldVector3>;
         distance: number;
+        source?: 'cache' | 'ammo-drop';
       }>
     | undefined;
 }
@@ -70,27 +78,71 @@ export function selectResourceAdvisory(
     ...(definition.cargoDrops ?? []).map(
       (cargo) => [cargo.supplyId, { id: cargo.supplyId, resources: cargo.resources }] as const,
     ),
+    ...(definition.ammoDrop ? [[definition.ammoDrop.id, definition.ammoDrop] as const] : []),
   ]);
   const supply = state.supplies
     .filter((snapshot) => {
       const authored = definitions.get(snapshot.id);
       return !snapshot.collected && (authored?.resources[resource] ?? 0) > 0;
     })
-    .map((snapshot) => ({
-      id: snapshot.id,
-      position: snapshot.position,
-      distance: Math.hypot(
-        snapshot.position.x - state.flightPosition.x,
-        snapshot.position.z - state.flightPosition.z,
-      ),
-    }))
+    .map((snapshot) => {
+      const base = {
+        id: snapshot.id,
+        position: snapshot.position,
+        distance: Math.hypot(
+          snapshot.position.x - state.flightPosition.x,
+          snapshot.position.z - state.flightPosition.z,
+        ),
+      };
+      return snapshot.id === definition.ammoDrop?.id ? { ...base, source: 'ammo-drop' as const } : base;
+    })
     .sort((left, right) => left.distance - right.distance || left.id.localeCompare(right.id))[0];
   const label = LABELS[resource];
+  if (supply) {
+    const isAmmoDrop = 'source' in supply && supply.source === 'ammo-drop';
+    return {
+      resource,
+      supply,
+      message: `Low ${label} · ${isAmmoDrop ? 'Ammo drop' : 'Supply'}`,
+    };
+  }
+  const ammoDrop = state.ammoDrop;
+  const dropResources = definition.ammoDrop?.resources;
+  const dropSupportsResource =
+    (resource === 'cannonAmmo' || resource === 'rockets') && (dropResources?.[resource] ?? 0) > 0;
+  if (ammoDrop && dropSupportsResource && ammoDrop.phase !== 'exhausted') {
+    const distance = Math.hypot(
+      ammoDrop.position.x - state.flightPosition.x,
+      ammoDrop.position.z - state.flightPosition.z,
+    );
+    return {
+      resource,
+      supply: { id: ammoDrop.id, position: ammoDrop.position, distance, source: 'ammo-drop' },
+      message: `Low ${label} · ${ammoDropGuidanceLabel(ammoDrop, state.tick ?? 0)}`,
+    };
+  }
   return {
     resource,
-    supply,
-    message: supply ? `Low ${label} · Supply` : `Low ${label} · Resupply unavailable`,
+    supply: undefined,
+    message: `Low ${label} · Resupply unavailable`,
   };
+}
+
+function ammoDropGuidanceLabel(drop: Readonly<AmmoDropSnapshot>, tick: number): string {
+  switch (drop.phase) {
+    case 'ready':
+      return 'Ammo drop';
+    case 'descending':
+      return 'Ammo drop descending';
+    case 'delayed':
+      return 'Ammo drop delayed';
+    case 'waiting': {
+      const ticks = Math.max(0, (drop.phaseEndsAtTick ?? tick) - tick);
+      return `Ammo drop in ${Math.ceil(ticks / SIMULATION_TICKS_PER_SECOND)} s`;
+    }
+    case 'exhausted':
+      return 'Resupply unavailable';
+  }
 }
 
 function isLow(

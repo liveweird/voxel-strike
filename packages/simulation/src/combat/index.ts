@@ -10,6 +10,8 @@ export {
 } from './road-convoy.js';
 export { findWeaponImpact, resolveAimDirection, weaponMuzzlePosition, type WeaponImpact } from './weapons.js';
 export type {
+  AmmoDropConfig,
+  AmmoDropDefinition,
   AirfieldResponseDefinition,
   AirfieldResponseSnapshot,
   CannonConfig,
