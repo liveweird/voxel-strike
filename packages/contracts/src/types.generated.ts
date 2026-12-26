@@ -560,6 +560,7 @@ export interface CombatSnapshotV3 {
         ExplosiveSnapshot,
         ExplosiveSnapshot
       ];
+  ammoDrop?: AmmoDropSnapshot;
   status: 'active' | 'failed';
   failureReason: FailureReason | null;
 }
@@ -574,6 +575,18 @@ export interface ExplosiveSnapshot {
   remainingVoxelCount: number;
   status: 'intact' | 'burning' | 'detonated';
   readyAtTick: Tick | null;
+}
+/**
+ * Authoritative lifecycle of the sortie's renewable ammunition drop. Position is the terrain landing point.
+ */
+export interface AmmoDropSnapshot {
+  id: StableId;
+  position: WorldVector3;
+  phase: 'waiting' | 'descending' | 'ready' | 'delayed' | 'exhausted';
+  deliveriesCollected: number;
+  deliveriesTotal: number;
+  phaseStartedAtTick: Tick;
+  phaseEndsAtTick: Tick | null;
 }
 /**
  * Weapon discharge. Order combat events by tick and then sequence.

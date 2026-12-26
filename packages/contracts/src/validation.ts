@@ -1,5 +1,6 @@
 import { areSortieInputsEqual } from './sortie-input.js';
 import type {
+  AmmoDropSnapshot,
   CombatSnapshot,
   MissionDefinition,
   ObjectiveProgress,
@@ -121,6 +122,32 @@ function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): 
         issues.push(`${explosivePath}/remainingVoxelCount must be zero after detonation`);
       }
     });
+  }
+  if ('ammoDrop' in snapshot && snapshot.ammoDrop) {
+    issues.push(...validateAmmoDropProgress(snapshot.ammoDrop, snapshot, `${path}.ammoDrop`));
+  }
+  return issues;
+}
+
+function validateAmmoDropProgress(drop: AmmoDropSnapshot, snapshot: CombatSnapshot, path: string): string[] {
+  const issues: string[] = [];
+  const timed = drop.phase === 'waiting' || drop.phase === 'descending' || drop.phase === 'delayed';
+  const deadline = drop.phaseEndsAtTick;
+  if (drop.phaseStartedAtTick > snapshot.tick) {
+    issues.push(`${path}/phaseStartedAtTick must not exceed the snapshot tick`);
+  }
+  if (timed ? deadline === null || deadline <= snapshot.tick : deadline !== null) {
+    issues.push(`${path}/phaseEndsAtTick must be in the future exactly during timed phases`);
+  }
+  if (
+    drop.deliveriesCollected > drop.deliveriesTotal ||
+    (drop.phase === 'exhausted') !== (drop.deliveriesCollected === drop.deliveriesTotal)
+  ) {
+    issues.push(`${path}/phase must be exhausted exactly when all deliveries were collected`);
+  }
+  const crates = snapshot.supplies.filter(({ id }) => id === drop.id);
+  if (drop.phase === 'ready' ? crates.length !== 1 || crates[0]?.collected : crates.length !== 0) {
+    issues.push(`${path}/id must identify one collectible supply exactly during the ready phase`);
   }
   return issues;
 }
