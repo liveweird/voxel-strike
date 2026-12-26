@@ -87,7 +87,16 @@ export function meshGreedyChunkPair(snapshot: ChunkMeshSnapshot): GreedyChunkMes
 
   for (const face of FACE_DIRECTIONS) {
     for (let layer = 0; layer < size; layer += 1) {
-      fillPairedFaceMasks(renderMask, collisionMask, snapshot.paddedMaterials, paddedSize, size, face, layer);
+      const hasExposedFace = fillPairedFaceMasks(
+        renderMask,
+        collisionMask,
+        snapshot.paddedMaterials,
+        paddedSize,
+        size,
+        face,
+        layer,
+      );
+      if (!hasExposedFace) continue;
       emitGreedyRectangles(
         renderPositions,
         renderIndices,
@@ -212,9 +221,10 @@ function fillPairedFaceMasks(
   size: number,
   face: FaceDirection,
   layer: number,
-): void {
+): boolean {
   renderMask.fill(0);
   collisionMask.fill(0);
+  let hasExposedFace = false;
   const strides = [1, paddedSize, paddedSize * paddedSize] as const;
   const axisStride = strides[face.axis];
   const uStride = strides[face.uAxis];
@@ -230,10 +240,12 @@ function fillPairedFaceMasks(
       if (materialId !== 0 && (materials[materialIndex + neighborOffset] ?? 0) === 0) {
         renderMask[maskRow + u] = materialId;
         collisionMask[maskRow + u] = 1;
+        hasExposedFace = true;
       }
       materialIndex += uStride;
     }
   }
+  return hasExposedFace;
 }
 
 function emitGreedyRectangles(

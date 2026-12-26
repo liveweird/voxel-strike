@@ -4,6 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-26
+
+### Added
+
+- The traversal range can run the current Expanded Forest Extra fine and experimental Large Desert Fine battlefields with live debris. Earlier benchmark fixtures remain available for repeat comparisons.
+
+### Performance
+
+- Terrain chunk construction skips paired render and collision rectangle scans on layers that contain no exposed faces. This reduces CPU spikes while flying across larger battlefields, especially in Extra fine woodland.
+
 ## [0.54.0] - 2026-12-25
 
 ### Added

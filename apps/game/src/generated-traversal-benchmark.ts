@@ -16,6 +16,8 @@ import {
   EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   CONVOY_DESERT_FINE_GENERATOR_VERSION,
   LARGE_DESERT_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
   generateSortie,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
@@ -56,6 +58,14 @@ const FIXTURES = [
   { label: 'Forest · Extra fine', version: EXPLOSIVE_FOREST_EXTRA_FINE_GENERATOR_VERSION },
   { label: 'Desert · Fine (convoys, 256)', version: CONVOY_DESERT_FINE_GENERATOR_VERSION },
   { label: 'Desert · Fine (512 experimental)', version: LARGE_DESERT_FINE_GENERATOR_VERSION },
+  {
+    label: 'Expanded Forest · Extra fine (recovery pads)',
+    version: EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  },
+  {
+    label: 'Large Desert · Fine (strategic battery)',
+    version: STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
+  },
 ] as const;
 
 const PHASE_LABELS: Readonly<Record<string, string>> = {
