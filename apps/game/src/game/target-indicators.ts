@@ -2,7 +2,14 @@ import type { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { ExplosiveSnapshot, SortieEvent, SupplySnapshot, ThreatSnapshot } from '@voxel-strike/contracts';
+import type {
+  DestroyStructureObjective,
+  ExplosiveSnapshot,
+  ObjectiveProgress,
+  SortieEvent,
+  SupplySnapshot,
+  ThreatSnapshot,
+} from '@voxel-strike/contracts';
 import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
@@ -15,6 +22,11 @@ interface TargetView {
   capacity: number;
   baseTitle: string;
   cargoSupplyId?: string;
+}
+
+interface StructureTargetView {
+  readonly element: HTMLElement;
+  readonly objective: DestroyStructureObjective;
 }
 
 export type CargoPresentationStatus = 'carrying' | 'available' | 'collected' | 'lost';
@@ -91,6 +103,7 @@ export class ThreatHealthBarPolicy {
 export class TargetIndicators {
   readonly #views = new Map<string, TargetView>();
   readonly #infrastructureViews = new Map<string, HTMLElement>();
+  readonly #structureViews = new Map<string, StructureTargetView>();
   readonly #healthPolicy = new ThreatHealthBarPolicy();
 
   constructor(
@@ -101,6 +114,7 @@ export class TargetIndicators {
   reset(generated: SortiePresentation): void {
     this.#views.clear();
     this.#infrastructureViews.clear();
+    this.#structureViews.clear();
     this.#healthPolicy.reset();
     this.container.replaceChildren();
     const cargoByCarrier = new Map(
@@ -170,6 +184,31 @@ export class TargetIndicators {
       this.container.append(marker);
       this.#infrastructureViews.set(prop.id, marker);
     }
+    for (const objective of generated.mission.objectives) {
+      if (objective.type !== 'destroy-structure') continue;
+      const marker = document.createElement('span');
+      marker.className = 'structure-objective-indicator';
+      marker.dataset.structureObjectiveId = objective.id;
+      marker.dataset.structureId = objective.structureId;
+      marker.dataset.structureKind = objective.targetKind;
+      marker.dataset.structureStatus = 'pending';
+      marker.dataset.structureCompletedCount = '0';
+      marker.dataset.structureRequiredCount = String(objective.requiredRemovedVoxels);
+      marker.dataset.visibleMarker = 'false';
+      marker.dataset.label = objective.label;
+      marker.dataset.worldPosition = [
+        objective.targetPosition.x,
+        objective.targetPosition.y,
+        objective.targetPosition.z,
+      ]
+        .map((coordinate) => coordinate.toFixed(3))
+        .join(',');
+      marker.setAttribute('role', 'img');
+      marker.setAttribute('aria-label', `${objective.label}, 0%`);
+      marker.hidden = true;
+      this.container.append(marker);
+      this.#structureViews.set(objective.id, { element: marker, objective });
+    }
   }
 
   consumeEvents(events: readonly SortieEvent[], timeSeconds: number): void {
@@ -187,6 +226,7 @@ export class TargetIndicators {
     explosives: readonly ExplosiveSnapshot[] = [],
     supplies: readonly SupplySnapshot[] = [],
     airfieldResponse?: AirfieldResponseSnapshot,
+    objectives: readonly ObjectiveProgress[] = [],
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -300,6 +340,50 @@ export class TargetIndicators {
       element.hidden = false;
       element.style.left = `${(projected.x * this.canvas.clientWidth) / width}px`;
       element.style.top = `${(projected.y * this.canvas.clientHeight) / height}px`;
+    }
+    for (const [objectiveId, view] of this.#structureViews) {
+      const progress = objectives.find(({ id }) => id === objectiveId);
+      const status = progress?.status ?? 'pending';
+      const completedCount = progress?.completedCount ?? 0;
+      const requiredCount = progress?.requiredCount ?? view.objective.requiredRemovedVoxels;
+      view.element.dataset.structureStatus = status;
+      view.element.dataset.structureCompletedCount = String(completedCount);
+      view.element.dataset.structureRequiredCount = String(requiredCount);
+      const percent = Math.floor((100 * completedCount) / Math.max(1, requiredCount));
+      view.element.setAttribute(
+        'aria-label',
+        status === 'complete' ? `${view.objective.label}, disabled` : `${view.objective.label}, ${percent}%`,
+      );
+      if (status === 'complete') {
+        view.element.hidden = true;
+        view.element.dataset.visibleMarker = 'false';
+        continue;
+      }
+      const point = view.objective.targetPosition;
+      const projected = Vector3.Project(
+        new Vector3(point.x, point.y, point.z),
+        Matrix.Identity(),
+        scene.getTransformMatrix(),
+        viewport,
+      );
+      if (projected.z < 0 || projected.z > 1) {
+        view.element.hidden = true;
+        view.element.dataset.visibleMarker = 'false';
+        continue;
+      }
+      const margin = 24;
+      const x = Math.min(
+        Math.max((projected.x * this.canvas.clientWidth) / width, margin),
+        Math.max(margin, this.canvas.clientWidth - margin),
+      );
+      const y = Math.min(
+        Math.max((projected.y * this.canvas.clientHeight) / height, margin),
+        Math.max(margin, this.canvas.clientHeight - margin),
+      );
+      view.element.hidden = false;
+      view.element.dataset.visibleMarker = 'true';
+      view.element.style.left = `${x}px`;
+      view.element.style.top = `${y}px`;
     }
   }
 }

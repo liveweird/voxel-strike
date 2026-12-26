@@ -221,14 +221,26 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
   constructor(descriptor: SortieRuntimeDescriptor) {
     const rules = resolveSortieRules(descriptor);
     const generated = generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
-    const combatDefinition = applySortieResourceBudget(generated.combat, rules.resourceBudget);
+    const combatDefinition = applySortieResourceBudget(
+      generated.combat,
+      rules.resourceBudget,
+      generated.mission.objectives,
+    );
     const effectiveGenerated =
       combatDefinition === generated.combat ? generated : { ...generated, combat: combatDefinition };
+    const destructibleStructureIds = [
+      ...new Set([
+        ...(generated.combat.explosives?.map(({ id }) => id) ?? []),
+        ...generated.mission.objectives.flatMap((objective) =>
+          objective.type === 'destroy-structure' ? [objective.structureId] : [],
+        ),
+      ]),
+    ];
     const terrain = new SortieTerrain(
       generated.world,
       generated.structures,
       generated.waterBodies,
-      generated.combat.explosives?.map(({ id }) => id),
+      destructibleStructureIds,
     );
     this.#combat = createCombatSession(combatDefinition, terrain, rules.combat);
     this.#session = createSortieSession(generated.mission, this.#combat, terrain, rules.mission);

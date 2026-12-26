@@ -1,8 +1,10 @@
 import {
   CONTRACT_FORMAT_VERSION,
+  type DestroyStructureObjective,
   type Difficulty,
   type FlightInput,
   type SortieCommand,
+  type VoxelCoordinate,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation';
@@ -11,6 +13,7 @@ import {
   isAmmoDropGenerator,
   isCountermeasuresGenerator,
   isFieldObjectivesGenerator,
+  isStructureObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -91,6 +94,7 @@ export function flyReferenceSortie(
     isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
     isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
     isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+    isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
@@ -150,11 +154,11 @@ export function flyReferenceSortie(
     } else {
       const pending = runtime.generated.mission.objectives.find(
         (objective) =>
-          objective.type !== 'destroy' &&
+          (objective.type === 'rescue' || objective.type === 'retrieve') &&
           snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete',
       );
       const target =
-        pending && pending.type !== 'destroy'
+        pending?.type === 'rescue' || pending?.type === 'retrieve'
           ? pending.pickupPosition
           : runtime.generated.mission.extractionPosition;
       const distance = horizontalDistance(target, position);
@@ -215,6 +219,7 @@ function flyOperationsReferenceSortie(
       objective.type === 'destroy' ? objective.targetIds : [],
     ),
   );
+  const structureAimCells = orderStructureAimCells(runtime);
   const handlesLargeCheckpoints =
     isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) ||
@@ -231,7 +236,16 @@ function flyOperationsReferenceSortie(
     const requiredThreats = snapshot.combat.threats.filter(
       ({ id, armor }) => armor > 0 && requiredTargetIds.has(id) && availableTargetIds.has(id),
     );
-    const heavyThreatRemains = requiredThreats.some(({ id }) => protectionById.get(id) === 'heavy');
+    const structureObjectives = availableObjectives
+      .filter((objective) => objective.type === 'destroy-structure')
+      .filter(
+        ({ id, targetKind }) =>
+          targetKind !== 'bridge' ||
+          snapshot.objectives.every((progress) => progress.id === id || progress.status === 'complete'),
+      );
+    const rocketsNeeded =
+      structureObjectives.length > 0 || requiredThreats.some(({ id }) => protectionById.get(id) === 'heavy');
+
     const muzzle = { ...position, y: position.y + combatConfig.muzzleOffsetY };
     function visibleInRange(
       threat: SortieRuntime['snapshot']['combat']['threats'][number],
@@ -296,7 +310,7 @@ function flyOperationsReferenceSortie(
       immediateRequiredThreat === undefined &&
       responseThreat === undefined &&
       checkpointThreat === undefined &&
-      shouldResupply(snapshot.combat.resources, heavyThreatRemains)
+      shouldResupply(snapshot.combat.resources, rocketsNeeded)
         ? nearest(
             snapshot.combat.supplies.filter(
               ({ id, collected }) =>
@@ -306,8 +320,7 @@ function flyOperationsReferenceSortie(
           )
         : undefined;
     const interactionObjectives = availableObjectives.filter(
-      (objective): objective is Exclude<PilotMissionObjective, { readonly type: 'destroy' }> =>
-        objective.type !== 'destroy',
+      (objective) => objective.type === 'rescue' || objective.type === 'retrieve',
     );
     const nearbyConvoy =
       immediateRequiredThreat === undefined &&
@@ -343,6 +356,13 @@ function flyOperationsReferenceSortie(
                   position: threat.position,
                   threat,
                 })),
+                ...structureObjectives.map((objective): OperationsDestination => ({
+                  kind: 'structure',
+                  id: objective.id,
+                  position: objective.targetPosition,
+                  structureId: objective.structureId,
+                  targetKind: objective.targetKind,
+                })),
                 ...interactionObjectives.map((objective): OperationsDestination => ({
                   kind: 'interaction',
                   id: objective.id,
@@ -375,13 +395,64 @@ function flyOperationsReferenceSortie(
         input.firePrimary = !heavy || !input.fireSecondary;
         if (terrainBlocked && distance > 14) input.move = direction(position, threat.position);
       }
+    } else if (operationDestination?.kind === 'structure') {
+      const target = operationDestination.position;
+      const distance = horizontalDistance(target, position);
+      const bridge = operationDestination.targetKind === 'bridge';
+      const approachRange = 23;
+      const minimumRange = 13;
+      if (distance > approachRange) input.move = direction(position, target);
+      if (distance < minimumRange) input.move = direction(target, position);
+      const burning =
+        'explosives' in snapshot.combat &&
+        snapshot.combat.explosives.some(
+          ({ id, status }) => id === operationDestination.structureId && status === 'burning',
+        );
+      if (distance < 34 && !burning) {
+        const cells = structureAimCells.get(operationDestination.id)!;
+        const aim = findStructureAim(runtime, muzzle, cells);
+        if (aim) {
+          if (bridge && distance >= minimumRange && distance <= approachRange) {
+            input.move = direction(
+              position,
+              {
+                x: position.x + position.z - target.z,
+                y: position.y,
+                z: position.z + target.x - position.x,
+              },
+              0.6,
+            );
+          }
+          aimPoint = aim.point;
+          input.aim = direction(position, aimPoint);
+          input.firePrimary = aim.resistance < combatConfig.cannon.terrainBlastStrength;
+          input.fireSecondary =
+            distance > minimumRange - 1 &&
+            snapshot.combat.resources.rockets > 0 &&
+            !snapshot.combat.projectiles.some(({ kind }) => kind === 'rocket');
+        } else if (distance >= minimumRange && distance <= approachRange) {
+          input.move = direction(position, {
+            x: position.x + position.z - target.z,
+            y: position.y,
+            z: position.z + target.x - position.x,
+          });
+        }
+      }
     } else if (operationDestination?.kind === 'interaction') {
       moveToInteraction(input, position, operationDestination.position);
     } else {
       moveToInteraction(input, position, runtime.generated.mission.extractionPosition);
     }
 
-    snapshot = runtime.step(sortieCommand(snapshot, input, aimPoint)).snapshot;
+    const countermeasures =
+      'countermeasures' in snapshot.combat ? snapshot.combat.countermeasures : undefined;
+    const deployCountermeasure =
+      structureAimCells.size > 0 &&
+      countermeasures !== undefined &&
+      countermeasures.incoming > 0 &&
+      countermeasures.charges > 0 &&
+      snapshot.combat.tick + 1 >= countermeasures.readyAtTick;
+    snapshot = runtime.step(sortieCommand(snapshot, input, aimPoint, deployCountermeasure)).snapshot;
   }
 
   return {
@@ -409,7 +480,66 @@ type OperationsDestination =
       readonly position: WorldVector3;
       readonly threat: SortieRuntime['snapshot']['combat']['threats'][number];
     }
+  | {
+      readonly kind: 'structure';
+      readonly id: string;
+      readonly position: WorldVector3;
+      readonly structureId: string;
+      readonly targetKind: DestroyStructureObjective['targetKind'];
+    }
   | { readonly kind: 'interaction'; readonly id: string; readonly position: WorldVector3 };
+
+interface StructureAimCells {
+  readonly candidates: readonly VoxelCoordinate[];
+  readonly owned: ReadonlySet<string>;
+}
+
+/** Index only the assigned structures. The pilot moves to another owned cell as blasts open holes. */
+function orderStructureAimCells(runtime: SortieRuntime): ReadonlyMap<string, StructureAimCells> {
+  const targets = new Map<string, StructureAimCells>();
+  const world = runtime.generated.world;
+  for (const objective of runtime.generated.mission.objectives) {
+    if (objective.type !== 'destroy-structure') continue;
+    const structure = runtime.generated.structures.find(({ id }) => id === objective.structureId);
+    if (!structure) throw new Error(`Missing owned cells for ${objective.structureId}.`);
+    const { x, y, z } = objective.targetPosition;
+    const distanceToMarker = (cell: Readonly<VoxelCoordinate>) =>
+      (cell.x + 0.5 - x / world.voxelSize) ** 2 +
+      (cell.y + 0.5 - y / world.voxelSize) ** 2 +
+      (cell.z + 0.5 - z / world.voxelSize) ** 2;
+    targets.set(objective.id, {
+      candidates: [...structure.cells].sort(
+        (a, b) => distanceToMarker(a) - distanceToMarker(b) || b.y - a.y || a.z - b.z || a.x - b.x,
+      ),
+      owned: new Set(structure.cells.map(voxelKey)),
+    });
+  }
+  return targets;
+}
+
+function findStructureAim(runtime: SortieRuntime, muzzle: WorldVector3, cells: StructureAimCells) {
+  const { world } = runtime.generated;
+  let probes = 0;
+  for (const cell of cells.candidates) {
+    if (world.getColumnSurfaceHeight(cell.x, cell.z) !== cell.y + 1) continue;
+    const point = voxelCenter(cell, world.voxelSize);
+    const hit = runtime.terrain.traceTerrain(muzzle, point);
+    if (hit && cells.owned.has(voxelKey(hit.voxel))) {
+      return { point, resistance: world.getMaterial(hit.materialId)?.blastResistance ?? 1 };
+    }
+    probes += 1;
+    if (probes >= 24) break;
+  }
+  return undefined;
+}
+
+function voxelKey({ x, y, z }: Readonly<VoxelCoordinate>): string {
+  return `${x},${y},${z}`;
+}
+
+function voxelCenter(cell: Readonly<VoxelCoordinate>, voxelSize: number): WorldVector3 {
+  return { x: (cell.x + 0.5) * voxelSize, y: (cell.y + 0.5) * voxelSize, z: (cell.z + 0.5) * voxelSize };
+}
 
 function objectiveTargets(objectives: readonly PilotMissionObjective[]): ReadonlySet<string> {
   return new Set(
@@ -419,12 +549,10 @@ function objectiveTargets(objectives: readonly PilotMissionObjective[]): Readonl
 
 function shouldResupply(
   resources: Readonly<{ fuelTicks: number; cannonAmmo: number; rockets: number }>,
-  heavyThreatRemains: boolean,
+  rocketsNeeded: boolean,
 ): boolean {
   return (
-    resources.fuelTicks <= 3_600 ||
-    resources.cannonAmmo <= 24 ||
-    (heavyThreatRemains && resources.rockets <= 1)
+    resources.fuelTicks <= 3_600 || resources.cannonAmmo <= 24 || (rocketsNeeded && resources.rockets <= 1)
   );
 }
 
@@ -439,13 +567,14 @@ function sortieCommand(
   snapshot: SortieRuntime['snapshot'],
   input: FlightInput,
   aimPoint: WorldVector3 | null,
+  deployCountermeasure: boolean,
 ): SortieCommand {
   return {
     formatVersion: CONTRACT_FORMAT_VERSION,
     type: 'sortie-input',
     tick: snapshot.combat.tick + 1,
     playerId: snapshot.combat.flight.playerId,
-    input: { flight: input, aimPoint },
+    input: { flight: input, aimPoint, ...(deployCountermeasure ? { deployCountermeasure: true } : {}) },
   };
 }
 

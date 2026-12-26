@@ -1,13 +1,18 @@
 import {
   SIMULATION_TICKS_PER_SECOND,
   type AmmoDropSnapshot,
+  type ObjectiveProgress,
   type SortieSnapshot,
 } from '@voxel-strike/contracts';
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
-import { fieldObjectivePresentation, selectWaypoint } from './waypoint-presentation';
+import {
+  fieldObjectivePresentation,
+  selectWaypoint,
+  structureObjectivePresentation,
+} from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
 
 const CAMERA_DIRECTIONS = [
@@ -63,6 +68,14 @@ export function ammoDropAnnouncement(phase: AmmoDropSnapshot['phase']): string {
     case 'waiting':
       return '';
   }
+}
+
+export function structureObjectiveProgressText(
+  progress: Pick<ObjectiveProgress, 'status' | 'completedCount' | 'requiredCount'>,
+): string {
+  return progress.status === 'complete'
+    ? 'Disabled'
+    : `${Math.floor((100 * progress.completedCount) / Math.max(1, progress.requiredCount))}%`;
 }
 
 export function airfieldHudCue(response: AirfieldResponseSnapshot): AirfieldHudCue {
@@ -185,22 +198,35 @@ export class SortieHud {
         .map(({ id }) => id),
     );
     const operations = generated.mission.objectives.some(
-      (objective) => objective.type !== 'destroy' && objective.prerequisiteIds !== undefined,
+      (objective) =>
+        (objective.type === 'rescue' || objective.type === 'retrieve') &&
+        objective.prerequisiteIds !== undefined,
     );
     this.#objectives.dataset.operations = String(operations);
     this.#objectives.dataset.fieldObjectiveId = generated.fieldObjective?.objectiveId ?? '';
     this.#objectives.dataset.fieldObjectiveKind = generated.fieldObjective?.kind ?? '';
     this.#objectives.dataset.fieldObjectiveStatus = '';
     this.#objectives.dataset.fieldObjectiveLiveTargets = '0';
-    const objectiveInstruction = generated.fieldObjective
-      ? 'Complete the marked assignment and all objectives, then extract.'
-      : operations
-        ? 'Clear either installation, secure its objective and return to extraction.'
-        : launcherObjectives.size > 0
-          ? 'Disable defense and launcher. Secure objective and extract.'
-          : hasAircraft
-            ? 'Disable defenses, secure the field objective and extract.'
-            : 'Disable air defenses, secure the field objective and extract.';
+    const structureObjective = generated.mission.objectives.find(
+      (objective) => objective.type === 'destroy-structure',
+    );
+    this.#objectives.dataset.structureObjectiveId = structureObjective?.id ?? '';
+    this.#objectives.dataset.structureId = structureObjective?.structureId ?? '';
+    this.#objectives.dataset.structureKind = structureObjective?.targetKind ?? '';
+    this.#objectives.dataset.structureStatus = '';
+    this.#objectives.dataset.structureCompletedCount = '0';
+    this.#objectives.dataset.structureRequiredCount = String(structureObjective?.requiredRemovedVoxels ?? 0);
+    const objectiveInstruction = structureObjective
+      ? 'Complete the marked assignment and both installation operations, then extract.'
+      : generated.fieldObjective
+        ? 'Complete the marked assignment and all objectives, then extract.'
+        : operations
+          ? 'Clear either installation, secure its objective and return to extraction.'
+          : launcherObjectives.size > 0
+            ? 'Disable defense and launcher. Secure objective and extract.'
+            : hasAircraft
+              ? 'Disable defenses, secure the field objective and extract.'
+              : 'Disable air defenses, secure the field objective and extract.';
     const patrolWarning = hasCargo
       ? ' A marked convoy vehicle carries recoverable supplies.'
       : hasConvoy
@@ -223,7 +249,12 @@ export class SortieHud {
           : objective.type === 'rescue'
             ? 'Rescue the surveyor'
             : 'Retrieve field codes');
-      this.#addRow(objective.id, label);
+      const row = this.#addRow(objective.id, label);
+      if (objective.type === 'destroy-structure') {
+        row.dataset.structureObjectiveId = objective.id;
+        row.dataset.structureId = objective.structureId;
+        row.dataset.structureKind = objective.targetKind;
+      }
     }
     this.#addRow('extraction', 'Extract safely');
     this.#status.dataset.seed = String(generated.mission.seed);
@@ -293,16 +324,30 @@ export class SortieHud {
         ? 'Locked'
         : objective.type === 'destroy'
           ? `${objective.completedCount}/${objective.requiredCount}`
-          : objective.status === 'complete'
-            ? 'Secured'
-            : objective.interactionTicks > 0
-              ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
-              : 'Pending';
+          : objective.type === 'destroy-structure'
+            ? structureObjectiveProgressText(objective)
+            : objective.status === 'complete'
+              ? 'Secured'
+              : objective.interactionTicks > 0
+                ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
+                : 'Pending';
       this.#updateRow(objective.id, locked ? 'locked' : objective.status, progress);
     }
     const fieldObjective = fieldObjectivePresentation(generated, snapshot);
     this.#objectives.dataset.fieldObjectiveStatus = fieldObjective?.status ?? '';
     this.#objectives.dataset.fieldObjectiveLiveTargets = String(fieldObjective?.liveTargets.length ?? 0);
+    const structureObjective = structureObjectivePresentation(generated, snapshot);
+    this.#objectives.dataset.structureStatus = structureObjective?.status ?? '';
+    this.#objectives.dataset.structureCompletedCount = String(structureObjective?.completedCount ?? 0);
+    this.#objectives.dataset.structureRequiredCount = String(structureObjective?.requiredCount ?? 0);
+    if (structureObjective) {
+      const row = this.#rows.get(structureObjective.objective.id)?.row;
+      if (row) {
+        row.dataset.structureStatus = structureObjective.status;
+        row.dataset.structureCompletedCount = String(structureObjective.completedCount);
+        row.dataset.structureRequiredCount = String(structureObjective.requiredCount);
+      }
+    }
     const objectivesComplete = snapshot.objectives.every(({ status }) => status === 'complete');
     const extractionStatus =
       snapshot.status === 'succeeded'
@@ -344,12 +389,12 @@ export class SortieHud {
     const nearInteraction =
       snapshot.objectives.some(
         (objective) =>
-          objective.type !== 'destroy' &&
+          (objective.type === 'rescue' || objective.type === 'retrieve') &&
           objective.status === 'pending' &&
           generated.mission.objectives.some(
             (definition) =>
               definition.id === objective.id &&
-              definition.type !== 'destroy' &&
+              (definition.type === 'rescue' || definition.type === 'retrieve') &&
               isObjectiveAvailable(definition, snapshot.objectives) &&
               Math.hypot(
                 definition.pickupPosition.x - flight.position.x,
@@ -371,7 +416,7 @@ export class SortieHud {
     if (this.#hint.textContent !== hint) this.#hint.textContent = hint;
   }
 
-  #addRow(id: string, label: string): void {
+  #addRow(id: string, label: string): HTMLLIElement {
     const row = document.createElement('li');
     row.dataset.objectiveId = id;
     const icon = document.createElement('span');
@@ -384,6 +429,7 @@ export class SortieHud {
     row.append(icon, title, progress);
     this.#objectives.append(row);
     this.#rows.set(id, { row, icon, progress });
+    return row;
   }
 
   #updateRow(id: string, status: string, progress: string): void {

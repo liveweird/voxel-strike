@@ -58,10 +58,10 @@ describe('expanded Forest/Extra Fine wide hover pads', () => {
     for (const [index, objective] of current.mission.objectives.entries()) {
       const historical = base.mission.objectives[index]!;
       if (objective.type === 'destroy') expect(objective).toEqual(historical);
-      else {
-        if (historical.type === 'destroy') throw new Error(`Objective ${objective.id} changed type.`);
+      else if (objective.type === 'rescue' || objective.type === 'retrieve') {
+        if (historical.type !== objective.type) throw new Error(`Objective ${objective.id} changed type.`);
         expect({ ...objective, pickupPosition: historical.pickupPosition }).toEqual(historical);
-      }
+      } else throw new Error(`Unexpected structure objective ${objective.id}.`);
     }
     for (const structure of base.structures)
       for (const cell of structure.cells)
@@ -116,7 +116,8 @@ describe('expanded Forest/Extra Fine wide hover pads', () => {
 
 function pickup(sortie: ReturnType<typeof generateSortie>, id: string) {
   const objective = sortie.mission.objectives.find((candidate) => candidate.id === id);
-  if (!objective || objective.type === 'destroy') throw new Error(`Missing pickup ${id}.`);
+  if (!objective || (objective.type !== 'rescue' && objective.type !== 'retrieve'))
+    throw new Error(`Missing pickup ${id}.`);
   return objective.pickupPosition;
 }
 

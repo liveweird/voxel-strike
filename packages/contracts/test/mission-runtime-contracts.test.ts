@@ -110,6 +110,31 @@ describe('objective progress semantics', () => {
     expect(() => assertContract('ObjectiveProgress', destroyProgress)).toThrow(/interactionTicks/);
   });
 
+  it('accepts clamped destroy-structure progress without interaction time', () => {
+    expect(
+      validateContract('ObjectiveProgress', {
+        id: 'demolish-bridge',
+        type: 'destroy-structure',
+        status: 'pending',
+        completedCount: 12,
+        requiredCount: 40,
+        interactionTicks: 0,
+        requiredInteractionTicks: 0,
+      }),
+    ).toBe(true);
+    expect(
+      validateContract('ObjectiveProgress', {
+        id: 'demolish-bridge',
+        type: 'destroy-structure',
+        status: 'pending',
+        completedCount: 12,
+        requiredCount: 40,
+        interactionTicks: 1,
+        requiredInteractionTicks: 1,
+      }),
+    ).toBe(false);
+  });
+
   it.each(['rescue', 'retrieve'] as const)(
     'requires %s progress to represent one interactive target',
     (type) => {

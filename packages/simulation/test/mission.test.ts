@@ -157,6 +157,89 @@ describe('mission objective progression', () => {
     expect(isObjectiveAvailable({ ...objectives[0], prerequisiteIds: undefined }, progress)).toBe(true);
   });
 
+  it('derives structure destruction from live voxels, gates extraction, and completes once', () => {
+    let remainingVoxels = 100;
+    const environment = {
+      ...FLAT_ENVIRONMENT,
+      structureVoxelCount: (id: string) => (id === 'river-bridge' ? remainingVoxels : undefined),
+    };
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        {
+          id: 'demolish-bridge',
+          type: 'destroy-structure',
+          label: 'Demolish the bridge',
+          structureId: 'river-bridge',
+          targetKind: 'bridge',
+          targetPosition: { x: 20, y: 1, z: 20 },
+          initialVoxelCount: 100,
+          requiredRemovedVoxels: 60,
+        },
+      ],
+    };
+    const session = createSortieSession(mission, new FakeCombatSession(), environment, FAST_CONFIG);
+
+    remainingVoxels = 70;
+    const partial = session.step(command(1, { hover: true, interact: true }));
+    expect(partial.snapshot.objectives[0]).toMatchObject({
+      status: 'pending',
+      completedCount: 30,
+      requiredCount: 60,
+      interactionTicks: 0,
+      requiredInteractionTicks: 0,
+    });
+    expect(partial.snapshot.extractionTicks).toBe(0);
+    expect(partial.events).toEqual([]);
+
+    remainingVoxels = 20;
+    const completed = session.step(command(2, { hover: true, interact: true }));
+    expect(completed.snapshot.objectives[0]).toMatchObject({ status: 'complete', completedCount: 60 });
+    expect(completed.snapshot.extractionTicks).toBe(1);
+    expect(completed.events.map(({ type }) => type)).toEqual(['objective-completed']);
+
+    remainingVoxels = 0;
+    const extracted = session.step(command(3, { hover: true, interact: true }));
+    expect(extracted.snapshot.status).toBe('succeeded');
+    expect(extracted.snapshot.objectives[0]?.completedCount).toBe(60);
+    expect(extracted.events.map(({ type }) => type)).toEqual(['sortie-completed']);
+    expect(validateContract('SortieSnapshot', extracted.snapshot)).toBe(true);
+  });
+
+  it('rejects missing, invalid, or mismatched authoritative structure ownership', () => {
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        {
+          id: 'demolish-bridge',
+          type: 'destroy-structure',
+          label: 'Demolish the bridge',
+          structureId: 'river-bridge',
+          targetKind: 'bridge',
+          targetPosition: { x: 20, y: 1, z: 20 },
+          initialVoxelCount: 100,
+          requiredRemovedVoxels: 60,
+        },
+      ],
+    };
+
+    expect(() => createSortieSession(mission, new FakeCombatSession(), FLAT_ENVIRONMENT)).toThrow(
+      /unknown structure river-bridge/,
+    );
+    expect(() =>
+      createSortieSession(mission, new FakeCombatSession(), {
+        ...FLAT_ENVIRONMENT,
+        structureVoxelCount: () => 0,
+      }),
+    ).toThrow(/positive safe authoritative voxel count/);
+    expect(() =>
+      createSortieSession(mission, new FakeCombatSession(), {
+        ...FLAT_ENVIRONMENT,
+        structureVoxelCount: () => 99,
+      }),
+    ).toThrow(/declares 100 initial voxels.*has 99/);
+  });
+
   it('unlocks a gated interaction on the tick after its destroy objective completes', () => {
     const mission: MissionDefinition = {
       ...BASE_MISSION,

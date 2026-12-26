@@ -1,5 +1,11 @@
-import { CONTRACT_FORMAT_VERSION, validateContract } from '@voxel-strike/contracts';
+import {
+  CONTRACT_FORMAT_VERSION,
+  validateContract,
+  type MissionDefinition,
+  type SortieCommand,
+} from '@voxel-strike/contracts';
 import { SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION, generateSortie } from '@voxel-strike/generation';
+import { createCombatSession, createSortieSession } from '@voxel-strike/simulation';
 import { VoxelWorld, type StructureDefinition } from '@voxel-strike/voxels';
 import { describe, expect, it } from 'vitest';
 
@@ -8,6 +14,106 @@ import { createSortieRuntime } from './sortie-replay';
 import { SortieTerrain } from './sortie-terrain';
 
 describe('authoritative sortie integration', () => {
+  it('completes from a real cascade commit without counting an adjacent registered owner', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 32, y: 16, z: 32 },
+      materials: [
+        {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          id: 1,
+          key: 'test-cascade-owner',
+          solid: true,
+          blastResistance: 0,
+          color: { r: 0.6, g: 0.5, b: 0.3, a: 1 },
+        },
+      ],
+    });
+    const ground = Array.from({ length: 32 * 32 }, (_, index) => ({
+      coordinate: { x: index % 32, y: 0, z: Math.floor(index / 32) },
+      materialId: 1,
+    }));
+    const target = { x: 5, y: 1, z: 5 };
+    const adjacent = { x: 8, y: 1, z: 5 };
+    world.applyEdits([
+      ...ground,
+      { coordinate: target, materialId: 1 },
+      { coordinate: adjacent, materialId: 1 },
+    ]);
+    const terrain = new SortieTerrain(
+      world,
+      [
+        { id: 'target-tower', cells: [target] },
+        { id: 'adjacent-tower', cells: [adjacent] },
+      ],
+      [],
+      ['target-tower', 'adjacent-tower'],
+    );
+    const mission: MissionDefinition = {
+      formatVersion: CONTRACT_FORMAT_VERSION,
+      id: 'cascade-sortie',
+      source: { type: 'authored', contentId: 'cascade-sortie', contentVersion: '1.0.0' },
+      seed: 1,
+      biome: 'desert',
+      worldSize: { x: 32, y: 16, z: 32 },
+      spawnPosition: { x: 10, y: 4, z: 10 },
+      extractionPosition: { x: 10, y: 1, z: 10 },
+      objectives: [
+        {
+          id: 'demolish-target',
+          type: 'destroy-structure',
+          label: 'Demolish the target tower',
+          structureId: 'target-tower',
+          targetKind: 'communications-post',
+          targetPosition: { x: 5.5, y: 1.5, z: 5.5 },
+          initialVoxelCount: 1,
+          requiredRemovedVoxels: 1,
+        },
+      ],
+    };
+    const combat = createCombatSession(
+      {
+        playerId: 'player-one',
+        flightSpawn: { playerId: 'player-one', position: mission.spawnPosition },
+        resources: { armor: 100, fuelTicks: 1_000, cannonAmmo: 0, rockets: 0 },
+        resourceCapacities: { armor: 100, fuelTicks: 1_000, cannonAmmo: 0, rockets: 0 },
+      },
+      terrain,
+    );
+    const session = createSortieSession(mission, combat, terrain);
+
+    const commit = terrain.destroyTerrain({
+      center: { x: 5.5, y: 0.5, z: 5.5 },
+      radius: 0.6,
+      strength: 1,
+    });
+    expect(commit.removedVoxels.map(({ coordinate }) => coordinate)).toEqual(
+      expect.arrayContaining([target]),
+    );
+    expect(terrain.structureVoxelCount('target-tower')).toBe(0);
+    expect(terrain.structureVoxelCount('adjacent-tower')).toBe(1);
+
+    const command: SortieCommand = {
+      formatVersion: CONTRACT_FORMAT_VERSION,
+      type: 'sortie-input',
+      tick: 1,
+      playerId: 'player-one',
+      input: {
+        flight: {
+          move: { x: 0, z: 0 },
+          aim: { x: 0, z: 0 },
+          hover: false,
+          firePrimary: false,
+          fireSecondary: false,
+          interact: false,
+        },
+        aimPoint: null,
+      },
+    };
+    const frame = session.step(command);
+    expect(frame.snapshot.objectives[0]).toMatchObject({ status: 'complete', completedCount: 1 });
+    expect(frame.events.map(({ type }) => type)).toEqual(['objective-completed']);
+  });
+
   it('reports selective scenery damage at the nearest surviving combustible cell', () => {
     const world = new VoxelWorld({
       dimensions: { x: 16, y: 8, z: 16 },

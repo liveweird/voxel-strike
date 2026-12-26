@@ -65,7 +65,7 @@ describe('versioned installation operations', () => {
         expect(destroy.targetIds).toContain(site.targetId);
         expect(destroy.requiredCount).toBe(3);
         expect(interaction?.type).toBe(site.kind === 'airfield' ? 'rescue' : 'retrieve');
-        if (!interaction || interaction.type === 'destroy')
+        if (!interaction || (interaction.type !== 'rescue' && interaction.type !== 'retrieve'))
           throw new Error('Expected interaction objective.');
         expect(interaction.prerequisiteIds).toEqual([destroy.id]);
 

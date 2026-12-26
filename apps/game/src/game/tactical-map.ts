@@ -7,7 +7,11 @@ import {
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
-import { fieldObjectivePresentation, selectWaypoint } from './waypoint-presentation';
+import {
+  fieldObjectivePresentation,
+  selectWaypoint,
+  structureObjectivePresentation,
+} from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
 import { cargoPresentationStatus } from './target-indicators';
 
@@ -295,6 +299,13 @@ export class TacticalMap {
     this.canvas.dataset.fieldObjectiveKind = fieldObjective?.assignment.kind ?? '';
     this.canvas.dataset.fieldObjectiveStatus = fieldObjective?.status ?? '';
     this.canvas.dataset.fieldObjectiveLiveTargets = String(fieldObjective?.liveTargets.length ?? 0);
+    const structureObjective = structureObjectivePresentation(generated, snapshot);
+    this.canvas.dataset.structureObjectiveId = structureObjective?.objective.id ?? '';
+    this.canvas.dataset.structureId = structureObjective?.objective.structureId ?? '';
+    this.canvas.dataset.structureKind = structureObjective?.objective.targetKind ?? '';
+    this.canvas.dataset.structureStatus = structureObjective?.status ?? '';
+    this.canvas.dataset.structureCompletedCount = String(structureObjective?.completedCount ?? 0);
+    this.canvas.dataset.structureRequiredCount = String(structureObjective?.requiredCount ?? 0);
     for (const threat of snapshot.combat.threats) {
       const active = threat.armor > 0;
       const color = active ? '#e98669' : '#817f73';
@@ -356,7 +367,7 @@ export class TacticalMap {
     }
     for (const objective of generated.mission.objectives) {
       if (
-        objective.type !== 'destroy' &&
+        (objective.type === 'rescue' || objective.type === 'retrieve') &&
         snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete'
       ) {
         circle(
@@ -366,6 +377,10 @@ export class TacticalMap {
           false,
         );
       }
+    }
+    if (structureObjective?.status !== 'complete' && structureObjective !== undefined) {
+      square(structureObjective.objective.targetPosition, marker(4.2), '#ffc770');
+      circle(structureObjective.objective.targetPosition, marker(6.4), '#ffc770', false);
     }
     const allComplete = snapshot.objectives.every(({ status }) => status === 'complete');
     diamond(generated.mission.extractionPosition, marker(3.5), allComplete ? '#b7e698' : '#7b8b72');

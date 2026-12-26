@@ -4,6 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-26
+
+### Added
+
+- Expanded Desert Fine sorties can assign a named bridge, fuel tank, communications post or radar. The briefing tracks damage to the target’s own voxels, and direct hits, support collapse and secondary blasts all count toward completion.
+- Bridge breach assignments launch with six rockets on Standard and Veteran.
+
 ## [0.59.1] - 2026-12-26
 
 ### Fixed
@@ -709,7 +716,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.59.1...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.60.0...master
+[0.60.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.60.0
 [0.59.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.59.1
 [0.59.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.59.0
 [0.58.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.58.0

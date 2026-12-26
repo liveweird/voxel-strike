@@ -383,9 +383,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [x] **Sortie HUD aiming (v0.59.1)**
   - Fade corner panels when the flight pointer crosses their passive areas. Chromium verifies live fire through the mission panel, map pause restoration, save and label clicks, and reduced motion at a narrow viewport. [Browser regression](../tests/browser/pointer-fire.spec.ts).
 
-- [ ] **6.54 Named terrain targets (VS-042, v0.60)**
-  - Define stable structure IDs and objective-specific integrity or functionality tests. Integrate bridge, fuel, communications and radar targets using authoritative voxel ownership.
-  - Verify partial damage, direct destruction, applicable collapse and chain damage, one-time award and exact restoration.
+- [x] **6.54 Named terrain targets (VS-042, v0.60)**
+  - Expanded Desert Fine can assign a bridge, fuel tank, communications post or radar alongside the existing actor variants. Completion uses the target’s authoritative voxel count after combat and issues one objective event.
+  - All 42 reference sorties reached extraction. Runtime tests cover collapse and replay from a partly damaged command post. Chromium verified the name, map marker, live fuel tank damage, completion and reload. [Evidence](../docs/performance-results/2026-12-26-v060-structure-objectives/README.md).
 
 - [ ] **6.55 POW, pilot and crash-site recovery (VS-043, v0.61)**
   - Add scenario templates using the existing rescue and retrieve interactions after validating landing and rotor clearance.

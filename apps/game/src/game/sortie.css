@@ -1100,6 +1100,27 @@ kbd {
   border-color: #ff8754;
   color: #ffb184;
 }
+.structure-objective-indicator {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 22px;
+  height: 22px;
+  border: 2px solid #ffc770;
+  color: #ffe0aa;
+  filter: drop-shadow(0 0 3px rgb(22 18 10 / 90%));
+}
+.structure-objective-indicator::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  top: -19px;
+  transform: translateX(-50%) rotate(-45deg);
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: rgb(23 26 20 / 85%);
+  font-size: 9px;
+  white-space: nowrap;
+}
 .target-indicator[data-threat-kind='scout'],
 .target-indicator[data-threat-kind='patrol'],
 .target-indicator[data-threat-kind='convoy'] {

@@ -85,6 +85,14 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
         `${path}/requiredCount (${objective.requiredCount}) exceeds targetIds length (${objective.targetIds.length})`,
       );
     }
+    if (objective.type === 'destroy-structure') {
+      checkPosition(`${path}/targetPosition`, objective.targetPosition);
+      if (objective.requiredRemovedVoxels > objective.initialVoxelCount) {
+        issues.push(
+          `${path}/requiredRemovedVoxels (${objective.requiredRemovedVoxels}) exceeds initialVoxelCount (${objective.initialVoxelCount})`,
+        );
+      }
+    }
     if (objective.type === 'rescue' || objective.type === 'retrieve') {
       checkPosition(`${path}/pickupPosition`, objective.pickupPosition);
       objective.prerequisiteIds?.forEach((prerequisiteId, prerequisiteIndex) => {
@@ -207,7 +215,7 @@ function validateObjectiveProgressSemantics(progress: ObjectiveProgress, path = 
   if ((progress.status === 'complete') !== countIsComplete) {
     issues.push(`${path}.status must be complete exactly when completedCount equals requiredCount`);
   }
-  if (progress.type === 'destroy') {
+  if (progress.type === 'destroy' || progress.type === 'destroy-structure') {
     if (progress.interactionTicks !== 0 || progress.requiredInteractionTicks !== 0) {
       issues.push(`${path}.interactionTicks and requiredInteractionTicks must both be zero for destroy`);
     }
