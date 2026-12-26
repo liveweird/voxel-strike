@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import combatSnapshot from '../examples/combat-snapshot.json';
+import legacySortieSave from '../examples/sortie-save-v1.json';
 import sortieSave from '../examples/sortie-save.json';
 import { EXPLOSIVE_COMBAT_FORMAT_VERSION } from '../src/conventions.js';
 import { areSortieInputsEqual } from '../src/sortie-input.js';
@@ -51,6 +52,13 @@ describe('countermeasure contracts', () => {
         ],
       }),
     ).toBe(true);
+    expect(
+      validateContract('SortieSave', {
+        ...legacySortieSave,
+        lastTick: 1,
+        commandRuns: [{ count: 1, input: pulse }],
+      }),
+    ).toBe(false);
   });
 
   it('requires an active version-three decoy and consistent charge and projectile counts', () => {

@@ -8,6 +8,7 @@ import {
   type SortieCommand,
   type WorldVector3,
 } from '@voxel-strike/contracts';
+import type { VoxelHit } from '@voxel-strike/voxels';
 
 import { DEFAULT_FLIGHT_CONFIG } from '../src/config.js';
 import { DEFAULT_COMBAT_CONFIG } from '../src/combat/config.js';
@@ -45,7 +46,9 @@ class CountermeasureEnvironment implements CombatEnvironment {
     return 0;
   }
 
-  traceTerrain(): undefined {
+  traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): VoxelHit | undefined {
+    void start;
+    void end;
     return undefined;
   }
 
@@ -62,6 +65,29 @@ class CountermeasureEnvironment implements CombatEnvironment {
 
   continueDestruction(): undefined {
     return undefined;
+  }
+}
+
+class CountermeasureTerrainEnvironment extends CountermeasureEnvironment {
+  terrainFraction: number | null = null;
+
+  override traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): VoxelHit | undefined {
+    const fraction = this.terrainFraction;
+    if (fraction === null) return undefined;
+    const point = {
+      x: start.x + (end.x - start.x) * fraction,
+      y: start.y + (end.y - start.y) * fraction,
+      z: start.z + (end.z - start.z) * fraction,
+    };
+    return {
+      voxel: { x: Math.floor(point.x), y: Math.floor(point.y), z: Math.floor(point.z) },
+      materialId: 1,
+      point,
+      normal: { x: 0, y: 1, z: 0 },
+      fraction,
+      distance: Math.hypot(point.x - start.x, point.y - start.y, point.z - start.z),
+      startsInside: false,
+    };
   }
 }
 
@@ -242,6 +268,28 @@ describe('fictional arcade countermeasures', () => {
     expect(relaunched.snapshot.projectiles).toHaveLength(2);
   });
 
+  it('caps the incoming warning at the contract maximum with thirteen live guided missiles', () => {
+    const threats = Array.from({ length: 13 }, (_, index) => ({
+      id: `launcher-${index.toString().padStart(2, '0')}`,
+      position: { x: 40 + (index % 5), y: 1, z: 30 + Math.floor(index / 5) },
+      radius: 1,
+      armor: 20,
+      hostileWeapon: 'manpad' as const,
+    }));
+    const session = createCombatSession(
+      { ...BASE_DEFINITION, threats },
+      new CountermeasureEnvironment(),
+      combatConfig(tuning()),
+    );
+
+    session.step(command(1));
+    const launched = session.step(command(2));
+
+    expect(launched.snapshot.projectiles).toHaveLength(13);
+    expect(countermeasures(launched.snapshot).incoming).toBe(12);
+    expect(validateContract('CombatSnapshot', launched.snapshot)).toBe(true);
+  });
+
   it('uses the nearest swept impact so a decoy can intercept harmlessly without granting player invulnerability', () => {
     const evasive = createCombatSession(
       {
@@ -298,6 +346,46 @@ describe('fictional arcade countermeasures', () => {
       crossing.step(command(tick, tick === 3 ? { deploy: true } : {}));
     }
     expect(crossing.getSnapshot().resources.armor).toBe(180);
+  });
+
+  it('lets closer terrain preempt a decoy on the same projectile sweep', () => {
+    const environment = new CountermeasureTerrainEnvironment();
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        threats: [
+          {
+            id: 'terrain-launcher',
+            position: { x: 48, y: 1, z: 44 },
+            radius: 1,
+            armor: 20,
+            hostileWeapon: 'sam',
+          },
+        ],
+      },
+      environment,
+      combatConfig(tuning({ cooldownTicks: 20, durationTicks: 20 }), {
+        sam: { projectileSpeedPerTick: 10, projectileLifetimeTicks: 10 },
+      }),
+    );
+    session.step(command(1));
+    const launched = session.step(command(2));
+    const projectileStart = launched.snapshot.projectiles[0]!.position;
+    environment.terrainFraction = 0.1;
+
+    const intercepted = session.step(command(3, { deploy: true }));
+    const impact = intercepted.events.find((event) => event.type === 'impact' && event.weapon === 'sam');
+    expect(impact).toMatchObject({ type: 'impact', targetId: null });
+    if (impact?.type !== 'impact') throw new Error('Expected the terrain impact event.');
+    expect(
+      Math.hypot(
+        impact.position.x - projectileStart.x,
+        impact.position.y - projectileStart.y,
+        impact.position.z - projectileStart.z,
+      ),
+    ).toBeCloseTo(1);
+    expect(intercepted.snapshot.projectiles).toHaveLength(0);
+    expect(countermeasures(intercepted.snapshot).decoy?.divertedProjectileIds).toEqual([]);
   });
 
   it('replenishes designated charges through one-time ground cache collection and caps inventory', () => {

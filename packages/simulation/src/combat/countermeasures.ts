@@ -3,7 +3,7 @@ import type { SortieCommand } from '@voxel-strike/contracts';
 import { distanceBetween } from './intersections.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MutableProjectile } from './types.js';
 
-const MAX_DIVERTED_PROJECTILES = 12;
+const MAX_TRACKED_COUNTERMEASURE_PROJECTILES = 12;
 const DECOY_OFFSET = 4;
 
 /** Fictional swept-interception radius in arbitrary game units. */
@@ -40,7 +40,7 @@ export function processCountermeasureDeployment(
         distanceBetween(left.position, state.flight.position) -
           distanceBetween(right.position, state.flight.position) || left.id.localeCompare(right.id),
     )
-    .slice(0, MAX_DIVERTED_PROJECTILES)
+    .slice(0, MAX_TRACKED_COUNTERMEASURE_PROJECTILES)
     .map(({ id }) => id);
   const offsetX = Math.cos(state.flight.yawRadians) * DECOY_OFFSET;
   const offsetZ = -Math.sin(state.flight.yawRadians) * DECOY_OFFSET;
@@ -83,12 +83,15 @@ export function pruneCountermeasureLocks(state: CombatState): void {
 
 export function countIncomingProjectiles(state: CombatState, warningRadius: number): number {
   const divertedIds = new Set(state.countermeasures?.decoy?.divertedProjectileIds ?? []);
-  return state.projectiles.filter(
-    (projectile) =>
-      !divertedIds.has(projectile.id) &&
-      isCountermeasureEligible(projectile, state.flight.playerId) &&
-      distanceBetween(projectile.position, state.flight.position) <= warningRadius,
-  ).length;
+  return Math.min(
+    MAX_TRACKED_COUNTERMEASURE_PROJECTILES,
+    state.projectiles.filter(
+      (projectile) =>
+        !divertedIds.has(projectile.id) &&
+        isCountermeasureEligible(projectile, state.flight.playerId) &&
+        distanceBetween(projectile.position, state.flight.position) <= warningRadius,
+    ).length,
+  );
 }
 
 export function replenishCountermeasures(
