@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Cannon and rocket damage can leave trees and timber barracks burning in new Expanded Forest Fine sorties. Fires follow surviving scenery and resume at the same point in their lifetime after a save reload.
+
 ## [0.56.0] - 2026-12-26
 
 ### Added

@@ -8,6 +8,7 @@ import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
+  isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
   isLargeBattlefieldGenerator,
@@ -156,6 +157,7 @@ for (const seed of options.seeds) {
           : { ammoDrop: [ammoDrop.deliveriesCollected, ammoDrop.deliveriesTotal] }),
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
         isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
+        isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
@@ -385,6 +387,7 @@ function validateCompletedResult(
     isCargoGenerator(descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
     isAmmoDropGenerator(descriptor.generatorVersion) ||
+    isSceneryFireGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
     isWideHoverPadsGenerator(descriptor.generatorVersion) ||

@@ -9,6 +9,7 @@ import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation
 import {
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
+  isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
   isWideHoverPadsGenerator,
@@ -86,6 +87,7 @@ export function flyReferenceSortie(
     isExpandedDesertExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isExpandedForestExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
+    isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
     return flyOperationsReferenceSortie(runtime, options.maximumTicks ?? MAX_OPERATIONS_REFERENCE_TICKS);

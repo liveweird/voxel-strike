@@ -36,6 +36,7 @@ import { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastruct
 import { addWideInstallationHoverPads } from './wide-installation-hover-pads.js';
 import { addStrategicFieldBattery } from './strategic-field-battery.js';
 import { addAmmoDrop } from './ammo-drop.js';
+import { addSceneryFireOwnership } from './scenery-fire.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -112,6 +113,7 @@ export const EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION = '1.62.0';
 export const EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION = '1.63.0';
 export const EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION = '1.64.0';
 export const AMMO_DROP_DESERT_FINE_GENERATOR_VERSION = '1.65.0';
+export const SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION = '1.66.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -181,6 +183,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
+  SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -438,7 +441,8 @@ export function generateSortie(
     version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
     version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION ||
-    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION
       ? EXPLOSIVE_FOREST_PALETTE
       : version === EXPLOSIVE_DESERT_FINE_GENERATOR_VERSION ||
           version === EXPLOSIVE_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
@@ -594,6 +598,8 @@ function generateSortieInternal(
       return generateExpandedWideHoverPadsForestExtraFineSortie(seed, materials);
     case AMMO_DROP_DESERT_FINE_GENERATOR_VERSION:
       return generateAmmoDropDesertFineSortie(seed, materials);
+    case SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION:
+      return generateSceneryFireForestFineSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
     case CARGO_DESERT_EXTRA_FINE_GENERATOR_VERSION:
     case CARGO_FOREST_FINE_GENERATOR_VERSION:
@@ -1265,7 +1271,8 @@ type ForestGeneratorVersion =
   | typeof AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION
   | typeof AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
-  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION;
+  | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
+  | typeof SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION;
 
 type ExpandedGeneratorVersion =
   | typeof EXPANDED_DESERT_FINE_GENERATOR_VERSION
@@ -1309,7 +1316,8 @@ type ExpandedGeneratorVersion =
   | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION
   | typeof EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
-  | typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION;
+  | typeof AMMO_DROP_DESERT_FINE_GENERATOR_VERSION
+  | typeof SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1351,6 +1359,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION ||
+    version === SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1404,6 +1413,13 @@ export function isAmmoDropGenerator(
   return version === AMMO_DROP_DESERT_FINE_GENERATOR_VERSION;
 }
 
+/** Identifies the exact Expanded Forest/Fine damage-triggered scenery-fire profile. */
+export function isSceneryFireGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION {
+  return version === SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION;
+}
+
 /** Identifies the exact 256-unit Forest/Fine wide pickup pad profile. */
 export function isExpandedForestWideHoverPadsGenerator(
   version: SortieGeneratorVersion,
@@ -1447,7 +1463,8 @@ export function isForestGenerator(version: SortieGeneratorVersion): version is F
     version === AIRFIELD_RESPONSE_FOREST_FINE_GENERATOR_VERSION ||
     version === AIRFIELD_RESPONSE_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
     version === EXPANDED_WIDE_HOVER_PADS_FOREST_FINE_GENERATOR_VERSION ||
-    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION
+    version === EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION ||
+    version === SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION
   );
 }
 
@@ -2001,6 +2018,29 @@ function generateAmmoDropDesertFineSortie(
       source: {
         ...sortie.mission.source,
         generatorVersion: AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
+      },
+    },
+  };
+}
+
+/** Wraps immutable 1.62 content with explicit combustible tree and timber ownership. */
+function generateSceneryFireForestFineSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const base = generateExpandedWideHoverPadsForestSortie(seed, materials);
+  const sortie = addSceneryFireOwnership(base);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Scenery-fire forest sortie requires a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `forest-sortie-v166-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
       },
     },
   };

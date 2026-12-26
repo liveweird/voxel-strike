@@ -1,5 +1,15 @@
-import { CONTRACT_FORMAT_VERSION, type SortieCommand, type WorldVector3 } from '@voxel-strike/contracts';
-import { FOREST_EXTRA_FINE_GENERATOR_VERSION, FOREST_FINE_GENERATOR_VERSION } from '@voxel-strike/generation';
+import {
+  CONTRACT_FORMAT_VERSION,
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  validateContract,
+  type SortieCommand,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
+import {
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
+} from '@voxel-strike/generation';
 import { findWeaponImpact } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 
@@ -74,6 +84,47 @@ describe.each([FOREST_FINE_GENERATOR_VERSION, FOREST_EXTRA_FINE_GENERATOR_VERSIO
   },
 );
 
+it('reconstructs a fire started by a cannon hit on a generated conifer, then expires it at the same tick', () => {
+  const runtime = createSortieRuntimeFromDescriptor(
+    latestSortieDescriptor(8, 'relaxed', SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION),
+  );
+  const { aimPoint, origin, ownerId } = visibleTreeShot(runtime);
+  const distance = Math.hypot(aimPoint.x - origin.x, aimPoint.z - origin.z);
+  const fire: SortieCommand['input'] = {
+    aimPoint,
+    flight: {
+      ...IDLE.flight,
+      aim: { x: (aimPoint.x - origin.x) / distance, z: (aimPoint.z - origin.z) / distance },
+      firePrimary: true,
+    },
+  };
+  step(runtime, fire);
+  for (let tick = 0; tick < 100 && !sceneryFires(runtime).length; tick += 1) step(runtime, IDLE);
+  const active = sceneryFires(runtime).find(({ id }) => id === ownerId);
+  if (!active) throw new Error(`The visible tree ${ownerId} did not ignite.`);
+  expect(active.kind).toBe('vegetation');
+  expect(active.expiresAtTick - active.ignitedAtTick).toBe(600);
+  const saved = runtime.getSave('2026-12-26T17:00:00Z');
+  expect(validateContract('SortieSave', saved)).toBe(true);
+  expect(validateContract('SortieSnapshot', runtime.snapshot)).toBe(true);
+  const restored = restoreSortie(saved);
+  expect(restored.snapshot).toEqual(runtime.snapshot);
+  expect(restored.removedVoxels).toBe(runtime.removedVoxels);
+
+  while (runtime.snapshot.combat.tick < active.expiresAtTick) {
+    expect(step(restored, IDLE).snapshot).toEqual(step(runtime, IDLE).snapshot);
+  }
+  expect(sceneryFires(runtime).some(({ id }) => id === ownerId)).toBe(false);
+}, 120_000);
+
+function sceneryFires(runtime: SortieRuntime) {
+  const { combat } = runtime.snapshot;
+  if (combat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION || !combat.sceneryFires) {
+    throw new Error('Expected the versioned scenery fire state.');
+  }
+  return combat.sceneryFires;
+}
+
 /** Choose an ordinary line of sight from the staging point to a generated tree. */
 function visibleTreeShot(runtime: SortieRuntime) {
   const { world } = runtime.generated;
@@ -96,7 +147,7 @@ function visibleTreeShot(runtime: SortieRuntime) {
     const hit = runtime.terrain.traceTerrain(origin, aimPoint);
     const impact = findWeaponImpact(runtime.terrain, origin, aimPoint, runtime.snapshot.combat.threats);
     if (hit && impact?.kind === 'terrain' && members.has(ownershipKey(hit.voxel))) {
-      return { origin, aimPoint, hit };
+      return { origin, aimPoint, hit, ownerId: tree.id };
     }
   }
   throw new Error('No visible forest tree in rocket range of the staging area.');

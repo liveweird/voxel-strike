@@ -28,6 +28,12 @@ The first parachute starts descending three seconds into the sortie and descends
 
 Deployment, collection and terrain support checks run in the fixed-tick simulation. Save restoration replays the delivery schedule and reserves from the existing command stream. Published sortie profiles retain their original supply rules.
 
+## Scenery fires
+
+Select **Expanded · Forest · Fine** for damage-triggered fires under generator 1.66.0 and rules 1.27.0. A hit can ignite a tree or a timber barracks wall if some of its combustible voxels survive the blast. Flames and smoke last up to 10 seconds of flight time, with up to 12 fires per sortie at any moment. Further hits can move or extinguish a fire as its anchor changes. A hit on an already burning owner leaves its original expiry in place.
+
+The terrain adapter identifies the affected material through explicit voxel ownership. Combat admits fires after all destruction commits in the tick, including support collapse. The resulting snapshots carry surviving anchors and expiry ticks. The save system reconstructs them by replaying the recorded commands. These effects are cosmetic. The separate explosive infrastructure rules govern fuel tank and ammunition store damage.
+
 ## Target protection
 
 Generator 1.14 (Fine) and 1.15 (Extra fine) assign armor protection to the existing deterministic equipment roster. Rules 1.8 keep the existing ammunition budgets and hit-point capacities and resolve player weapon effectiveness using the following fictional damage per direct hit.
