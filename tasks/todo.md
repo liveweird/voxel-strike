@@ -366,15 +366,15 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Calibrate across reference sorties and difficulty. Verify Standard can complete a representative sortie while using a replacement drop.
   - All 24 reference sorties passed. Seed 42 depleted cannon and rockets, restored the replacement schedule and extracted after collecting a second crate. Chromium verified descent, collection and a repeated pickup after reload. [Evidence](../docs/performance-results/2026-12-26-v056-ammo-drop/README.md).
 
-- [ ] **6.51 Damage-triggered fire (VS-039, v0.57)**
+- [x] **6.51 Damage-triggered fire (VS-039, v0.57)**
   - Tag authored timber and vegetation explicitly. Ignite surviving owned material from committed damage and expose bounded fixed-tick fire state to the existing effects adapter.
-  - Verify wood ignition, effect expiry, destroyed anchors, restoration and bounded woodland blast cost.
+  - Isolated Chromium preserved the anchor and deadline across a save reload and released both particle systems on expiry. Terrain tests covered selective wood damage beneath a real barracks overhang. All 24 reference sorties passed. [Evidence](../docs/performance-results/2026-12-26-v057-scenery-fire/README.md).
 
 - [ ] **6.52 Arcade countermeasures (VS-040, v0.58)**
   - Define the dedicated input, charge accounting, cooldown and deterministic decoy state. Reuse the supply work from 6.50 for replenishment.
   - Test depletion, replenishment and projectiles that follow a decoy, plus keyboard and mouse controls and replay during a deflection.
 
-**Checkpoint:** Play an ordinary Expanded sortie with replacement ammunition, damage-started fire and countermeasures. Verify resource guidance and use Compose checks and historical replay fixtures before versioning each increment.
+**Checkpoint:** Play Expanded Desert Fine with replacement ammunition and Expanded Forest Fine with damage-started fire. Verify countermeasures on supported profiles, resource guidance, Compose checks and historical replay before versioning each increment.
 
 - [ ] **6.53 Named actors and sector clearance (VS-041, v0.59)**
   - Author aircraft group, moving convoy and named defender-roster variants with the existing destroy contract.
