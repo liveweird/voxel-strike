@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- New Expanded Desert Fine sorties receive repeat parachute deliveries of cannon ammunition and rockets. The cockpit and tactical map show arrival and pickup status, and a damaged landing site can divert the delivery to a backup pad.
+
 ## [0.55.0] - 2026-12-26
 
 ### Added

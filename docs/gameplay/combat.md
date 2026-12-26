@@ -20,6 +20,14 @@ Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining f
 
 The cockpit advisory highlights one low resource in priority order. Armor at or below 30% of capacity takes precedence, followed by fuel at or below 60 simulation seconds, cannon ammunition at or below 10% of capacity, then rockets at or below two rounds. The nearest uncollected cache with a positive grant for that resource is selected from the current snapshot and deployed definitions. A camera-relative arrow, rounded distance and outlined teal cache marker indicate the route, including when the compact HUD hides its map. When no eligible cache remains, the advisory reports resupply unavailable. These are presentation thresholds; resource accounting and mission objectives follow the deployed rules. The debrief reports consumed caches alongside the remaining resources.
 
+## Parachute ammunition
+
+New **Expanded · Desert · Fine** deployments use generator 1.65.0 and rules 1.26.0. The ammo drop is marked on the tactical map, and the cockpit shows its countdown, descent and readiness. Hold **Space** and **E** over a landed crate to collect up to 100 cannon rounds and three rockets, within your aircraft's capacities. A crate stays available while both ammunition pools are full.
+
+The first parachute starts descending three seconds into the sortie and descends for four seconds. The replacement countdown starts at pickup. Relaxed, Standard and Veteran have four, three and two deliveries, with respective replacement delays of 24, 30 and 40 seconds. Every available crate uses the same fixed-tick hover interaction as other supplies. Terrain damage can divert a delivery to the extraction pad or delay it until a safe landing is available. The cockpit reports delays and an exhausted reserve.
+
+Deployment, collection and terrain support checks run in the fixed-tick simulation. Save restoration replays the delivery schedule and reserves from the existing command stream. Published sortie profiles retain their original supply rules.
+
 ## Target protection
 
 Generator 1.14 (Fine) and 1.15 (Extra fine) assign armor protection to the existing deterministic equipment roster. Rules 1.8 keep the existing ammunition budgets and hit-point capacities and resolve player weapon effectiveness using the following fictional damage per direct hit.

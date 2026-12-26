@@ -1,0 +1,854 @@
+{
+  "schemaVersion": 1,
+  "workload": {
+    "id": "sortie-reference-pilot-seed-sweep-v2",
+    "seeds": [
+      0,
+      5,
+      8,
+      11,
+      42,
+      43,
+      67,
+      4294967295
+    ],
+    "difficulties": [
+      "relaxed",
+      "standard",
+      "veteran"
+    ],
+    "generatorVersion": "1.65.0",
+    "seedCount": 8,
+    "runCount": 24
+  },
+  "identity": {
+    "gameVersion": "0.55.0",
+    "nodeVersion": "v24.24.0",
+    "platform": "linux",
+    "architecture": "arm64",
+    "saveFormatVersion": "2.0.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.65.0",
+    "rulesVersion": "1.26.0"
+  },
+  "summary": {
+    "succeeded": 24,
+    "failed": 0,
+    "elapsedMs": 196123.606,
+    "perRunMs": {
+      "minimum": 5501.401,
+      "p50": 7551.435,
+      "p95": 11697.947,
+      "maximum": 16033.925
+    },
+    "ticks": {
+      "minimum": 1633,
+      "p50": 2306,
+      "p95": 2913,
+      "maximum": 2967
+    },
+    "armorRemaining": {
+      "minimum": 49,
+      "p50": 94,
+      "p95": 100,
+      "maximum": 100
+    },
+    "fuelRemaining": {
+      "minimum": 5375,
+      "p50": 7833,
+      "p95": 19795,
+      "maximum": 19967
+    }
+  },
+  "deterministicResultSha256": "cfff3e117dcc41f5918a7e3653413aad6ae8095246b68fc66e3ba44fe4e1af60",
+  "failures": [],
+  "results": [
+    {
+      "seed": 0,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2306,
+      "elapsedMs": 16033.925,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 569,
+      "resources": {
+        "armor": 94,
+        "fuelTicks": 19294,
+        "cannonAmmo": 454,
+        "rockets": 10
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 0,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2306,
+      "elapsedMs": 9083.702,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 521,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6694,
+        "cannonAmmo": 44,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 0,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2638,
+      "elapsedMs": 8029.059,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 235,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6962,
+        "cannonAmmo": 84,
+        "rockets": 2
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 5,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1633,
+      "elapsedMs": 7301.338,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 196,
+      "resources": {
+        "armor": 84,
+        "fuelTicks": 19967,
+        "cannonAmmo": 468,
+        "rockets": 13
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 5,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1710,
+      "elapsedMs": 6055.564,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 12,
+      "removedVoxels": 195,
+      "resources": {
+        "armor": 76,
+        "fuelTicks": 7290,
+        "cannonAmmo": 52,
+        "rockets": 1
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 5,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1720,
+      "elapsedMs": 6610.394,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 12,
+      "removedVoxels": 195,
+      "resources": {
+        "armor": 49,
+        "fuelTicks": 6080,
+        "cannonAmmo": 32,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 8,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2366,
+      "elapsedMs": 5579.283,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 818,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19234,
+        "cannonAmmo": 458,
+        "rockets": 11
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 8,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2358,
+      "elapsedMs": 5501.401,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 334,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6642,
+        "cannonAmmo": 48,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 8,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2425,
+      "elapsedMs": 6882.042,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 328,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 5375,
+        "cannonAmmo": 27,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 11,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1861,
+      "elapsedMs": 7303.504,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 296,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19739,
+        "cannonAmmo": 457,
+        "rockets": 12
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 11,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1858,
+      "elapsedMs": 7496.745,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 296,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 7142,
+        "cannonAmmo": 47,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 11,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2511,
+      "elapsedMs": 7466.337,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 296,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6489,
+        "cannonAmmo": 71,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 42,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2160,
+      "elapsedMs": 7607.587,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 360,
+      "resources": {
+        "armor": 96,
+        "fuelTicks": 19440,
+        "cannonAmmo": 461,
+        "rockets": 11
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 42,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2469,
+      "elapsedMs": 7565.56,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 750,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 9231,
+        "cannonAmmo": 125,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 42,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2967,
+      "elapsedMs": 7551.435,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 12,
+      "removedVoxels": 750,
+      "resources": {
+        "armor": 87,
+        "fuelTicks": 7833,
+        "cannonAmmo": 135,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 43,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1805,
+      "elapsedMs": 6259.534,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 735,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19795,
+        "cannonAmmo": 448,
+        "rockets": 9
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 43,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2867,
+      "elapsedMs": 11697.947,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 996,
+      "resources": {
+        "armor": 72,
+        "fuelTicks": 10633,
+        "cannonAmmo": 159,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 43,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2913,
+      "elapsedMs": 11204.816,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 908,
+      "resources": {
+        "armor": 62,
+        "fuelTicks": 7887,
+        "cannonAmmo": 129,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 67,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2274,
+      "elapsedMs": 8054.471,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 895,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19326,
+        "cannonAmmo": 465,
+        "rockets": 13
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 67,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2274,
+      "elapsedMs": 7218.227,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 895,
+      "resources": {
+        "armor": 94,
+        "fuelTicks": 6726,
+        "cannonAmmo": 55,
+        "rockets": 1
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 67,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2274,
+      "elapsedMs": 8048.812,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 895,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 5526,
+        "cannonAmmo": 35,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2370,
+      "elapsedMs": 8010.413,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 805,
+      "resources": {
+        "armor": 94,
+        "fuelTicks": 19230,
+        "cannonAmmo": 464,
+        "rockets": 9
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2691,
+      "elapsedMs": 8444.615,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 1174,
+      "resources": {
+        "armor": 82,
+        "fuelTicks": 8109,
+        "cannonAmmo": 111,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2740,
+      "elapsedMs": 11094.742,
+      "objectivesComplete": 4,
+      "objectivesTotal": 4,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 707,
+      "resources": {
+        "armor": 76,
+        "fuelTicks": 6260,
+        "cannonAmmo": 77,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      }
+    }
+  ]
+}

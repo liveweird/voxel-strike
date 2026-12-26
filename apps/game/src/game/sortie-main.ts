@@ -692,11 +692,14 @@ function syncTerrainResidency(initial = false): void {
 }
 
 function updateHud(nowMs: number): void {
+  const { combat } = current;
+  const ammoDrop = combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION ? combat.ammoDrop : undefined;
   const resourceAdvisory = selectResourceAdvisory(generated.combat, {
     status: current.status,
-    flightPosition: current.combat.flight.position,
-    resources: current.combat.resources,
-    supplies: current.combat.supplies,
+    flightPosition: combat.flight.position,
+    resources: combat.resources,
+    supplies: combat.supplies,
+    ...(ammoDrop === undefined ? {} : { ammoDrop, tick: combat.tick }),
   });
   hud.update(
     generated,
@@ -1069,10 +1072,16 @@ function finishSortie(): void {
   getElement('debrief-threats').textContent =
     `${threats.filter(({ armor }) => armor === 0).length}/${threats.length}`;
   getElement('debrief-terrain').textContent = String(runtime.removedVoxels);
+  const ammoDrop =
+    current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION ? current.combat.ammoDrop : undefined;
   const supplyOpportunities =
-    (generated.combat.supplies?.length ?? 0) + (generated.combat.cargoDrops?.length ?? 0);
-  getElement('debrief-supplies').textContent =
-    `${current.combat.supplies.filter(({ collected }) => collected).length}/${supplyOpportunities}`;
+    (generated.combat.supplies?.length ?? 0) +
+    (generated.combat.cargoDrops?.length ?? 0) +
+    (ammoDrop?.deliveriesTotal ?? 0);
+  const collectedSupplies =
+    current.combat.supplies.filter(({ collected }) => collected).length +
+    (ammoDrop?.deliveriesCollected ?? 0);
+  getElement('debrief-supplies').textContent = `${collectedSupplies}/${supplyOpportunities}`;
   const scoutId = generated.combat.threats?.find((threat) => threat.patrol?.kind === 'scout-loop')?.id;
   const scout = threats.find(({ id }) => id === scoutId);
   getElement('debrief-scout-row').hidden = scout === undefined;
