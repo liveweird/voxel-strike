@@ -4,6 +4,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
   type ExplosiveSnapshot,
+  type CountermeasureSnapshot,
   type SceneryFireSnapshot,
   type SortieSnapshotV3,
   type HostileProjectileSnapshot,
@@ -147,6 +148,7 @@ function explosiveSnapshot(
   explosives: ExplosiveSnapshot[],
   tick = 4,
   sceneryFires?: readonly SceneryFireSnapshot[],
+  countermeasures?: CountermeasureSnapshot,
 ): SortieSnapshotV3 {
   const legacy = snapshot();
   return {
@@ -161,11 +163,67 @@ function explosiveSnapshot(
       ...(sceneryFires === undefined
         ? {}
         : { sceneryFires: sceneryFires as SortieSnapshotV3['combat']['sceneryFires'] }),
+      ...(countermeasures === undefined ? {} : { countermeasures }),
     },
   };
 }
 
 describe('combat effects presentation', () => {
+  it('restores, relocates and removes the authoritative countermeasure decoy without events', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const effects = createCombatEffects(scene, () => 0);
+    const state: CountermeasureSnapshot = {
+      charges: 2,
+      maxCharges: 3,
+      readyAtTick: 244,
+      incoming: 1,
+      decoy: {
+        position: { x: 5, y: 8, z: 7 },
+        deployedAtTick: 4,
+        expiresAtTick: 148,
+        divertedProjectileIds: ['missile-one'],
+      },
+    };
+    try {
+      effects.consumeFrame(explosiveSnapshot([], 4, undefined, state), []);
+      expect(effects.diagnostics().activeCountermeasureDecoys).toBe(1);
+      expect(scene.getMeshByName('combat-countermeasure-decoy')?.position).toMatchObject(
+        state.decoy?.position ?? {},
+      );
+      expect(
+        scene.meshes.filter(
+          (mesh) => mesh.name.startsWith('combat-countermeasure-trail-') && mesh.isEnabled(),
+        ),
+      ).toHaveLength(4);
+
+      const relocated: CountermeasureSnapshot = {
+        ...state,
+        decoy: { ...state.decoy!, position: { x: 9, y: 6, z: 2 } },
+      };
+      effects.consumeFrame(explosiveSnapshot([], 5, undefined, relocated), []);
+      expect(scene.getMeshByName('combat-countermeasure-decoy')?.position).toMatchObject(
+        relocated.decoy?.position ?? {},
+      );
+      effects.update(2, 'paused');
+      expect(effects.diagnostics().activeCountermeasureDecoys).toBe(1);
+      effects.update(1 / 60, 'terminal');
+      expect(effects.diagnostics().activeCountermeasureDecoys).toBe(0);
+      effects.update(1 / 60, 'active');
+      expect(effects.diagnostics().activeCountermeasureDecoys).toBe(1);
+
+      effects.consumeFrame(explosiveSnapshot([], 148, undefined, { ...state, decoy: null }), []);
+      expect(effects.diagnostics().activeCountermeasureDecoys).toBe(0);
+      expect(scene.getMeshByName('combat-countermeasure-decoy')?.isEnabled()).toBe(false);
+      effects.consumeFrame(snapshot(), []);
+      expect(effects.diagnostics().activeCountermeasureDecoys).toBe(0);
+    } finally {
+      effects.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('restores burning infrastructure from snapshots and renders a bounded larger secondary blast', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

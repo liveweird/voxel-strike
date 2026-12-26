@@ -64,6 +64,7 @@ import {
   isExpandedDesertExtraFineWideHoverPadsGenerator,
   isExpandedForestExtraFineWideHoverPadsGenerator,
   isAmmoDropGenerator,
+  isCountermeasuresGenerator,
   isSceneryFireGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
@@ -103,7 +104,8 @@ export const EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '
 export const EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '1.25.0';
 export const AMMO_DROP_SORTIE_RULES_VERSION = '1.26.0';
 export const SCENERY_FIRE_SORTIE_RULES_VERSION = '1.27.0';
-export const LATEST_SORTIE_RULES_VERSION = SCENERY_FIRE_SORTIE_RULES_VERSION;
+export const COUNTERMEASURES_SORTIE_RULES_VERSION = '1.28.0';
+export const LATEST_SORTIE_RULES_VERSION = COUNTERMEASURES_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -136,7 +138,8 @@ export type SortieRulesVersion =
   | typeof EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   | typeof EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   | typeof AMMO_DROP_SORTIE_RULES_VERSION
-  | typeof SCENERY_FIRE_SORTIE_RULES_VERSION;
+  | typeof SCENERY_FIRE_SORTIE_RULES_VERSION
+  | typeof COUNTERMEASURES_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -390,6 +393,26 @@ const SCENERY_FIRE_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const COUNTERMEASURES_COMBAT_BY_DIFFICULTY = Object.freeze(
+  Object.fromEntries(
+    DIFFICULTIES.map((difficulty): [Difficulty, Readonly<CombatConfig>] => [
+      difficulty,
+      deepFreeze({
+        ...AMMO_DROP_COMBAT_BY_DIFFICULTY[difficulty],
+        countermeasures: {
+          initialCharges: 3,
+          maxCharges: 3,
+          cooldownTicks: 4 * SIMULATION_TICKS_PER_SECOND,
+          durationTicks: 144,
+          attractionRadius: 42,
+          warningRadius: 42,
+          supplyCharges: { 'supply-forward': 1, 'supply-deep': 1 },
+        },
+      }),
+    ]),
+  ) as Record<Difficulty, Readonly<CombatConfig>>,
+);
+
 const CALIBRATED_RESOURCE_BUDGETS: Readonly<Partial<Record<Difficulty, SortieResourceBudget>>> = deepFreeze({
   standard: {
     initial: { armor: 100, fuelTicks: 10_800, cannonAmmo: 120, rockets: 6 },
@@ -574,7 +597,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === AMMO_DROP_SORTIE_RULES_VERSION &&
         isAmmoDropGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION &&
-        isSceneryFireGenerator(descriptor.generatorVersion));
+        isSceneryFireGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION &&
+        isCountermeasuresGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -627,6 +652,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = AMMO_DROP_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION)
     combat = SCENERY_FIRE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
+  if (resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION)
+    combat = COUNTERMEASURES_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
     resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === LARGE_OPERATIONS_SORTIE_RULES_VERSION ||
@@ -643,7 +670,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
           resolved.rulesVersion === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === AMMO_DROP_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION
+          resolved.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION
         ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
         : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
             resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -686,11 +714,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === EXPANDED_DESERT_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
     value === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
     value === AMMO_DROP_SORTIE_RULES_VERSION ||
-    value === SCENERY_FIRE_SORTIE_RULES_VERSION
+    value === SCENERY_FIRE_SORTIE_RULES_VERSION ||
+    value === COUNTERMEASURES_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isCountermeasuresGenerator(version)) return COUNTERMEASURES_SORTIE_RULES_VERSION;
   if (isSceneryFireGenerator(version)) return SCENERY_FIRE_SORTIE_RULES_VERSION;
   if (isAmmoDropGenerator(version)) return AMMO_DROP_SORTIE_RULES_VERSION;
   if (isExpandedForestExtraFineWideHoverPadsGenerator(version))
@@ -749,6 +779,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isCountermeasuresGenerator(version) &&
     !isSceneryFireGenerator(version) &&
     !isAmmoDropGenerator(version) &&
     !isAirfieldResponseGenerator(version) &&

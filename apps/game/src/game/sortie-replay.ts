@@ -462,6 +462,7 @@ function cloneInput(input: SortieInput): SortieInput {
       interact: input.flight.interact,
     },
     aimPoint: input.aimPoint === null ? null : { ...input.aimPoint },
+    ...(input.deployCountermeasure ? { deployCountermeasure: true } : {}),
   };
 }
 

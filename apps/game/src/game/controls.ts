@@ -8,7 +8,18 @@ import {
 const GAMEPAD_DEADZONE = DEFAULT_CONTROLLER_DEADZONE_PERCENT / 100;
 const GAMEPAD_START_BUTTON = 9;
 const GAMEPLAY_GAMEPAD_BUTTONS = [0, 1, 2, 4, 6, 7] as const;
-const ACTIVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyE', 'Escape', 'KeyP', 'KeyR']);
+const ACTIVE_KEYS = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'Space',
+  'KeyE',
+  'KeyC',
+  'Escape',
+  'KeyP',
+  'KeyR',
+]);
 
 export interface CameraBasis {
   right: WorldVector2;
@@ -83,6 +94,33 @@ export class GamepadActionTracker {
   }
 }
 
+/** A keyboard action pulse remains pending until exactly one simulation tick consumes it. */
+export class CountermeasureKeyTracker {
+  #down = false;
+  #pending = false;
+
+  press(repeat = false): void {
+    if (repeat || this.#down) return;
+    this.#down = true;
+    this.#pending = true;
+  }
+
+  release(): void {
+    this.#down = false;
+  }
+
+  consume(): true | undefined {
+    if (!this.#pending) return undefined;
+    this.#pending = false;
+    return true;
+  }
+
+  clear(): void {
+    this.#down = false;
+    this.#pending = false;
+  }
+}
+
 /** Preserve keyboard navigation and native shortcuts inside paused form controls. */
 export function isFormControlTarget(target: EventTarget | null): boolean {
   return (
@@ -124,6 +162,7 @@ export class FlightControls {
   readonly #previousTabIndex: string | null;
   readonly #previousTouchAction: string;
   readonly #gamepadActions = new GamepadActionTracker();
+  readonly #countermeasureKey = new CountermeasureKeyTracker();
   readonly #diagnosticListeners = new Set<(diagnostics: ControllerDiagnostics) => void>();
   #pointerPosition: { x: number; y: number } | undefined;
   #aimSource: 'pointer' | 'gamepad' | 'none' = 'none';
@@ -246,6 +285,11 @@ export class FlightControls {
     };
   }
 
+  /** Consume the next edge-triggered countermeasure request at the fixed-tick boundary. */
+  consumeCountermeasure(): true | undefined {
+    return this.#countermeasureKey.consume();
+  }
+
   /** Poll once per rendered frame, including while simulation is paused. */
   pollGamepadActions(): void {
     if (this.#disposed || document.visibilityState !== 'visible' || !document.hasFocus()) {
@@ -309,6 +353,7 @@ export class FlightControls {
     this.#pointerPosition = undefined;
     this.#aimSource = 'none';
     this.#gamepadActions.disarmPause();
+    this.#countermeasureKey.clear();
   }
 
   dispose(): void {
@@ -341,6 +386,7 @@ export class FlightControls {
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (document.activeElement !== this.#canvas || !ACTIVE_KEYS.has(event.code)) return;
+    if (event.code === 'KeyC' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
     event.preventDefault();
 
     if (event.code === 'Escape' || event.code === 'KeyP') {
@@ -353,10 +399,19 @@ export class FlightControls {
       this.clear();
       return;
     }
+    if (event.code === 'KeyC') {
+      this.#countermeasureKey.press(event.repeat);
+      return;
+    }
     this.#keys.add(event.code);
   };
 
   readonly #onKeyUp = (event: KeyboardEvent): void => {
+    if (event.code === 'KeyC') {
+      this.#countermeasureKey.release();
+      if (document.activeElement === this.#canvas) event.preventDefault();
+      return;
+    }
     if (!this.#keys.delete(event.code)) return;
     event.preventDefault();
   };

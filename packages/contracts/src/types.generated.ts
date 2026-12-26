@@ -106,7 +106,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.7.0 includes optional fixed-tick scenery fire state in version 3 combat snapshots.
+ * Schema revision 1.8.0 adds an optional countermeasure input pulse and version 3 combat state.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -311,11 +311,12 @@ export interface ObjectiveCompleted {
   objectiveId: StableId;
 }
 /**
- * Pilot controls plus an optional resolved world-space aim point.
+ * Pilot controls, optional resolved world-space aim point, and optional countermeasure attempt.
  */
 export interface SortieInput {
   flight: FlightInput;
   aimPoint: NullableWorldVector3;
+  deployCountermeasure?: true;
 }
 /**
  * One deterministic sortie input assigned to a player and simulation tick.
@@ -565,6 +566,7 @@ export interface CombatSnapshotV3 {
         ExplosiveSnapshot
       ];
   ammoDrop?: AmmoDropSnapshot;
+  countermeasures?: CountermeasureSnapshot;
   /**
    * @maxItems 12
    */
@@ -678,6 +680,25 @@ export interface AmmoDropSnapshot {
   deliveriesTotal: number;
   phaseStartedAtTick: Tick;
   phaseEndsAtTick: Tick | null;
+}
+/**
+ * Fixed-tick charge reserve, cooldown, incoming guided missile count and active decoy.
+ */
+export interface CountermeasureSnapshot {
+  charges: number;
+  maxCharges: number;
+  readyAtTick: Tick;
+  incoming: number;
+  decoy: CountermeasureDecoySnapshot | null;
+}
+/**
+ * One active arcade decoy and the projectile IDs currently tracking it.
+ */
+export interface CountermeasureDecoySnapshot {
+  position: WorldVector3;
+  deployedAtTick: Tick;
+  expiresAtTick: Tick;
+  divertedProjectileIds: StableId[];
 }
 /**
  * A live fire anchored to surviving owned scenery at the current simulation tick.

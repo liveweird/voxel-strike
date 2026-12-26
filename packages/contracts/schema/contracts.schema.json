@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.7.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.8.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.7.0 includes optional fixed-tick scenery fire state in version 3 combat snapshots.",
+  "description": "Schema revision 1.8.0 adds an optional countermeasure input pulse and version 3 combat state.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -385,13 +385,14 @@
       "enum": ["machine-gun", "autocannon", "tank-shell", "manpad", "sam", "air-to-air-missile", "mortar"]
     },
     "SortieInput": {
-      "description": "Pilot controls plus an optional resolved world-space aim point.",
+      "description": "Pilot controls, optional resolved world-space aim point, and optional countermeasure attempt.",
       "type": "object",
       "additionalProperties": false,
       "required": ["flight", "aimPoint"],
       "properties": {
         "flight": { "$ref": "#/$defs/FlightInput" },
-        "aimPoint": { "$ref": "#/$defs/NullableWorldVector3" }
+        "aimPoint": { "$ref": "#/$defs/NullableWorldVector3" },
+        "deployCountermeasure": { "const": true, "type": "boolean" }
       }
     },
     "SortieCommand": {
@@ -530,6 +531,35 @@
         "deliveriesTotal": { "type": "integer", "minimum": 1, "maximum": 8 },
         "phaseStartedAtTick": { "$ref": "#/$defs/Tick" },
         "phaseEndsAtTick": { "oneOf": [{ "$ref": "#/$defs/Tick" }, { "type": "null" }] }
+      }
+    },
+    "CountermeasureDecoySnapshot": {
+      "description": "One active arcade decoy and the projectile IDs currently tracking it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "deployedAtTick", "expiresAtTick", "divertedProjectileIds"],
+      "properties": {
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "deployedAtTick": { "$ref": "#/$defs/Tick" },
+        "expiresAtTick": { "$ref": "#/$defs/Tick" },
+        "divertedProjectileIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/StableId" }
+        }
+      }
+    },
+    "CountermeasureSnapshot": {
+      "description": "Fixed-tick charge reserve, cooldown, incoming guided missile count and active decoy.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["charges", "maxCharges", "readyAtTick", "incoming", "decoy"],
+      "properties": {
+        "charges": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "maxCharges": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "readyAtTick": { "$ref": "#/$defs/Tick" },
+        "incoming": { "type": "integer", "minimum": 0, "maximum": 12 },
+        "decoy": { "oneOf": [{ "$ref": "#/$defs/CountermeasureDecoySnapshot" }, { "type": "null" }] }
       }
     },
     "SceneryFireKind": {
@@ -745,6 +775,7 @@
           "items": { "$ref": "#/$defs/ExplosiveSnapshot" }
         },
         "ammoDrop": { "$ref": "#/$defs/AmmoDropSnapshot" },
+        "countermeasures": { "$ref": "#/$defs/CountermeasureSnapshot" },
         "sceneryFires": {
           "type": "array",
           "maxItems": 12,

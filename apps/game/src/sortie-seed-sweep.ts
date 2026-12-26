@@ -8,6 +8,7 @@ import {
   GENERATOR_ID,
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
+  isCountermeasuresGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -157,6 +158,7 @@ for (const seed of options.seeds) {
           : { ammoDrop: [ammoDrop.deliveriesCollected, ammoDrop.deliveriesTotal] }),
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
         isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
+        isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
         isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
@@ -363,8 +365,18 @@ function validateCompletedResult(
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
   }
-  if (isAmmoDropGenerator(descriptor.generatorVersion) && result.ammoDrop === undefined) {
+  if (
+    (isAmmoDropGenerator(descriptor.generatorVersion) ||
+      isCountermeasuresGenerator(descriptor.generatorVersion)) &&
+    result.ammoDrop === undefined
+  ) {
     return 'Missing ammo-drop lifecycle evidence.';
+  }
+  if (
+    isCountermeasuresGenerator(descriptor.generatorVersion) &&
+    !('countermeasures' in snapshot.combat && snapshot.combat.countermeasures)
+  ) {
+    return 'Missing countermeasure state on the completed sortie.';
   }
   if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
     const batteryIssue =
@@ -387,6 +399,7 @@ function validateCompletedResult(
     isCargoGenerator(descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
     isAmmoDropGenerator(descriptor.generatorVersion) ||
+    isCountermeasuresGenerator(descriptor.generatorVersion) ||
     isSceneryFireGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||

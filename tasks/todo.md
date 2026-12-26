@@ -370,11 +370,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Tag authored timber and vegetation explicitly. Ignite surviving owned material from committed damage and expose bounded fixed-tick fire state to the existing effects adapter.
   - Isolated Chromium preserved the anchor and deadline across a save reload and released both particle systems on expiry. Terrain tests covered selective wood damage beneath a real barracks overhang. All 24 reference sorties passed. [Evidence](../docs/performance-results/2026-12-26-v057-scenery-fire/README.md).
 
-- [ ] **6.52 Arcade countermeasures (VS-040, v0.58)**
-  - Define the dedicated input, charge accounting, cooldown and deterministic decoy state. Reuse the supply work from 6.50 for replenishment.
-  - Test depletion, replenishment and projectiles that follow a decoy, plus keyboard and mouse controls and replay during a deflection.
+- [x] **6.52 Arcade countermeasures (VS-040, v0.58)**
+  - Define the dedicated input, charge accounting, cooldown and deterministic decoy state. Replenish charges through the existing ground-cache interaction.
+  - Seed 42 diverted a live missile, restored every subsequent frame through expiry and cooldown, and refilled from a ground cache. Isolated Chromium verified the warning, C input and reload. All 24 reference sorties passed. [Evidence](../docs/performance-results/2026-12-26-v058-countermeasures/README.md).
 
-**Checkpoint:** Play Expanded Desert Fine with replacement ammunition and Expanded Forest Fine with damage-started fire. Verify countermeasures on supported profiles, resource guidance, Compose checks and historical replay before versioning each increment.
+**Checkpoint:** Play Expanded Desert Fine with replacement ammunition and countermeasures, and Expanded Forest Fine with damage-started fire. Verify resource guidance, Compose checks and historical replay before versioning each increment.
 
 - [ ] **6.53 Named actors and sector clearance (VS-041, v0.59)**
   - Author aircraft group, moving convoy and named defender-roster variants with the existing destroy contract.

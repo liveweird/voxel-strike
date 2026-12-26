@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
+  COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_FINE_GENERATOR_VERSION,
   generateSortie,
   isAmmoDropGenerator,
+  isCountermeasuresGenerator,
   isExpandedGenerator,
 } from '../src/index.js';
 import type { GeneratedSortie } from '../src/types.js';
@@ -71,6 +73,26 @@ describe('Expanded Desert Fine ammunition drops', () => {
       ...historical.mission,
       id: 'desert-sortie-v165-00000008',
       source: { ...historical.mission.source, generatorVersion: '1.65.0' },
+    });
+  }, 120_000);
+
+  it('preserves the ammo-drop battlefield and ground caches in the countermeasures profile', () => {
+    const historical = generateSortie(8, AMMO_DROP_DESERT_FINE_GENERATOR_VERSION);
+    const version = COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION;
+    const current = generateSortie(8, version);
+
+    expect(isCountermeasuresGenerator(version)).toBe(true);
+    expect(isExpandedGenerator(version)).toBe(true);
+    expect(current.world.getStats()).toEqual(historical.world.getStats());
+    expect(current.structures).toEqual(historical.structures);
+    expect(current.combat).toEqual(historical.combat);
+    expect(current.combat.supplies?.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['supply-forward', 'supply-deep']),
+    );
+    expect(current.mission).toEqual({
+      ...historical.mission,
+      id: 'desert-sortie-v167-00000008',
+      source: { ...historical.mission.source, generatorVersion: version },
     });
   }, 120_000);
 });

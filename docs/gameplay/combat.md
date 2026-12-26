@@ -34,6 +34,14 @@ Select **Expanded · Forest · Fine** for damage-triggered fires under generator
 
 The terrain adapter identifies the affected material through explicit voxel ownership. Combat admits fires after all destruction commits in the tick, including support collapse. The resulting snapshots carry surviving anchors and expiry ticks. The save system reconstructs them by replaying the recorded commands. These effects are cosmetic. The separate explosive infrastructure rules govern fuel tank and ammunition store damage.
 
+## Flares and chaff
+
+Select **Expanded · Desert · Fine** for generator 1.67.0 and rules 1.28.0. The cockpit warns when a guided missile is incoming. Press **C** to spend one combined flares-and-chaff charge. Start with three charges and wait four seconds between deployments. Hover and hold **E** over either ground supply cache to regain one charge, up to three.
+
+The decoy lasts 2.4 seconds. It can draw in-range guided missiles away from your helicopter. Newly launched missiles can still trigger the warning, and diverted missiles can hit terrain or your helicopter if their paths cross. Missiles that reach the decoy are spent there. Surviving missiles resume guidance when it expires. Ballistic rounds continue their ordinary flight.
+
+The ammo drop continues to supply cannon ammunition and rockets on this profile. Saves reconstruct countermeasure charges, cooldown and any active diversion by replaying the cockpit input.
+
 ## Target protection
 
 Generator 1.14 (Fine) and 1.15 (Extra fine) assign armor protection to the existing deterministic equipment roster. Rules 1.8 keep the existing ammunition budgets and hit-point capacities and resolve player weapon effectiveness using the following fictional damage per direct hit.

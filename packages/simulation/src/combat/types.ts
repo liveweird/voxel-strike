@@ -1,6 +1,7 @@
 import type {
   CombatEvent,
   CombatSnapshot,
+  CountermeasureDecoySnapshot,
   ExplosiveKind,
   ExplosiveSnapshot,
   FlightSnapshot,
@@ -316,6 +317,18 @@ export interface CombatConfig {
   readonly explosives?: Readonly<ExplosiveConfig>;
   readonly ammoDrop?: Readonly<AmmoDropConfig>;
   readonly sceneryFire?: Readonly<SceneryFireConfig>;
+  readonly countermeasures?: Readonly<CountermeasureConfig>;
+}
+
+/** Fixed-tick fictional arcade countermeasure tuning in arbitrary game units. */
+export interface CountermeasureConfig {
+  readonly initialCharges: number;
+  readonly maxCharges: number;
+  readonly cooldownTicks: number;
+  readonly durationTicks: number;
+  readonly attractionRadius: number;
+  readonly warningRadius: number;
+  readonly supplyCharges: Readonly<Record<string, number>>;
 }
 
 export interface SceneryFireConfig {
@@ -449,6 +462,14 @@ export interface CombatState {
   nextProjectileSequence: number;
   nextDetonationAtTick: number;
   airfieldResponse?: MutableAirfieldResponse;
+  countermeasures?: MutableCountermeasures;
+}
+
+export interface MutableCountermeasures {
+  charges: number;
+  maxCharges: number;
+  readyAtTick: number;
+  decoy: CountermeasureDecoySnapshot | null;
 }
 
 export interface MutableAirfieldResponse {
