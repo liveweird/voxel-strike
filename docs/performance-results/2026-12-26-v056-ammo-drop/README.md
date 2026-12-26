@@ -6,7 +6,7 @@ Expanded Desert Fine generator 1.65.0 and rules 1.26.0 add one recurring ammunit
 
 A crate becomes collectible on touchdown. Collection starts a difficulty-tuned waiting period and advances the reserve counter once. Spending and replenishment obey the existing ammunition capacities. The ready crate is withdrawn if an intersecting terrain edit invalidates its support. The same delivery retries at the backup or waits for a safe landing, with no change to the reserve. Support checks run before descent, at touchdown and after relevant terrain edits. A steady approach uses the same Space and E interaction as a ground cache.
 
-The Standard seed-42 runtime test restored the same state during descent and after the first collection. It spent every cannon round and rocket, received exactly 100 rounds and three rockets in the second crate, and completed every mission objective and extraction through recorded ordinary commands. Focused simulation tests additionally cover water and support blockage, retry, an empty reserve, a full inventory and stable collection under held interaction. Historical replay fixtures use their original generator and rules identities.
+The Standard seed-42 runtime test restored the same state during descent and after the first collection. It spent every cannon round and rocket, received exactly 100 rounds and three rockets in the second crate, and completed every mission objective and extraction through recorded ordinary commands. Focused simulation tests additionally cover support blockage, retry, an empty reserve, a full inventory and stable collection under held interaction. Historical replay fixtures use their original generator and rules identities.
 
 ## Reference sorties
 
