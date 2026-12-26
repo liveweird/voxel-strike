@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- The traversal range can run the current Expanded Forest Extra fine and experimental Large Desert Fine battlefields with live debris. Earlier benchmark fixtures remain available for repeat comparisons.
+
 ## [0.54.0] - 2026-12-25
 
 ### Added

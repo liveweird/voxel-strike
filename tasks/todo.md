@@ -356,6 +356,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Reuse the density-scaled planner on the historical Expanded Extra fine woodland mission pipeline, protecting vegetation ownership and existing route and mission assets.
   - Evidence: 16/16 placements across eight seeds, all 24 reference sorties, ordinary off-center recovery and replay, browser deployment and restoration, and matched Extra fine CPU, geometry, collider and residency workloads. [Evidence](../docs/performance-results/2026-12-25-v054-forest-extra-fine-hover-pads/README.md).
 
+- [ ] **6.49 Current expanded and large battlefield traversal (VS-031, v0.55)**
+  - Profile the latest woodland and large desert fixtures with repeatable reference and stress paths, quantify the largest CPU work, and compare the candidate against the same workload.
+  - Verify browser traversal with two voxel blasts, matching geometry and authoritative outcomes, bounded terrain residency and complete cleanup. Measure native frame pacing separately.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

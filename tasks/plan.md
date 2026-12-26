@@ -267,3 +267,7 @@ Resolve the same physical pad and rotor-clearance geometry at 0.25-unit voxel de
 ### v0.54 Expanded Forest Extra fine hover-pad increment
 
 Apply the 9×9 flat core, 13×13 rotor envelope and two-unit grading limit to the 256-unit Forest Extra fine profile using 0.25-unit voxels. Reuse the density-scaled write cap and retain vegetation ownership, protected assets and the historical generation and rules identities. Verify actual placement across reference seeds, off-center recovery and replay, comparable CPU geometry and residency, and keyboard and pointer recovery against the packaged preview. [Evidence](../docs/performance-results/2026-12-25-v054-forest-extra-fine-hover-pads/README.md).
+
+### v0.55 Battlefield traversal performance
+
+Measure the current Expanded Forest Extra fine and experimental Large Desert Fine profiles with repeatable camera paths and production debris-region collider activation. Record required and optional chunk construction, render mesh updates and collider activation separately. Compare the fixed reference route with a faster stress route before deciding what to optimize. Keep visible and swept-debris coverage complete, preserve current voxel geometry and saved sorties, and verify both profiles through the browser traversal and existing correctness gates. Use native frame times to assess GPU performance.

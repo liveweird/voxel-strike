@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createGeneratedTraversalPhases,
+  GENERATED_TRAVERSAL_MINIMUM_STEP,
   GENERATED_TRAVERSAL_STEP,
   traversalWorkloadId,
 } from './generated-traversal-workload';
@@ -36,5 +37,17 @@ describe('generated terrain traversal workload', () => {
       );
     }
     expect(positions.at(-1)).toEqual({ ...airfield, y: airfield.y + 9 });
+  });
+
+  it('supports an explicit stress sampling step without changing the default workload', () => {
+    const defaultPhases = createGeneratedTraversalPhases(airfield, base);
+    const stressPhases = createGeneratedTraversalPhases(airfield, base, 256, 2);
+    expect(defaultPhases[1]?.positions).toHaveLength(520);
+    expect(stressPhases[1]?.positions).toHaveLength(104);
+    expect(stressPhases[1]?.positions.at(-1)).toEqual({ x: 232, y: 17, z: 232 });
+    expect(() =>
+      createGeneratedTraversalPhases(airfield, base, 256, GENERATED_TRAVERSAL_MINIMUM_STEP / 2),
+    ).toThrow(RangeError);
+    expect(() => createGeneratedTraversalPhases(airfield, base, 256, Number.NaN)).toThrow(RangeError);
   });
 });

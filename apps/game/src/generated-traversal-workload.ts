@@ -10,6 +10,8 @@ export function traversalWorkloadId(physicalSize: number): string {
 }
 export const GENERATED_TRAVERSAL_SEED = 8;
 export const GENERATED_TRAVERSAL_STEP = 0.4;
+/** Keeps the longest supported 512-unit path below 10,000 camera samples. */
+export const GENERATED_TRAVERSAL_MINIMUM_STEP = 0.05;
 export const GENERATED_TRAVERSAL_VIEW_HEIGHT = 44;
 export const GENERATED_TRAVERSAL_BLAST_RADIUS = 5.5;
 export const GENERATED_TRAVERSAL_BLAST_STRENGTH = 1;
@@ -25,8 +27,12 @@ export function createGeneratedTraversalPhases(
   airfield: Readonly<WorldVector3>,
   base: Readonly<WorldVector3>,
   physicalSize = 256,
+  step = GENERATED_TRAVERSAL_STEP,
 ): readonly TraversalPhase[] {
   traversalWorkloadId(physicalSize);
+  if (!Number.isFinite(step) || step < GENERATED_TRAVERSAL_MINIMUM_STEP) {
+    throw new RangeError(`Generated traversal step must be at least ${GENERATED_TRAVERSAL_MINIMUM_STEP}.`);
+  }
   const start = { x: 24, y: 17, z: 24 };
   const end = { x: physicalSize - 24, y: 17, z: physicalSize - 24 };
   const hold = (position: Readonly<WorldVector3>, frames: number) =>
@@ -34,21 +40,22 @@ export function createGeneratedTraversalPhases(
   const center = (position: Readonly<WorldVector3>) => ({ ...position, y: position.y + 9 });
   return [
     { id: 'warmup', positions: hold(start, 60) },
-    { id: 'diagonal', positions: travel(start, end) },
-    { id: 'airfield-approach', positions: travel(end, center(airfield)) },
+    { id: 'diagonal', positions: travel(start, end, step) },
+    { id: 'airfield-approach', positions: travel(end, center(airfield), step) },
     { id: 'cold-first-blast', positions: hold(center(airfield), 90), blast: airfield },
-    { id: 'travel-with-debris', positions: travel(center(airfield), center(base)) },
+    { id: 'travel-with-debris', positions: travel(center(airfield), center(base), step) },
     { id: 'second-blast', positions: hold(center(base), 90), blast: base },
-    { id: 'return-with-remote-debris', positions: travel(center(base), center(airfield)) },
+    { id: 'return-with-remote-debris', positions: travel(center(base), center(airfield), step) },
     { id: 'settling', positions: hold(center(airfield), 90) },
   ];
 }
 
-function travel(from: Readonly<WorldVector3>, to: Readonly<WorldVector3>): readonly Readonly<WorldVector3>[] {
-  const count = Math.max(
-    1,
-    Math.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.z - from.z)) / GENERATED_TRAVERSAL_STEP),
-  );
+function travel(
+  from: Readonly<WorldVector3>,
+  to: Readonly<WorldVector3>,
+  step: number,
+): readonly Readonly<WorldVector3>[] {
+  const count = Math.max(1, Math.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.z - from.z)) / step));
   return Array.from({ length: count }, (_, index) => {
     const t = (index + 1) / count;
     return {

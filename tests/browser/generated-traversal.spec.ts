@@ -26,8 +26,8 @@ interface TraversalReport {
 }
 
 for (const fixture of [
-  { size: 256, generator: '1.36.0', id: 'expanded-terrain-traversal-v1' },
-  { size: 512, generator: '1.48.0', id: 'large-terrain-traversal-v1' },
+  { size: 256, generator: '1.64.0', id: 'expanded-terrain-traversal-v1' },
+  { size: 512, generator: '1.60.0', id: 'large-terrain-traversal-v1' },
 ] as const) {
   test(
     `runs a generated ${fixture.size} traversal with real debris-region collision and cleanup`,

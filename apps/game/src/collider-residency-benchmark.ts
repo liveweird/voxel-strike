@@ -23,14 +23,22 @@ import {
 
 import { summarizeTimings } from './benchmark.js';
 import { ChunkRenderer } from './chunk-renderer.js';
-import { ChunkResidency, type HorizontalBounds } from './game/chunk-residency.js';
+import {
+  ChunkResidency,
+  type HorizontalBounds,
+  type ResidencyConstructionTiming,
+  type ResidencyDiagnostics,
+} from './game/chunk-residency.js';
 import { createFlightCamera, getTerrainCameraBounds } from './game/flight-view.js';
 import { SortieTerrain } from './game/sortie-terrain.js';
+import { TERRAIN_TEXTURE_WORLD_SCALE } from './game/terrain-material.js';
 import {
   createGeneratedTraversalPhases,
   GENERATED_TRAVERSAL_BLAST_RADIUS,
   GENERATED_TRAVERSAL_BLAST_STRENGTH,
+  GENERATED_TRAVERSAL_MINIMUM_STEP,
   GENERATED_TRAVERSAL_SEED,
+  GENERATED_TRAVERSAL_STEP,
   GENERATED_TRAVERSAL_VIEW_HEIGHT,
   traversalWorkloadId,
 } from './generated-traversal-workload.js';
@@ -41,6 +49,8 @@ const options = parseArgs({
     output: { type: 'string' },
     generators: { type: 'string', default: '1.36.0,1.37.0,1.38.0,1.39.0' },
     runs: { type: 'string', default: '3' },
+    mode: { type: 'string', default: 'both' },
+    step: { type: 'string', default: String(GENERATED_TRAVERSAL_STEP) },
   },
 }).values;
 const output = options.output ?? '/output/collider-residency.json';
@@ -50,12 +60,111 @@ const versions = options.generators.split(',').map((value) => {
 });
 const runs = Number(options.runs);
 if (!Number.isInteger(runs) || runs < 1 || runs > 5) throw new RangeError('Runs must be between 1 and 5.');
+const traversalStep = Number(options.step);
+if (!Number.isFinite(traversalStep) || traversalStep < GENERATED_TRAVERSAL_MINIMUM_STEP) {
+  throw new RangeError(`Traversal step must be at least ${GENERATED_TRAVERSAL_MINIMUM_STEP}.`);
+}
+type Mode = 'eager' | 'manual';
+if (!['both', 'eager', 'manual'].includes(options.mode)) {
+  throw new RangeError('Mode must be both, eager or manual.');
+}
+const selectedMode = options.mode as Mode | 'both';
 const require = createRequire(import.meta.url);
 const wasmBinary = new Uint8Array(
   await readFile(require.resolve('@babylonjs/havok/lib/esm/HavokPhysics.wasm')),
 ).buffer;
 
-type Mode = 'eager' | 'manual';
+interface FrameProfile {
+  readonly frame: number;
+  readonly position: Readonly<{ x: number; y: number; z: number }>;
+  readonly syncMs: number;
+  readonly requiredChunks: number;
+  readonly preloadChunks: number;
+  readonly requiredMeshGenerationMs: number;
+  readonly requiredMeshUpdateMs: number;
+  readonly requiredConstructionMs: number;
+  readonly preloadMeshGenerationMs: number;
+  readonly preloadMeshUpdateMs: number;
+  readonly preloadConstructionMs: number;
+  readonly colliderActivationMs: number;
+  readonly colliderDeactivationMs: number;
+  readonly otherSyncMs: number;
+}
+
+const constructionMs = (timing: Readonly<ResidencyConstructionTiming>) =>
+  timing.meshGenerationMs + timing.collisionGeometryMs + timing.meshUpdateMs + timing.colliderRebuildMs;
+
+function frameProfile(
+  frame: number,
+  position: FrameProfile['position'],
+  syncMs: number,
+  diagnostics: Readonly<ResidencyDiagnostics>,
+): FrameProfile {
+  const requiredConstructionMs = constructionMs(diagnostics.lastRequiredAdmission);
+  const preloadConstructionMs = constructionMs(diagnostics.lastPreloadAdmission);
+  const measuredWorkMs =
+    requiredConstructionMs +
+    preloadConstructionMs +
+    diagnostics.lastColliderActivationMs +
+    diagnostics.lastColliderDeactivationMs;
+  return {
+    frame,
+    position,
+    syncMs,
+    requiredChunks: diagnostics.lastRequiredAdmission.chunks,
+    preloadChunks: diagnostics.lastPreloadAdmission.chunks,
+    requiredMeshGenerationMs: diagnostics.lastRequiredAdmission.meshGenerationMs,
+    requiredMeshUpdateMs: diagnostics.lastRequiredAdmission.meshUpdateMs,
+    requiredConstructionMs,
+    preloadMeshGenerationMs: diagnostics.lastPreloadAdmission.meshGenerationMs,
+    preloadMeshUpdateMs: diagnostics.lastPreloadAdmission.meshUpdateMs,
+    preloadConstructionMs,
+    colliderActivationMs: diagnostics.lastColliderActivationMs,
+    colliderDeactivationMs: diagnostics.lastColliderDeactivationMs,
+    otherSyncMs: Math.max(0, syncMs - measuredWorkMs),
+  };
+}
+
+function profileSummary(samples: readonly FrameProfile[]) {
+  const timing = (select: (sample: FrameProfile) => number) => {
+    const values = samples.map(select);
+    const summary = summarizeTimings(values);
+    return { p95: summary.p95, p99: summary.p99, max: Math.max(...values) };
+  };
+  const admissions = (select: (sample: FrameProfile) => number) => {
+    const values = samples.map(select);
+    return {
+      total: values.reduce((total, value) => total + value, 0),
+      peak: Math.max(...values),
+      activeFrames: values.filter((value) => value > 0).length,
+    };
+  };
+  const peakSyncFrame = samples.reduce((peak, sample) => (sample.syncMs > peak.syncMs ? sample : peak));
+  return {
+    timings: {
+      syncMs: timing(({ syncMs }) => syncMs),
+      requiredMeshGenerationMs: timing(({ requiredMeshGenerationMs }) => requiredMeshGenerationMs),
+      requiredMeshUpdateMs: timing(({ requiredMeshUpdateMs }) => requiredMeshUpdateMs),
+      requiredConstructionMs: timing(({ requiredConstructionMs }) => requiredConstructionMs),
+      preloadMeshGenerationMs: timing(({ preloadMeshGenerationMs }) => preloadMeshGenerationMs),
+      preloadMeshUpdateMs: timing(({ preloadMeshUpdateMs }) => preloadMeshUpdateMs),
+      preloadConstructionMs: timing(({ preloadConstructionMs }) => preloadConstructionMs),
+      colliderActivationMs: timing(({ colliderActivationMs }) => colliderActivationMs),
+      colliderDeactivationMs: timing(({ colliderDeactivationMs }) => colliderDeactivationMs),
+      otherSyncMs: timing(({ otherSyncMs }) => otherSyncMs),
+    },
+    admissions: {
+      required: admissions(({ requiredChunks }) => requiredChunks),
+      preload: admissions(({ preloadChunks }) => preloadChunks),
+    },
+    thresholdFrames: {
+      over16_7ms: samples.filter(({ syncMs }) => syncMs > 16.7).length,
+      over33_3ms: samples.filter(({ syncMs }) => syncMs > 33.3).length,
+      over100ms: samples.filter(({ syncMs }) => syncMs > 100).length,
+    },
+    peakSyncFrame,
+  };
+}
 
 async function run(version: SortieGeneratorVersion, mode: Mode) {
   const generationStarted = performance.now();
@@ -76,6 +185,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
     fuel.position,
     ammunition.position,
     generated.mission.worldSize.x,
+    traversalStep,
   );
   const engine = new NullEngine({
     renderWidth: 1920,
@@ -96,6 +206,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
     colliderTopology: 'merged',
     colliderActivation: mode,
     shadeVoxelColors: true,
+    terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
   });
   const world = generated.mission.worldSize;
   const residency = new ChunkResidency(
@@ -136,6 +247,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
     const results = [];
     for (const phase of phases) {
       const times: number[] = [];
+      const frameProfiles: FrameProfile[] = [];
       let peakActive = renderer.activeColliderCount;
       let blast:
         | {
@@ -181,6 +293,9 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
         sync();
         const elapsed = performance.now() - startedAt;
         times.push(elapsed);
+        // Diagnostics are read after the measured sync so report allocation is
+        // excluded from the per-frame duration.
+        frameProfiles.push(frameProfile(frame, position, elapsed, residency.getDiagnostics()));
         if (blast && frame === 0) blast.firstSyncMs = elapsed;
         peakActive = Math.max(peakActive, renderer.activeColliderCount);
       }
@@ -188,6 +303,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
         id: phase.id,
         syncMs: summarizeTimings(times),
         maxSyncMs: Math.max(...times),
+        profile: profileSummary(frameProfiles),
         peakActive,
         blast,
         end: snapshot(),
@@ -205,6 +321,8 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
       worldSize: generated.mission.worldSize,
       allocatedVoxelBytes: generated.world.getStats().allocatedVoxelBytes,
       mode,
+      traversalStep,
+      terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
       generationMs,
       initialMs,
       initial,
@@ -224,7 +342,12 @@ const results: Array<Awaited<ReturnType<typeof run>> & { readonly repeat: number
 for (const version of versions) {
   for (let index = 0; index < runs; index += 1) {
     // Alternate ordering across repetitions to limit systematic cache bias.
-    const modes: readonly Mode[] = index % 2 === 0 ? ['eager', 'manual'] : ['manual', 'eager'];
+    const modes: readonly Mode[] =
+      selectedMode === 'both'
+        ? index % 2 === 0
+          ? ['eager', 'manual']
+          : ['manual', 'eager']
+        : [selectedMode];
     for (const mode of modes) {
       const result = await run(version, mode);
       results.push({ repeat: index + 1, ...result });
@@ -237,5 +360,5 @@ for (const version of versions) {
 await mkdir(dirname(output), { recursive: true });
 await writeFile(
   output,
-  `${JSON.stringify({ recordedAt: new Date().toISOString(), node: process.version, platform: process.platform, arch: process.arch, workload: results.every((result) => result.workload === results[0]?.workload) ? results[0]?.workload : 'generated-terrain-traversal-comparison-v1', seed: GENERATED_TRAVERSAL_SEED, runs, caveat: 'NullEngine measures CPU construction and real Havok shape installation. Two fixed 24-unit debris regions exercise residency without simulating dynamic bodies; native traversal measures individual live debris.', results }, null, 2)}\n`,
+  `${JSON.stringify({ recordedAt: new Date().toISOString(), node: process.version, platform: process.platform, arch: process.arch, workload: results.every((result) => result.workload === results[0]?.workload) ? results[0]?.workload : 'generated-terrain-traversal-comparison-v1', seed: GENERATED_TRAVERSAL_SEED, runs, mode: selectedMode, traversalStep, terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE, caveat: 'NullEngine measures production-equivalent CPU terrain construction and real Havok shape installation, including world-space UV projection. Two fixed 24-unit debris regions exercise residency without simulating dynamic bodies; native traversal measures individual live debris.', results }, null, 2)}\n`,
 );
