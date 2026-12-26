@@ -360,6 +360,43 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Profile the latest woodland and large desert fixtures with repeatable reference and stress paths, quantify the largest CPU work, and compare the candidate against the same workload.
   - Evidence: 24 paired CPU runs, exact voxel geometry and Havok behavior tests, and four native 1080p traversals with matching voxel blasts, complete geometry admission and collider cleanup. The faster woodland diagnostic reduced CPU sync p99 from 11.43 to 5.73 ms. [Evidence](../docs/performance-results/2026-12-26-v055-terrain-traversal/README.md). Ordinary large-sortie performance and playtesting remain open under VS-007 and VS-031.
 
+- [ ] **6.50 Renewable parachute ammo (VS-038, v0.56)**
+  - Define the drop zone, cycle, reserve and availability contract. Test countdown, inbound, ready and exhausted transitions, cap enforcement and replay between rounds.
+  - Integrate a marked Expanded drop zone, support-checked landing, parachute view and HUD guidance. Test pickup and repeat delivery through ordinary browser hover after running low on cannon rounds and rockets.
+  - Calibrate across reference sorties and difficulty. Verify Standard can complete a representative sortie while using a replacement drop.
+
+- [ ] **6.51 Damage-triggered fire (VS-039, v0.57)**
+  - Tag authored timber and vegetation explicitly. Ignite surviving owned material from committed damage and expose bounded fixed-tick fire state to the existing effects adapter.
+  - Verify wood ignition, effect expiry, destroyed anchors, restoration and bounded woodland blast cost.
+
+- [ ] **6.52 Arcade countermeasures (VS-040, v0.58)**
+  - Define the dedicated input, charge accounting, cooldown and deterministic decoy state. Reuse the supply work from 6.50 for replenishment.
+  - Test depletion, replenishment and projectiles that follow a decoy, plus keyboard and mouse controls and replay during a deflection.
+
+**Checkpoint:** Play an ordinary Expanded sortie with replacement ammunition, damage-started fire and countermeasures. Verify resource guidance and use Compose checks and historical replay fixtures before versioning each increment.
+
+- [ ] **6.53 Named actors and sector clearance (VS-041, v0.59)**
+  - Author aircraft group, moving convoy and named defender-roster variants with the existing destroy contract.
+  - Verify every assigned actor is reachable and the briefing, map, counter and extraction agree after a target leaves its starting position.
+
+- [ ] **6.54 Named terrain targets (VS-042, v0.60)**
+  - Define stable structure IDs and objective-specific integrity or functionality tests. Integrate bridge, fuel, communications and radar targets using authoritative voxel ownership.
+  - Verify partial damage, direct destruction, applicable collapse and chain damage, one-time award and exact restoration.
+
+- [ ] **6.55 POW, pilot and crash-site recovery (VS-043, v0.61)**
+  - Add scenario templates using the existing rescue and retrieve interactions after validating landing and rotor clearance.
+  - Verify briefing labels, reachable pickup, mission-specific cargo or personnel confirmation and extraction for each scenario.
+
+- [ ] **6.56 Photo and area reconnaissance (VS-044, v0.62)**
+  - Define a scan objective, valid aim envelope and completion progress. Show clear, obstructed and captured states.
+  - Verify blocked sight, a valid scan through ordinary controls, loss of a required subject before capture, and replay during partial progress.
+
+- [ ] **6.57 Hold a target through waves (VS-045, v0.63)**
+  - Define the allied target and timer, bounded wave schedule, pursuers and defeat conditions. Show target health and remaining time.
+  - Verify target survival at expiry, same-tick target destruction, a save mid-wave, and actor and frame budgets.
+
+**Checkpoint:** Verify one reference sortie per goal in the [objective catalog](../docs/gameplay/sortie-objectives.md), including exact progress and extraction after save/reload. Keep representative seeded combinations playable in Standard and Veteran.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

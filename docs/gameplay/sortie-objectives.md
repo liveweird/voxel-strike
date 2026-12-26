@@ -1,0 +1,16 @@
+# Sortie objectives
+
+Each seeded sortie draws a small set of complementary objectives and ends with extraction. The briefing names the targets and shows what completion requires. The map and cockpit use that same objective state. Standard sorties can combine a primary action and a recovery. Longer operations can chain objectives across several locations.
+
+| Objective | Current coverage | Planned gameplay |
+| --- | --- | --- |
+| Destroy aircraft | Enemy helicopters and airfield scrambles already participate in combat. The destroy objective can reference named hostile actors. | Destroy one named aircraft or every member of a marked squadron. Show the remaining count. Required aircraft must have a reachable engagement and a deterministic activation path. VS-041 |
+| Destroy ground targets | Required vehicles, turrets and strategic batteries already exist. Road convoys are optional encounters. | Name the vehicle, anti-aircraft emplacement or moving convoy in the briefing. For a convoy, count its assigned vehicles and keep them reachable through completion. VS-041 |
+| Destroy structures | Bridges, fuel tanks, buildings and radars can take voxel damage. Current mission destruction objectives count combat actors. | Name one owned structure, such as a bridge, fuel tank, communications post or radar. Complete when its authored function or integrity threshold is lost. Secondary explosions and support collapse can count toward the same objective. VS-042 |
+| Rescue personnel | The game already has hover-based pickup and extraction for rescue objectives. | Rescue a prisoner of war or evacuate a downed pilot. Use the existing low-hover interaction, a protected pickup location and extraction. VS-043 |
+| Clear an area | Installation operations already require clearing specified defenders to unlock a pickup. | Show a marked sector and a remaining count for all enemy personnel assigned to it. An enemy who moves out of the sector still counts toward the roster. VS-041 |
+| Protect a target | Airfield response already demonstrates a timed hostile arrival. | Keep an allied target alive for a displayed duration while enemies arrive in waves and pursue it. Show target health, time and the next wave. Succeed when the timer expires with the target alive. VS-045 |
+| Salvage equipment | Timed intelligence retrieval and salvageable convoy cargo already exist. | Recover equipment such as a black box from a reachable crash site. The pickup marker identifies what was recovered and extraction closes the sortie. VS-043 |
+| Photo reconnaissance | The game already has independent aim and voxel line-of-sight queries. | Aim at the marked infrastructure or sweep the named observation points and hold the scan control. Show valid framing, obstruction and captured progress. The simulation records the observation, independent of screenshots. VS-044 |
+
+Mission completion is driven by fixed-tick state. The same seed, rules and input stream must reproduce the same targets, progress and extraction outcome. Every required objective needs a generated path to completion with ordinary flight and controls. [Implementation plan](../../tasks/plan.md#10-supply-combat-feedback-and-sortie-objectives) · [Backlog](../../BACKLOG.md)

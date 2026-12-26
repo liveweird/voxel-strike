@@ -271,3 +271,31 @@ Apply the 9×9 flat core, 13×13 rotor envelope and two-unit grading limit to th
 ### v0.55 Battlefield traversal performance
 
 Measure the current Expanded Forest Extra fine and experimental Large Desert Fine profiles with repeatable camera paths and production debris-region collider activation. Record required and optional chunk construction, render mesh updates and collider activation separately. Compare the fixed reference route with a faster stress route before deciding what to optimize. Keep visible and swept-debris coverage complete, preserve current voxel geometry and saved sorties, and verify both profiles through the browser traversal and existing correctness gates. Use native frame times to assess GPU performance.
+
+## 10. Supply, combat feedback and sortie objectives
+
+Playtesting confirmed the core sortie loop and identified ammunition shortages as the first gameplay issue to address. The [sortie objective catalog](../docs/gameplay/sortie-objectives.md) records all eight requested goals and how each fits the current mission system. Extend the existing seeded operations with a few objectives per sortie and use extraction to close the loop.
+
+| Target | Player-facing increment | Release check |
+| --- | --- | --- |
+| v0.56 · VS-038 | Parachute ammo drops at a marked resupply point. Additional crates arrive after collection and a cooldown, within a mission reserve. | Deploy, observe arrival, collect, run down ammo, collect a later drop and continue a reference sortie. |
+| v0.57 · VS-039 | Flames and smoke on trees and wooden structures after a damaging hit leaves material standing. | Compare damaged wood and other materials. Verify burn lifetime, save/restore and a bounded effect count in a woodland blast. |
+| v0.58 · VS-040 | A dedicated countermeasure charge deploys a short-lived arcade decoy for selected guided enemy projectiles. | Verify inventory, cooldown, warning, distraction, and restored projectile and decoy state through normal controls. |
+| v0.59 · VS-041 | Required aircraft groups, named ground targets and convoys, and named sector clearance. | Complete one reachable seed per objective and confirm briefing, remaining count and extraction. |
+| v0.60 · VS-042 | Mission targets tied to the integrity of named bridges, fuel infrastructure, communications posts and radars. | Partial damage leaves the correct objectives active. Test direct destruction and an applicable collapse or secondary blast, including replay. |
+| v0.61 · VS-043 | POW and downed-pilot rescue sites and crash-wreck salvage such as black-box recovery. | Locate and collect each pickup through ordinary controls, then extract. Verify deterministic site validity and pickup state. |
+| v0.62 · VS-044 | Photo and area reconnaissance through the existing independent aim controls. | Valid aim accumulates progress, cover blocks it, and replay restores partially scanned sites. |
+| v0.63 · VS-045 | Timed allied-target defense against bounded successive waves. | Finish a successful defense and a target-loss case. Verify a mid-wave save and a late breach near the time limit. |
+
+### v0.56 resupply behavior
+
+Start with one proven, marked drop zone on Expanded sorties. The first crate descends visibly. A later crate becomes available after collection and a fixed-tick cooldown. Keep one crate inbound or ready per zone and a difficulty-tuned reserve of future drops. Reuse the existing stable-hover collection and capacity clamping for cannon rounds and rockets. Ground caches retain their established roles. The HUD shows where to go, when a crate will arrive and when the reserve is exhausted. Validate a landing point against current terrain support and clearance, with a prevalidated backup point when a crater blocks the primary zone.
+
+Define the supply lifecycle and replay boundary in `packages/contracts/schema/contracts.schema.json` before wiring the simulation and presentation. Resolve arrivals and collection on the fixed tick. Check ground support again at touchdown. If both landing points are blocked, defer the same delivery and show its status. Key the parachute, crate visibility, map symbol and guidance to the delivery cycle so a collected crate can visibly return on the next cycle. Validate the timer before and after a save, one-time collection, cap enforcement, the blocked-zone fallback, and enough ammunition to complete a representative Standard sortie. Calibrate reserves across difficulty and seed cases before expanding deployment to other profiles.
+
+### Combat and mission boundaries
+
+- Start fire presentation from authoritative damage to registered surviving wood or vegetation. Register timber explicitly on authored buildings. Use a short fixed-tick lifetime and a bounded set of effects restored from state. Track terrain consumption and spreading fire for later evaluation against the woodland frame budget.
+- Start countermeasures with one shared charge pool and one control. Use distinct arcade flare or chaff effects for the guide classes selected by game rules. Charge spending, expiry and target selection are deterministic. Ground and air projectile effects continue following their own game contracts.
+- Use existing destroy roster and rescue/retrieve interaction contracts where they fit. Define typed structure, scan and defense progress when they first ship. Share owned-structure damage tracking between fire and structure objectives. Recon applies an authoritative range, sightline and aim check. Defense owns wave timing, pursuer targeting and target state. A target destroyed on the expiry tick counts as a defense loss.
+- Keep published generator and rules combinations replayable. Run the existing unit and integration gates in Compose, check current and historical save fixtures for every new rule, and play a normal browser sortie for each release. Measure active effects or actor bounds for gameplay with additional persistent work.
