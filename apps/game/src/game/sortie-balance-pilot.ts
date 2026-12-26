@@ -10,6 +10,7 @@ import {
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
   isCountermeasuresGenerator,
+  isFieldObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -89,6 +90,7 @@ export function flyReferenceSortie(
     isExpandedForestExtraFineWideHoverPadsGenerator(runtime.descriptor.generatorVersion) ||
     isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
     isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
+    isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {

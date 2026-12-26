@@ -7,7 +7,7 @@ import {
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { surfaceHeight } from '@voxel-strike/voxels';
-import { selectWaypoint } from './waypoint-presentation';
+import { fieldObjectivePresentation, selectWaypoint } from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
 import { cargoPresentationStatus } from './target-indicators';
 
@@ -184,6 +184,22 @@ export class TacticalMap {
       if (filled) context.fill();
       else context.stroke();
     };
+    const worldCircle = (point: Readonly<WorldVector3>, radius: number, color: string): void => {
+      const [x, y] = project(point);
+      context.beginPath();
+      context.ellipse(
+        x,
+        y,
+        (radius / generated.mission.worldSize.x) * logicalWidth,
+        (radius / generated.mission.worldSize.z) * logicalHeight,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      context.lineWidth = marker(1.4);
+      context.strokeStyle = color;
+      context.stroke();
+    };
     const square = (point: Readonly<WorldVector3>, radius: number, color: string): void => {
       const [x, y] = project(point);
       context.strokeStyle = color;
@@ -273,6 +289,12 @@ export class TacticalMap {
       (generated.combat.cargoDrops ?? []).map(({ carrierId, supplyId }) => [carrierId, supplyId]),
     );
     const waypoint = selectWaypoint(generated, snapshot);
+    const fieldObjective = fieldObjectivePresentation(generated, snapshot);
+    const fieldPending = fieldObjective !== undefined && fieldObjective.status !== 'complete';
+    this.canvas.dataset.fieldObjectiveId = fieldObjective?.assignment.objectiveId ?? '';
+    this.canvas.dataset.fieldObjectiveKind = fieldObjective?.assignment.kind ?? '';
+    this.canvas.dataset.fieldObjectiveStatus = fieldObjective?.status ?? '';
+    this.canvas.dataset.fieldObjectiveLiveTargets = String(fieldObjective?.liveTargets.length ?? 0);
     for (const threat of snapshot.combat.threats) {
       const active = threat.armor > 0;
       const color = active ? '#e98669' : '#817f73';
@@ -304,6 +326,14 @@ export class TacticalMap {
           cue?.label,
         );
       } else circle(threat.position, marker(3.2), color, active);
+    }
+    if (fieldPending) {
+      for (const target of fieldObjective.liveTargets) {
+        circle(target.position, marker(6.4), '#ffc770', false);
+      }
+      if (fieldObjective.assignment.kind === 'sector') {
+        worldCircle(fieldObjective.assignment.center, fieldObjective.assignment.radius, '#ffc770');
+      }
     }
     if (snapshot.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION) {
       for (const prop of snapshot.combat.explosives) {

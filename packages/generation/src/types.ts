@@ -14,6 +14,18 @@ export interface GeneratedLandmark {
   readonly radius: number;
 }
 
+export type FieldObjectiveAssignment =
+  | {
+      readonly objectiveId: StableId;
+      readonly kind: 'aircraft' | 'ground' | 'convoy';
+    }
+  | {
+      readonly objectiveId: StableId;
+      readonly kind: 'sector';
+      readonly center: Readonly<WorldVector3>;
+      readonly radius: number;
+    };
+
 /** Authored ground miniature identity. Combat behavior is configured by the threat definition. */
 export type GroundEquipmentId =
   | 'uaz-469'
@@ -44,6 +56,8 @@ export interface GeneratedSortie {
   readonly waterBodies?: readonly WaterBody[];
   /** Dry, seeded military sites and their road connections. */
   readonly installations?: readonly GeneratedInstallation[];
+  /** Exact, immutable actor assignment for the generated field objective. */
+  readonly fieldObjective?: FieldObjectiveAssignment;
 }
 
 export interface WaterSpan {

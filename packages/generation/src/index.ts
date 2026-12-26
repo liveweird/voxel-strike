@@ -64,6 +64,7 @@ export {
   EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   AMMO_DROP_DESERT_FINE_GENERATOR_VERSION,
   COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
+  FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
@@ -88,11 +89,13 @@ export {
   isExpandedForestExtraFineWideHoverPadsGenerator,
   isAmmoDropGenerator,
   isCountermeasuresGenerator,
+  isFieldObjectivesGenerator,
   isSceneryFireGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
 } from './sortie.js';
 export { addAmmoDrop } from './ammo-drop.js';
+export { addFieldObjective } from './field-objectives.js';
 export { addAirfieldResponse } from './airfield-response.js';
 export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';
@@ -115,6 +118,7 @@ export {
 } from './explosive-installations.js';
 export type {
   GeneratedInstallation,
+  FieldObjectiveAssignment,
   GeneratedLandmark,
   GeneratedSortie,
   GroundEquipmentId,

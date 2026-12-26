@@ -3,6 +3,7 @@ import { isObjectiveAvailable } from '@voxel-strike/simulation';
 
 import type { SortiePresentation } from './sortie-replay';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
+import { enemyHelicopterName } from './aerial-threat-view';
 
 export type WaypointKind = 'air-defense' | 'defense' | 'launcher' | 'objective' | 'extraction';
 
@@ -11,6 +12,48 @@ export interface SelectedWaypoint {
   readonly kind: WaypointKind;
   readonly name: string;
   readonly position: Readonly<WorldVector3>;
+}
+
+export interface FieldObjectivePresentation {
+  readonly assignment: NonNullable<SortiePresentation['fieldObjective']>;
+  readonly objective: Extract<SortiePresentation['mission']['objectives'][number], { type: 'destroy' }>;
+  readonly status: SortieSnapshot['objectives'][number]['status'];
+  readonly liveTargets: readonly SortieSnapshot['combat']['threats'][number][];
+}
+
+/** Resolve the assigned objective against the live authoritative combat roster. */
+export function fieldObjectivePresentation(
+  generated: SortiePresentation,
+  snapshot: SortieSnapshot,
+): FieldObjectivePresentation | undefined {
+  const assignment = generated.fieldObjective;
+  if (!assignment) return undefined;
+  const objective = generated.mission.objectives.find(({ id }) => id === assignment.objectiveId);
+  if (objective?.type !== 'destroy') return undefined;
+  const status = snapshot.objectives.find(({ id }) => id === assignment.objectiveId)?.status ?? 'pending';
+  const liveTargets = snapshot.combat.threats.filter(
+    ({ id, armor }) => armor > 0 && objective.targetIds.includes(id),
+  );
+  return { assignment, objective, status, liveTargets } as const;
+}
+
+function fieldTargetName(
+  generated: SortiePresentation,
+  assignment: NonNullable<SortiePresentation['fieldObjective']>,
+  targetId: string,
+): string {
+  const equipment = generated.equipment?.[targetId];
+  const equipmentName = equipment ? GROUND_EQUIPMENT_PRESENTATION[equipment].name : undefined;
+  switch (assignment.kind) {
+    case 'aircraft':
+      return `Hostile ${enemyHelicopterName(generated.mission.seed)}`;
+    case 'convoy':
+      return equipmentName ? `Convoy · ${equipmentName}` : 'Convoy vehicle';
+    case 'ground':
+      return equipmentName ?? 'Assigned ground target';
+    case 'sector':
+      return equipmentName ? `Sector · ${equipmentName}` : 'Assigned sector target';
+  }
 }
 
 /** Select the next required mission location for both HUD navigation and map emphasis. */
@@ -22,6 +65,20 @@ export function selectWaypoint(generated: SortiePresentation, snapshot: SortieSn
   const candidates: SelectedWaypoint[] = [];
   const distance = (position: Readonly<WorldVector3>): number =>
     Math.hypot(position.x - flight.x, position.z - flight.z);
+  const fieldObjective = fieldObjectivePresentation(generated, snapshot);
+  if (fieldObjective?.status !== 'complete') {
+    const target = [...(fieldObjective?.liveTargets ?? [])].sort(
+      (a, b) => distance(a.position) - distance(b.position) || a.id.localeCompare(b.id),
+    )[0];
+    if (target && fieldObjective) {
+      return {
+        id: target.id,
+        kind: generated.equipment?.[target.id] ? 'defense' : 'air-defense',
+        name: fieldTargetName(generated, fieldObjective.assignment, target.id),
+        position: target.position,
+      };
+    }
+  }
   for (const objective of generated.mission.objectives) {
     if (snapshot.objectives.find(({ id }) => id === objective.id)?.status === 'complete') continue;
     if (!isObjectiveAvailable(objective, snapshot.objectives)) continue;

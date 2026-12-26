@@ -8,6 +8,7 @@ class FakeContext {
   readonly transforms: number[][] = [];
   readonly translations: [number, number][] = [];
   readonly arcs: number[] = [];
+  readonly ellipses: number[][] = [];
   readonly fillRectCalls: number[][] = [];
   readonly drawImageCalls: unknown[][] = [];
   readonly fillTexts: string[] = [];
@@ -28,6 +29,17 @@ class FakeContext {
   beginPath(): void {}
   arc(_x: number, _y: number, radius: number): void {
     this.arcs.push(radius);
+  }
+  ellipse(
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    rotation: number,
+    startAngle: number,
+    endAngle: number,
+  ): void {
+    this.ellipses.push([x, y, radiusX, radiusY, rotation, startAngle, endAngle]);
   }
   stroke(): void {}
   fill(): void {}
@@ -52,6 +64,7 @@ class FakeContext {
 
 class FakeCanvas {
   readonly context = new FakeContext();
+  readonly dataset: DOMStringMap = {};
   readonly style: Pick<CSSStyleDeclaration, 'width' | 'height'> = { width: '', height: '' };
   widthWrites = 0;
   heightWrites = 0;
@@ -210,6 +223,36 @@ describe('tactical map viewport', () => {
     expect(canvas.context.fillTexts).toContain('MISSILE SITE');
     expect(canvas.context.fillTexts).toContain('AIRFIELD');
   });
+
+  it('marks every live assigned target and draws a pending sector at world scale', () => {
+    const canvas = new FakeCanvas();
+    const map = new TacticalMap(canvas as unknown as HTMLCanvasElement);
+    map.draw(fieldGenerated(), fieldSnapshot('pending'), 1_000, undefined);
+
+    expect(canvas.dataset).toMatchObject({
+      fieldObjectiveId: 'sector-clearance',
+      fieldObjectiveKind: 'sector',
+      fieldObjectiveStatus: 'pending',
+      fieldObjectiveLiveTargets: '2',
+    });
+    expect(canvas.context.arcs.filter((radius) => radius === 6.4)).toHaveLength(2);
+    expect(canvas.context.ellipses).toContainEqual([96, 96, 24, 24, 0, 0, Math.PI * 2]);
+
+    map.draw(fieldGenerated(), fieldSnapshot('pending', 1), 1_050, undefined);
+    expect(canvas.dataset.fieldObjectiveLiveTargets).toBe('1');
+    expect(canvas.context.arcs.filter((radius) => radius === 6.4)).toHaveLength(3);
+
+    const ellipseCount = canvas.context.ellipses.length;
+    const highlightCount = canvas.context.arcs.filter((radius) => radius === 6.4).length;
+    map.draw(fieldGenerated(), fieldSnapshot('complete'), 1_100, undefined);
+
+    expect(canvas.dataset).toMatchObject({
+      fieldObjectiveStatus: 'complete',
+      fieldObjectiveLiveTargets: '0',
+    });
+    expect(canvas.context.ellipses).toHaveLength(ellipseCount);
+    expect(canvas.context.arcs.filter((radius) => radius === 6.4)).toHaveLength(highlightCount);
+  });
 });
 
 function viewport(
@@ -251,6 +294,64 @@ function snapshot(): SortieSnapshot {
           id: 'threat',
           position: { x: 75, y: 0, z: 25 },
           armor: 100,
+        },
+      ],
+      supplies: [],
+    },
+  } as unknown as SortieSnapshot;
+}
+
+function fieldGenerated(): SortiePresentation {
+  return {
+    ...generated(),
+    mission: {
+      seed: 4,
+      worldSize: { x: 100, y: 20, z: 100 },
+      extractionPosition: { x: 5, y: 0, z: 5 },
+      objectives: [
+        {
+          id: 'sector-clearance',
+          type: 'destroy',
+          targetIds: ['threat', 'threat-two'],
+          requiredCount: 2,
+          label: 'Clear assigned sector',
+        },
+      ],
+    },
+    combat: { threats: [{ id: 'threat' }, { id: 'threat-two' }] },
+    fieldObjective: {
+      objectiveId: 'sector-clearance',
+      kind: 'sector',
+      center: { x: 50, y: 0, z: 50 },
+      radius: 12.5,
+    },
+  } as unknown as SortiePresentation;
+}
+
+function fieldSnapshot(status: 'pending' | 'complete', destroyed = 0): SortieSnapshot {
+  return {
+    objectives: [
+      {
+        id: 'sector-clearance',
+        type: 'destroy',
+        status,
+        completedCount: status === 'complete' ? 2 : destroyed,
+        requiredCount: 2,
+      },
+    ],
+    combat: {
+      formatVersion: '2.0.0',
+      flight: { position: { x: 25, y: 5, z: 75 }, yawRadians: 0 },
+      threats: [
+        {
+          id: 'threat',
+          position: { x: 45, y: 0, z: 45 },
+          armor: status === 'complete' || destroyed > 0 ? 0 : 100,
+        },
+        {
+          id: 'threat-two',
+          position: { x: 55, y: 0, z: 55 },
+          armor: status === 'complete' ? 0 : 100,
         },
       ],
       supplies: [],

@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Expanded Desert Fine sorties now include one seeded field assignment. Intercept a named helicopter or squadron, destroy a designated ground target, stop a moving convoy, or clear a marked sector. The briefing and tactical map show the live roster and remaining targets.
+
 ## [0.58.0] - 2026-12-26
 
 ### Added
