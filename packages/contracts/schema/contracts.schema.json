@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.6.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.7.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.5.0 for labeled mission objectives and destroy-gated interactions, including authoritative explosive infrastructure combat state.",
+  "description": "Schema revision 1.7.0 includes optional fixed-tick scenery fire state in version 3 combat snapshots.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -532,6 +532,23 @@
         "phaseEndsAtTick": { "oneOf": [{ "$ref": "#/$defs/Tick" }, { "type": "null" }] }
       }
     },
+    "SceneryFireKind": {
+      "description": "Authored combustible scenery category.",
+      "enum": ["timber", "vegetation"]
+    },
+    "SceneryFireSnapshot": {
+      "description": "A live fire anchored to surviving owned scenery at the current simulation tick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "position", "ignitedAtTick", "expiresAtTick"],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "kind": { "$ref": "#/$defs/SceneryFireKind" },
+        "position": { "$ref": "#/$defs/WorldVector3" },
+        "ignitedAtTick": { "$ref": "#/$defs/Tick" },
+        "expiresAtTick": { "$ref": "#/$defs/Tick" }
+      }
+    },
     "ExplosiveKind": {
       "description": "Destructible infrastructure category with authored ignition and blast behavior.",
       "enum": ["fuel-tank", "ammunition-store"]
@@ -728,6 +745,11 @@
           "items": { "$ref": "#/$defs/ExplosiveSnapshot" }
         },
         "ammoDrop": { "$ref": "#/$defs/AmmoDropSnapshot" },
+        "sceneryFires": {
+          "type": "array",
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/SceneryFireSnapshot" }
+        },
         "status": { "enum": ["active", "failed"] },
         "failureReason": {
           "oneOf": [{ "$ref": "#/$defs/FailureReason" }, { "type": "null" }]

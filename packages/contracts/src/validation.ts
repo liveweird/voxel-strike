@@ -126,6 +126,17 @@ function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): 
   if ('ammoDrop' in snapshot && snapshot.ammoDrop) {
     issues.push(...validateAmmoDropProgress(snapshot.ammoDrop, snapshot, `${path}.ammoDrop`));
   }
+  if ('sceneryFires' in snapshot && snapshot.sceneryFires) {
+    const ids = new Set<string>();
+    snapshot.sceneryFires.forEach((fire, index) => {
+      const firePath = `${path}.sceneryFires/${index}`;
+      if (ids.has(fire.id)) issues.push(`${firePath}/id is a duplicate scenery owner id`);
+      ids.add(fire.id);
+      if (fire.ignitedAtTick > snapshot.tick || fire.expiresAtTick <= snapshot.tick) {
+        issues.push(`${firePath} must be active at the snapshot tick`);
+      }
+    });
+  }
   return issues;
 }
 

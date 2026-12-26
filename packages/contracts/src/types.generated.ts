@@ -48,6 +48,10 @@ export type FailureReason = 'armor-depleted' | 'fuel-exhausted';
  * Destructible infrastructure category with authored ignition and blast behavior.
  */
 export type ExplosiveKind = 'fuel-tank' | 'ammunition-store';
+/**
+ * Authored combustible scenery category.
+ */
+export type SceneryFireKind = 'timber' | 'vegetation';
 export type CombatEvent =
   | WeaponFiredEvent
   | ImpactEvent
@@ -102,7 +106,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.5.0 for labeled mission objectives and destroy-gated interactions, including authoritative explosive infrastructure combat state.
+ * Schema revision 1.7.0 includes optional fixed-tick scenery fire state in version 3 combat snapshots.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -561,6 +565,93 @@ export interface CombatSnapshotV3 {
         ExplosiveSnapshot
       ];
   ammoDrop?: AmmoDropSnapshot;
+  /**
+   * @maxItems 12
+   */
+  sceneryFires?:
+    | []
+    | [SceneryFireSnapshot]
+    | [SceneryFireSnapshot, SceneryFireSnapshot]
+    | [SceneryFireSnapshot, SceneryFireSnapshot, SceneryFireSnapshot]
+    | [SceneryFireSnapshot, SceneryFireSnapshot, SceneryFireSnapshot, SceneryFireSnapshot]
+    | [SceneryFireSnapshot, SceneryFireSnapshot, SceneryFireSnapshot, SceneryFireSnapshot, SceneryFireSnapshot]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ]
+    | [
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot,
+        SceneryFireSnapshot
+      ];
   status: 'active' | 'failed';
   failureReason: FailureReason | null;
 }
@@ -587,6 +678,16 @@ export interface AmmoDropSnapshot {
   deliveriesTotal: number;
   phaseStartedAtTick: Tick;
   phaseEndsAtTick: Tick | null;
+}
+/**
+ * A live fire anchored to surviving owned scenery at the current simulation tick.
+ */
+export interface SceneryFireSnapshot {
+  id: StableId;
+  kind: SceneryFireKind;
+  position: WorldVector3;
+  ignitedAtTick: Tick;
+  expiresAtTick: Tick;
 }
 /**
  * Weapon discharge. Order combat events by tick and then sequence.

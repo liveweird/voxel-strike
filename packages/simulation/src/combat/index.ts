@@ -40,6 +40,8 @@ export type {
   RoadConvoySupportEvaluation,
   RoadTravelDefinition,
   RocketConfig,
+  SceneryFireConfig,
+  SceneryFireDamage,
   SupplyDefinition,
   ThreatAttackConfig,
   ThreatAttackProfileId,

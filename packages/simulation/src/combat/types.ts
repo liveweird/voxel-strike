@@ -6,6 +6,8 @@ import type {
   FlightSnapshot,
   HostileWeaponKind,
   PlayerResources,
+  SceneryFireKind,
+  SceneryFireSnapshot,
   SortieCommand,
   StableId,
   WorldVector3,
@@ -27,6 +29,15 @@ export interface DestructionCommit {
   readonly removedVoxels: readonly RemovedVoxel[];
   readonly fragments: readonly StructureFragment[];
   readonly pendingStructureIds: readonly StableId[];
+  /** Latest post-commit anchor for every combustible owner touched by this terrain edit. */
+  readonly sceneryFireDamage?: readonly SceneryFireDamage[];
+}
+
+export interface SceneryFireDamage {
+  readonly id: StableId;
+  readonly kind: SceneryFireKind;
+  /** Null when the owner has no surviving combustible voxel after this commit. */
+  readonly position: Readonly<WorldVector3> | null;
 }
 
 export interface CombatEnvironment extends FlightEnvironment {
@@ -304,6 +315,12 @@ export interface CombatConfig {
   readonly hostileWeapons?: Readonly<Record<HostileWeaponKind, Readonly<HostileWeaponConfig>>>;
   readonly explosives?: Readonly<ExplosiveConfig>;
   readonly ammoDrop?: Readonly<AmmoDropConfig>;
+  readonly sceneryFire?: Readonly<SceneryFireConfig>;
+}
+
+export interface SceneryFireConfig {
+  readonly durationTicks: number;
+  readonly maximumActive: number;
 }
 
 export interface AmmoDropConfig {
@@ -423,6 +440,7 @@ export interface CombatState {
   cargoDrops: MutableCargoDrop[];
   ammoDrop?: MutableAmmoDrop;
   explosives: MutableExplosive[];
+  sceneryFires?: SceneryFireSnapshot[];
   status: 'active' | 'failed';
   failureReason: 'armor-depleted' | 'fuel-exhausted' | null;
   cannonReadyAtTick: number;
