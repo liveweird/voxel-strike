@@ -12,7 +12,7 @@ export function areSortieInputsEqual(left: SortieInput, right: SortieInput): boo
     left.flight.fireSecondary === right.flight.fireSecondary &&
     left.flight.interact === right.flight.interact;
 
-  if (!flightEqual) {
+  if (!flightEqual || left.deployCountermeasure !== right.deployCountermeasure) {
     return false;
   }
 

@@ -1,7 +1,9 @@
+import { LEGACY_SAVE_FORMAT_VERSION } from './conventions.js';
 import { areSortieInputsEqual } from './sortie-input.js';
 import type {
   AmmoDropSnapshot,
   CombatSnapshot,
+  CountermeasureSnapshot,
   MissionDefinition,
   ObjectiveProgress,
   SortieSave,
@@ -126,6 +128,9 @@ function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): 
   if ('ammoDrop' in snapshot && snapshot.ammoDrop) {
     issues.push(...validateAmmoDropProgress(snapshot.ammoDrop, snapshot, `${path}.ammoDrop`));
   }
+  if ('countermeasures' in snapshot && snapshot.countermeasures) {
+    issues.push(...validateCountermeasures(snapshot.countermeasures, snapshot, `${path}.countermeasures`));
+  }
   if ('sceneryFires' in snapshot && snapshot.sceneryFires) {
     const ids = new Set<string>();
     snapshot.sceneryFires.forEach((fire, index) => {
@@ -136,6 +141,33 @@ function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): 
         issues.push(`${firePath} must be active at the snapshot tick`);
       }
     });
+  }
+  return issues;
+}
+
+function validateCountermeasures(
+  countermeasures: CountermeasureSnapshot,
+  snapshot: CombatSnapshot,
+  path: string,
+): string[] {
+  const { charges, maxCharges, decoy, incoming, readyAtTick } = countermeasures;
+  const issues: string[] = [];
+  if (charges > maxCharges) issues.push(`${path}/charges exceeds maxCharges`);
+  const divertedIds = decoy?.divertedProjectileIds ?? [];
+  if (incoming + divertedIds.length > snapshot.projectiles.length) {
+    issues.push(`${path} incoming and diverted projectiles exceed active projectiles`);
+  }
+  if (decoy) {
+    if (decoy.deployedAtTick > snapshot.tick || decoy.expiresAtTick <= snapshot.tick) {
+      issues.push(`${path}/decoy must be active at the snapshot tick`);
+    }
+    if (decoy.expiresAtTick > readyAtTick) {
+      issues.push(`${path}/readyAtTick must be at or after decoy expiry`);
+    }
+    const activeIds = new Set(snapshot.projectiles.map(({ id }) => id));
+    if (divertedIds.length > 12 || divertedIds.some((id) => !activeIds.has(id))) {
+      issues.push(`${path}/decoy/divertedProjectileIds must identify up to 12 active projectiles`);
+    }
   }
   return issues;
 }
@@ -251,6 +283,12 @@ function validateSortieSaveSemantics(save: SortieSave): string[] {
   }
   if (totalCommands > 72000) {
     issues.push('$.commandRuns total must not exceed 72000 ticks');
+  }
+  if (
+    save.formatVersion === LEGACY_SAVE_FORMAT_VERSION &&
+    save.commandRuns.some(({ input }) => input.deployCountermeasure)
+  ) {
+    issues.push('$.commandRuns cannot deploy countermeasures in legacy saves');
   }
   for (let index = 1; index < save.commandRuns.length; index += 1) {
     if (areSortieInputsEqual(save.commandRuns[index - 1].input, save.commandRuns[index].input)) {
