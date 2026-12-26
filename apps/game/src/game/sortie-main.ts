@@ -174,6 +174,13 @@ const countermeasureStatus = getElement('countermeasure-status');
 const countermeasureReadiness = getElement('countermeasure-readiness');
 const missileWarning = getElement('missile-warning');
 const countermeasureHints = document.querySelectorAll<HTMLElement>('[data-countermeasure-hint]');
+const aimFadePanels = [
+  getElement<HTMLElement>('seed-form'),
+  getElement<HTMLElement>('save-tools'),
+  document.querySelector<HTMLElement>('.mission-panel'),
+  document.querySelector<HTMLElement>('.resources'),
+  getElement<HTMLElement>('tactical-map'),
+].filter((panel): panel is HTMLElement => panel !== null);
 configureDesertScene(scene);
 const havok = await HavokPhysics();
 scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
@@ -786,6 +793,22 @@ function updateReticle(): void {
   const pointer = controls.pointerPosition;
   const hidden =
     pointer === undefined || controls.aimSource === 'gamepad' || paused || current.status !== 'active';
+  const occludedPanels = new Set(
+    hidden || pointer === undefined
+      ? []
+      : aimFadePanels.filter((panel) => {
+          const bounds = panel.getBoundingClientRect();
+          return (
+            pointer.x >= bounds.left &&
+            pointer.x <= bounds.right &&
+            pointer.y >= bounds.top &&
+            pointer.y <= bounds.bottom
+          );
+        }),
+  );
+  for (const panel of aimFadePanels) {
+    panel.classList.toggle('aim-occluded', occludedPanels.has(panel));
+  }
   const sampledPointer = pointerTargetSelection.pointer;
   let target: AimReticleTarget = 'empty';
   let cannonFeedback: CannonAimFeedback | undefined;
@@ -821,6 +844,7 @@ function resetAimFeedback(): void {
   reticle.dataset.aimTarget = 'empty';
   clearCannonFeedback();
   reticle.hidden = true;
+  for (const panel of aimFadePanels) panel.classList.remove('aim-occluded');
 }
 
 function clearCannonFeedback(): void {

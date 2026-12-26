@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- Sortie HUD panels fade under the aiming cursor. Aim and fire through passive panel areas while buttons, fields and their labels stay clickable.
+
 ## [0.59.0] - 2026-12-26
 
 ### Added

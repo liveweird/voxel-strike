@@ -96,12 +96,15 @@ button:disabled {
   color: var(--amber);
 }
 #seed-form {
-  pointer-events: auto;
+  pointer-events: none;
   width: 240px;
   padding: 10px 12px;
   background: var(--panel);
   border-left: 2px solid var(--amber);
   box-shadow: 0 8px 25px #201d1333;
+}
+#seed-form :is(button, input, select, label[for]) {
+  pointer-events: auto;
 }
 #seed-form label {
   display: block;
@@ -167,6 +170,23 @@ button:disabled {
   box-shadow: 0 16px 45px #211d1540;
   backdrop-filter: blur(7px);
   pointer-events: none;
+}
+.mission-panel,
+.resources,
+.tactical-map,
+#seed-form,
+.save-tools {
+  transition:
+    opacity 100ms linear,
+    backdrop-filter 100ms linear;
+}
+.mission-panel.aim-occluded,
+.resources.aim-occluded,
+.tactical-map.aim-occluded,
+#seed-form.aim-occluded,
+.save-tools.aim-occluded {
+  opacity: 0.16;
+  backdrop-filter: none;
 }
 .panel-kicker {
   display: flex;
@@ -483,6 +503,13 @@ button:disabled {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .mission-panel,
+  .resources,
+  .tactical-map,
+  #seed-form,
+  .save-tools {
+    transition: none;
+  }
   #missile-warning {
     animation: none;
   }
@@ -673,6 +700,7 @@ kbd {
   transform: translate(-50%, -50%);
   filter: drop-shadow(0 0 1px #171a14) drop-shadow(0 0 2px #171a14);
   pointer-events: none;
+  z-index: 3;
 }
 .aim-reticle::before {
   position: absolute;
@@ -1191,12 +1219,15 @@ kbd {
 }
 
 .save-tools {
-  pointer-events: auto;
+  pointer-events: none;
   margin-top: 6px;
   width: 240px;
   padding: 8px 10px 7px;
   background: var(--panel);
   border-left: 2px solid var(--green);
+}
+.save-tools button {
+  pointer-events: auto;
 }
 .save-buttons {
   display: flex;
