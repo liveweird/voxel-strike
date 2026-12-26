@@ -376,9 +376,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 
 **Checkpoint:** Play Expanded Desert Fine with replacement ammunition and countermeasures, and Expanded Forest Fine with damage-started fire. Verify resource guidance, Compose checks and historical replay before versioning each increment.
 
-- [ ] **6.53 Named actors and sector clearance (VS-041, v0.59)**
-  - Author aircraft group, moving convoy and named defender-roster variants with the existing destroy contract.
-  - Verify every assigned actor is reachable and the briefing, map, counter and extraction agree after a target leaves its starting position.
+- [x] **6.53 Named actors and sector clearance (VS-041, v0.59)**
+  - Expanded Desert Fine assigns a helicopter or squadron, a named ground actor, a moving convoy or a sector with three defenders using the existing destroy contract.
+  - All 27 reference sorties reached extraction. Chromium verified the briefing and live roster for each assignment, plus a partial convoy intercept and save reload. The runtime verifies sector support at deployment and exact convoy replay through extraction. [Evidence](../docs/performance-results/2026-12-26-v059-field-objectives/README.md).
 
 - [ ] **6.54 Named terrain targets (VS-042, v0.60)**
   - Define stable structure IDs and objective-specific integrity or functionality tests. Integrate bridge, fuel, communications and radar targets using authoritative voxel ownership.

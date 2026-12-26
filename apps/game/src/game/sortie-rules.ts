@@ -65,6 +65,7 @@ import {
   isExpandedForestExtraFineWideHoverPadsGenerator,
   isAmmoDropGenerator,
   isCountermeasuresGenerator,
+  isFieldObjectivesGenerator,
   isSceneryFireGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
@@ -105,7 +106,8 @@ export const EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION = '
 export const AMMO_DROP_SORTIE_RULES_VERSION = '1.26.0';
 export const SCENERY_FIRE_SORTIE_RULES_VERSION = '1.27.0';
 export const COUNTERMEASURES_SORTIE_RULES_VERSION = '1.28.0';
-export const LATEST_SORTIE_RULES_VERSION = COUNTERMEASURES_SORTIE_RULES_VERSION;
+export const FIELD_OBJECTIVES_SORTIE_RULES_VERSION = '1.29.0';
+export const LATEST_SORTIE_RULES_VERSION = FIELD_OBJECTIVES_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -139,7 +141,8 @@ export type SortieRulesVersion =
   | typeof EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION
   | typeof AMMO_DROP_SORTIE_RULES_VERSION
   | typeof SCENERY_FIRE_SORTIE_RULES_VERSION
-  | typeof COUNTERMEASURES_SORTIE_RULES_VERSION;
+  | typeof COUNTERMEASURES_SORTIE_RULES_VERSION
+  | typeof FIELD_OBJECTIVES_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -599,7 +602,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION &&
         isSceneryFireGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION &&
-        isCountermeasuresGenerator(descriptor.generatorVersion));
+        isCountermeasuresGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === FIELD_OBJECTIVES_SORTIE_RULES_VERSION &&
+        isFieldObjectivesGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -652,7 +657,10 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     combat = AMMO_DROP_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   if (resolved.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION)
     combat = SCENERY_FIRE_COMBAT_BY_DIFFICULTY[resolved.difficulty];
-  if (resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION)
+  if (
+    resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === FIELD_OBJECTIVES_SORTIE_RULES_VERSION
+  )
     combat = COUNTERMEASURES_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
     resolved.rulesVersion === LARGE_BATTLEFIELD_SORTIE_RULES_VERSION ||
@@ -671,7 +679,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
           resolved.rulesVersion === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === AMMO_DROP_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === SCENERY_FIRE_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION
+          resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === FIELD_OBJECTIVES_SORTIE_RULES_VERSION
         ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
         : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
             resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -715,11 +724,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === EXPANDED_FOREST_EXTRA_FINE_WIDE_HOVER_PADS_SORTIE_RULES_VERSION ||
     value === AMMO_DROP_SORTIE_RULES_VERSION ||
     value === SCENERY_FIRE_SORTIE_RULES_VERSION ||
-    value === COUNTERMEASURES_SORTIE_RULES_VERSION
+    value === COUNTERMEASURES_SORTIE_RULES_VERSION ||
+    value === FIELD_OBJECTIVES_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isFieldObjectivesGenerator(version)) return FIELD_OBJECTIVES_SORTIE_RULES_VERSION;
   if (isCountermeasuresGenerator(version)) return COUNTERMEASURES_SORTIE_RULES_VERSION;
   if (isSceneryFireGenerator(version)) return SCENERY_FIRE_SORTIE_RULES_VERSION;
   if (isAmmoDropGenerator(version)) return AMMO_DROP_SORTIE_RULES_VERSION;
@@ -779,6 +790,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isFieldObjectivesGenerator(version) &&
     !isCountermeasuresGenerator(version) &&
     !isSceneryFireGenerator(version) &&
     !isAmmoDropGenerator(version) &&

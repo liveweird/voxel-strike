@@ -93,6 +93,7 @@ export interface SortiePresentation {
   readonly equipment?: DeepReadonly<NonNullable<GeneratedSortie['equipment']>>;
   readonly waterBodies?: DeepReadonly<NonNullable<GeneratedSortie['waterBodies']>>;
   readonly installations?: DeepReadonly<NonNullable<GeneratedSortie['installations']>>;
+  readonly fieldObjective?: DeepReadonly<NonNullable<GeneratedSortie['fieldObjective']>>;
 }
 
 /** Presentation terrain capability; destructive combat methods are intentionally absent. */
@@ -380,6 +381,9 @@ function createPresentation(generated: GeneratedSortie): SortiePresentation {
     ...(generated.installations === undefined
       ? {}
       : { installations: deepFreeze(structuredClone(generated.installations)) }),
+    ...(generated.fieldObjective === undefined
+      ? {}
+      : { fieldObjective: deepFreeze(structuredClone(generated.fieldObjective)) }),
   });
 }
 

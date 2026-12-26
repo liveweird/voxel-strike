@@ -7,7 +7,7 @@ import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-stri
 import type { SortiePresentation } from './sortie-replay';
 import type { FlightCameraBasis } from './flight-view';
 import { horizontalSpeed } from './flight-view';
-import { selectWaypoint } from './waypoint-presentation';
+import { fieldObjectivePresentation, selectWaypoint } from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
 
 const CAMERA_DIRECTIONS = [
@@ -188,13 +188,19 @@ export class SortieHud {
       (objective) => objective.type !== 'destroy' && objective.prerequisiteIds !== undefined,
     );
     this.#objectives.dataset.operations = String(operations);
-    const objectiveInstruction = operations
-      ? 'Clear either installation, secure its objective and return to extraction.'
-      : launcherObjectives.size > 0
-        ? 'Disable defense and launcher. Secure objective and extract.'
-        : hasAircraft
-          ? 'Disable defenses, secure the field objective and extract.'
-          : 'Disable air defenses, secure the field objective and extract.';
+    this.#objectives.dataset.fieldObjectiveId = generated.fieldObjective?.objectiveId ?? '';
+    this.#objectives.dataset.fieldObjectiveKind = generated.fieldObjective?.kind ?? '';
+    this.#objectives.dataset.fieldObjectiveStatus = '';
+    this.#objectives.dataset.fieldObjectiveLiveTargets = '0';
+    const objectiveInstruction = generated.fieldObjective
+      ? 'Complete the marked assignment and all objectives, then extract.'
+      : operations
+        ? 'Clear either installation, secure its objective and return to extraction.'
+        : launcherObjectives.size > 0
+          ? 'Disable defense and launcher. Secure objective and extract.'
+          : hasAircraft
+            ? 'Disable defenses, secure the field objective and extract.'
+            : 'Disable air defenses, secure the field objective and extract.';
     const patrolWarning = hasCargo
       ? ' A marked convoy vehicle carries recoverable supplies.'
       : hasConvoy
@@ -294,6 +300,9 @@ export class SortieHud {
               : 'Pending';
       this.#updateRow(objective.id, locked ? 'locked' : objective.status, progress);
     }
+    const fieldObjective = fieldObjectivePresentation(generated, snapshot);
+    this.#objectives.dataset.fieldObjectiveStatus = fieldObjective?.status ?? '';
+    this.#objectives.dataset.fieldObjectiveLiveTargets = String(fieldObjective?.liveTargets.length ?? 0);
     const objectivesComplete = snapshot.objectives.every(({ status }) => status === 'complete');
     const extractionStatus =
       snapshot.status === 'succeeded'

@@ -1,8 +1,8 @@
 import { RIDGE_GENERATOR_VERSION } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
-import { createSortieRuntimeFromDescriptor } from './sortie-replay';
-import { selectWaypoint } from './waypoint-presentation';
+import { createSortieRuntimeFromDescriptor, type SortiePresentation } from './sortie-replay';
+import { fieldObjectivePresentation, selectWaypoint } from './waypoint-presentation';
 
 describe('mission waypoint presentation', () => {
   it('identifies the passive required strategic launcher and preserves its equipment name', () => {
@@ -108,6 +108,109 @@ describe('mission waypoint presentation', () => {
     });
   });
 });
+
+describe('assigned field-objective waypoints', () => {
+  it('names the assigned aircraft and follows its current authoritative position', () => {
+    const generated = assignedPresentation('aircraft');
+    const snapshot = assignedSnapshot([
+      { id: 'wing-two', position: { x: 74, y: 12, z: 70 }, armor: 40 },
+      { id: 'wing-one', position: { x: 24, y: 12, z: 20 }, armor: 40 },
+    ]);
+
+    expect(selectWaypoint(generated, snapshot)).toEqual({
+      id: 'wing-one',
+      kind: 'air-defense',
+      name: 'Hostile Mi-28 Havoc',
+      position: { x: 24, y: 12, z: 20 },
+    });
+    expect(fieldObjectivePresentation(generated, snapshot)?.liveTargets).toHaveLength(2);
+  });
+
+  it('identifies a live convoy member by model and clears assignment emphasis after completion', () => {
+    const generated = assignedPresentation('convoy', {
+      'wing-one': 'btr-80',
+      'wing-two': 'uaz-469',
+    });
+    const active = assignedSnapshot([
+      { id: 'wing-two', position: { x: 70, y: 2, z: 68 }, armor: 30 },
+      { id: 'wing-one', position: { x: 18, y: 2, z: 16 }, armor: 30 },
+    ]);
+
+    expect(selectWaypoint(generated, active)).toMatchObject({
+      id: 'wing-one',
+      name: 'Convoy · BTR-80',
+      position: { x: 18, y: 2, z: 16 },
+    });
+
+    const complete = {
+      ...active,
+      objectives: active.objectives.map((objective) => ({ ...objective, status: 'complete' as const })),
+      combat: {
+        ...active.combat,
+        threats: active.combat.threats.map((threat) => ({ ...threat, armor: 0 })),
+      },
+    };
+    expect(selectWaypoint(generated, complete as Parameters<typeof selectWaypoint>[1])).toMatchObject({
+      id: 'extraction',
+      name: 'Extraction',
+    });
+  });
+});
+
+function assignedPresentation(
+  kind: 'aircraft' | 'convoy',
+  equipment?: Readonly<Record<string, 'btr-80' | 'uaz-469'>>,
+): SortiePresentation {
+  return {
+    mission: {
+      seed: 1,
+      worldSize: { x: 100, y: 20, z: 100 },
+      extractionPosition: { x: 5, y: 2, z: 5 },
+      objectives: [
+        {
+          id: 'assigned-destroy',
+          type: 'destroy',
+          targetIds: ['wing-one', 'wing-two'],
+          requiredCount: 2,
+          label: 'Destroy assigned flight',
+        },
+      ],
+    },
+    combat: {
+      threats: [
+        { id: 'wing-one', aerial: {} },
+        { id: 'wing-two', aerial: {} },
+      ],
+    },
+    equipment,
+    fieldObjective: { objectiveId: 'assigned-destroy', kind },
+  } as unknown as SortiePresentation;
+}
+
+function assignedSnapshot(
+  threats: readonly {
+    readonly id: string;
+    readonly position: { readonly x: number; readonly y: number; readonly z: number };
+    readonly armor: number;
+  }[],
+): Parameters<typeof selectWaypoint>[1] {
+  return {
+    objectives: [
+      {
+        id: 'assigned-destroy',
+        type: 'destroy',
+        status: 'pending',
+        completedCount: 0,
+        requiredCount: 2,
+      },
+    ],
+    combat: {
+      flight: { position: { x: 20, y: 10, z: 20 } },
+      threats,
+      supplies: [],
+    },
+  } as unknown as Parameters<typeof selectWaypoint>[1];
+}
 
 it('guides operations toward the nearest available site and never selects a locked pickup', () => {
   const runtime = createSortieRuntimeFromDescriptor({

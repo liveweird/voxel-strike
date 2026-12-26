@@ -4,6 +4,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-26
+
+### Added
+
+- Expanded Desert Fine sorties now include one seeded field assignment. Intercept a named helicopter or squadron, destroy a designated ground target, stop a moving convoy, or clear a marked sector. The briefing and tactical map show the live roster and remaining targets.
+
 ## [0.58.0] - 2026-12-26
 
 ### Added
@@ -697,7 +703,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.58.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.59.0...master
+[0.59.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.59.0
 [0.58.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.58.0
 [0.57.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.57.0
 [0.32.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.32.0

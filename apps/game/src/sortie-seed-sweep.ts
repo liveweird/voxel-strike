@@ -9,6 +9,7 @@ import {
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
   isCountermeasuresGenerator,
+  isFieldObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -75,6 +76,13 @@ interface SweepCaseResult {
   };
   readonly collectedSupplies: readonly string[];
   readonly ammoDrop?: readonly [collected: number, total: number];
+  readonly fieldAssignment?: {
+    readonly kind: NonNullable<SortieRuntime['generated']['fieldObjective']>['kind'];
+    readonly id: string;
+    readonly label: string;
+    readonly targetIds: readonly string[];
+    readonly completedCount: number;
+  };
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
   readonly pickupPads?: readonly ExpandedWideHoverPadSweepEvidence[];
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
@@ -119,6 +127,9 @@ for (const seed of options.seeds) {
         }),
       );
       const snapshot = runtime.snapshot;
+      const field = runtime.generated.fieldObjective;
+      const assignment = runtime.generated.mission.objectives.find(({ id }) => id === field?.objectiveId);
+      const assignmentProgress = snapshot.objectives.find(({ id }) => id === field?.objectiveId);
       const hasStrategicBattery = isStrategicBatteryGenerator(runtime.descriptor.generatorVersion);
       const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(runtime.descriptor.generatorVersion);
       const hasWideHoverPads =
@@ -156,9 +167,21 @@ for (const seed of options.seeds) {
         ...(ammoDrop === undefined
           ? {}
           : { ammoDrop: [ammoDrop.deliveriesCollected, ammoDrop.deliveriesTotal] }),
+        ...(field && assignment?.type === 'destroy' && assignment.label && assignmentProgress
+          ? {
+              fieldAssignment: {
+                kind: field.kind,
+                id: assignment.id,
+                label: assignment.label,
+                targetIds: assignment.targetIds,
+                completedCount: assignmentProgress.completedCount,
+              },
+            }
+          : {}),
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
         isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
         isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
+        isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
@@ -343,6 +366,7 @@ function validateCompletedResult(
   result: SweepCaseResult,
 ): string | undefined {
   const { descriptor, generated } = runtime;
+  const hasFieldObjectives = isFieldObjectivesGenerator(descriptor.generatorVersion);
   const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(descriptor.generatorVersion);
   if (
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
@@ -367,16 +391,24 @@ function validateCompletedResult(
   }
   if (
     (isAmmoDropGenerator(descriptor.generatorVersion) ||
-      isCountermeasuresGenerator(descriptor.generatorVersion)) &&
+      isCountermeasuresGenerator(descriptor.generatorVersion) ||
+      hasFieldObjectives) &&
     result.ammoDrop === undefined
   ) {
     return 'Missing ammo-drop lifecycle evidence.';
   }
   if (
-    isCountermeasuresGenerator(descriptor.generatorVersion) &&
+    (isCountermeasuresGenerator(descriptor.generatorVersion) || hasFieldObjectives) &&
     !('countermeasures' in snapshot.combat && snapshot.combat.countermeasures)
   ) {
     return 'Missing countermeasure state on the completed sortie.';
+  }
+  if (
+    hasFieldObjectives &&
+    (!result.fieldAssignment ||
+      result.fieldAssignment.completedCount !== result.fieldAssignment.targetIds.length)
+  ) {
+    return 'The field assignment must complete its entire named target roster.';
   }
   if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
     const batteryIssue =
@@ -400,6 +432,7 @@ function validateCompletedResult(
     isAirfieldResponseGenerator(descriptor.generatorVersion) ||
     isAmmoDropGenerator(descriptor.generatorVersion) ||
     isCountermeasuresGenerator(descriptor.generatorVersion) ||
+    hasFieldObjectives ||
     isSceneryFireGenerator(descriptor.generatorVersion) ||
     isLargeOperationsGenerator(descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(descriptor.generatorVersion) ||
