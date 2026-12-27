@@ -9,7 +9,7 @@ Each seeded sortie draws a small set of complementary objectives and ends with e
 | Destroy structures | Expanded Desert Fine can assign a specific bridge, fuel tank, communications post or radar. Direct hits, support collapse and secondary explosions count when they remove owned voxels. | Extend structure assignments to other battlefield profiles after testing objective pacing and resource pressure. VS-042 |
 | Rescue personnel | Expanded Desert Fine can assign a prisoner of war or a downed pilot to an installation recovery site. | Calibrate rescue pacing and consider threats to waiting personnel after playtesting. VS-043 |
 | Clear an area | Expanded Desert Fine can assign a roster of defenders to a marked sector. An assigned actor remains on the roster after moving outside the sector. | Extend sector assignments to more biomes and layouts after playtesting. VS-041 |
-| Protect a target | Airfield response already demonstrates a timed hostile arrival. | Keep an allied target alive for a displayed duration while enemies arrive in waves and pursue it. Show target health, time and the next wave. Succeed when the timer expires with the target alive. VS-045 |
+| Protect a target | Expanded Desert Fine can assign defense of Allied Relay Cedar against three waves of ground raiders. The briefing shows relay health, time remaining and the next wave. | Revisit wave pressure after playtesting across difficulty presets. VS-045 |
 | Salvage equipment | Expanded Desert Fine can assign a crash-site black box. The briefing confirms recovery after a stable hover at the pickup marker. | Consider threats to recoverable equipment after playtesting. VS-043 |
 | Photo and area reconnaissance | Expanded Desert Fine can assign a photograph of named infrastructure or three marked area observations. Frame each marker and hold the interact control to capture it. | Extend assignments to additional profiles after flight and objective pacing checks. VS-044 |
 
@@ -17,7 +17,7 @@ Mission completion is driven by fixed-tick state. The same seed, rules and input
 
 ## Field assignments
 
-Select **Expanded · Desert · Fine** for generator 1.71.0 and rules 1.32.0. Each seed selects a field assignment alongside the two installation operations. The 1.70.0 generator and 1.31.0 rules remain available for the original actor, structure and recovery assignments below. Actor assignments show the target count. The tactical map rings living targets, and the cockpit waypoint follows the closest one. The marked sector identifies the assigned defenders at deployment. Defeating all assigned actors completes the objective.
+Select **Expanded · Desert · Fine** for generator 1.72.0 and rules 1.33.0. Each seed selects a field assignment alongside the two installation operations. The 1.70.0 generator and 1.31.0 rules remain available for the original actor, structure and recovery assignments below. Actor assignments show the target count. The tactical map rings living targets, and the cockpit waypoint follows the closest one. The marked sector identifies the assigned defenders at deployment. Defeating all assigned actors completes the objective.
 
 With rules **1.31.0**, try seed **8** for a single helicopter, **4** for a squadron, **5** for a ground target, **42** for a convoy or **11** for sector clearance. Where a layout cannot support the complete selected convoy or sector, it assigns a ground target instead.
 
@@ -32,3 +32,9 @@ One of the two installation pickups is a named recovery. With rules **1.31.0**, 
 Try seed **0** for an infrastructure photo or **32** for three area observations with rules **1.32.0**. Find the scan markers on the tactical map and use the cockpit waypoint to approach. Slow down within 36 world units, aim at a marker, and hold **E** or the gamepad **west face button** for two seconds of clear, steady framing. If terrain blocks the view, change position and reacquire. The mission list shows acquisition progress and confirms each captured observation.
 
 Losing the photo subject before capture ends the sortie. A finished capture stays recorded if the subject is destroyed later. An interrupted scan keeps the progress already earned. A save restores that progress, and you can continue by framing the marker and holding the interact control again after loading. Complete all required observations and installation operations to unlock extraction.
+
+## Timed defense
+
+Try seed **41** with rules **1.33.0**. Follow the cockpit waypoint to Allied Relay Cedar, marked by a cyan diamond on the tactical map. Approaching the relay starts the 30-second countdown. Intercept the raiders with the usual weapons before they reach the relay. The briefing shows its remaining health, defense time and the next arrival.
+
+The relay must survive through the final tick of the countdown. Losing the relay ends the sortie. After a successful defense, complete both installation operations and return to extraction. A save resumes the relay's health and timer, the wave schedule and the positions of raiders already on the ground.

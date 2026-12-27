@@ -228,6 +228,19 @@ export interface CombatDefinition {
   readonly ammoDrop?: AmmoDropDefinition;
   readonly explosives?: readonly ExplosiveDefinition[];
   readonly airfieldResponse?: Readonly<AirfieldResponseDefinition>;
+  readonly defense?: Readonly<DefenseDefinition>;
+}
+
+export interface DefenseDefinition {
+  readonly targetId: StableId;
+  readonly position: Readonly<WorldVector3>;
+  readonly targetHealth: number;
+  readonly durationTicks: number;
+  readonly activationRadius: number;
+  readonly waves: readonly Readonly<{
+    readonly offsetTicks: number;
+    readonly threatIds: readonly StableId[];
+  }>[];
 }
 
 /** Authored one-shot launch of an existing aerial actor from a defended installation. */
@@ -375,6 +388,7 @@ export interface MutableThreat {
   burstShotsRemaining: number;
   nextBurstShotAtTick: number;
   groundFootprintRadius?: number;
+  defensePhase?: 'waiting' | 'active' | 'retired';
   patrol?: {
     kind: 'scout-loop';
     waypoints: Array<{ x: number; z: number }>;
@@ -463,6 +477,16 @@ export interface CombatState {
   nextDetonationAtTick: number;
   airfieldResponse?: MutableAirfieldResponse;
   countermeasures?: MutableCountermeasures;
+  defense?: MutableDefense;
+}
+
+export interface MutableDefense {
+  definition: DefenseDefinition;
+  phase: 'ready' | 'active' | 'held' | 'lost';
+  targetHealth: number;
+  startedAtTick: number | null;
+  wavesArrived: number;
+  initialArmor: Record<StableId, number>;
 }
 
 export interface MutableCountermeasures {

@@ -33,6 +33,7 @@ import {
   STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION,
   RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
   RECON_OBJECTIVES_SORTIE_RULES_VERSION,
+  DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -903,6 +904,7 @@ describe('versioned sortie rules', () => {
       '1.69.0/1.30.0',
       '1.70.0/1.31.0',
       '1.71.0/1.32.0',
+      '1.72.0/1.33.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -937,6 +939,7 @@ describe('versioned sortie rules', () => {
       STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION,
       RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
       RECON_OBJECTIVES_SORTIE_RULES_VERSION,
+      DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

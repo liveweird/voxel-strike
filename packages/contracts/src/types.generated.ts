@@ -15,7 +15,7 @@ export type MissionSource = SeededMissionSource | AuthoredMissionSource;
  */
 export type SemanticVersion = string;
 export type MissionObjective =
-  DestroyObjective | DestroyStructureObjective | ScanObjective | RescueObjective | RetrieveObjective;
+  DestroyObjective | DestroyStructureObjective | ScanObjective | DefendObjective | RescueObjective | RetrieveObjective;
 /**
  * Positive integer representable exactly by JavaScript and JSON consumers.
  */
@@ -239,6 +239,16 @@ export interface ScanObjective {
   requiredScanTicks: PositiveSafeInteger;
   maximumRange: PositiveRadius;
   framingRadius: PositiveRadius;
+}
+/**
+ * Keeps one named allied target alive through its authored fixed-tick defense window.
+ */
+export interface DefendObjective {
+  id: StableId;
+  type: 'defend';
+  label: string;
+  targetId: StableId;
+  targetPosition: WorldVector3;
 }
 export interface RescueObjective {
   id: StableId;
@@ -681,6 +691,7 @@ export interface CombatSnapshotV3 {
         SceneryFireSnapshot,
         SceneryFireSnapshot
       ];
+  defense?: DefenseSnapshot;
   status: 'active' | 'failed';
   failureReason: FailureReason | null;
 }
@@ -736,6 +747,20 @@ export interface SceneryFireSnapshot {
   position: WorldVector3;
   ignitedAtTick: Tick;
   expiresAtTick: Tick;
+}
+/**
+ * Authoritative fixed-tick state for one bounded allied-target defense.
+ */
+export interface DefenseSnapshot {
+  targetId: StableId;
+  targetPosition: WorldVector3;
+  targetHealth: NonnegativeSafeInteger;
+  maximumTargetHealth: PositiveSafeInteger;
+  ticksRemaining: NonnegativeSafeInteger;
+  nextWaveTicks: NonnegativeSafeInteger | null;
+  wavesArrived: number;
+  totalWaves: number;
+  phase: 'ready' | 'active' | 'held' | 'lost';
 }
 /**
  * Weapon discharge. Order combat events by tick and then sequence.
@@ -876,7 +901,7 @@ export interface InfrastructureDetonatedEvent {
  */
 export interface ObjectiveProgress {
   id: StableId;
-  type: 'destroy' | 'destroy-structure' | 'scan' | 'rescue' | 'retrieve';
+  type: 'destroy' | 'destroy-structure' | 'scan' | 'defend' | 'rescue' | 'retrieve';
   status: 'pending' | 'complete';
   completedCount: NonnegativeSafeInteger;
   requiredCount: PositiveSafeInteger;
@@ -942,7 +967,7 @@ export interface ObjectiveFailed {
   sequence: EventSequence;
   missionId: StableId;
   objectiveId: StableId;
-  reason: 'subject-lost';
+  reason: 'subject-lost' | 'target-lost';
 }
 /**
  * Run-length encoded canonical sortie input applied for one or more consecutive ticks.

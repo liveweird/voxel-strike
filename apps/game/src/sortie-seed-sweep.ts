@@ -6,6 +6,7 @@ import process from 'node:process';
 import {
   validateContract,
   type DestroyStructureObjective,
+  type DefenseSnapshot,
   type Difficulty,
   type ObjectiveProgress,
   type SortieSnapshot,
@@ -19,6 +20,7 @@ import {
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
   isReconObjectivesGenerator,
+  isDefenseObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -97,6 +99,10 @@ interface SweepCaseResult {
     readonly kind: 'photo' | 'area';
     readonly observations: readonly ObjectiveProgress[];
   };
+  readonly defense?: Pick<
+    DefenseSnapshot,
+    'phase' | 'targetHealth' | 'maximumTargetHealth' | 'wavesArrived' | 'totalWaves'
+  >;
   readonly recoveryScenario?: NonNullable<SortieRuntime['generated']['recoveryScenario']> & {
     readonly wreckVoxels?: number;
   };
@@ -179,6 +185,7 @@ for (const seed of options.seeds) {
         (objective) => objective.type === 'scan',
       );
       const scanProgress = snapshot.objectives.filter(({ type }) => type === 'scan');
+      const defense = 'defense' in snapshot.combat ? snapshot.combat.defense : undefined;
       const result: SweepCaseResult = {
         seed,
         difficulty,
@@ -221,6 +228,17 @@ for (const seed of options.seeds) {
               },
             }
           : {}),
+        ...(defense
+          ? {
+              defense: {
+                phase: defense.phase,
+                targetHealth: defense.targetHealth,
+                maximumTargetHealth: defense.maximumTargetHealth,
+                wavesArrived: defense.wavesArrived,
+                totalWaves: defense.totalWaves,
+              },
+            }
+          : {}),
         ...(recovery
           ? {
               recoveryScenario: {
@@ -242,6 +260,7 @@ for (const seed of options.seeds) {
         isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isRecoveryObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isReconObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+        isDefenseObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
@@ -432,11 +451,13 @@ function validateCompletedResult(
 ): string | undefined {
   const { descriptor, generated } = runtime;
   const hasFieldObjectives = isFieldObjectivesGenerator(descriptor.generatorVersion);
-  const hasReconObjectives = isReconObjectivesGenerator(descriptor.generatorVersion);
+  const hasDefenseObjectives = isDefenseObjectivesGenerator(descriptor.generatorVersion);
+  const hasReconObjectives = isReconObjectivesGenerator(descriptor.generatorVersion) || hasDefenseObjectives;
   const hasRecoveryObjectives =
-    isRecoveryObjectivesGenerator(descriptor.generatorVersion) || hasReconObjectives;
+    isRecoveryObjectivesGenerator(descriptor.generatorVersion) || hasReconObjectives || hasDefenseObjectives;
   const hasStructureObjectives =
     isStructureObjectivesGenerator(descriptor.generatorVersion) || hasRecoveryObjectives;
+  const hasDefenseAssignment = generated.mission.objectives.some(({ type }) => type === 'defend');
   const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(descriptor.generatorVersion);
   if (
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
@@ -501,7 +522,10 @@ function validateCompletedResult(
   }
   if (
     (hasFieldObjectives ||
-      (hasStructureObjectives && !result.structureAssignment && !result.reconnaissance)) &&
+      (hasStructureObjectives &&
+        !result.structureAssignment &&
+        !result.reconnaissance &&
+        !hasDefenseAssignment)) &&
     (!result.fieldAssignment ||
       result.fieldAssignment.completedCount !== result.fieldAssignment.targetIds.length)
   ) {
@@ -528,6 +552,15 @@ function validateCompletedResult(
     ) {
       return 'The reconnaissance assignment must capture every required observation.';
     }
+  }
+  if (
+    hasDefenseAssignment &&
+    (!result.defense ||
+      result.defense.phase !== 'held' ||
+      result.defense.targetHealth <= 0 ||
+      result.defense.wavesArrived !== result.defense.totalWaves)
+  ) {
+    return 'The timed defense must hold the named target through every bounded wave.';
   }
   if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
     const batteryIssue =
@@ -606,6 +639,7 @@ function hasExpandedInstallationHoverPads(version: SortieGeneratorVersion): bool
     isExpandedWideHoverPadsGenerator(version) ||
     isRecoveryObjectivesGenerator(version) ||
     isReconObjectivesGenerator(version) ||
+    isDefenseObjectivesGenerator(version) ||
     isExpandedForestWideHoverPadsGenerator(version) ||
     isExpandedDesertExtraFineWideHoverPadsGenerator(version) ||
     isExpandedForestExtraFineWideHoverPadsGenerator(version)

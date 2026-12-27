@@ -50,7 +50,7 @@ export interface MissionEnvironment extends FlightEnvironment {
 }
 
 export type ObjectiveAvailabilityInput =
-  | { readonly type: 'destroy' | 'destroy-structure' | 'scan' }
+  | { readonly type: 'destroy' | 'destroy-structure' | 'scan' | 'defend' }
   | {
       readonly type: 'rescue' | 'retrieve';
       readonly prerequisiteIds?: readonly string[];
@@ -84,7 +84,7 @@ export function createSortieSession(
   const initialCombat = combat.getSnapshot();
   assertContract('CombatSnapshot', initialCombat);
   validateMissionEnvironment(mission, initialCombat, environment);
-  validateDestroyReferences(mission, initialCombat);
+  validateObjectiveReferences(mission, initialCombat);
   const hasObjectivePrerequisites = mission.objectives.some(
     (objective) =>
       (objective.type === 'rescue' || objective.type === 'retrieve') &&
@@ -147,7 +147,15 @@ export function createSortieSession(
           progress.scanState = 'lost';
           state.status = 'failed';
           state.extractionTicks = 0;
-          events.push(objectiveFailed(mission.id, objective.id, command.tick, sequence));
+          events.push(objectiveFailed(mission.id, objective.id, 'subject-lost', command.tick, sequence));
+          return frameOf(mission, state, config, combatFrame, events);
+        }
+
+        if (objective.type === 'defend' && defenseOf(combatFrame.snapshot)?.phase === 'lost') {
+          progress.interactionTicks = 0;
+          state.status = 'failed';
+          state.extractionTicks = 0;
+          events.push(objectiveFailed(mission.id, objective.id, 'target-lost', command.tick, sequence));
           return frameOf(mission, state, config, combatFrame, events);
         }
 
@@ -238,6 +246,18 @@ function initialProgress(
     };
   }
 
+  if (objective.type === 'defend') {
+    return {
+      id: objective.id,
+      type: objective.type,
+      status: defenseOf(combat)?.phase === 'held' ? 'complete' : 'pending',
+      completedCount: defenseOf(combat)?.phase === 'held' ? 1 : 0,
+      requiredCount: 1,
+      interactionTicks: 0,
+      requiredInteractionTicks: 0,
+    };
+  }
+
   return {
     id: objective.id,
     type: objective.type,
@@ -281,6 +301,14 @@ function updateObjective(
       progress.completedCount = 1;
       progress.status = 'complete';
       progress.scanState = 'captured';
+    }
+    return progress.status === 'complete';
+  }
+
+  if (objective.type === 'defend') {
+    if (defenseOf(combat)?.phase === 'held') {
+      progress.completedCount = 1;
+      progress.status = 'complete';
     }
     return progress.status === 'complete';
   }
@@ -481,16 +509,35 @@ function stableInteraction(
   );
 }
 
-function validateDestroyReferences(mission: MissionDefinition, combat: CombatSnapshot): void {
+function validateObjectiveReferences(mission: MissionDefinition, combat: CombatSnapshot): void {
   const threatIds = new Set(combat.threats.map(({ id }) => id));
+  const defense = defenseOf(combat);
+  if (defense && mission.objectives.filter(({ type }) => type === 'defend').length !== 1) {
+    throw new RangeError('Combat defense requires exactly one defend objective.');
+  }
   for (const objective of mission.objectives) {
-    if (objective.type !== 'destroy') continue;
-    for (const id of objective.targetIds) {
-      if (!threatIds.has(id)) {
-        throw new RangeError(`Destroy objective ${objective.id} references unknown threat ${id}.`);
+    if (objective.type === 'destroy') {
+      for (const id of objective.targetIds) {
+        if (!threatIds.has(id)) {
+          throw new RangeError(`Destroy objective ${objective.id} references unknown threat ${id}.`);
+        }
+      }
+    } else if (objective.type === 'defend') {
+      if (
+        !defense ||
+        defense.targetId !== objective.targetId ||
+        defense.targetPosition.x !== objective.targetPosition.x ||
+        defense.targetPosition.y !== objective.targetPosition.y ||
+        defense.targetPosition.z !== objective.targetPosition.z
+      ) {
+        throw new RangeError(`Defend objective ${objective.id} does not match the combat defense target.`);
       }
     }
   }
+}
+
+function defenseOf(combat: CombatSnapshot) {
+  return combat.formatVersion === '3.0.0' ? combat.defense : undefined;
 }
 
 function validateMissionEnvironment(
@@ -517,9 +564,10 @@ function validateMissionEnvironment(
   }
   const groundTargets = [
     mission.extractionPosition,
-    ...mission.objectives.flatMap((objective) =>
-      objective.type === 'rescue' || objective.type === 'retrieve' ? [objective.pickupPosition] : [],
-    ),
+    ...mission.objectives.flatMap((objective) => {
+      if (objective.type === 'rescue' || objective.type === 'retrieve') return [objective.pickupPosition];
+      return objective.type === 'defend' ? [objective.targetPosition] : [];
+    }),
   ];
   for (const target of groundTargets) {
     const surface = environment.surfaceHeight(target.x, target.z);
@@ -615,6 +663,7 @@ function objectiveCompleted(
 function objectiveFailed(
   missionId: string,
   objectiveId: string,
+  reason: ObjectiveFailed['reason'],
   tick: number,
   sequence: number,
 ): ObjectiveFailed {
@@ -626,7 +675,7 @@ function objectiveFailed(
     sequence,
     missionId,
     objectiveId,
-    reason: 'subject-lost',
+    reason,
   };
 }
 

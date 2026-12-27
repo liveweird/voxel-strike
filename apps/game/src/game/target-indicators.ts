@@ -128,6 +128,7 @@ export class TargetIndicators {
     const cargoByCarrier = new Map(
       (generated.combat.cargoDrops ?? []).map(({ carrierId, supplyId }) => [carrierId, supplyId]),
     );
+    const waveThreatIds = new Set(generated.combat.defense?.waves.flatMap(({ threatIds }) => threatIds));
     for (const threat of generated.combat.threats ?? []) {
       const element = document.createElement('span');
       element.className = 'target-indicator';
@@ -148,13 +149,17 @@ export class TargetIndicators {
               ? 'scout'
               : 'turret';
       if (equipment) element.dataset.equipment = equipment;
-      const baseTitle = aerial
-        ? enemyHelicopterName(generated.mission.seed)
-        : equipment
-          ? GROUND_EQUIPMENT_PRESENTATION[equipment].name
-          : mobile
-            ? 'Mobile scout'
-            : 'Defense turret';
+      const pursuer = waveThreatIds.has(threat.id);
+      if (pursuer) element.dataset.defensePursuer = '';
+      const baseTitle = pursuer
+        ? 'Relay raider'
+        : aerial
+          ? enemyHelicopterName(generated.mission.seed)
+          : equipment
+            ? GROUND_EQUIPMENT_PRESENTATION[equipment].name
+            : mobile
+              ? 'Mobile scout'
+              : 'Defense turret';
       const cargoSupplyId = cargoByCarrier.get(threat.id);
       element.title = cargoSupplyId ? `${baseTitle}, carrying supplies` : baseTitle;
       if (cargoSupplyId) element.dataset.cargoStatus = 'carrying';

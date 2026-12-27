@@ -1190,14 +1190,20 @@ function finishSortie(): void {
   scene.physicsEnabled = false;
   queueSave(true);
   const success = current.status === 'succeeded';
+  const defenseLost =
+    current.combat.status !== 'failed' &&
+    'defense' in current.combat &&
+    current.combat.defense?.phase === 'lost';
   getElement('debrief-kicker').textContent = success ? 'Sortie secured' : 'Sortie lost';
   getElement('debrief-title').textContent = success
     ? 'Operation complete'
-    : current.objectives.some((objective) => objective.type === 'scan' && objective.scanState === 'lost')
-      ? 'Reconnaissance subject lost'
-      : current.combat.failureReason === 'armor-depleted'
-        ? 'Aircraft destroyed'
-        : 'Fuel exhausted';
+    : defenseLost
+      ? 'Allied relay lost'
+      : current.objectives.some((objective) => objective.type === 'scan' && objective.scanState === 'lost')
+        ? 'Reconnaissance subject lost'
+        : current.combat.failureReason === 'armor-depleted'
+          ? 'Aircraft destroyed'
+          : 'Fuel exhausted';
   const completed = current.objectives.filter(({ status }) => status === 'complete').length;
   const seconds = Math.floor(current.combat.tick / SIMULATION_TICKS_PER_SECOND);
   const { difficulty, seed } = runtime.descriptor;

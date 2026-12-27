@@ -1,0 +1,1766 @@
+{
+  "schemaVersion": 1,
+  "workload": {
+    "id": "sortie-reference-pilot-seed-sweep-v2",
+    "seeds": [
+      0,
+      1,
+      16,
+      25,
+      32,
+      41,
+      97,
+      4294967295
+    ],
+    "difficulties": [
+      "relaxed",
+      "standard",
+      "veteran"
+    ],
+    "generatorVersion": "1.72.0",
+    "seedCount": 8,
+    "runCount": 24
+  },
+  "identity": {
+    "gameVersion": "0.62.0",
+    "nodeVersion": "v24.24.0",
+    "platform": "linux",
+    "architecture": "arm64",
+    "saveFormatVersion": "2.0.0",
+    "generatorId": "desert-sortie-generator",
+    "generatorVersion": "1.72.0",
+    "rulesVersion": "1.33.0"
+  },
+  "summary": {
+    "succeeded": 24,
+    "failed": 0,
+    "elapsedMs": 120660.196,
+    "perRunMs": {
+      "minimum": 3120.236,
+      "p50": 5134.199,
+      "p95": 5943.287,
+      "maximum": 6147.988
+    },
+    "ticks": {
+      "minimum": 1932,
+      "p50": 2717,
+      "p95": 3682,
+      "maximum": 4443
+    },
+    "armorRemaining": {
+      "minimum": 33,
+      "p50": 94,
+      "p95": 100,
+      "maximum": 100
+    },
+    "fuelRemaining": {
+      "minimum": 4557,
+      "p50": 6820,
+      "p95": 19420,
+      "maximum": 19668
+    }
+  },
+  "deterministicResultSha256": "cc6924fdf3a8a021be1cc7b190bed1df368000037ae222251a01aca580d8890b",
+  "failures": [],
+  "results": [
+    {
+      "seed": 0,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2849,
+      "elapsedMs": 5134.199,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 9,
+      "threatsTotal": 11,
+      "removedVoxels": 567,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 18751,
+        "cannonAmmo": 448,
+        "rockets": 10
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "reconnaissance": {
+        "kind": "photo",
+        "observations": [
+          {
+            "id": "recon-photo-subject",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-prisoner-of-war",
+        "kind": "prisoner-of-war"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 226.5,
+            "y": 5,
+            "z": 212.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "rescue-prisoner-of-war",
+          "position": {
+            "x": 86.5,
+            "y": 7,
+            "z": 204.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 0,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2849,
+      "elapsedMs": 3120.236,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 9,
+      "threatsTotal": 11,
+      "removedVoxels": 519,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6151,
+        "cannonAmmo": 38,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "reconnaissance": {
+        "kind": "photo",
+        "observations": [
+          {
+            "id": "recon-photo-subject",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-prisoner-of-war",
+        "kind": "prisoner-of-war"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 226.5,
+            "y": 5,
+            "z": 212.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "rescue-prisoner-of-war",
+          "position": {
+            "x": 86.5,
+            "y": 7,
+            "z": 204.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 0,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3164,
+      "elapsedMs": 4472.035,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 9,
+      "threatsTotal": 11,
+      "removedVoxels": 235,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6436,
+        "cannonAmmo": 78,
+        "rockets": 2
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "reconnaissance": {
+        "kind": "photo",
+        "observations": [
+          {
+            "id": "recon-photo-subject",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-prisoner-of-war",
+        "kind": "prisoner-of-war"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 226.5,
+            "y": 5,
+            "z": 212.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "rescue-prisoner-of-war",
+          "position": {
+            "x": 86.5,
+            "y": 7,
+            "z": 204.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2180,
+      "elapsedMs": 4667.47,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 1289,
+      "resources": {
+        "armor": 88,
+        "fuelTicks": 19420,
+        "cannonAmmo": 457,
+        "rockets": 10
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "fieldAssignment": {
+        "kind": "ground",
+        "id": "field-objective-ground",
+        "label": "Destroy BTR-80 armored carrier",
+        "targetIds": [
+          "patrol-scout"
+        ],
+        "completedCount": 1
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 42.5,
+            "y": 4,
+            "z": 82.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 248.5,
+            "y": 6,
+            "z": 14.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2180,
+      "elapsedMs": 4852.516,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 10,
+      "threatsTotal": 11,
+      "removedVoxels": 1184,
+      "resources": {
+        "armor": 64,
+        "fuelTicks": 6820,
+        "cannonAmmo": 41,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "fieldAssignment": {
+        "kind": "ground",
+        "id": "field-objective-ground",
+        "label": "Destroy BTR-80 armored carrier",
+        "targetIds": [
+          "patrol-scout"
+        ],
+        "completedCount": 1
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 42.5,
+            "y": 4,
+            "z": 82.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 248.5,
+            "y": 6,
+            "z": 14.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2119,
+      "elapsedMs": 4412.681,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 10,
+      "threatsTotal": 11,
+      "removedVoxels": 426,
+      "resources": {
+        "armor": 33,
+        "fuelTicks": 5681,
+        "cannonAmmo": 26,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "fieldAssignment": {
+        "kind": "ground",
+        "id": "field-objective-ground",
+        "label": "Destroy BTR-80 armored carrier",
+        "targetIds": [
+          "patrol-scout"
+        ],
+        "completedCount": 1
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 42.5,
+            "y": 4,
+            "z": 82.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 248.5,
+            "y": 6,
+            "z": 14.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2261,
+      "elapsedMs": 3977.165,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 244,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19339,
+        "cannonAmmo": 465,
+        "rockets": 13
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "reconnaissance": {
+        "kind": "photo",
+        "observations": [
+          {
+            "id": "recon-photo-subject",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 238.5,
+            "y": 4,
+            "z": 174.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 246.5,
+            "y": 6.5,
+            "z": 12.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2261,
+      "elapsedMs": 3983.099,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 244,
+      "resources": {
+        "armor": 86,
+        "fuelTicks": 6739,
+        "cannonAmmo": 55,
+        "rockets": 1
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "reconnaissance": {
+        "kind": "photo",
+        "observations": [
+          {
+            "id": "recon-photo-subject",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 238.5,
+            "y": 4,
+            "z": 174.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 246.5,
+            "y": 6.5,
+            "z": 12.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 16,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2261,
+      "elapsedMs": 4239.812,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 244,
+      "resources": {
+        "armor": 73,
+        "fuelTicks": 5539,
+        "cannonAmmo": 35,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "reconnaissance": {
+        "kind": "photo",
+        "observations": [
+          {
+            "id": "recon-photo-subject",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 238.5,
+            "y": 4,
+            "z": 174.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 246.5,
+            "y": 6.5,
+            "z": 12.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2487,
+      "elapsedMs": 4215.892,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 10,
+      "threatsTotal": 12,
+      "removedVoxels": 2774,
+      "resources": {
+        "armor": 80,
+        "fuelTicks": 19113,
+        "cannonAmmo": 443,
+        "rockets": 10
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "structureAssignment": {
+        "kind": "fuel-tank",
+        "id": "structure-objective-fuel-tank",
+        "label": "Destroy fuel tank",
+        "structureId": "installation-airfield-fuel-tank-1",
+        "initialVoxelCount": 177,
+        "remainingVoxelCount": 0,
+        "requiredRemovedVoxels": 177,
+        "completedCount": 177
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 74.5,
+            "y": 6,
+            "z": 222.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 114.5,
+            "y": 6.5,
+            "z": 52.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2600,
+      "elapsedMs": 4948.9,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 10,
+      "threatsTotal": 12,
+      "removedVoxels": 2731,
+      "resources": {
+        "armor": 79,
+        "fuelTicks": 8200,
+        "cannonAmmo": 86,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "structureAssignment": {
+        "kind": "fuel-tank",
+        "id": "structure-objective-fuel-tank",
+        "label": "Destroy fuel tank",
+        "structureId": "installation-airfield-fuel-tank-1",
+        "initialVoxelCount": 177,
+        "remainingVoxelCount": 0,
+        "requiredRemovedVoxels": 177,
+        "completedCount": 177
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 74.5,
+            "y": 6,
+            "z": 222.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 114.5,
+            "y": 6.5,
+            "z": 52.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 25,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3001,
+      "elapsedMs": 5610.349,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 10,
+      "threatsTotal": 12,
+      "removedVoxels": 2729,
+      "resources": {
+        "armor": 44,
+        "fuelTicks": 5999,
+        "cannonAmmo": 97,
+        "rockets": 2
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        1,
+        2
+      ],
+      "structureAssignment": {
+        "kind": "fuel-tank",
+        "id": "structure-objective-fuel-tank",
+        "label": "Destroy fuel tank",
+        "structureId": "installation-airfield-fuel-tank-1",
+        "initialVoxelCount": 177,
+        "remainingVoxelCount": 0,
+        "requiredRemovedVoxels": 177,
+        "completedCount": 177
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 74.5,
+            "y": 6,
+            "z": 222.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 114.5,
+            "y": 6.5,
+            "z": 52.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 32,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3168,
+      "elapsedMs": 5943.287,
+      "objectivesComplete": 7,
+      "objectivesTotal": 7,
+      "disabledThreats": 11,
+      "threatsTotal": 11,
+      "removedVoxels": 1566,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 18432,
+        "cannonAmmo": 448,
+        "rockets": 8
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "reconnaissance": {
+        "kind": "area",
+        "observations": [
+          {
+            "id": "recon-area-point-1",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          },
+          {
+            "id": "recon-area-point-2",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          },
+          {
+            "id": "recon-area-point-3",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "retrieve-crash-black-box",
+        "kind": "crash-black-box",
+        "wreckVoxels": 24
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 83.5,
+            "y": 6,
+            "z": 218.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-crash-black-box",
+          "position": {
+            "x": 110.5,
+            "y": 6,
+            "z": 42.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 32,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3241,
+      "elapsedMs": 5705.571,
+      "objectivesComplete": 7,
+      "objectivesTotal": 7,
+      "disabledThreats": 11,
+      "threatsTotal": 11,
+      "removedVoxels": 820,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 5759,
+        "cannonAmmo": 29,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "reconnaissance": {
+        "kind": "area",
+        "observations": [
+          {
+            "id": "recon-area-point-1",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          },
+          {
+            "id": "recon-area-point-2",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          },
+          {
+            "id": "recon-area-point-3",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "retrieve-crash-black-box",
+        "kind": "crash-black-box",
+        "wreckVoxels": 24
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 83.5,
+            "y": 6,
+            "z": 218.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-crash-black-box",
+          "position": {
+            "x": 110.5,
+            "y": 6,
+            "z": 42.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 32,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3520,
+      "elapsedMs": 5215.41,
+      "objectivesComplete": 7,
+      "objectivesTotal": 7,
+      "disabledThreats": 11,
+      "threatsTotal": 11,
+      "removedVoxels": 1555,
+      "resources": {
+        "armor": 81,
+        "fuelTicks": 6080,
+        "cannonAmmo": 69,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "reconnaissance": {
+        "kind": "area",
+        "observations": [
+          {
+            "id": "recon-area-point-1",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          },
+          {
+            "id": "recon-area-point-2",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          },
+          {
+            "id": "recon-area-point-3",
+            "type": "scan",
+            "status": "complete",
+            "completedCount": 1,
+            "requiredCount": 1,
+            "interactionTicks": 120,
+            "requiredInteractionTicks": 120,
+            "scanState": "captured"
+          }
+        ]
+      },
+      "recoveryScenario": {
+        "objectiveId": "retrieve-crash-black-box",
+        "kind": "crash-black-box",
+        "wreckVoxels": 24
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 83.5,
+            "y": 6,
+            "z": 218.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-crash-black-box",
+          "position": {
+            "x": 110.5,
+            "y": 6,
+            "z": 42.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 41,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3682,
+      "elapsedMs": 5640.018,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 16,
+      "threatsTotal": 18,
+      "removedVoxels": 1024,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 17918,
+        "cannonAmmo": 445,
+        "rockets": 12
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "defense": {
+        "phase": "held",
+        "targetHealth": 100,
+        "maximumTargetHealth": 100,
+        "wavesArrived": 3,
+        "totalWaves": 3
+      },
+      "recoveryScenario": {
+        "objectiveId": "retrieve-crash-black-box",
+        "kind": "crash-black-box",
+        "wreckVoxels": 24
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 52.5,
+            "y": 4.5,
+            "z": 86.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-crash-black-box",
+          "position": {
+            "x": 126.5,
+            "y": 6,
+            "z": 58.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 41,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3682,
+      "elapsedMs": 5798.816,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 16,
+      "threatsTotal": 18,
+      "removedVoxels": 1024,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 5318,
+        "cannonAmmo": 35,
+        "rockets": 0
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "defense": {
+        "phase": "held",
+        "targetHealth": 100,
+        "maximumTargetHealth": 100,
+        "wavesArrived": 3,
+        "totalWaves": 3
+      },
+      "recoveryScenario": {
+        "objectiveId": "retrieve-crash-black-box",
+        "kind": "crash-black-box",
+        "wreckVoxels": 24
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 52.5,
+            "y": 4.5,
+            "z": 86.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-crash-black-box",
+          "position": {
+            "x": 126.5,
+            "y": 6,
+            "z": 58.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 41,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 4443,
+      "elapsedMs": 5885.048,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 16,
+      "threatsTotal": 18,
+      "removedVoxels": 1004,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 4557,
+        "cannonAmmo": 55,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        2
+      ],
+      "defense": {
+        "phase": "held",
+        "targetHealth": 100,
+        "maximumTargetHealth": 100,
+        "wavesArrived": 3,
+        "totalWaves": 3
+      },
+      "recoveryScenario": {
+        "objectiveId": "retrieve-crash-black-box",
+        "kind": "crash-black-box",
+        "wreckVoxels": 24
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 52.5,
+            "y": 4.5,
+            "z": 86.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-crash-black-box",
+          "position": {
+            "x": 126.5,
+            "y": 6,
+            "z": 58.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 97,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 1932,
+      "elapsedMs": 4436.574,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 8,
+      "threatsTotal": 12,
+      "removedVoxels": 917,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 19668,
+        "cannonAmmo": 461,
+        "rockets": 8
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "fieldAssignment": {
+        "kind": "ground",
+        "id": "field-objective-ground",
+        "label": "Destroy 2K22 Tunguska",
+        "targetIds": [
+          "patrol-scout"
+        ],
+        "completedCount": 1
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 215.5,
+            "y": 6,
+            "z": 95.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 68.5,
+            "y": 5,
+            "z": 196.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 97,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2414,
+      "elapsedMs": 5445.719,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 8,
+      "threatsTotal": 12,
+      "removedVoxels": 899,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 8386,
+        "cannonAmmo": 109,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "fieldAssignment": {
+        "kind": "ground",
+        "id": "field-objective-ground",
+        "label": "Destroy 2K22 Tunguska",
+        "targetIds": [
+          "patrol-scout"
+        ],
+        "completedCount": 1
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": true,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 215.5,
+            "y": 6,
+            "z": 95.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 68.5,
+            "y": 5,
+            "z": 196.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 97,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2771,
+      "elapsedMs": 5822.652,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 8,
+      "threatsTotal": 12,
+      "removedVoxels": 503,
+      "resources": {
+        "armor": 100,
+        "fuelTicks": 6229,
+        "cannonAmmo": 114,
+        "rockets": 1
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        1,
+        2
+      ],
+      "fieldAssignment": {
+        "kind": "ground",
+        "id": "field-objective-ground",
+        "label": "Destroy 2K22 Tunguska",
+        "targetIds": [
+          "patrol-scout"
+        ],
+        "completedCount": 1
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-downed-pilot",
+        "kind": "downed-pilot"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": true,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-downed-pilot",
+          "position": {
+            "x": 215.5,
+            "y": 6,
+            "z": 95.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "retrieve-base-intelligence",
+          "position": {
+            "x": 68.5,
+            "y": 5,
+            "z": 196.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "relaxed",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2356,
+      "elapsedMs": 5397.078,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 1087,
+      "resources": {
+        "armor": 94,
+        "fuelTicks": 19244,
+        "cannonAmmo": 470,
+        "rockets": 9
+      },
+      "collectedSupplies": [],
+      "ammoDrop": [
+        0,
+        4
+      ],
+      "structureAssignment": {
+        "kind": "radar",
+        "id": "structure-objective-radar",
+        "label": "Destroy radar installation",
+        "structureId": "installation-base-radar-3",
+        "initialVoxelCount": 174,
+        "remainingVoxelCount": 64,
+        "requiredRemovedVoxels": 32,
+        "completedCount": 32
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-prisoner-of-war",
+        "kind": "prisoner-of-war"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 106.5,
+            "y": 4.5,
+            "z": 214.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "rescue-prisoner-of-war",
+          "position": {
+            "x": 240.5,
+            "y": 5,
+            "z": 8.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "standard",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 2717,
+      "elapsedMs": 5576.695,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 7,
+      "threatsTotal": 11,
+      "removedVoxels": 1419,
+      "resources": {
+        "armor": 82,
+        "fuelTicks": 8083,
+        "cannonAmmo": 111,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        0,
+        3
+      ],
+      "structureAssignment": {
+        "kind": "radar",
+        "id": "structure-objective-radar",
+        "label": "Destroy radar installation",
+        "structureId": "installation-base-radar-3",
+        "initialVoxelCount": 174,
+        "remainingVoxelCount": 64,
+        "requiredRemovedVoxels": 32,
+        "completedCount": 32
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-prisoner-of-war",
+        "kind": "prisoner-of-war"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 106.5,
+            "y": 4.5,
+            "z": 214.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "rescue-prisoner-of-war",
+          "position": {
+            "x": 240.5,
+            "y": 5,
+            "z": 8.5
+          },
+          "radius": 9.25
+        }
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "difficulty": "veteran",
+      "status": "succeeded",
+      "failureReason": null,
+      "ticks": 3615,
+      "elapsedMs": 6147.988,
+      "objectivesComplete": 5,
+      "objectivesTotal": 5,
+      "disabledThreats": 8,
+      "threatsTotal": 11,
+      "removedVoxels": 1739,
+      "resources": {
+        "armor": 76,
+        "fuelTicks": 7185,
+        "cannonAmmo": 103,
+        "rockets": 0
+      },
+      "collectedSupplies": [
+        "supply-deep",
+        "supply-forward"
+      ],
+      "ammoDrop": [
+        1,
+        2
+      ],
+      "structureAssignment": {
+        "kind": "radar",
+        "id": "structure-objective-radar",
+        "label": "Destroy radar installation",
+        "structureId": "installation-base-radar-3",
+        "initialVoxelCount": 174,
+        "remainingVoxelCount": 47,
+        "requiredRemovedVoxels": 32,
+        "completedCount": 32
+      },
+      "recoveryScenario": {
+        "objectiveId": "rescue-prisoner-of-war",
+        "kind": "prisoner-of-war"
+      },
+      "airfieldResponse": {
+        "formatVersion": "1.0.0",
+        "aircraftId": "helicopter-patrol",
+        "installationId": "installation-airfield",
+        "phase": "destroyed",
+        "lifted": false,
+        "launchTicksRemaining": 0
+      },
+      "pickupPads": [
+        {
+          "objectiveId": "rescue-airfield-crew",
+          "position": {
+            "x": 106.5,
+            "y": 4.5,
+            "z": 214.5
+          },
+          "radius": 9.25
+        },
+        {
+          "objectiveId": "rescue-prisoner-of-war",
+          "position": {
+            "x": 240.5,
+            "y": 5,
+            "z": 8.5
+          },
+          "radius": 9.25
+        }
+      ]
+    }
+  ]
+}

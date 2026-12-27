@@ -261,6 +261,19 @@
         "framingRadius": { "$ref": "#/$defs/PositiveRadius" }
       }
     },
+    "DefendObjective": {
+      "description": "Keeps one named allied target alive through its authored fixed-tick defense window.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "label", "targetId", "targetPosition"],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "defend" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetId": { "$ref": "#/$defs/StableId" },
+        "targetPosition": { "$ref": "#/$defs/WorldVector3" }
+      }
+    },
     "RescueObjective": {
       "type": "object",
       "additionalProperties": false,
@@ -304,6 +317,7 @@
         { "$ref": "#/$defs/DestroyObjective" },
         { "$ref": "#/$defs/DestroyStructureObjective" },
         { "$ref": "#/$defs/ScanObjective" },
+        { "$ref": "#/$defs/DefendObjective" },
         { "$ref": "#/$defs/RescueObjective" },
         { "$ref": "#/$defs/RetrieveObjective" }
       ]
@@ -430,7 +444,7 @@
         "sequence": { "$ref": "#/$defs/EventSequence" },
         "missionId": { "$ref": "#/$defs/StableId" },
         "objectiveId": { "$ref": "#/$defs/StableId" },
-        "reason": { "const": "subject-lost" }
+        "reason": { "enum": ["subject-lost", "target-lost"] }
       }
     },
     "GameEvent": {
@@ -859,10 +873,40 @@
           "maxItems": 12,
           "items": { "$ref": "#/$defs/SceneryFireSnapshot" }
         },
+        "defense": { "$ref": "#/$defs/DefenseSnapshot" },
         "status": { "enum": ["active", "failed"] },
         "failureReason": {
           "oneOf": [{ "$ref": "#/$defs/FailureReason" }, { "type": "null" }]
         }
+      }
+    },
+    "DefenseSnapshot": {
+      "description": "Authoritative fixed-tick state for one bounded allied-target defense.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetId",
+        "targetPosition",
+        "targetHealth",
+        "maximumTargetHealth",
+        "ticksRemaining",
+        "nextWaveTicks",
+        "wavesArrived",
+        "totalWaves",
+        "phase"
+      ],
+      "properties": {
+        "targetId": { "$ref": "#/$defs/StableId" },
+        "targetPosition": { "$ref": "#/$defs/WorldVector3" },
+        "targetHealth": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "maximumTargetHealth": { "$ref": "#/$defs/PositiveSafeInteger" },
+        "ticksRemaining": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "nextWaveTicks": {
+          "oneOf": [{ "$ref": "#/$defs/NonnegativeSafeInteger" }, { "type": "null" }]
+        },
+        "wavesArrived": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "totalWaves": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "phase": { "enum": ["ready", "active", "held", "lost"] }
       }
     },
     "WeaponFiredEvent": {
@@ -1239,7 +1283,7 @@
       ],
       "properties": {
         "id": { "$ref": "#/$defs/StableId" },
-        "type": { "enum": ["destroy", "destroy-structure", "scan", "rescue", "retrieve"] },
+        "type": { "enum": ["destroy", "destroy-structure", "scan", "defend", "rescue", "retrieve"] },
         "status": { "enum": ["pending", "complete"] },
         "completedCount": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "requiredCount": { "$ref": "#/$defs/PositiveSafeInteger" },

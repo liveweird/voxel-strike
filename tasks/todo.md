@@ -395,9 +395,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Expanded Desert Fine generator 1.71.0 and rules 1.32.0 can assign one photo or three area observations. The briefing tracks valid framing, obstruction and captured progress through existing aim and interact controls.
   - All 48 reference sorties reached extraction. Fixed-tick tests verified blocked sight, partial progress across interruptions and loss before capture. Runtime replay reproduced both partial acquisitions through extraction and a photo-subject failure after weapon damage. Chromium saved during photo acquisition, restored the earned ticks and completed the capture through ordinary controls. [Evidence](../docs/performance-results/2026-12-27-v062-reconnaissance/README.md).
 
-- [ ] **6.57 Hold a target through waves (VS-045, v0.63)**
-  - Define the allied target and timer, bounded wave schedule, pursuers and defeat conditions. Show target health and remaining time.
-  - Verify target survival at expiry, same-tick target destruction, a save mid-wave, and actor and frame budgets.
+- [x] **6.57 Hold a target through waves (VS-045, v0.63)**
+  - Expanded Desert Fine generator 1.72.0 and rules 1.33.0 can assign a 30-second defense of Allied Relay Cedar against three waves of two raiders. The briefing tracks relay health, time remaining and the next arrival.
+  - Verified survival and lethal breach on the expiry tick, exact mid-wave replay through extraction, all six raiders and 28 added meshes, and the eight-tick frame catch-up cap. Native Firefox measured 17 ms frame p95 and 20 ms p99 at 1512×864. [Evidence](../docs/performance-results/2026-12-27-v063-defense/README.md).
 
 **Checkpoint:** Verify one reference sortie per goal in the [objective catalog](../docs/gameplay/sortie-objectives.md), including exact progress and extraction after save/reload. Keep representative seeded combinations playable in Standard and Veteran.
 

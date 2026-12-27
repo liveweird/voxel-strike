@@ -365,6 +365,8 @@ export class TacticalMap {
       patrol(ammoDrop.position, cue.color, cue.filled, cue.label);
       if (ammoDrop.id === resourceAdvisory?.supply?.id) square(ammoDrop.position, marker(6), '#b8fff0');
     }
+    const defense = 'defense' in snapshot.combat ? snapshot.combat.defense : undefined;
+    this.canvas.dataset.defenseTargetId = defense?.targetId ?? '';
     for (const objective of generated.mission.objectives) {
       if (
         (objective.type === 'rescue' || objective.type === 'retrieve') &&
@@ -383,6 +385,10 @@ export class TacticalMap {
         const color = progress?.scanState === 'lost' ? '#d27d6d' : '#b8fff0';
         square(objective.targetPosition, marker(4.2), color);
         circle(objective.targetPosition, marker(6.4), color, false);
+      }
+      if (objective.type === 'defend' && defense && defense.phase !== 'held') {
+        const color = defense.phase === 'lost' ? '#d27d6d' : '#b8fff0';
+        diamond(objective.targetPosition, marker(4.5), color);
       }
     }
     if (structureObjective?.status !== 'complete' && structureObjective !== undefined) {

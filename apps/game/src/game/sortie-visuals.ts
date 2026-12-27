@@ -58,6 +58,12 @@ interface ThreatView {
   damageFlashSeconds: number;
 }
 
+interface WaveRaiderView {
+  readonly root: TransformNode;
+  readonly parts: readonly Mesh[];
+  destroyed: boolean;
+}
+
 interface SupplyView {
   id: string;
   root: TransformNode;
@@ -131,6 +137,7 @@ export function createSortieVisuals(
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
   const threats = new Map<string, ThreatView>();
+  const waveRaiders = new Map<string, WaveRaiderView>();
   const aerialThreats = new Map<string, AerialThreatView>();
   const authoredGroundThreats = new Map<string, GroundThreatView>();
   const aerialWreckPositions = new Map<string, Readonly<WorldVector3>>();
@@ -145,6 +152,8 @@ export function createSortieVisuals(
   const authoredSupplyIds = new Set((generated.combat.supplies ?? []).map(({ id }) => id));
   const cargoSupplyIds = new Set((generated.combat.cargoDrops ?? []).map(({ supplyId }) => supplyId));
   const ammoDropId = generated.combat.ammoDrop?.id;
+  const defense = generated.combat.defense;
+  const waveThreatIds = new Set(defense?.waves.flatMap(({ threatIds }) => threatIds));
   let disposed = false;
   let sortieComplete = false;
 
@@ -155,6 +164,12 @@ export function createSortieVisuals(
   };
 
   for (const threat of generated.combat.threats ?? []) {
+    if (defense && waveThreatIds.has(threat.id)) {
+      const view = createWaveRaider(scene, materials, threat.id, threat.position, defense.position);
+      for (const mesh of view.parts) registerShadow(mesh);
+      waveRaiders.set(threat.id, view);
+      continue;
+    }
     if (threat.aerial) {
       const view = createAerialThreatView(scene, materials, threat, generated.mission.seed, (x, z) =>
         surfaceHeight(generated.world, x, z),
@@ -232,6 +247,9 @@ export function createSortieVisuals(
     objectives.set(objective.id, view);
   }
 
+  const relay = defense && createAlliedRelay(scene, materials, defense.position, generated);
+  if (relay) for (const mesh of relay.parts) registerShadow(mesh);
+
   const extractionPosition = generated.mission.extractionPosition;
   const extraction = createExtraction(
     scene,
@@ -266,6 +284,19 @@ export function createSortieVisuals(
         updateThreat(view, threat, materials, generated, delta, timeSeconds);
       }
 
+      for (const [id, view] of waveRaiders) {
+        const threat = threatSnapshots.get(id);
+        if (!threat) continue;
+        const { position, radius } = threat;
+        view.root.position.set(position.x, position.y - radius, position.z);
+        view.root.setEnabled(true);
+        if (threat.armor === 0 && !view.destroyed) {
+          view.destroyed = true;
+          view.root.rotation.z = 0.18;
+          for (const mesh of view.parts) mesh.material = materials.burned;
+        }
+      }
+
       for (const view of aerialThreats.values()) {
         const threat = threatSnapshots.get(view.id);
         if (!threat) continue;
@@ -277,6 +308,23 @@ export function createSortieVisuals(
       for (const view of authoredGroundThreats.values()) {
         const threat = threatSnapshots.get(view.id);
         if (threat) view.update(threat, delta, timeSeconds);
+      }
+
+      const defenseState = 'defense' in snapshot.combat ? snapshot.combat.defense : undefined;
+      if (relay && defenseState) {
+        relay.ring.material =
+          defenseState.phase === 'held'
+            ? materials.complete
+            : defenseState.phase === 'lost'
+              ? materials.inactive
+              : materials.objective;
+        relay.signal.material =
+          defenseState.targetHealth <= defenseState.maximumTargetHealth / 4
+            ? materials.hostile
+            : materials.objective;
+        if (defenseState.phase === 'lost') {
+          for (const mesh of relay.parts) mesh.material = materials.burned;
+        }
       }
 
       const supplySnapshots = new Map(snapshot.combat.supplies.map((supply) => [supply.id, supply]));
@@ -468,14 +516,17 @@ export function createSortieVisuals(
         view.beam.dispose();
         view.root.dispose(false);
       }
+      for (const view of waveRaiders.values()) view.root.dispose(false);
       for (const view of aerialThreats.values()) view.dispose();
       for (const view of authoredGroundThreats.values()) view.dispose();
       for (const view of supplies.values()) view.root.dispose(false);
       for (const view of objectives.values()) view.root.dispose(false);
+      relay?.root.dispose(false);
       extraction.root.dispose(false);
       for (const view of projectiles.values()) view.root.dispose(false);
       for (const material of Object.values(materials)) material.dispose();
       threats.clear();
+      waveRaiders.clear();
       aerialThreats.clear();
       authoredGroundThreats.clear();
       aerialWreckPositions.clear();
@@ -772,6 +823,60 @@ function createObjective(
     stripe.material = materials.objective;
   }
   return { id, type, root, subject, ring, x, z, groundY, complete: false };
+}
+
+function createWaveRaider(
+  scene: Scene,
+  materials: VisualMaterials,
+  id: string,
+  spawn: Readonly<WorldVector3>,
+  target: Readonly<WorldVector3>,
+): WaveRaiderView {
+  const root = new TransformNode(id, scene);
+  root.rotation.y = Math.atan2(target.x - spawn.x, target.z - spawn.z);
+  root.setEnabled(false);
+  const hull = CreateBox(`${id}-hull`, { width: 0.86, height: 0.45, depth: 1.65 }, scene);
+  hull.parent = root;
+  hull.position.y = 0.49;
+  hull.material = materials.olive;
+  const cab = CreateBox(`${id}-cab`, { width: 0.76, height: 0.43, depth: 0.74 }, scene);
+  cab.parent = root;
+  cab.position.set(0, 0.83, -0.15);
+  cab.material = materials.hostile;
+  const tracks = [-0.5, 0.5].map((x, index) => {
+    const track = CreateBox(`${id}-track-${index}`, { width: 0.25, height: 0.42, depth: 1.75 }, scene);
+    track.parent = root;
+    track.position.set(x, 0.24, 0);
+    track.material = materials.dark;
+    return track;
+  });
+  return { root, parts: [hull, cab, ...tracks], destroyed: false };
+}
+
+function createAlliedRelay(
+  scene: Scene,
+  materials: VisualMaterials,
+  position: Readonly<WorldVector3>,
+  generated: SortiePresentation,
+): { root: TransformNode; ring: Mesh; signal: Mesh; parts: readonly Mesh[] } {
+  const root = new TransformNode('allied-relay', scene);
+  const ground = queryGround(generated, position.x, position.z, position.y);
+  root.position.set(position.x, ground + 0.06, position.z);
+  const ring = createRing(scene, 'allied-relay-ring', 5.2, 0.13, materials.objective);
+  ring.parent = root;
+  const base = CreateBox('allied-relay-cabinet', { width: 2.4, height: 1.15, depth: 1.65 }, scene);
+  base.parent = root;
+  base.position.y = 0.58;
+  base.material = materials.dark;
+  const signal = CreateBox('allied-relay-panel', { width: 2.48, height: 0.18, depth: 1.73 }, scene);
+  signal.parent = root;
+  signal.position.y = 1.1;
+  signal.material = materials.objective;
+  const mast = CreateCylinder('allied-relay-mast', { height: 1.8, diameter: 0.16, tessellation: 6 }, scene);
+  mast.parent = root;
+  mast.position.set(0.65, 1.85, 0);
+  mast.material = materials.sand;
+  return { root, ring, signal, parts: [base, signal, mast] };
 }
 
 function createExtraction(

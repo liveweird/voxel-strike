@@ -5,7 +5,8 @@ import type { SortiePresentation } from './sortie-replay';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 import { enemyHelicopterName } from './aerial-threat-view';
 
-export type WaypointKind = 'air-defense' | 'defense' | 'launcher' | 'objective' | 'scan' | 'extraction';
+export type WaypointKind =
+  'air-defense' | 'defense' | 'launcher' | 'objective' | 'scan' | 'allied-target' | 'extraction';
 
 export interface SelectedWaypoint {
   readonly id: string;
@@ -84,6 +85,18 @@ function fieldTargetName(
 
 /** Select the next required mission location for both HUD navigation and map emphasis. */
 export function selectWaypoint(generated: SortiePresentation, snapshot: SortieSnapshot): SelectedWaypoint {
+  const defense = generated.mission.objectives.find(({ type }) => type === 'defend');
+  if (
+    defense?.type === 'defend' &&
+    snapshot.objectives.find(({ id }) => id === defense.id)?.status !== 'complete'
+  ) {
+    return {
+      id: defense.targetId,
+      kind: 'allied-target',
+      name: defense.label,
+      position: defense.targetPosition,
+    };
+  }
   const structure = generated.mission.objectives.find(
     (objective) =>
       objective.type === 'destroy-structure' &&

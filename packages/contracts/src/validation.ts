@@ -99,6 +99,9 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
         issues.push(`${path}/framingRadius must not exceed maximumRange`);
       }
     }
+    if (objective.type === 'defend') {
+      checkPosition(`${path}/targetPosition`, objective.targetPosition);
+    }
     if (objective.type === 'rescue' || objective.type === 'retrieve') {
       checkPosition(`${path}/pickupPosition`, objective.pickupPosition);
       objective.prerequisiteIds?.forEach((prerequisiteId, prerequisiteIndex) => {
@@ -155,6 +158,33 @@ function validateCombatSnapshotSemantics(snapshot: CombatSnapshot, path = '$'): 
         issues.push(`${firePath} must be active at the snapshot tick`);
       }
     });
+  }
+  if ('defense' in snapshot && snapshot.defense) {
+    const {
+      phase,
+      targetHealth,
+      maximumTargetHealth,
+      ticksRemaining,
+      nextWaveTicks,
+      wavesArrived,
+      totalWaves,
+    } = snapshot.defense;
+    if (targetHealth > maximumTargetHealth || (targetHealth === 0) !== (phase === 'lost')) {
+      issues.push(`${path}.defense target health must be within capacity and zero exactly on loss`);
+    }
+    if (wavesArrived > totalWaves || (phase === 'held' && wavesArrived !== totalWaves)) {
+      issues.push(`${path}.defense wave arrivals must match the bounded schedule`);
+    }
+    const terminal = phase === 'held' || phase === 'lost';
+    if ((terminal || wavesArrived === totalWaves) !== (nextWaveTicks === null)) {
+      issues.push(`${path}.defense next wave requires a remaining wave and an ongoing defense`);
+    }
+    if ((phase === 'held' && ticksRemaining !== 0) || (!terminal && ticksRemaining === 0)) {
+      issues.push(`${path}.defense remaining time must match its phase`);
+    }
+    if (phase === 'ready' && (wavesArrived !== 0 || targetHealth !== maximumTargetHealth)) {
+      issues.push(`${path}.defense must start at full health with no waves arrived`);
+    }
   }
   return issues;
 }
@@ -221,12 +251,17 @@ function validateObjectiveProgressSemantics(progress: ObjectiveProgress, path = 
   if ((progress.status === 'complete') !== countIsComplete) {
     issues.push(`${path}.status must be complete exactly when completedCount equals requiredCount`);
   }
-  if (progress.type === 'destroy' || progress.type === 'destroy-structure') {
+  if (progress.type === 'destroy' || progress.type === 'destroy-structure' || progress.type === 'defend') {
+    if (progress.type === 'defend' && progress.requiredCount !== 1) {
+      issues.push(`${path}.requiredCount must be one for defend`);
+    }
     if (progress.scanState !== undefined) {
       issues.push(`${path}.scanState is only valid for scan`);
     }
     if (progress.interactionTicks !== 0 || progress.requiredInteractionTicks !== 0) {
-      issues.push(`${path}.interactionTicks and requiredInteractionTicks must both be zero for destroy`);
+      issues.push(
+        `${path}.interactionTicks and requiredInteractionTicks must both be zero for count-only objectives`,
+      );
     }
   } else if (progress.type === 'scan') {
     if (progress.requiredCount !== 1) {
@@ -306,9 +341,9 @@ function validateSortieSnapshotSemantics(snapshot: SortieSnapshot): string[] {
     );
   }
   const combatFailed = snapshot.combat.status === 'failed';
-  const objectiveFailed = snapshot.objectives.some(
-    (objective) => objective.type === 'scan' && objective.scanState === 'lost',
-  );
+  const objectiveFailed =
+    snapshot.objectives.some((objective) => objective.type === 'scan' && objective.scanState === 'lost') ||
+    (snapshot.combat.formatVersion === '3.0.0' && snapshot.combat.defense?.phase === 'lost');
   const sortieFailed = snapshot.status === 'failed';
   if (sortieFailed !== (combatFailed || objectiveFailed)) {
     issues.push('$.status must be failed exactly when combat or a required objective has failed');

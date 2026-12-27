@@ -22,6 +22,7 @@ export function updateThreats(
   emit: EventEmitter,
 ): void {
   for (const threat of [...state.threats].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (threat.defensePhase === 'waiting' || threat.defensePhase === 'retired') continue;
     if (threat.armor <= 0) continue;
     if (threat.aerial) {
       if (updateAirfieldAircraft(state, threat, environment, config, emit)) continue;

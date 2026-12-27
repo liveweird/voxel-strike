@@ -1,6 +1,7 @@
 import {
   SIMULATION_TICKS_PER_SECOND,
   type AmmoDropSnapshot,
+  type DefenseSnapshot,
   type ObjectiveProgress,
   type SortieSnapshot,
 } from '@voxel-strike/contracts';
@@ -82,6 +83,20 @@ export function structureObjectiveProgressText(
   return progress.status === 'complete'
     ? 'Disabled'
     : `${Math.floor((100 * progress.completedCount) / Math.max(1, progress.requiredCount))}%`;
+}
+
+function defenseObjectiveProgressText(defense: Readonly<DefenseSnapshot>): string {
+  const health = `${defense.targetHealth}/${defense.maximumTargetHealth} HP`;
+  const seconds = Math.ceil(defense.ticksRemaining / SIMULATION_TICKS_PER_SECOND);
+  if (defense.phase === 'held') return `${health} · Held`;
+  if (defense.phase === 'lost') return `${health} · Target lost`;
+  if (defense.phase === 'ready') return `${health} · ${seconds} s defense`;
+  const wave = `Wave ${defense.wavesArrived}/${defense.totalWaves}`;
+  const next =
+    defense.nextWaveTicks === null
+      ? 'Final wave'
+      : `${wave} · Next in ${Math.ceil(defense.nextWaveTicks / SIMULATION_TICKS_PER_SECOND)} s`;
+  return `${health} · ${seconds} s left\n${next}`;
 }
 
 export function scanObjectiveProgressText(
@@ -172,6 +187,7 @@ interface ObjectiveRow {
   row: HTMLLIElement;
   icon: HTMLElement;
   progress: HTMLElement;
+  announcement?: HTMLElement;
 }
 export class SortieHud {
   readonly #rows = new Map<string, ObjectiveRow>();
@@ -253,10 +269,12 @@ export class SortieHud {
     this.#objectives.dataset.structureCompletedCount = '0';
     this.#objectives.dataset.structureRequiredCount = String(structureObjective?.requiredRemovedVoxels ?? 0);
     const scanObjectives = generated.mission.objectives.filter((objective) => objective.type === 'scan');
+    const hasDefense = generated.combat.defense !== undefined;
     this.#objectives.dataset.reconnaissance = String(scanObjectives.length > 0);
     this.#objectives.dataset.scanCount = String(scanObjectives.length);
-    const objectiveInstruction =
-      scanObjectives.length > 0
+    const objectiveInstruction = hasDefense
+      ? 'Approach the allied relay and intercept the incoming waves. Complete both installations, then extract.'
+      : scanObjectives.length > 0
         ? scanObjectives.some(({ subjectStructureId }) => subjectStructureId !== undefined)
           ? 'Photograph the marked subject, complete both installation operations and return to extraction.'
           : 'Capture every marked observation point, complete both installation operations and return to extraction.'
@@ -307,6 +325,15 @@ export class SortieHud {
         row.dataset.scanState = 'out-of-range';
         row.dataset.scanTicks = '0';
         row.dataset.scanRequiredTicks = String(objective.requiredScanTicks);
+      }
+      if (objective.type === 'defend') {
+        row.dataset.defenseTargetId = objective.targetId;
+        const view = this.#rows.get(objective.id)!;
+        const announcement = document.createElement('span');
+        announcement.className = 'visually-hidden';
+        announcement.setAttribute('role', 'status');
+        row.append(announcement);
+        view.announcement = announcement;
       }
     }
     this.#addRow('extraction', 'Extract safely');
@@ -367,7 +394,12 @@ export class SortieHud {
       snapshot.combat.tick,
     );
 
+    const defense = 'defense' in snapshot.combat ? snapshot.combat.defense : undefined;
     for (const objective of snapshot.objectives) {
+      if (objective.type === 'defend' && defense) {
+        this.#updateDefenseRow(objective, defense);
+        continue;
+      }
       const definition = generated.mission.objectives.find(({ id }) => id === objective.id);
       const recovery = generated.recoveryScenario;
       const locked =
@@ -518,7 +550,40 @@ export class SortieHud {
     if (!view) return;
     view.row.dataset.objectiveStatus = status;
     view.icon.textContent = status === 'complete' ? '✓' : status === 'locked' ? '·' : '';
-    view.progress.textContent = progress;
+    if (view.progress.textContent !== progress) view.progress.textContent = progress;
+  }
+
+  #updateDefenseRow(objective: ObjectiveProgress, defense: Readonly<DefenseSnapshot>): void {
+    const view = this.#rows.get(objective.id);
+    if (!view) return;
+    const { row, announcement } = view;
+    if (
+      announcement &&
+      (row.dataset.defensePhase !== defense.phase ||
+        row.dataset.defenseWavesArrived !== String(defense.wavesArrived))
+    ) {
+      switch (defense.phase) {
+        case 'ready':
+          break;
+        case 'active':
+          announcement.textContent =
+            defense.wavesArrived === 0
+              ? 'Defense started.'
+              : `Wave ${defense.wavesArrived} of ${defense.totalWaves} arrived.`;
+          break;
+        case 'held':
+          announcement.textContent = 'Allied relay secured.';
+          break;
+        case 'lost':
+          announcement.textContent = 'Allied relay lost.';
+          break;
+      }
+    }
+    row.dataset.defensePhase = defense.phase;
+    row.dataset.defenseHealth = String(defense.targetHealth);
+    row.dataset.defenseTicks = String(defense.ticksRemaining);
+    row.dataset.defenseWavesArrived = String(defense.wavesArrived);
+    this.#updateRow(objective.id, objective.status, defenseObjectiveProgressText(defense));
   }
 
   #setResourceAdvisory(

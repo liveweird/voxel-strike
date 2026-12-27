@@ -278,6 +278,18 @@ button:disabled {
   text-align: right;
   white-space: nowrap;
 }
+#objective-list li[data-defense-target-id] {
+  grid-template-columns: 19px minmax(0, 1fr);
+  row-gap: 2px;
+}
+#objective-list li[data-defense-target-id] .objective-progress {
+  grid-column: 2;
+  text-align: left;
+  white-space: pre-line;
+}
+#objective-list li[data-defense-phase='lost'] .objective-progress {
+  color: #ff9a86;
+}
 #objective-list li[data-objective-status='complete'] .objective-icon,
 #objective-list li[data-objective-status='complete'] .objective-progress {
   color: var(--green);

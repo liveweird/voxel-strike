@@ -68,6 +68,7 @@ export {
   STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+  DEFENSE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
@@ -96,6 +97,7 @@ export {
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
   isReconObjectivesGenerator,
+  isDefenseObjectivesGenerator,
   isSceneryFireGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
@@ -105,6 +107,7 @@ export { addFieldObjective } from './field-objectives.js';
 export { addStructureObjective, type StructureObjectiveTargetKind } from './structure-objectives.js';
 export { addRecoveryObjective } from './recovery-objectives.js';
 export { addReconObjective } from './recon-objectives.js';
+export { addDefenseObjective } from './defense-objectives.js';
 export { addAirfieldResponse } from './airfield-response.js';
 export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';

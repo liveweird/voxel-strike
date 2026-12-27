@@ -16,6 +16,7 @@ import {
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
   isReconObjectivesGenerator,
+  isDefenseObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -99,6 +100,7 @@ export function flyReferenceSortie(
     isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isRecoveryObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isReconObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+    isDefenseObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
@@ -225,6 +227,8 @@ function flyOperationsReferenceSortie(
   );
   const structureAimCells = orderStructureAimCells(runtime);
   const hasScanObjectives = runtime.generated.mission.objectives.some(({ type }) => type === 'scan');
+  const defense = runtime.generated.combat.defense;
+  const waveThreatIds = new Set(defense?.waves.flatMap(({ threatIds }) => threatIds));
   const handlesLargeCheckpoints =
     isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) ||
@@ -336,10 +340,12 @@ function flyOperationsReferenceSortie(
       responseThreat === undefined &&
       checkpointThreat === undefined &&
       supply === undefined &&
-      (hasScanObjectives || snapshot.combat.resources.armor <= 80)
+      (hasScanObjectives || defense !== undefined || snapshot.combat.resources.armor <= 80)
         ? nearest(
             snapshot.combat.threats.filter((threat) => {
-              const weapon = (hasScanObjectives ? hostileWeapons : convoyWeapons).get(threat.id);
+              const weapon = (
+                hasScanObjectives || defense !== undefined ? hostileWeapons : convoyWeapons
+              ).get(threat.id);
               if (!weapon || threat.armor <= 0) return false;
               const range = combatConfig.hostileWeapons?.[weapon].detectionRange ?? 0;
               return visibleInRange(threat, range);
@@ -389,8 +395,28 @@ function flyOperationsReferenceSortie(
           : undefined;
     const input: FlightInput = { ...IDLE };
     let aimPoint: WorldVector3 | null = null;
+    const defenseState = 'defense' in snapshot.combat ? snapshot.combat.defense : undefined;
 
-    if (supply) {
+    if (defense && (defenseState?.phase === 'ready' || defenseState?.phase === 'active')) {
+      // Protect the relay even when the installations or a supply stop are nearby.
+      const pursuer = nearest(
+        snapshot.combat.threats.filter(
+          (threat) =>
+            threat.armor > 0 &&
+            waveThreatIds.has(threat.id) &&
+            visibleInRange(threat, combatConfig.cannon.range),
+        ),
+        defense.position,
+      );
+      const distance = horizontalDistance(position, defense.position);
+      if (distance > 4) input.move = direction(position, defense.position, Math.min(1, distance / 12));
+      const threat = pursuer ?? immediateThreat;
+      if (threat && snapshot.combat.resources.cannonAmmo > 0) {
+        aimPoint = threat.position;
+        input.aim = direction(position, aimPoint);
+        input.firePrimary = true;
+      }
+    } else if (supply) {
       moveToInteraction(input, position, supply.position);
     } else if (operationDestination?.kind === 'threat') {
       const { threat } = operationDestination;
@@ -473,7 +499,7 @@ function flyOperationsReferenceSortie(
     const countermeasures =
       'countermeasures' in snapshot.combat ? snapshot.combat.countermeasures : undefined;
     const deployCountermeasure =
-      (structureAimCells.size > 0 || hasScanObjectives) &&
+      (structureAimCells.size > 0 || hasScanObjectives || defense !== undefined) &&
       countermeasures !== undefined &&
       countermeasures.incoming > 0 &&
       countermeasures.charges > 0 &&

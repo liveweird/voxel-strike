@@ -74,6 +74,7 @@ describe('versioned sortie links', () => {
       latestSortieDescriptor(8, 'standard', '1.64.0'),
       latestSortieDescriptor(8, 'standard', '1.70.0'),
       latestSortieDescriptor(8, 'standard', '1.71.0'),
+      latestSortieDescriptor(8, 'standard', '1.72.0'),
       { ...latestSortieDescriptor(8, 'standard', '1.20.0'), rulesVersion: '1.9.0' as const },
       { ...latestSortieDescriptor(8, 'standard', '1.21.0'), rulesVersion: '1.9.0' as const },
     ];
@@ -169,6 +170,7 @@ describe('versioned sortie links', () => {
     ['?generator=1.69.0', '1.69.0', '1.30.0', 'standard'],
     ['?generator=1.70.0', '1.70.0', '1.31.0', 'standard'],
     ['?generator=1.71.0', '1.71.0', '1.32.0', 'standard'],
+    ['?generator=1.72.0', '1.72.0', '1.33.0', 'standard'],
     ['?generator=1.62.0', '1.62.0', '1.23.0', 'standard'],
     ['?generator=1.63.0', '1.63.0', '1.24.0', 'standard'],
     ['?generator=1.64.0', '1.64.0', '1.25.0', 'standard'],
@@ -205,6 +207,7 @@ describe('versioned sortie links', () => {
     ['?rules=1.30.0', '1.69.0', '1.30.0', 'standard'],
     ['?rules=1.31.0', '1.70.0', '1.31.0', 'standard'],
     ['?rules=1.32.0', '1.71.0', '1.32.0', 'standard'],
+    ['?rules=1.33.0', '1.72.0', '1.33.0', 'standard'],
     ['?rules=1.23.0', '1.62.0', '1.23.0', 'standard'],
     ['?rules=1.24.0', '1.63.0', '1.24.0', 'standard'],
     ['?rules=1.25.0', '1.64.0', '1.25.0', 'standard'],

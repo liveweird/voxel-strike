@@ -40,6 +40,13 @@ import { addScaled, directionBetween, distanceBetween, intersectSegmentSphere } 
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
 import { updateSceneryFires } from './scenery-fire.js';
 import { updateThreats } from './threats.js';
+import {
+  beginDefenseTick,
+  createDefense,
+  finishDefenseTick,
+  snapshotDefense,
+  validateDefense,
+} from './defense.js';
 import type {
   CombatConfig,
   CombatDefinition,
@@ -102,6 +109,13 @@ export function createCombatSession(
     MAX_COMBAT_DISTANCE,
     MAX_COMBAT_TICKS,
   );
+  validateDefense(
+    definition.defense,
+    definition.threats ?? [],
+    environment,
+    MAX_COMBAT_DISTANCE,
+    MAX_COMBAT_TICKS,
+  );
   for (const {
     id,
     position: { x, z },
@@ -119,6 +133,7 @@ export function createCombatSession(
   const combatFormatVersion =
     definition.explosives === undefined &&
     definition.ammoDrop === undefined &&
+    definition.defense === undefined &&
     sessionConfig.sceneryFire === undefined &&
     sessionConfig.countermeasures === undefined
       ? sessionConfig.hostileWeapons === undefined
@@ -241,6 +256,7 @@ export function createCombatSession(
     }
   }
   state.airfieldResponse = createAirfieldResponse(definition.airfieldResponse, state.threats);
+  state.defense = createDefense(definition.defense, state.threats);
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
@@ -299,6 +315,7 @@ export function createCombatSession(
       const continuedDestruction = environment.continueDestruction();
       if (continuedDestruction) commitDestruction(continuedDestruction);
       processCountermeasureDeployment(state, command, environment, sessionConfig);
+      beginDefenseTick(state, command.tick);
       advanceProjectiles(state, environment, sessionConfig, emit, commitDestruction);
       processCannon(state, command, environment, sessionConfig, emit, commitDestruction);
       processExplosiveDetonation(state, command.tick, environment, sessionConfig, emit, commitDestruction);
@@ -313,6 +330,7 @@ export function createCombatSession(
       }
       processRocketLaunch(state, command, environment, sessionConfig, emit);
       updateThreats(state, command.tick, environment, sessionConfig, emit);
+      finishDefenseTick(state, command.tick, emit);
       updateCargoDrops(state, environment, sessionConfig, command.tick, destructionCommits);
       updateAmmoDrop(state, environment, sessionConfig, command.tick, destructionCommits);
       processSupplies(state, command, environment, sessionConfig, capacities, emit);
@@ -898,14 +916,16 @@ function snapshotOf(
     tick: state.flight.tick,
     flight: state.flight,
     resources: state.resources,
-    threats: state.threats.map((threat) => ({
-      id: threat.id,
-      position: threat.position,
-      radius: threat.radius,
-      armor: threat.armor,
-      aimingAt: threat.aimingAt,
-      windupTicksRemaining: threat.windupTicksRemaining,
-    })),
+    threats: state.threats
+      .filter(({ defensePhase }) => defensePhase !== 'waiting')
+      .map((threat) => ({
+        id: threat.id,
+        position: threat.position,
+        radius: threat.radius,
+        armor: threat.armor,
+        aimingAt: threat.aimingAt,
+        windupTicksRemaining: threat.windupTicksRemaining,
+      })),
     projectiles: state.projectiles.map(({ id, ownerId, kind, position, velocity, ticksRemaining }) => ({
       id,
       ownerId,
@@ -952,6 +972,7 @@ function snapshotOf(
                 },
               }
             : {}),
+          ...(state.defense ? { defense: snapshotDefense(state.defense, state.flight.tick) } : {}),
         }
       : {}),
     status: state.status,
@@ -1016,7 +1037,8 @@ function validateDefinition(definition: CombatDefinition): void {
     (definition.threats?.length ?? 0) +
     (definition.supplies?.length ?? 0) +
     (definition.cargoDrops?.length ?? 0) +
-    (definition.ammoDrop ? 1 : 0);
+    (definition.ammoDrop ? 1 : 0) +
+    (definition.defense ? 1 : 0);
   if (actorCount > MAX_ACTORS)
     throw new RangeError(`Combat definitions support at most ${MAX_ACTORS} actors.`);
   const ids = new Set<string>([definition.playerId]);
@@ -1033,6 +1055,15 @@ function validateDefinition(definition: CombatDefinition): void {
     ) {
       throw new RangeError(`Combat actor ${actor.id} must have finite geometry.`);
     }
+  }
+  if (definition.defense) {
+    if (!validateContract('StableId', definition.defense.targetId)) {
+      throw new RangeError('Defense target id is invalid.');
+    }
+    if (ids.has(definition.defense.targetId)) {
+      throw new RangeError(`Duplicate combat identity ${definition.defense.targetId}.`);
+    }
+    ids.add(definition.defense.targetId);
   }
   if ((definition.explosives?.length ?? 0) > MAX_EXPLOSIVES) {
     throw new RangeError(`Combat definitions support at most ${MAX_EXPLOSIVES} explosive structures.`);

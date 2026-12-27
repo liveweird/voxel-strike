@@ -26,6 +26,7 @@ export type {
   CombatFrame,
   CombatSession,
   DestructionCommit,
+  DefenseDefinition,
   Explosion,
   ExplosiveConfig,
   ExplosiveDefinition,
