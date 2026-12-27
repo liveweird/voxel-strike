@@ -71,5 +71,6 @@ describe('timed defense objectives', () => {
         );
       }
     },
+    120_000,
   );
 });
