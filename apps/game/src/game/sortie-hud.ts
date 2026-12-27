@@ -26,6 +26,12 @@ const CAMERA_DIRECTIONS = [
   'forward-left',
 ] as const;
 
+const RECOVERY_CONFIRMATION = {
+  'prisoner-of-war': 'POW aboard',
+  'downed-pilot': 'Pilot aboard',
+  'crash-black-box': 'Black box recovered',
+} as const;
+
 export function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
   const element = document.getElementById(id);
   if (!element) throw new Error(`Missing #${id}`);
@@ -250,6 +256,9 @@ export class SortieHud {
             ? 'Rescue the surveyor'
             : 'Retrieve field codes');
       const row = this.#addRow(objective.id, label);
+      if (objective.id === generated.recoveryScenario?.objectiveId) {
+        row.dataset.recoveryKind = generated.recoveryScenario.kind;
+      }
       if (objective.type === 'destroy-structure') {
         row.dataset.structureObjectiveId = objective.id;
         row.dataset.structureId = objective.structureId;
@@ -316,6 +325,7 @@ export class SortieHud {
 
     for (const objective of snapshot.objectives) {
       const definition = generated.mission.objectives.find(({ id }) => id === objective.id);
+      const recovery = generated.recoveryScenario;
       const locked =
         objective.status !== 'complete' &&
         definition !== undefined &&
@@ -327,7 +337,9 @@ export class SortieHud {
           : objective.type === 'destroy-structure'
             ? structureObjectiveProgressText(objective)
             : objective.status === 'complete'
-              ? 'Secured'
+              ? recovery?.objectiveId === objective.id
+                ? RECOVERY_CONFIRMATION[recovery.kind]
+                : 'Secured'
               : objective.interactionTicks > 0
                 ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
                 : 'Pending';

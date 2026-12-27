@@ -17,8 +17,9 @@ export interface ExpandedWideHoverPadSweepEvidence {
 /** Record the generated landmark coordinates rather than assuming fixture-specific pad positions. */
 export function expandedWideHoverPadSweepEvidence(
   generated: Pick<SortiePresentation, 'landmarks'>,
+  objectiveIds: readonly string[] = EXPANDED_WIDE_HOVER_PAD_OBJECTIVE_IDS,
 ): readonly ExpandedWideHoverPadSweepEvidence[] {
-  const expected = new Set<string>(EXPANDED_WIDE_HOVER_PAD_OBJECTIVE_IDS);
+  const expected = new Set(objectiveIds);
   return generated.landmarks
     .filter(
       (landmark): landmark is typeof landmark & { readonly objectiveId: string } =>
@@ -31,9 +32,10 @@ export function expandedWideHoverPadSweepEvidence(
 export function validateExpandedWideHoverPadSweep(
   generated: Pick<SortiePresentation, 'mission'>,
   evidence: readonly ExpandedWideHoverPadSweepEvidence[],
+  objectiveIds: readonly string[] = EXPANDED_WIDE_HOVER_PAD_OBJECTIVE_IDS,
 ): string | undefined {
   const actualIds = evidence.map(({ objectiveId }) => objectiveId).sort();
-  const expectedIds = [...EXPANDED_WIDE_HOVER_PAD_OBJECTIVE_IDS].sort();
+  const expectedIds = [...objectiveIds].sort();
   if (
     actualIds.length !== expectedIds.length ||
     actualIds.some((objectiveId, index) => objectiveId !== expectedIds[index])

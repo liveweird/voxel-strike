@@ -16,6 +16,7 @@ import {
   isCountermeasuresGenerator,
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
+  isRecoveryObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -90,6 +91,9 @@ interface SweepCaseResult {
     readonly completedCount: number;
   };
   readonly structureAssignment?: StructureSweepEvidence;
+  readonly recoveryScenario?: NonNullable<SortieRuntime['generated']['recoveryScenario']> & {
+    readonly wreckVoxels?: number;
+  };
   readonly airfieldResponse?: AirfieldResponseSnapshot | null;
   readonly pickupPads?: readonly ExpandedWideHoverPadSweepEvidence[];
   readonly checkpoints?: { readonly actors: number; readonly disabled: number };
@@ -164,6 +168,7 @@ for (const seed of options.seeds) {
         : undefined;
       const ammoDrop = 'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined;
       const structureAssignment = structureSweepEvidence(runtime, snapshot);
+      const recovery = runtime.generated.recoveryScenario;
       const result: SweepCaseResult = {
         seed,
         difficulty,
@@ -198,18 +203,38 @@ for (const seed of options.seeds) {
             }
           : {}),
         ...(structureAssignment ? { structureAssignment } : {}),
+        ...(recovery
+          ? {
+              recoveryScenario: {
+                ...recovery,
+                ...(recovery.kind === 'crash-black-box'
+                  ? {
+                      wreckVoxels:
+                        runtime.generated.structures.find(({ id }) => id === 'recovery-crash-wreck')?.cells
+                          .length ?? 0,
+                    }
+                  : {}),
+              },
+            }
+          : {}),
         ...(isAirfieldResponseGenerator(runtime.descriptor.generatorVersion) ||
         isAmmoDropGenerator(runtime.descriptor.generatorVersion) ||
         isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
         isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+        isRecoveryObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
           ? { airfieldResponse: runtime.getAirfieldResponse() ?? null }
           : {}),
         ...(hasExpandedWideHoverPads
-          ? { pickupPads: expandedWideHoverPadSweepEvidence(runtime.generated) }
+          ? {
+              pickupPads: expandedWideHoverPadSweepEvidence(
+                runtime.generated,
+                recoveryPadIds(runtime.generated),
+              ),
+            }
           : hasWideHoverPads
             ? {
                 pickupPads: runtime.generated.landmarks.flatMap(({ objectiveId, position, radius }) =>
@@ -388,7 +413,9 @@ function validateCompletedResult(
 ): string | undefined {
   const { descriptor, generated } = runtime;
   const hasFieldObjectives = isFieldObjectivesGenerator(descriptor.generatorVersion);
-  const hasStructureObjectives = isStructureObjectivesGenerator(descriptor.generatorVersion);
+  const hasRecoveryObjectives = isRecoveryObjectivesGenerator(descriptor.generatorVersion);
+  const hasStructureObjectives =
+    isStructureObjectivesGenerator(descriptor.generatorVersion) || hasRecoveryObjectives;
   const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(descriptor.generatorVersion);
   if (
     descriptor.saveFormatVersion !== CURRENT_SAVE_FORMAT_VERSION ||
@@ -414,6 +441,23 @@ function validateCompletedResult(
   }
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
+  }
+  if (
+    hasRecoveryObjectives &&
+    !snapshot.objectives.some(
+      ({ id, type, status }) =>
+        id === result.recoveryScenario?.objectiveId &&
+        (type === 'rescue' || type === 'retrieve') &&
+        status === 'complete',
+    )
+  ) {
+    return 'The named personnel or equipment recovery must be completed.';
+  }
+  if (
+    result.recoveryScenario?.kind === 'crash-black-box' &&
+    (result.recoveryScenario.wreckVoxels ?? 0) === 0
+  ) {
+    return 'The black-box recovery requires an authored crash wreck.';
   }
   if (
     (isAmmoDropGenerator(descriptor.generatorVersion) ||
@@ -460,7 +504,7 @@ function validateCompletedResult(
     const padIssue =
       result.pickupPads === undefined
         ? 'Missing Expanded hover pad sweep evidence.'
-        : validateExpandedWideHoverPadSweep(generated, result.pickupPads);
+        : validateExpandedWideHoverPadSweep(generated, result.pickupPads, recoveryPadIds(generated));
     if (padIssue !== undefined) return padIssue;
   }
   if (
@@ -524,9 +568,17 @@ function structureSweepEvidence(
 function hasExpandedInstallationHoverPads(version: SortieGeneratorVersion): boolean {
   return (
     isExpandedWideHoverPadsGenerator(version) ||
+    isRecoveryObjectivesGenerator(version) ||
     isExpandedForestWideHoverPadsGenerator(version) ||
     isExpandedDesertExtraFineWideHoverPadsGenerator(version) ||
     isExpandedForestExtraFineWideHoverPadsGenerator(version)
+  );
+}
+
+function recoveryPadIds(generated: SortieRuntime['generated']): string[] | undefined {
+  if (!generated.recoveryScenario) return undefined;
+  return generated.mission.objectives.flatMap(({ id, type }) =>
+    type === 'rescue' || type === 'retrieve' ? [id] : [],
   );
 }
 

@@ -387,9 +387,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Expanded Desert Fine can assign a bridge, fuel tank, communications post or radar alongside the existing actor variants. Completion uses the target’s authoritative voxel count after combat and issues one objective event.
   - All 42 reference sorties reached extraction. Runtime tests cover collapse and replay from a partly damaged command post. Chromium verified the name, map marker, live fuel tank damage, completion and reload. [Evidence](../docs/performance-results/2026-12-26-v060-structure-objectives/README.md).
 
-- [ ] **6.55 POW, pilot and crash-site recovery (VS-043, v0.61)**
-  - Add scenario templates using the existing rescue and retrieve interactions after validating landing and rotor clearance.
-  - Verify briefing labels, reachable pickup, mission-specific cargo or personnel confirmation and extraction for each scenario.
+- [x] **6.55 POW, pilot and crash-site recovery (VS-043, v0.61)**
+  - Expanded Desert Fine generator 1.70.0 and rules 1.31.0 select a named recovery at a validated installation pickup. Black-box assignments include a destructible wreck outside the rotor clearance.
+  - All 51 reference sorties extracted. Chromium verified all three briefings and an off-center pilot pickup with confirmation after reload. Runtime tests restored a partially completed pilot evacuation through extraction. [Evidence](../docs/performance-results/2026-12-27-v061-recovery/README.md).
 
 - [ ] **6.56 Photo and area reconnaissance (VS-044, v0.62)**
   - Define a scan objective, valid aim envelope and completion progress. Show clear, obstructed and captured states.

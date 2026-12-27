@@ -14,6 +14,7 @@ import {
   isCountermeasuresGenerator,
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
+  isRecoveryObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -95,6 +96,7 @@ export function flyReferenceSortie(
     isCountermeasuresGenerator(runtime.descriptor.generatorVersion) ||
     isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+    isRecoveryObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {

@@ -3,7 +3,7 @@ import type { VoxelEdit } from '@voxel-strike/voxels';
 
 import { INSTALLATION_ASPHALT } from './installation-modules.js';
 import { coordinateNoise } from './random.js';
-import type { CapturedRoadNetwork } from './road-convoys.js';
+import { captureRoadNetwork, type CapturedRoadNetwork } from './road-convoys.js';
 import type { GeneratedInstallation, GeneratedSortie } from './types.js';
 
 const LARGE_INPUT_GENERATOR_VERSION = '1.58.0';
@@ -337,6 +337,17 @@ function createReservationIndex(sortie: GeneratedSortie, roads: CapturedRoadNetw
       waterRows.set(span.z, row);
     }
   return { structures, actorSquares, circles, paths, waterRows };
+}
+
+/** Prepares one reusable final-sortie reservation check for bounded candidate searches. */
+export function createFinalizedSortieReservationCheck(
+  sortie: GeneratedSortie,
+): (bounds: Readonly<Bounds>) => boolean {
+  const objectivePads = sortie.landmarks
+    .filter(({ kind }) => kind === 'objective')
+    .map(({ position, radius }) => ({ position, radius: Math.min(radius, ROTOR_HALF_WIDTH) }));
+  const reservations = createReservationIndex(sortie, captureRoadNetwork(sortie));
+  return (bounds) => conflicts(sortie, bounds, reservations, [], objectivePads);
 }
 
 function conflicts(

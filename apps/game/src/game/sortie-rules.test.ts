@@ -31,6 +31,7 @@ import {
   COUNTERMEASURES_SORTIE_RULES_VERSION,
   FIELD_OBJECTIVES_SORTIE_RULES_VERSION,
   STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION,
+  RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -183,6 +184,20 @@ describe('versioned sortie rules', () => {
         supplyCharges: { 'supply-forward': 1, 'supply-deep': 1 },
       });
       expect(establishedCombat).toEqual(historical.combat);
+      expect(current.resourceBudget).toEqual(historical.resourceBudget);
+      expectRecursivelyFrozen(current);
+    },
+  );
+
+  it.each(['relaxed', 'standard', 'veteran'] as const)(
+    'keeps the existing combat and resource rules for recovery assignments on %s',
+    (difficulty) => {
+      const historical = resolveSortieRules(latestSortieDescriptor(42, difficulty, '1.69.0'));
+      const current = resolveSortieRules(latestSortieDescriptor(42, difficulty, '1.70.0'));
+
+      expect(current.descriptor.rulesVersion).toBe(RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION);
+      expect(current.combat).toEqual(historical.combat);
+      expect(current.mission).toEqual(historical.mission);
       expect(current.resourceBudget).toEqual(historical.resourceBudget);
       expectRecursivelyFrozen(current);
     },
@@ -885,6 +900,7 @@ describe('versioned sortie rules', () => {
       '1.67.0/1.28.0',
       '1.68.0/1.29.0',
       '1.69.0/1.30.0',
+      '1.70.0/1.31.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -917,6 +933,7 @@ describe('versioned sortie rules', () => {
       COUNTERMEASURES_SORTIE_RULES_VERSION,
       FIELD_OBJECTIVES_SORTIE_RULES_VERSION,
       STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION,
+      RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {

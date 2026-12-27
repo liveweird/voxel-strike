@@ -66,6 +66,7 @@ export {
   COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION,
   FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+  RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
@@ -92,6 +93,7 @@ export {
   isCountermeasuresGenerator,
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
+  isRecoveryObjectivesGenerator,
   isSceneryFireGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
@@ -99,10 +101,12 @@ export {
 export { addAmmoDrop } from './ammo-drop.js';
 export { addFieldObjective } from './field-objectives.js';
 export { addStructureObjective, type StructureObjectiveTargetKind } from './structure-objectives.js';
+export { addRecoveryObjective } from './recovery-objectives.js';
 export { addAirfieldResponse } from './airfield-response.js';
 export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';
 export { addWideInstallationHoverPads } from './wide-installation-hover-pads.js';
+export { createFinalizedSortieReservationCheck } from './wide-installation-hover-pads.js';
 export { SeededRandom, assertSeed, coordinateNoise } from './random.js';
 export {
   addInstallationOperations,
@@ -122,6 +126,8 @@ export {
 export type {
   GeneratedInstallation,
   FieldObjectiveAssignment,
+  RecoveryScenarioAssignment,
+  RecoveryScenarioKind,
   GeneratedLandmark,
   GeneratedSortie,
   GroundEquipmentId,

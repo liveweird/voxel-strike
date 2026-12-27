@@ -26,6 +26,13 @@ export type FieldObjectiveAssignment =
       readonly radius: number;
     };
 
+export type RecoveryScenarioKind = 'prisoner-of-war' | 'downed-pilot' | 'crash-black-box';
+
+export interface RecoveryScenarioAssignment {
+  readonly objectiveId: StableId;
+  readonly kind: RecoveryScenarioKind;
+}
+
 /** Authored ground miniature identity. Combat behavior is configured by the threat definition. */
 export type GroundEquipmentId =
   | 'uaz-469'
@@ -58,6 +65,8 @@ export interface GeneratedSortie {
   readonly installations?: readonly GeneratedInstallation[];
   /** Exact, immutable actor assignment for the generated field objective. */
   readonly fieldObjective?: FieldObjectiveAssignment;
+  /** Named personnel or equipment recovery assigned to an established safe hover site. */
+  readonly recoveryScenario?: RecoveryScenarioAssignment;
 }
 
 export interface WaterSpan {

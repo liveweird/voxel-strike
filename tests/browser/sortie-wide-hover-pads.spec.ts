@@ -10,7 +10,23 @@ import {
   type Position,
 } from './flight-driver';
 
-const PROFILES = [
+interface PickupUnderTest {
+  readonly label: string;
+  readonly position: Position;
+  readonly confirmation?: string;
+}
+
+interface HoverProfile {
+  readonly name: string;
+  readonly generator: string;
+  readonly rules: string;
+  readonly width: string;
+  readonly pickups: readonly PickupUnderTest[];
+  readonly seed?: number;
+  readonly recovery?: { readonly id: string; readonly label: string; readonly confirmation: string };
+}
+
+const PROFILES: readonly HoverProfile[] = [
   {
     name: 'Large',
     generator: '1.59.0',
@@ -61,7 +77,16 @@ const PROFILES = [
       { label: 'Retrieve base intelligence', position: { x: 220.5, y: 6.25, z: 114.5 } },
     ],
   },
-] as const;
+  {
+    name: 'downed-pilot',
+    generator: '1.70.0',
+    rules: '1.31.0',
+    width: '256',
+    seed: 1,
+    pickups: [],
+    recovery: { id: 'rescue-downed-pilot', label: 'Evacuate downed pilot', confirmation: 'Pilot aboard' },
+  },
+];
 const DESIRED_OFFSET = 2.1;
 
 const horizontalDistance = (from: Position, to: Position): number => Math.hypot(to.x - from.x, to.z - from.z);
@@ -78,7 +103,7 @@ function engagementKeys(from: Position, to: Position): string[] {
 }
 
 for (const profile of PROFILES) {
-  const pickups = profile.pickups;
+  const { pickups, recovery } = profile;
   test(`secures a wide ${profile.name} pickup from an ordinary off-center keyboard hover`, async ({
     page,
   }, testInfo) => {
@@ -90,7 +115,9 @@ for (const profile of PROFILES) {
     });
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.clock.install();
-    await page.goto(`/?seed=42&difficulty=relaxed&generator=${profile.generator}&rules=${profile.rules}`);
+    await page.goto(
+      `/?seed=${profile.seed ?? 42}&difficulty=relaxed&generator=${profile.generator}&rules=${profile.rules}`,
+    );
     await expect(page.locator('#loading')).toBeHidden({ timeout: 300_000 });
     const status = page.locator('#sortie-status');
     await expect(status).toHaveAttribute('data-sortie-status', 'active');
@@ -98,9 +125,15 @@ for (const profile of PROFILES) {
     await expect(status).toHaveAttribute('data-rules-version', profile.rules);
     await expect(status).toHaveAttribute('data-world-width', profile.width);
     const rows = page.locator('#objective-list li');
-    await expect(rows).toHaveCount(5);
+    await expect(rows).toHaveCount(recovery ? 6 : 5);
     for (const pickup of pickups) {
       await expect(rows.filter({ hasText: pickup.label })).toHaveAttribute('data-objective-status', 'locked');
+    }
+    if (recovery) {
+      await expect(rows.filter({ hasText: recovery.label })).toHaveAttribute(
+        'data-objective-status',
+        'locked',
+      );
     }
 
     await pauseFlightClock(page);
@@ -108,7 +141,7 @@ for (const profile of PROFILES) {
     const held = new Set<string>();
     let primary = false;
     let secondary = false;
-    let completedPickup: (typeof pickups)[number] | undefined;
+    let completedPickup: PickupUnderTest | undefined;
     const interactionOffsets: number[] = [];
     const interactionClearances: number[] = [];
     try {
@@ -120,7 +153,10 @@ for (const profile of PROFILES) {
         const waypoint = parsePosition(await waypointElement.getAttribute('data-waypoint-position'));
         const markers = await readThreatMarkers(page);
         const threat = markers.find(({ id, armor }) => id === waypointId && armor > 0);
-        const pickup = pickups.find(({ position }) => horizontalDistance(position, waypoint) < 0.5);
+        const pickup =
+          recovery && waypointId === recovery.id
+            ? { ...recovery, position: waypoint }
+            : pickups.find(({ position }) => horizontalDistance(position, waypoint) < 0.5);
         let desired: string[];
         let aimPoint: { x: number; y: number } | undefined;
         let interacting = false;
@@ -178,7 +214,7 @@ for (const profile of PROFILES) {
         if (!pickup || !interacting) continue;
         const row = rows.filter({ hasText: pickup.label });
         const progress = (await row.locator('.objective-progress').textContent()) ?? '';
-        if (!progress.includes('%') && progress !== 'Secured') continue;
+        if (!progress.includes('%') && progress !== (pickup.confirmation ?? 'Secured')) continue;
         const measured = await flightPosition(page);
         interactionOffsets.push(horizontalDistance(measured, pickup.position));
         interactionClearances.push(Number.parseFloat((await page.locator('#clearance').textContent()) ?? ''));
@@ -202,7 +238,32 @@ for (const profile of PROFILES) {
     expect(Math.max(...interactionClearances)).toBeLessThanOrEqual(4.5);
     const completedRow = rows.filter({ hasText: completedPickup!.label });
     await expect(completedRow).toHaveAttribute('data-objective-status', 'complete');
-    await expect(completedRow.locator('.objective-progress')).toHaveText('Secured');
+    await expect(completedRow.locator('.objective-progress')).toHaveText(
+      completedPickup!.confirmation ?? 'Secured',
+    );
+    if (recovery) {
+      await page.getByRole('button', { name: 'Pause', exact: true }).click();
+      await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+      await page.reload();
+      await expect(page.locator('#loading')).toBeHidden({ timeout: 120_000 });
+      await expect(completedRow.locator('.objective-progress')).toHaveText(recovery.confirmation);
+    }
     expect(errors, errors.join('\n')).toEqual([]);
   });
 }
+
+test('briefs the POW, pilot and crash-site recovery variants', async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const [seed, kind, label] of [
+    [42, 'prisoner-of-war', 'Rescue prisoner of war'],
+    [16, 'downed-pilot', 'Evacuate downed pilot'],
+    [17, 'crash-black-box', 'Recover crash-site black box'],
+  ] as const) {
+    await page.goto(`/?seed=${seed}&difficulty=relaxed&rules=1.31.0`);
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 90_000 });
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.70.0');
+    const row = page.locator(`#objective-list li[data-recovery-kind="${kind}"]`);
+    await expect(row.getByText(label, { exact: true })).toBeVisible();
+    await expect(row).toHaveAttribute('data-objective-status', 'locked');
+  }
+});
