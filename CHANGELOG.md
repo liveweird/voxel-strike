@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-27
+
 ### Added
 
 - Expanded Desert Fine sorties can assign defense of Allied Relay Cedar. Approach the relay, intercept incoming raiders and keep it alive until the timer runs out. The briefing shows relay health, time remaining and the next wave. Saves resume an active defense.
