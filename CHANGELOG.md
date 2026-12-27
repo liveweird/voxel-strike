@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-27
+
 ### Added
 
 - Expanded Desert Fine sorties can assign a POW rescue, a downed-pilot evacuation, or a crash-site black box recovery. The mission list confirms who or what is aboard before extraction.
