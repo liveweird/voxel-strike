@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- The original Voxel Strike code and procedural assets are available under the MIT License. The release archive includes the first-party license alongside the runtime dependency notices.
+
 ## [0.63.0] - 2026-12-27
 
 ### Added

@@ -10,6 +10,8 @@ for page in index.html flight.html benchmark.html; do
     "http://127.0.0.1:4173/$page"
 done
 
+curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:4173/LICENSE" | cmp LICENSE -
+
 docker compose exec -T "$service" sh -ec '
   wasm=$(find /usr/share/nginx/html/assets -maxdepth 1 -type f -name "*.wasm" | head -n 1)
   [ -n "$wasm" ]

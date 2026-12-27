@@ -37,7 +37,7 @@ This produces two files.
 - `artifacts/voxel-strike-0.8.0-static.tar.gz`
 - `artifacts/voxel-strike-0.8.0-static.tar.gz.sha256`
 
-The archive contains one `voxel-strike-0.8.0/` root with `dist/`, runtime notices, README, changelog, server configuration, a pinned standalone Compose service, `RELEASE.json` identifying the tag and commit, and `RUN.md`. The packaging stage rejects missing entry pages, symbolic links, unpinned server images, version drift, invalid revisions and invalid epochs. From the extracted directory, `docker compose up --wait` launches the prebuilt game on localhost without a development toolchain.
+The archive contains one `voxel-strike-0.8.0/` root with `dist/`, the first-party `LICENSE`, runtime notices, README, changelog, server configuration, a pinned standalone Compose service, `RELEASE.json` identifying the tag and commit, and `RUN.md`. The static server serves `/LICENSE` from `dist/LICENSE`. The packaging stage rejects missing or mismatched first-party license files, missing entry pages, symbolic links, unpinned server images, version drift, invalid revisions and invalid epochs. From the extracted directory, `docker compose up --wait` launches the prebuilt game on localhost without a development toolchain.
 
 For archives through v0.16.0, Docker runtimes that suppress internal-network port publishing can use the [local Compose override](troubleshooting.md#run-a-published-static-release) in the extracted directory. The downloaded archive and checksum remain immutable.
 

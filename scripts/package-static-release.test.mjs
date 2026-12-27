@@ -8,6 +8,7 @@ import test from 'node:test';
 const script = resolve('scripts/package-static-release.sh');
 const testImage = `nginx/example@sha256:${'a'.repeat(64)}`;
 const testRevision = 'b'.repeat(40);
+const testLicense = 'Project license fixture\n';
 
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'voxel-strike-package-test-'));
@@ -18,6 +19,8 @@ function fixture() {
   writeFileSync(join(root, 'package.json'), '{"version":"1.2.3"}\n');
   writeFileSync(join(root, 'README.md'), '# Voxel Strike\n');
   writeFileSync(join(root, 'CHANGELOG.md'), '## [1.2.3]\n');
+  writeFileSync(join(root, 'LICENSE'), testLicense);
+  writeFileSync(join(root, 'apps/game/dist/LICENSE'), testLicense);
   for (const page of ['index.html', 'flight.html', 'benchmark.html']) {
     writeFileSync(join(root, 'apps/game/dist', page), `<!doctype html><title>${page}</title>\n`);
   }
@@ -64,6 +67,12 @@ test('creates a deterministic versioned archive with expected release contents',
   assert.ok(listing.includes('voxel-strike-1.2.3/compose.yaml'));
   assert.ok(listing.includes('voxel-strike-1.2.3/RELEASE.json'));
   assert.ok(listing.includes('voxel-strike-1.2.3/config/nginx/default.conf'));
+  for (const path of ['LICENSE', 'dist/LICENSE']) {
+    const license = execFileSync('tar', ['-xOzf', first.archive, `voxel-strike-1.2.3/${path}`], {
+      encoding: 'utf8',
+    });
+    assert.equal(license, testLicense);
+  }
   const compose = execFileSync('tar', ['-xOzf', first.archive, 'voxel-strike-1.2.3/compose.yaml'], {
     encoding: 'utf8',
   });
@@ -102,6 +111,19 @@ test('rejects version drift and incomplete builds', (t) => {
   });
   assert.notEqual(incomplete.status, 0);
   assert.match(incomplete.stderr, /Missing production build entry/);
+});
+
+test('rejects a production license that differs from the project license', (t) => {
+  const root = fixture();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, 'apps/game/dist/LICENSE'), 'Stale license fixture\n');
+
+  const result = spawnSync('sh', [script, '1.2.3', join(root, 'out'), root], {
+    encoding: 'utf8',
+    env: { ...process.env, NGINX_IMAGE: testImage, SOURCE_REVISION: testRevision },
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /exact copy of the project LICENSE/);
 });
 
 test('requires a pinned server image and full source revision', (t) => {

@@ -7,7 +7,8 @@ const game = resolve(root, 'apps/game');
 const ajv = resolve(root, 'packages/contracts/node_modules/ajv');
 const requireFromAjv = createRequire(resolve(await realpath(ajv), 'package.json'));
 const fastDeepEqual = dirname(requireFromAjv.resolve('fast-deep-equal'));
-const destination = resolve(game, 'dist/third-party');
+const dist = resolve(game, 'dist');
+const destination = resolve(dist, 'third-party');
 
 // Packages whose code is included in the static browser build, including the
 // runtime helper used by the standalone Ajv validators.
@@ -19,6 +20,7 @@ const dependencies = [
 ];
 
 await mkdir(destination, { recursive: true });
+await copyFile(resolve(root, 'LICENSE'), resolve(dist, 'LICENSE'));
 const notices = [
   'Voxel Strike runtime components',
   '',
@@ -35,4 +37,4 @@ for (const dependency of dependencies) {
   }
 }
 await writeFile(resolve(destination, 'README.txt'), `${notices.join('\n')}\n`, 'utf8');
-console.log(`Copied ${dependencies.length} runtime component license notices into dist/third-party.`);
+console.log(`Copied the project license and ${dependencies.length} runtime component notices into dist.`);

@@ -54,6 +54,10 @@ find "$dist" -type l -print -quit | grep -q . && {
   echo "Production build must not contain symbolic links." >&2
   exit 1
 }
+if ! cmp -s "$source_root/LICENSE" "$dist/LICENSE"; then
+  echo "Production build must include an exact copy of the project LICENSE." >&2
+  exit 1
+fi
 
 source_date_epoch=${SOURCE_DATE_EPOCH:-0}
 case "$source_date_epoch" in
