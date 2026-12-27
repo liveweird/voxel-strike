@@ -19,6 +19,21 @@ docker compose run --build --rm e2e
 
 The combined check validates formatting, ESLint, generated schema types and standalone validators, strict TypeScript (including tooling), unit tests and the production build. Production dependency audits fail on high-severity findings. The browser-test service uses a pinned Playwright image with Chromium and the same Node/pnpm versions as the development container. Local runs exercise the production build through Vite's preview server by default. Hosted checks serve the checked build through the actual unprivileged NGINX container and verify its CSP, cache and WASM headers alongside flight, combat, replay and benchmark flows. Screenshots, traces and videos are retained on test failure; CI uploads those artifacts per browser shard. Default outputs use a per-container hostname subdirectory under `test-results`, preventing one local container run from clearing another run’s browser evidence. When overriding `--output`, use an isolated directory. Two independent GitHub runners each execute one Playwright shard with a single worker, so the complete suite runs without software-renderer contention within a runner.
 
+### Sortie version bump preflight
+
+Search the generator, game and browser tests for references to the outgoing versions. Substitute the current generator and rules versions in this example.
+
+```bash
+rg -n -F -e '1.70.0' -e '1.31.0' \
+  packages/generation/src packages/generation/test apps/game/src tests/browser
+```
+
+Review the supported generator and rules lists, deployment defaults, URL resolution, seed-sweep options and their tests. Add the new version and preserve published pairings and replay fixtures. Then run the focused check before `pnpm check`.
+
+```bash
+docker compose run --rm game pnpm test:sortie-versions
+```
+
 ## Test pyramid
 
 | Layer | Current coverage |

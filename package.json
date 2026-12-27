@@ -13,6 +13,7 @@
     "typecheck:tools": "tsc --project tsconfig.tools.json --noEmit",
     "test": "pnpm test:tools && pnpm -r --if-present run test",
     "test:tools": "node --test scripts/*.test.mjs",
+    "test:sortie-versions": "pnpm --filter @voxel-strike/generation test test/versioned-sortie.test.ts && pnpm --filter @voxel-strike/game test src/game/sortie-rules.test.ts src/game/sortie-link.test.ts src/game/sortie-selection.test.ts src/sortie-seed-sweep-options.test.ts",
     "lint": "eslint .",
     "format": "prettier --write \"apps/**/*.{ts,css,html,json}\" \"packages/**/*.{ts,json,mjs,js}\" \"tests/**/*.ts\" \"scripts/**/*.{js,mjs,ts}\" \"*.{json,mjs,ts,yaml,yml}\" \".github/**/*.{yaml,yml}\"",
     "format:check": "prettier --check \"apps/**/*.{ts,css,html,json}\" \"packages/**/*.{ts,json,mjs,js}\" \"tests/**/*.ts\" \"scripts/**/*.{js,mjs,ts}\" \"*.{json,mjs,ts,yaml,yml}\" \".github/**/*.{yaml,yml}\"",

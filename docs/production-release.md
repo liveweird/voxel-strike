@@ -50,11 +50,16 @@ docker run --rm \
   sh -ec 'cd /artifacts && sha256sum -c voxel-strike-0.8.0-static.tar.gz.sha256 && tar -tzf voxel-strike-0.8.0-static.tar.gz'
 ```
 
-Build an independent second artifact from the exact annotated tag and compare the archive and checksum before publication.
+Build an independent second artifact from the exact annotated tag on a separate BuildKit builder. A shared builder can reuse an in-progress build step across concurrent invocations, including a build with `--no-cache`. Create a temporary builder for the repeat build and compare the archive and checksum before publication.
 
 ```sh
-VOXEL_STRIKE_RELEASE_NO_CACHE=1 sh scripts/build-static-release.sh v0.8.0 artifacts/repeat
-docker run --rm \
+(
+  set -eu
+  repro_builder=$(docker buildx create --driver docker-container)
+  trap 'docker buildx rm "$repro_builder"' EXIT
+  BUILDX_BUILDER="$repro_builder" VOXEL_STRIKE_RELEASE_NO_CACHE=1 \
+    sh scripts/build-static-release.sh v0.8.0 artifacts/repeat
+) && docker run --rm \
   -v "$PWD/artifacts:/artifacts:ro" \
   node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 \
   sh -ec 'cd /artifacts && cmp voxel-strike-0.8.0-static.tar.gz repeat/voxel-strike-0.8.0-static.tar.gz && cmp voxel-strike-0.8.0-static.tar.gz.sha256 repeat/voxel-strike-0.8.0-static.tar.gz.sha256'

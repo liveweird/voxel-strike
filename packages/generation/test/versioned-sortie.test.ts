@@ -124,48 +124,9 @@ describe('versioned desert sortie generation', () => {
   });
 
   it('rejects unsupported versions before validating the seed or constructing a world', () => {
-    expect(isSortieGeneratorVersion('1.0.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.1.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.2.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.3.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.4.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.5.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.6.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.7.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.8.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.9.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.10.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.11.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.12.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.13.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.14.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.15.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.16.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.17.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.18.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.19.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.20.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.21.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.22.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.23.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.24.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.25.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.26.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.27.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.32.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.35.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.48.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.57.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.58.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.59.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.60.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.61.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.62.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.63.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.64.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.65.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.69.0')).toBe(true);
-    expect(isSortieGeneratorVersion('1.70.0')).toBe(true);
+    for (const version of SUPPORTED_GENERATOR_VERSIONS) {
+      expect(isSortieGeneratorVersion(version), version).toBe(true);
+    }
     expect(isSortieGeneratorVersion('latest')).toBe(false);
     expect(() => generateSortie(-1, '9.0.0' as SortieGeneratorVersion)).toThrow(
       'Unsupported desert sortie generator version 9.0.0.',
