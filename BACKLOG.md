@@ -47,7 +47,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-041 | Monitoring | Aircraft, ground and area-clear objectives | v0.59 adds a required seeded field assignment to Expanded Desert Fine. All 27 reference sorties completed, and Chromium verified briefing and partial convoy replay with ordinary controls. Revisit biome, size and density coverage after playtesting objective order and resource pressure. [Evidence](docs/performance-results/2026-12-26-v059-field-objectives/README.md). |
 | VS-042 | Monitoring | Destructible structure objectives | v0.60 adds named bridge, fuel tank, communications post and radar objectives in Expanded Desert Fine. All 42 reference sorties reached extraction. Chromium verified partial fuel tank damage, completion and reload. Revisit objective pacing and resource pressure before extending to more profiles. [Evidence](docs/performance-results/2026-12-26-v060-structure-objectives/README.md). |
 | VS-043 | Monitoring | Personnel rescue and equipment salvage scenarios | v0.61 adds POW rescue, pilot evacuation and crash-site black-box recovery in Expanded Desert Fine. All 51 reference sorties extracted and Chromium verified pickup and reload. Revisit risk to personnel or equipment after playtesting recovery pacing. [Evidence](docs/performance-results/2026-12-27-v061-recovery/README.md). |
-| VS-044 | Planned | Photo and area reconnaissance | Scan marked infrastructure or observation points through ordinary aim controls. Require range, sightline and stable acquisition, with visible progress and exact replay. [Catalog](docs/gameplay/sortie-objectives.md). |
+| VS-044 | Completed | Photo and area reconnaissance | Expanded Desert Fine can assign a photograph or three area observations. Stable, unobstructed aim earns progress, and saves restore unfinished captures. [Evidence](docs/performance-results/2026-12-27-v062-reconnaissance/README.md). |
 | VS-045 | Planned | Timed defense and enemy waves | Protect a named allied target while bounded waves pursue it. Complete when the time expires with the target alive. Verify success, target loss and replay during a wave. [Catalog](docs/gameplay/sortie-objectives.md). |
 
 ## Next active work
@@ -101,7 +101,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.59.1 | Completed: aim and fire through faded sortie HUD panels. |
 | v0.60   | Completed: named structure destruction in Expanded Desert Fine (VS-042). |
 | v0.61   | Completed: POW and pilot rescue, crash-site equipment salvage in Expanded Desert Fine (VS-043). |
-| v0.62   | Photo and area reconnaissance (VS-044). |
+| v0.62   | Completed: photo and area reconnaissance in Expanded Desert Fine (VS-044). |
 | v0.63   | Timed defense and enemy waves (VS-045). |
 | v1.0    | Stable single-player release after milestone acceptance checks.                                                                                                              |
 

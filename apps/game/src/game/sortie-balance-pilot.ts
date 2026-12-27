@@ -15,6 +15,7 @@ import {
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
+  isReconObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -97,6 +98,7 @@ export function flyReferenceSortie(
     isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isRecoveryObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+    isReconObjectivesGenerator(runtime.descriptor.generatorVersion) ||
     isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
     isAirfieldResponseGenerator(runtime.descriptor.generatorVersion)
   ) {
@@ -222,6 +224,7 @@ function flyOperationsReferenceSortie(
     ),
   );
   const structureAimCells = orderStructureAimCells(runtime);
+  const hasScanObjectives = runtime.generated.mission.objectives.some(({ type }) => type === 'scan');
   const handlesLargeCheckpoints =
     isLargeOperationsGenerator(runtime.descriptor.generatorVersion) ||
     isCheckpointInfrastructureGenerator(runtime.descriptor.generatorVersion) ||
@@ -324,15 +327,19 @@ function flyOperationsReferenceSortie(
     const interactionObjectives = availableObjectives.filter(
       (objective) => objective.type === 'rescue' || objective.type === 'retrieve',
     );
-    const nearbyConvoy =
+    const scanObjectives =
+      requiredThreats.length === 0
+        ? availableObjectives.filter((objective) => objective.type === 'scan')
+        : [];
+    const nearbyThreat =
       immediateRequiredThreat === undefined &&
       responseThreat === undefined &&
       checkpointThreat === undefined &&
       supply === undefined &&
-      snapshot.combat.resources.armor <= 80
+      (hasScanObjectives || snapshot.combat.resources.armor <= 80)
         ? nearest(
             snapshot.combat.threats.filter((threat) => {
-              const weapon = convoyWeapons.get(threat.id);
+              const weapon = (hasScanObjectives ? hostileWeapons : convoyWeapons).get(threat.id);
               if (!weapon || threat.armor <= 0) return false;
               const range = combatConfig.hostileWeapons?.[weapon].detectionRange ?? 0;
               return visibleInRange(threat, range);
@@ -340,7 +347,7 @@ function flyOperationsReferenceSortie(
             position,
           )
         : undefined;
-    const immediateThreat = immediateRequiredThreat ?? responseThreat ?? checkpointThreat ?? nearbyConvoy;
+    const immediateThreat = immediateRequiredThreat ?? responseThreat ?? checkpointThreat ?? nearbyThreat;
     const operationDestination =
       immediateThreat !== undefined
         ? {
@@ -364,6 +371,12 @@ function flyOperationsReferenceSortie(
                   position: objective.targetPosition,
                   structureId: objective.structureId,
                   targetKind: objective.targetKind,
+                })),
+                ...scanObjectives.map((objective): OperationsDestination => ({
+                  kind: 'scan',
+                  id: objective.id,
+                  position: objective.targetPosition,
+                  maximumRange: objective.maximumRange,
                 })),
                 ...interactionObjectives.map((objective): OperationsDestination => ({
                   kind: 'interaction',
@@ -440,6 +453,17 @@ function flyOperationsReferenceSortie(
           });
         }
       }
+    } else if (operationDestination?.kind === 'scan') {
+      const target = operationDestination.position;
+      const distance = Math.hypot(position.x - target.x, position.y - target.y, position.z - target.z);
+      const obstruction = runtime.terrain.traceTerrain(position, target);
+      if (distance > operationDestination.maximumRange - 2 || obstruction) {
+        input.move = direction(position, target);
+      } else {
+        input.interact = true;
+        input.aim = direction(position, target);
+        aimPoint = target;
+      }
     } else if (operationDestination?.kind === 'interaction') {
       moveToInteraction(input, position, operationDestination.position);
     } else {
@@ -449,7 +473,7 @@ function flyOperationsReferenceSortie(
     const countermeasures =
       'countermeasures' in snapshot.combat ? snapshot.combat.countermeasures : undefined;
     const deployCountermeasure =
-      structureAimCells.size > 0 &&
+      (structureAimCells.size > 0 || hasScanObjectives) &&
       countermeasures !== undefined &&
       countermeasures.incoming > 0 &&
       countermeasures.charges > 0 &&
@@ -488,6 +512,12 @@ type OperationsDestination =
       readonly position: WorldVector3;
       readonly structureId: string;
       readonly targetKind: DestroyStructureObjective['targetKind'];
+    }
+  | {
+      readonly kind: 'scan';
+      readonly id: string;
+      readonly position: WorldVector3;
+      readonly maximumRange: number;
     }
   | { readonly kind: 'interaction'; readonly id: string; readonly position: WorldVector3 };
 

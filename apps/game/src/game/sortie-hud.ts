@@ -84,6 +84,36 @@ export function structureObjectiveProgressText(
     : `${Math.floor((100 * progress.completedCount) / Math.max(1, progress.requiredCount))}%`;
 }
 
+export function scanObjectiveProgressText(
+  progress: Pick<ObjectiveProgress, 'status' | 'interactionTicks' | 'requiredInteractionTicks' | 'scanState'>,
+): string {
+  if (progress.status === 'complete' || progress.scanState === 'captured') return 'Captured';
+  if (progress.scanState === 'lost') return 'Subject lost';
+  const stateText = (() => {
+    switch (progress.scanState) {
+      case 'out-of-range':
+        return 'Out of range';
+      case 'unframed':
+        return 'Frame target';
+      case 'obstructed':
+        return 'Obstructed';
+      case 'unstable':
+        return 'Stabilize';
+      case 'ready':
+        return 'Hold E to scan';
+      case 'scanning':
+        return 'Scanning';
+      default:
+        return 'Pending';
+    }
+  })();
+  if (progress.interactionTicks === 0) return stateText;
+  const percent = Math.floor(
+    (100 * progress.interactionTicks) / Math.max(1, progress.requiredInteractionTicks),
+  );
+  return progress.scanState === 'scanning' ? `${percent}%` : `${percent}% · ${stateText}`;
+}
+
 export function airfieldHudCue(response: AirfieldResponseSnapshot): AirfieldHudCue {
   const seconds = Math.ceil(response.launchTicksRemaining / SIMULATION_TICKS_PER_SECOND);
   switch (response.phase) {
@@ -222,17 +252,25 @@ export class SortieHud {
     this.#objectives.dataset.structureStatus = '';
     this.#objectives.dataset.structureCompletedCount = '0';
     this.#objectives.dataset.structureRequiredCount = String(structureObjective?.requiredRemovedVoxels ?? 0);
-    const objectiveInstruction = structureObjective
-      ? 'Complete the marked assignment and both installation operations, then extract.'
-      : generated.fieldObjective
-        ? 'Complete the marked assignment and all objectives, then extract.'
-        : operations
-          ? 'Clear either installation, secure its objective and return to extraction.'
-          : launcherObjectives.size > 0
-            ? 'Disable defense and launcher. Secure objective and extract.'
-            : hasAircraft
-              ? 'Disable defenses, secure the field objective and extract.'
-              : 'Disable air defenses, secure the field objective and extract.';
+    const scanObjectives = generated.mission.objectives.filter((objective) => objective.type === 'scan');
+    this.#objectives.dataset.reconnaissance = String(scanObjectives.length > 0);
+    this.#objectives.dataset.scanCount = String(scanObjectives.length);
+    const objectiveInstruction =
+      scanObjectives.length > 0
+        ? scanObjectives.some(({ subjectStructureId }) => subjectStructureId !== undefined)
+          ? 'Photograph the marked subject, complete both installation operations and return to extraction.'
+          : 'Capture every marked observation point, complete both installation operations and return to extraction.'
+        : structureObjective
+          ? 'Complete the marked assignment and both installation operations, then extract.'
+          : generated.fieldObjective
+            ? 'Complete the marked assignment and all objectives, then extract.'
+            : operations
+              ? 'Clear either installation, secure its objective and return to extraction.'
+              : launcherObjectives.size > 0
+                ? 'Disable defense and launcher. Secure objective and extract.'
+                : hasAircraft
+                  ? 'Disable defenses, secure the field objective and extract.'
+                  : 'Disable air defenses, secure the field objective and extract.';
     const patrolWarning = hasCargo
       ? ' A marked convoy vehicle carries recoverable supplies.'
       : hasConvoy
@@ -263,6 +301,12 @@ export class SortieHud {
         row.dataset.structureObjectiveId = objective.id;
         row.dataset.structureId = objective.structureId;
         row.dataset.structureKind = objective.targetKind;
+      }
+      if (objective.type === 'scan') {
+        row.dataset.scanObjectiveId = objective.id;
+        row.dataset.scanState = 'out-of-range';
+        row.dataset.scanTicks = '0';
+        row.dataset.scanRequiredTicks = String(objective.requiredScanTicks);
       }
     }
     this.#addRow('extraction', 'Extract safely');
@@ -336,14 +380,24 @@ export class SortieHud {
           ? `${objective.completedCount}/${objective.requiredCount}`
           : objective.type === 'destroy-structure'
             ? structureObjectiveProgressText(objective)
-            : objective.status === 'complete'
-              ? recovery?.objectiveId === objective.id
-                ? RECOVERY_CONFIRMATION[recovery.kind]
-                : 'Secured'
-              : objective.interactionTicks > 0
-                ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
-                : 'Pending';
+            : objective.type === 'scan'
+              ? scanObjectiveProgressText(objective)
+              : objective.status === 'complete'
+                ? recovery?.objectiveId === objective.id
+                  ? RECOVERY_CONFIRMATION[recovery.kind]
+                  : 'Secured'
+                : objective.interactionTicks > 0
+                  ? `${Math.floor((100 * objective.interactionTicks) / objective.requiredInteractionTicks)}%`
+                  : 'Pending';
       this.#updateRow(objective.id, locked ? 'locked' : objective.status, progress);
+      if (objective.type === 'scan') {
+        const row = this.#rows.get(objective.id)?.row;
+        if (row) {
+          row.dataset.scanState = objective.scanState ?? '';
+          row.dataset.scanTicks = String(objective.interactionTicks);
+          row.dataset.scanRequiredTicks = String(objective.requiredInteractionTicks);
+        }
+      }
     }
     const fieldObjective = fieldObjectivePresentation(generated, snapshot);
     this.#objectives.dataset.fieldObjectiveStatus = fieldObjective?.status ?? '';
@@ -415,6 +469,13 @@ export class SortieHud {
           ),
       ) ||
       (objectivesComplete && Math.hypot(dx, dz) < 7);
+    const activeScan = snapshot.objectives.find(
+      (objective) =>
+        objective.type === 'scan' &&
+        objective.status !== 'complete' &&
+        objective.scanState !== 'out-of-range' &&
+        objective.scanState !== 'unframed',
+    );
     const hint =
       snapshot.status !== 'active'
         ? ''
@@ -424,7 +485,15 @@ export class SortieHud {
             ? this.#objectives.dataset.operations === 'true'
               ? 'Center over marker · hold Space + E'
               : 'Hold Space + E and stabilize'
-            : '';
+            : activeScan
+              ? activeScan.scanState === 'obstructed'
+                ? 'Sightline blocked · move to a clear angle'
+                : activeScan.scanState === 'unstable'
+                  ? 'Steady the aircraft · keep target framed'
+                  : activeScan.scanState === 'scanning'
+                    ? 'Scanning · keep E held and target framed'
+                    : 'Aim at the marked subject · hold E to scan'
+              : '';
     if (this.#hint.textContent !== hint) this.#hint.textContent = hint;
   }
 

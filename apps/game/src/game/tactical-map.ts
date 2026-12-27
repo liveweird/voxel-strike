@@ -377,6 +377,13 @@ export class TacticalMap {
           false,
         );
       }
+      if (objective.type === 'scan') {
+        const progress = snapshot.objectives.find(({ id }) => id === objective.id);
+        if (progress?.status === 'complete') continue;
+        const color = progress?.scanState === 'lost' ? '#d27d6d' : '#b8fff0';
+        square(objective.targetPosition, marker(4.2), color);
+        circle(objective.targetPosition, marker(6.4), color, false);
+      }
     }
     if (structureObjective?.status !== 'complete' && structureObjective !== undefined) {
       square(structureObjective.objective.targetPosition, marker(4.2), '#ffc770');

@@ -68,6 +68,7 @@ import {
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
+  isReconObjectivesGenerator,
   isSceneryFireGenerator,
   isLargeBattlefieldGenerator,
   isLargeOperationsGenerator,
@@ -111,7 +112,8 @@ export const COUNTERMEASURES_SORTIE_RULES_VERSION = '1.28.0';
 export const FIELD_OBJECTIVES_SORTIE_RULES_VERSION = '1.29.0';
 export const STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION = '1.30.0';
 export const RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION = '1.31.0';
-export const LATEST_SORTIE_RULES_VERSION = RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION;
+export const RECON_OBJECTIVES_SORTIE_RULES_VERSION = '1.32.0';
+export const LATEST_SORTIE_RULES_VERSION = RECON_OBJECTIVES_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -148,7 +150,8 @@ export type SortieRulesVersion =
   | typeof COUNTERMEASURES_SORTIE_RULES_VERSION
   | typeof FIELD_OBJECTIVES_SORTIE_RULES_VERSION
   | typeof STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION
-  | typeof RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION;
+  | typeof RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION
+  | typeof RECON_OBJECTIVES_SORTIE_RULES_VERSION;
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -614,7 +617,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       (descriptor.rulesVersion === STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION &&
         isStructureObjectivesGenerator(descriptor.generatorVersion)) ||
       (descriptor.rulesVersion === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION &&
-        isRecoveryObjectivesGenerator(descriptor.generatorVersion));
+        isRecoveryObjectivesGenerator(descriptor.generatorVersion)) ||
+      (descriptor.rulesVersion === RECON_OBJECTIVES_SORTIE_RULES_VERSION &&
+        isReconObjectivesGenerator(descriptor.generatorVersion));
     if (!compatibleModernIdentity) {
       throw new RangeError(
         `Incompatible modern sortie generator ${descriptor.generatorVersion} and rules ${descriptor.rulesVersion}.`,
@@ -671,7 +676,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
     resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === FIELD_OBJECTIVES_SORTIE_RULES_VERSION ||
     resolved.rulesVersion === STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION ||
-    resolved.rulesVersion === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION
+    resolved.rulesVersion === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION ||
+    resolved.rulesVersion === RECON_OBJECTIVES_SORTIE_RULES_VERSION
   )
     combat = COUNTERMEASURES_COMBAT_BY_DIFFICULTY[resolved.difficulty];
   const resourceBudget =
@@ -694,7 +700,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
           resolved.rulesVersion === COUNTERMEASURES_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === FIELD_OBJECTIVES_SORTIE_RULES_VERSION ||
           resolved.rulesVersion === STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION ||
-          resolved.rulesVersion === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION
+          resolved.rulesVersion === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION ||
+          resolved.rulesVersion === RECON_OBJECTIVES_SORTIE_RULES_VERSION
         ? OPERATIONS_RESOURCE_BUDGETS[resolved.difficulty]
         : resolved.rulesVersion === CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION ||
             resolved.rulesVersion === EXPLOSIVE_SORTIE_RULES_VERSION
@@ -741,11 +748,13 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === COUNTERMEASURES_SORTIE_RULES_VERSION ||
     value === FIELD_OBJECTIVES_SORTIE_RULES_VERSION ||
     value === STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION ||
-    value === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION
+    value === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION ||
+    value === RECON_OBJECTIVES_SORTIE_RULES_VERSION
   );
 }
 
 export function defaultRulesForGenerator(version: SortieGeneratorVersion): SortieRulesVersion {
+  if (isReconObjectivesGenerator(version)) return RECON_OBJECTIVES_SORTIE_RULES_VERSION;
   if (isRecoveryObjectivesGenerator(version)) return RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION;
   if (isStructureObjectivesGenerator(version)) return STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION;
   if (isFieldObjectivesGenerator(version)) return FIELD_OBJECTIVES_SORTIE_RULES_VERSION;
@@ -808,6 +817,7 @@ function isExplosiveGenerator(version: SortieGeneratorVersion): boolean {
 
 function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boolean {
   return (
+    !isReconObjectivesGenerator(version) &&
     !isRecoveryObjectivesGenerator(version) &&
     !isStructureObjectivesGenerator(version) &&
     !isFieldObjectivesGenerator(version) &&

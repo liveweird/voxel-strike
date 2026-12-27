@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Expanded Desert Fine sorties can assign an infrastructure photo or three area observations. Frame each marker with the usual aim controls and hold **E** or the gamepad west button. The briefing tracks acquisition, blocked sightlines and captured observations. Saves restore partial captures.
+
 ## [0.61.0] - 2026-12-27
 
 ### Added

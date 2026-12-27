@@ -110,6 +110,45 @@ describe('objective progress semantics', () => {
     expect(() => assertContract('ObjectiveProgress', destroyProgress)).toThrow(/interactionTicks/);
   });
 
+  it('only permits scan state on scan progress', () => {
+    expect(
+      validateContract('ObjectiveProgress', {
+        id: 'disable-radar',
+        type: 'destroy',
+        status: 'pending',
+        completedCount: 0,
+        requiredCount: 1,
+        interactionTicks: 0,
+        requiredInteractionTicks: 0,
+        scanState: 'ready',
+      }),
+    ).toBe(false);
+  });
+
+  it.each([
+    ['captured before the exact duration', 'captured', 'complete', 1, 1],
+    ['scanning without progress', 'scanning', 'pending', 0, 0],
+    ['scanning at the completion duration', 'scanning', 'pending', 2, 0],
+    ['ready at the completion duration', 'ready', 'pending', 2, 0],
+    ['lost with retained progress', 'lost', 'pending', 1, 0],
+  ] as const)(
+    'rejects scan progress that is %s',
+    (_label, scanState, status, interactionTicks, completedCount) => {
+      expect(
+        validateContract('ObjectiveProgress', {
+          id: 'observe-radar',
+          type: 'scan',
+          status,
+          completedCount,
+          requiredCount: 1,
+          interactionTicks,
+          requiredInteractionTicks: 2,
+          scanState,
+        }),
+      ).toBe(false);
+    },
+  );
+
   it('accepts clamped destroy-structure progress without interaction time', () => {
     expect(
       validateContract('ObjectiveProgress', {
@@ -134,6 +173,24 @@ describe('objective progress semantics', () => {
       }),
     ).toBe(false);
   });
+
+  it.each(['out-of-range', 'unframed', 'obstructed', 'unstable', 'ready'] as const)(
+    'allows %s scans to retain unfinished progress',
+    (scanState) => {
+      expect(
+        validateContract('ObjectiveProgress', {
+          id: 'observe-radar',
+          type: 'scan',
+          status: 'pending',
+          completedCount: 0,
+          requiredCount: 1,
+          interactionTicks: 1,
+          requiredInteractionTicks: 2,
+          scanState,
+        }),
+      ).toBe(true);
+    },
+  );
 
   it.each(['rescue', 'retrieve'] as const)(
     'requires %s progress to represent one interactive target',

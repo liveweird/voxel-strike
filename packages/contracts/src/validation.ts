@@ -93,6 +93,12 @@ function validateMissionSemantics(mission: MissionDefinition): string[] {
         );
       }
     }
+    if (objective.type === 'scan') {
+      checkPosition(`${path}/targetPosition`, objective.targetPosition);
+      if (objective.framingRadius > objective.maximumRange) {
+        issues.push(`${path}/framingRadius must not exceed maximumRange`);
+      }
+    }
     if (objective.type === 'rescue' || objective.type === 'retrieve') {
       checkPosition(`${path}/pickupPosition`, objective.pickupPosition);
       objective.prerequisiteIds?.forEach((prerequisiteId, prerequisiteIndex) => {
@@ -216,10 +222,48 @@ function validateObjectiveProgressSemantics(progress: ObjectiveProgress, path = 
     issues.push(`${path}.status must be complete exactly when completedCount equals requiredCount`);
   }
   if (progress.type === 'destroy' || progress.type === 'destroy-structure') {
+    if (progress.scanState !== undefined) {
+      issues.push(`${path}.scanState is only valid for scan`);
+    }
     if (progress.interactionTicks !== 0 || progress.requiredInteractionTicks !== 0) {
       issues.push(`${path}.interactionTicks and requiredInteractionTicks must both be zero for destroy`);
     }
+  } else if (progress.type === 'scan') {
+    if (progress.requiredCount !== 1) {
+      issues.push(`${path}.requiredCount must be one for scan`);
+    }
+    if (progress.requiredInteractionTicks === 0) {
+      issues.push(`${path}.requiredInteractionTicks must be positive for scan`);
+    }
+    if (progress.scanState === undefined) {
+      issues.push(`${path}.scanState is required for scan`);
+    } else if (countIsComplete !== (progress.scanState === 'captured')) {
+      issues.push(`${path}.completion must match captured scan state`);
+    }
+    if (
+      progress.scanState === 'captured' &&
+      progress.interactionTicks !== progress.requiredInteractionTicks
+    ) {
+      issues.push(`${path}.captured scan must retain its exact required interaction duration`);
+    } else if (
+      progress.scanState === 'scanning' &&
+      (progress.interactionTicks < 1 || progress.interactionTicks >= progress.requiredInteractionTicks)
+    ) {
+      issues.push(`${path}.scanning progress must be within its unfinished interaction duration`);
+    } else if (
+      progress.scanState !== undefined &&
+      progress.scanState !== 'captured' &&
+      progress.interactionTicks >= progress.requiredInteractionTicks
+    ) {
+      issues.push(`${path}.${progress.scanState} scan must remain below its completion duration`);
+    }
+    if (progress.scanState === 'lost' && progress.interactionTicks !== 0) {
+      issues.push(`${path}.lost scan must have zero interaction progress`);
+    }
   } else {
+    if (progress.scanState !== undefined) {
+      issues.push(`${path}.scanState is only valid for scan`);
+    }
     if (progress.requiredCount !== 1) {
       issues.push(`${path}.requiredCount must be one for ${progress.type}`);
     }
@@ -262,9 +306,12 @@ function validateSortieSnapshotSemantics(snapshot: SortieSnapshot): string[] {
     );
   }
   const combatFailed = snapshot.combat.status === 'failed';
+  const objectiveFailed = snapshot.objectives.some(
+    (objective) => objective.type === 'scan' && objective.scanState === 'lost',
+  );
   const sortieFailed = snapshot.status === 'failed';
-  if (combatFailed !== sortieFailed) {
-    issues.push('$.combat.status must be failed exactly when sortie status is failed');
+  if (sortieFailed !== (combatFailed || objectiveFailed)) {
+    issues.push('$.status must be failed exactly when combat or a required objective has failed');
   }
   return issues;
 }

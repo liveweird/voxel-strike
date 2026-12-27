@@ -240,6 +240,231 @@ describe('mission objective progression', () => {
     ).toThrow(/declares 100 initial voxels.*has 99/);
   });
 
+  it('captures only one stable, framed and unobstructed observation at a time', () => {
+    let blocked = true;
+    let sightlineQueries = 0;
+    let flightPosition = { x: 10, y: 3, z: 10 };
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        {
+          id: 'observe-near',
+          type: 'scan',
+          label: 'Observe the near point',
+          targetPosition: { x: 20, y: 3, z: 10 },
+          requiredScanTicks: 2,
+          maximumRange: 15,
+          framingRadius: 2,
+        },
+        {
+          id: 'observe-far',
+          type: 'scan',
+          label: 'Observe the far point',
+          targetPosition: { x: 24, y: 3, z: 10 },
+          requiredScanTicks: 2,
+          maximumRange: 15,
+          framingRadius: 2,
+        },
+      ],
+    };
+    const environment = {
+      ...FLAT_ENVIRONMENT,
+      traceTerrain: () => {
+        sightlineQueries += 1;
+        return blocked
+          ? {
+              voxel: { x: 15, y: 3, z: 10 },
+              materialId: 1 as const,
+              point: { x: 15, y: 3, z: 10 },
+              normal: { x: -1, y: 0, z: 0 },
+              fraction: 0.5,
+              distance: 5,
+              startsInside: false,
+            }
+          : undefined;
+      },
+    };
+    const combat = new FakeCombatSession(BASE_COMBAT, (snapshot) => {
+      snapshot.flight.position = flightPosition;
+      return [];
+    });
+    const session = createSortieSession(mission, combat, environment, FAST_CONFIG);
+
+    expect(session.step(command(1, { interact: true, aim: { x: 1, z: 0 } })).snapshot.objectives).toEqual([
+      expect.objectContaining({ scanState: 'obstructed', interactionTicks: 0 }),
+      expect.objectContaining({ scanState: 'obstructed', interactionTicks: 0 }),
+    ]);
+    expect(sightlineQueries).toBe(2);
+    blocked = false;
+    const first = session.step(command(2, { interact: true, aim: { x: 1, z: 0 } }));
+    expect(first.snapshot.objectives).toEqual([
+      expect.objectContaining({ scanState: 'scanning', interactionTicks: 1 }),
+      expect.objectContaining({ scanState: 'unframed', interactionTicks: 0 }),
+    ]);
+    expect(sightlineQueries).toBe(4);
+    blocked = true;
+    expect(
+      session.step(command(3, { interact: true, aim: { x: 1, z: 0 } })).snapshot.objectives[0],
+    ).toMatchObject({ scanState: 'obstructed', interactionTicks: 1 });
+    expect(sightlineQueries).toBe(6);
+    blocked = false;
+    flightPosition = { x: 0, y: 3, z: 10 };
+    expect(
+      session.step(command(4, { interact: true, aim: { x: 1, z: 0 } })).snapshot.objectives[0],
+    ).toMatchObject({ scanState: 'out-of-range', interactionTicks: 1 });
+    flightPosition = { x: 10, y: 3, z: 10 };
+    expect(session.step(command(5)).snapshot.objectives[0]).toMatchObject({
+      scanState: 'unframed',
+      interactionTicks: 1,
+    });
+    const captured = session.step(command(6, { interact: true, aim: { x: 1, z: 0 } }));
+    expect(captured.snapshot.objectives[0]).toMatchObject({
+      status: 'complete',
+      scanState: 'captured',
+      interactionTicks: 2,
+    });
+    expect(captured.events.map(({ type }) => type)).toEqual(['objective-completed']);
+    expect(sightlineQueries).toBe(8);
+    expect(session.step(command(7)).events).toEqual([]);
+    expect(validateContract('SortieSnapshot', captured.snapshot)).toBe(true);
+  });
+
+  it('reports range, framing and stability acquisition failures', () => {
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        {
+          id: 'observe-ridge',
+          type: 'scan',
+          label: 'Observe the ridge',
+          targetPosition: { x: 20, y: 3, z: 10 },
+          requiredScanTicks: 2,
+          maximumRange: 15,
+          framingRadius: 2,
+        },
+      ],
+    };
+    const combat = new FakeCombatSession(BASE_COMBAT, (snapshot, command) => {
+      snapshot.flight.position = command.tick === 1 ? { x: 0, y: 3, z: 10 } : { x: 10, y: 3, z: 10 };
+      snapshot.flight.velocity = command.tick === 3 ? { x: 2, y: 0, z: 0 } : { x: 0, y: 0, z: 0 };
+      return [];
+    });
+    const session = createSortieSession(
+      mission,
+      combat,
+      { ...FLAT_ENVIRONMENT, traceTerrain: () => undefined },
+      FAST_CONFIG,
+    );
+
+    expect(session.getSnapshot().objectives[0]).toMatchObject({ scanState: 'unframed' });
+    const scanObjective = mission.objectives[0]!;
+    if (scanObjective.type !== 'scan') throw new Error('Expected scan objective.');
+    const distantMission: MissionDefinition = {
+      ...mission,
+      objectives: [{ ...scanObjective, targetPosition: { x: 30, y: 3, z: 10 } }],
+    };
+    expect(
+      createSortieSession(
+        distantMission,
+        new FakeCombatSession(),
+        { ...FLAT_ENVIRONMENT, traceTerrain: () => undefined },
+        FAST_CONFIG,
+      ).getSnapshot().objectives[0],
+    ).toMatchObject({ scanState: 'out-of-range' });
+
+    expect(
+      session.step(command(1, { interact: true }, { x: 20, y: 3, z: 10 })).snapshot.objectives[0],
+    ).toMatchObject({ scanState: 'out-of-range', interactionTicks: 0 });
+    expect(
+      session.step(command(2, { interact: true }, { x: 17, y: 3, z: 10 })).snapshot.objectives[0],
+    ).toMatchObject({ scanState: 'unframed', interactionTicks: 0 });
+    expect(
+      session.step(command(3, { interact: true }, { x: 20, y: 3, z: 10 })).snapshot.objectives[0],
+    ).toMatchObject({ scanState: 'unstable', interactionTicks: 0 });
+    expect(session.step(command(4, {}, { x: 20, y: 3, z: 10 })).snapshot.objectives[0]).toMatchObject({
+      scanState: 'ready',
+      interactionTicks: 0,
+    });
+  });
+
+  it('retains interrupted acquisition and fails when a photo subject is lost before capture', () => {
+    let remainingVoxels = 1;
+    const mission: MissionDefinition = {
+      ...BASE_MISSION,
+      objectives: [
+        {
+          id: 'photograph-radar',
+          type: 'scan',
+          label: 'Photograph the radar',
+          targetPosition: { x: 20, y: 3, z: 10 },
+          subjectStructureId: 'radar-one',
+          requiredScanTicks: 2,
+          maximumRange: 15,
+          framingRadius: 2,
+        },
+      ],
+    };
+    const environment = {
+      ...FLAT_ENVIRONMENT,
+      structureVoxelCount: () => remainingVoxels,
+      structureContainsVoxel: () => true,
+      traceTerrain: () => ({
+        voxel: { x: 20, y: 3, z: 10 },
+        materialId: 1 as const,
+        point: { x: 20, y: 3, z: 10 },
+        normal: { x: -1, y: 0, z: 0 },
+        fraction: 1,
+        distance: 10,
+        startsInside: false,
+      }),
+    };
+    const session = createSortieSession(mission, new FakeCombatSession(), environment, FAST_CONFIG);
+    expect(
+      session.step(command(1, { interact: true }, { x: 20, y: 3, z: 10 })).snapshot.objectives[0],
+    ).toMatchObject({ scanState: 'scanning', interactionTicks: 1 });
+    expect(session.step(command(2, {}, { x: 20, y: 3, z: 10 })).snapshot.objectives[0]).toMatchObject({
+      scanState: 'ready',
+      interactionTicks: 1,
+    });
+    remainingVoxels = 0;
+    const failed = session.step(command(3, { interact: true }, { x: 20, y: 3, z: 10 }));
+    expect(failed.snapshot).toMatchObject({ status: 'failed', combat: { status: 'active' } });
+    expect(failed.snapshot.objectives[0]).toMatchObject({
+      status: 'pending',
+      scanState: 'lost',
+      interactionTicks: 0,
+      completedCount: 0,
+    });
+    expect(failed.events).toMatchObject([
+      { type: 'objective-failed', objectiveId: 'photograph-radar', reason: 'subject-lost' },
+    ]);
+    expect(validateContract('SortieSnapshot', failed.snapshot)).toBe(true);
+  });
+
+  it('rejects scans without authoritative sightline and subject ownership', () => {
+    const scan = {
+      id: 'photograph-radar',
+      type: 'scan' as const,
+      label: 'Photograph the radar',
+      targetPosition: { x: 20, y: 3, z: 10 },
+      subjectStructureId: 'radar-one',
+      requiredScanTicks: 2,
+      maximumRange: 15,
+      framingRadius: 2,
+    };
+    const mission: MissionDefinition = { ...BASE_MISSION, objectives: [scan] };
+    expect(() => createSortieSession(mission, new FakeCombatSession(), FLAT_ENVIRONMENT)).toThrow(
+      /requires authoritative terrain sightlines/,
+    );
+    expect(() =>
+      createSortieSession(mission, new FakeCombatSession(), {
+        ...FLAT_ENVIRONMENT,
+        traceTerrain: () => undefined,
+        structureVoxelCount: () => undefined,
+      }),
+    ).toThrow(/unknown or empty structure radar-one/);
+  });
+
   it('unlocks a gated interaction on the tick after its destroy objective completes', () => {
     const mission: MissionDefinition = {
       ...BASE_MISSION,
@@ -662,13 +887,17 @@ describe('mission terminal state and validation', () => {
   });
 });
 
-function command(tick: number, flight: Partial<FlightInput> = {}): SortieCommand {
+function command(
+  tick: number,
+  flight: Partial<FlightInput> = {},
+  aimPoint: SortieCommand['input']['aimPoint'] = null,
+): SortieCommand {
   return {
     formatVersion: '1.0.0',
     type: 'sortie-input',
     tick,
     playerId: 'player-one',
-    input: { flight: { ...IDLE, ...flight }, aimPoint: null },
+    input: { flight: { ...IDLE, ...flight }, aimPoint },
   };
 }
 

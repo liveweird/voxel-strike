@@ -7,6 +7,7 @@ import {
   validateContract,
   type DestroyStructureObjective,
   type Difficulty,
+  type ObjectiveProgress,
   type SortieSnapshot,
 } from '@voxel-strike/contracts';
 import {
@@ -17,6 +18,7 @@ import {
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
+  isReconObjectivesGenerator,
   isSceneryFireGenerator,
   isCargoGenerator,
   isCheckpointInfrastructureGenerator,
@@ -91,6 +93,10 @@ interface SweepCaseResult {
     readonly completedCount: number;
   };
   readonly structureAssignment?: StructureSweepEvidence;
+  readonly reconnaissance?: {
+    readonly kind: 'photo' | 'area';
+    readonly observations: readonly ObjectiveProgress[];
+  };
   readonly recoveryScenario?: NonNullable<SortieRuntime['generated']['recoveryScenario']> & {
     readonly wreckVoxels?: number;
   };
@@ -169,6 +175,10 @@ for (const seed of options.seeds) {
       const ammoDrop = 'ammoDrop' in snapshot.combat ? snapshot.combat.ammoDrop : undefined;
       const structureAssignment = structureSweepEvidence(runtime, snapshot);
       const recovery = runtime.generated.recoveryScenario;
+      const scanObjectives = runtime.generated.mission.objectives.filter(
+        (objective) => objective.type === 'scan',
+      );
+      const scanProgress = snapshot.objectives.filter(({ type }) => type === 'scan');
       const result: SweepCaseResult = {
         seed,
         difficulty,
@@ -203,6 +213,14 @@ for (const seed of options.seeds) {
             }
           : {}),
         ...(structureAssignment ? { structureAssignment } : {}),
+        ...(scanObjectives.length > 0
+          ? {
+              reconnaissance: {
+                kind: scanObjectives.some(({ subjectStructureId }) => subjectStructureId) ? 'photo' : 'area',
+                observations: scanProgress,
+              },
+            }
+          : {}),
         ...(recovery
           ? {
               recoveryScenario: {
@@ -223,6 +241,7 @@ for (const seed of options.seeds) {
         isFieldObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isStructureObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isRecoveryObjectivesGenerator(runtime.descriptor.generatorVersion) ||
+        isReconObjectivesGenerator(runtime.descriptor.generatorVersion) ||
         isSceneryFireGenerator(runtime.descriptor.generatorVersion) ||
         hasExpandedWideHoverPads ||
         hasCheckpoints
@@ -413,7 +432,9 @@ function validateCompletedResult(
 ): string | undefined {
   const { descriptor, generated } = runtime;
   const hasFieldObjectives = isFieldObjectivesGenerator(descriptor.generatorVersion);
-  const hasRecoveryObjectives = isRecoveryObjectivesGenerator(descriptor.generatorVersion);
+  const hasReconObjectives = isReconObjectivesGenerator(descriptor.generatorVersion);
+  const hasRecoveryObjectives =
+    isRecoveryObjectivesGenerator(descriptor.generatorVersion) || hasReconObjectives;
   const hasStructureObjectives =
     isStructureObjectivesGenerator(descriptor.generatorVersion) || hasRecoveryObjectives;
   const hasExpandedWideHoverPads = hasExpandedInstallationHoverPads(descriptor.generatorVersion);
@@ -437,7 +458,9 @@ function validateCompletedResult(
     const progress = structure
       ? ` ${structure.structureId}: ${structure.completedCount}/${structure.requiredRemovedVoxels} voxels removed toward completion.`
       : '';
-    return `Reference pilot ended ${result.status} at tick ${result.ticks} (${result.failureReason ?? 'no reason'}).${progress}`;
+    const scans =
+      result.reconnaissance?.observations.map(({ id, scanState }) => ` ${id}: ${scanState}.`).join('') ?? '';
+    return `Reference pilot ended ${result.status} at tick ${result.ticks} (${result.failureReason ?? 'no reason'}).${progress}${scans}`;
   }
   if (result.objectivesComplete !== result.objectivesTotal) {
     return `Only ${result.objectivesComplete}/${result.objectivesTotal} objectives completed.`;
@@ -477,7 +500,8 @@ function validateCompletedResult(
     return 'Missing countermeasure state on the completed sortie.';
   }
   if (
-    (hasFieldObjectives || (hasStructureObjectives && !result.structureAssignment)) &&
+    (hasFieldObjectives ||
+      (hasStructureObjectives && !result.structureAssignment && !result.reconnaissance)) &&
     (!result.fieldAssignment ||
       result.fieldAssignment.completedCount !== result.fieldAssignment.targetIds.length)
   ) {
@@ -491,6 +515,18 @@ function validateCompletedResult(
       target.initialVoxelCount - target.remainingVoxelCount < target.requiredRemovedVoxels
     ) {
       return `Structure assignment ${target.structureId} must reach its owned voxel damage threshold.`;
+    }
+  }
+  if (result.reconnaissance) {
+    const { kind, observations } = result.reconnaissance;
+    if (
+      !hasReconObjectives ||
+      result.fieldAssignment ||
+      result.structureAssignment ||
+      observations.length !== (kind === 'photo' ? 1 : 3) ||
+      observations.some(({ scanState }) => scanState !== 'captured')
+    ) {
+      return 'The reconnaissance assignment must capture every required observation.';
     }
   }
   if (isStrategicBatteryGenerator(descriptor.generatorVersion)) {
@@ -569,6 +605,7 @@ function hasExpandedInstallationHoverPads(version: SortieGeneratorVersion): bool
   return (
     isExpandedWideHoverPadsGenerator(version) ||
     isRecoveryObjectivesGenerator(version) ||
+    isReconObjectivesGenerator(version) ||
     isExpandedForestWideHoverPadsGenerator(version) ||
     isExpandedDesertExtraFineWideHoverPadsGenerator(version) ||
     isExpandedForestExtraFineWideHoverPadsGenerator(version)

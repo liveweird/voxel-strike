@@ -237,6 +237,30 @@
         "requiredRemovedVoxels": { "$ref": "#/$defs/PositiveSafeInteger" }
       }
     },
+    "ScanObjective": {
+      "description": "Captures one observation after a stable, framed and unobstructed fixed-tick scan.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "label",
+        "targetPosition",
+        "requiredScanTicks",
+        "maximumRange",
+        "framingRadius"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/StableId" },
+        "type": { "const": "scan" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetPosition": { "$ref": "#/$defs/WorldVector3" },
+        "subjectStructureId": { "$ref": "#/$defs/StableId" },
+        "requiredScanTicks": { "$ref": "#/$defs/PositiveSafeInteger" },
+        "maximumRange": { "$ref": "#/$defs/PositiveRadius" },
+        "framingRadius": { "$ref": "#/$defs/PositiveRadius" }
+      }
+    },
     "RescueObjective": {
       "type": "object",
       "additionalProperties": false,
@@ -279,6 +303,7 @@
       "oneOf": [
         { "$ref": "#/$defs/DestroyObjective" },
         { "$ref": "#/$defs/DestroyStructureObjective" },
+        { "$ref": "#/$defs/ScanObjective" },
         { "$ref": "#/$defs/RescueObjective" },
         { "$ref": "#/$defs/RetrieveObjective" }
       ]
@@ -381,6 +406,31 @@
         "sequence": { "$ref": "#/$defs/EventSequence" },
         "missionId": { "$ref": "#/$defs/StableId" },
         "objectiveId": { "$ref": "#/$defs/StableId" }
+      }
+    },
+    "ObjectiveFailed": {
+      "description": "Terminal failure of a required mission objective.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatVersion",
+        "type",
+        "eventId",
+        "tick",
+        "sequence",
+        "missionId",
+        "objectiveId",
+        "reason"
+      ],
+      "properties": {
+        "formatVersion": { "$ref": "#/$defs/FormatVersion" },
+        "type": { "const": "objective-failed" },
+        "eventId": { "$ref": "#/$defs/StableId" },
+        "tick": { "$ref": "#/$defs/Tick" },
+        "sequence": { "$ref": "#/$defs/EventSequence" },
+        "missionId": { "$ref": "#/$defs/StableId" },
+        "objectiveId": { "$ref": "#/$defs/StableId" },
+        "reason": { "const": "subject-lost" }
       }
     },
     "GameEvent": {
@@ -1189,12 +1239,24 @@
       ],
       "properties": {
         "id": { "$ref": "#/$defs/StableId" },
-        "type": { "enum": ["destroy", "destroy-structure", "rescue", "retrieve"] },
+        "type": { "enum": ["destroy", "destroy-structure", "scan", "rescue", "retrieve"] },
         "status": { "enum": ["pending", "complete"] },
         "completedCount": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "requiredCount": { "$ref": "#/$defs/PositiveSafeInteger" },
         "interactionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
-        "requiredInteractionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+        "requiredInteractionTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "scanState": {
+          "enum": [
+            "out-of-range",
+            "unframed",
+            "obstructed",
+            "unstable",
+            "ready",
+            "scanning",
+            "captured",
+            "lost"
+          ]
+        }
       }
     },
     "SortieSnapshot": {
@@ -1333,6 +1395,7 @@
       "oneOf": [
         { "$ref": "#/$defs/CombatEvent" },
         { "$ref": "#/$defs/ObjectiveCompleted" },
+        { "$ref": "#/$defs/ObjectiveFailed" },
         { "$ref": "#/$defs/SortieCompleted" }
       ]
     },

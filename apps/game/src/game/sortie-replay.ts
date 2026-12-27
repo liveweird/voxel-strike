@@ -232,9 +232,12 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
     const destructibleStructureIds = [
       ...new Set([
         ...(generated.combat.explosives?.map(({ id }) => id) ?? []),
-        ...generated.mission.objectives.flatMap((objective) =>
-          objective.type === 'destroy-structure' ? [objective.structureId] : [],
-        ),
+        ...generated.mission.objectives.flatMap((objective) => {
+          if (objective.type === 'destroy-structure') return [objective.structureId];
+          if (objective.type === 'scan' && objective.subjectStructureId)
+            return [objective.subjectStructureId];
+          return [];
+        }),
       ]),
     ];
     const terrain = new SortieTerrain(

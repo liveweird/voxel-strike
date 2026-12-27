@@ -5,7 +5,7 @@ import type { SortiePresentation } from './sortie-replay';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 import { enemyHelicopterName } from './aerial-threat-view';
 
-export type WaypointKind = 'air-defense' | 'defense' | 'launcher' | 'objective' | 'extraction';
+export type WaypointKind = 'air-defense' | 'defense' | 'launcher' | 'objective' | 'scan' | 'extraction';
 
 export interface SelectedWaypoint {
   readonly id: string;
@@ -120,6 +120,14 @@ export function selectWaypoint(generated: SortiePresentation, snapshot: SortieSn
       };
     }
   }
+  const pendingScans = generated.mission.objectives
+    .filter((objective) => objective.type === 'scan')
+    .filter(
+      (objective) =>
+        snapshot.objectives.find(({ id }) => id === objective.id)?.status !== 'complete' &&
+        isObjectiveAvailable(objective, snapshot.objectives),
+    )
+    .sort((a, b) => distance(a.targetPosition) - distance(b.targetPosition) || a.id.localeCompare(b.id));
   for (const objective of generated.mission.objectives) {
     if (snapshot.objectives.find(({ id }) => id === objective.id)?.status === 'complete') continue;
     if (!isObjectiveAvailable(objective, snapshot.objectives)) continue;
@@ -157,6 +165,15 @@ export function selectWaypoint(generated: SortiePresentation, snapshot: SortieSn
     (a, b) => distance(a.position) - distance(b.position) || a.id.localeCompare(b.id),
   )[0];
   if (nearest) return nearest;
+  const scan = pendingScans[0];
+  if (scan?.type === 'scan') {
+    return {
+      id: scan.id,
+      kind: 'scan',
+      name: scan.label,
+      position: scan.targetPosition,
+    };
+  }
   return {
     id: 'extraction',
     kind: 'extraction',

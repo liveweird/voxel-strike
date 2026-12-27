@@ -67,6 +67,7 @@ export {
   FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+  RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   QUARTER_RESOLUTION_GENERATOR_VERSION,
@@ -94,6 +95,7 @@ export {
   isFieldObjectivesGenerator,
   isStructureObjectivesGenerator,
   isRecoveryObjectivesGenerator,
+  isReconObjectivesGenerator,
   isSceneryFireGenerator,
   isSortieGeneratorVersion,
   type SortieGeneratorVersion,
@@ -102,6 +104,7 @@ export { addAmmoDrop } from './ammo-drop.js';
 export { addFieldObjective } from './field-objectives.js';
 export { addStructureObjective, type StructureObjectiveTargetKind } from './structure-objectives.js';
 export { addRecoveryObjective } from './recovery-objectives.js';
+export { addReconObjective } from './recon-objectives.js';
 export { addAirfieldResponse } from './airfield-response.js';
 export { addLargeBattlefieldEncounters } from './large-battlefield-encounters.js';
 export { addLargeCheckpointInfrastructure } from './large-checkpoint-infrastructure.js';

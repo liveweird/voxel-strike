@@ -14,11 +14,16 @@ export type MissionSource = SeededMissionSource | AuthoredMissionSource;
  * Semantic version identifying immutable generator behavior or authored content.
  */
 export type SemanticVersion = string;
-export type MissionObjective = DestroyObjective | DestroyStructureObjective | RescueObjective | RetrieveObjective;
+export type MissionObjective =
+  DestroyObjective | DestroyStructureObjective | ScanObjective | RescueObjective | RetrieveObjective;
 /**
  * Positive integer representable exactly by JavaScript and JSON consumers.
  */
 export type PositiveSafeInteger = number;
+/**
+ * Positive interaction or collision radius in world units.
+ */
+export type PositiveRadius = number;
 /**
  * Monotonic 60 Hz simulation tick, starting at zero.
  */
@@ -33,10 +38,6 @@ export type NullableWorldVector3 = WorldVector3 | null;
  * Nonnegative integer representable exactly by JavaScript and JSON consumers.
  */
 export type NonnegativeSafeInteger = number;
-/**
- * Positive interaction or collision radius in world units.
- */
-export type PositiveRadius = number;
 /**
  * Authoritative state of one simulated projectile.
  */
@@ -79,7 +80,7 @@ export type ImpactEvent = ImpactEventV1 | HostileImpactEvent;
  * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
  */
 export type SortieSnapshot = SortieSnapshotV1 | SortieSnapshotV2 | SortieSnapshotV3;
-export type SortieEvent = CombatEvent | ObjectiveCompleted | SortieCompleted;
+export type SortieEvent = CombatEvent | ObjectiveCompleted | ObjectiveFailed | SortieCompleted;
 /**
  * Number of consecutive ticks sharing one canonical sortie input.
  */
@@ -225,6 +226,19 @@ export interface DestroyStructureObjective {
   targetPosition: WorldVector3;
   initialVoxelCount: PositiveSafeInteger;
   requiredRemovedVoxels: PositiveSafeInteger;
+}
+/**
+ * Captures one observation after a stable, framed and unobstructed fixed-tick scan.
+ */
+export interface ScanObjective {
+  id: StableId;
+  type: 'scan';
+  label: string;
+  targetPosition: WorldVector3;
+  subjectStructureId?: StableId;
+  requiredScanTicks: PositiveSafeInteger;
+  maximumRange: PositiveRadius;
+  framingRadius: PositiveRadius;
 }
 export interface RescueObjective {
   id: StableId;
@@ -862,12 +876,13 @@ export interface InfrastructureDetonatedEvent {
  */
 export interface ObjectiveProgress {
   id: StableId;
-  type: 'destroy' | 'destroy-structure' | 'rescue' | 'retrieve';
+  type: 'destroy' | 'destroy-structure' | 'scan' | 'rescue' | 'retrieve';
   status: 'pending' | 'complete';
   completedCount: NonnegativeSafeInteger;
   requiredCount: PositiveSafeInteger;
   interactionTicks: NonnegativeSafeInteger;
   requiredInteractionTicks: NonnegativeSafeInteger;
+  scanState?: 'out-of-range' | 'unframed' | 'obstructed' | 'unstable' | 'ready' | 'scanning' | 'captured' | 'lost';
 }
 /**
  * Authoritative mission, combat, objective, extraction, and terminal state after a tick.
@@ -915,6 +930,19 @@ export interface SortieCompleted {
   tick: Tick;
   sequence: EventSequence;
   missionId: StableId;
+}
+/**
+ * Terminal failure of a required mission objective.
+ */
+export interface ObjectiveFailed {
+  formatVersion: FormatVersion;
+  type: 'objective-failed';
+  eventId: StableId;
+  tick: Tick;
+  sequence: EventSequence;
+  missionId: StableId;
+  objectiveId: StableId;
+  reason: 'subject-lost';
 }
 /**
  * Run-length encoded canonical sortie input applied for one or more consecutive ticks.

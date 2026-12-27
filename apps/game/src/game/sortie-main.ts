@@ -255,12 +255,13 @@ let lastSavedTick = -1;
 let autosaveEnabled = true;
 let rejectedLinkIssue: string | undefined;
 let unloadedLocalSave: LocalSaveRead = { present: false };
-type AimReticleTarget = 'empty' | 'terrain' | 'hostile';
+type AimReticleTarget = 'empty' | 'terrain' | 'hostile' | 'scan';
 interface PointerTargetSelection {
   readonly point: WorldVector3 | null;
   readonly reticleTarget: AimReticleTarget;
   readonly pointer?: Readonly<{ x: number; y: number }>;
   readonly threatId?: string;
+  readonly scanObjectiveId?: string;
   readonly cannonFeedback?: CannonAimFeedback;
 }
 let pointerTargetSelection: PointerTargetSelection = { point: null, reticleTarget: 'empty' };
@@ -506,22 +507,56 @@ function pointerTarget(): PointerTargetSelection {
   const pointer = controls.pointerPosition;
   if (!pointer || canvas.clientWidth === 0 || canvas.clientHeight === 0)
     return { point: null, reticleTarget: 'empty' };
+  const scanObjectiveId = scanObjectiveAtPointer(pointer);
+  const scanTarget = scanObjectiveId ? 'scan' : undefined;
+  const scanIdentity = scanObjectiveId ? { scanObjectiveId } : {};
   const { x, y } = pointerCoordinatesForPicking(pointer);
   const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera, false);
   const end = ray.origin.add(ray.direction.scale(camera.maxZ));
   const hit = findWeaponImpact(terrain, ray.origin, end, current.combat.threats);
-  if (!hit) return { point: null, reticleTarget: 'empty', pointer };
+  if (!hit) {
+    return { point: null, reticleTarget: scanTarget ?? 'empty', pointer, ...scanIdentity };
+  }
   if (hit.kind === 'threat') {
     const threat = current.combat.threats.find(({ id }) => id === hit.threatId);
     const liveThreat = threat && threat.armor > 0;
     return {
       point: threat?.position ?? hit.point,
-      reticleTarget: liveThreat ? 'hostile' : 'empty',
+      reticleTarget: scanTarget ?? (liveThreat ? 'hostile' : 'empty'),
       pointer,
       threatId: hit.threatId,
+      ...scanIdentity,
     };
   }
-  return { point: hit.point, reticleTarget: 'terrain', pointer };
+  return { point: hit.point, reticleTarget: scanTarget ?? 'terrain', pointer, ...scanIdentity };
+}
+
+function scanObjectiveAtPointer(pointer: Readonly<{ x: number; y: number }>): string | undefined {
+  if (!current.objectives.some(({ type, status }) => type === 'scan' && status !== 'complete')) {
+    return undefined;
+  }
+  for (const marker of document.querySelectorAll<HTMLElement>('.scan-objective-indicator')) {
+    if (marker.hidden || marker.dataset.visibleMarker !== 'true') continue;
+    const bounds = marker.getBoundingClientRect();
+    if (
+      pointer.x < bounds.left - 4 ||
+      pointer.x > bounds.right + 4 ||
+      pointer.y < bounds.top - 4 ||
+      pointer.y > bounds.bottom + 4
+    ) {
+      continue;
+    }
+    const objectiveId = marker.dataset.scanObjectiveId;
+    if (
+      objectiveId &&
+      current.objectives.some(
+        ({ id, type, status }) => id === objectiveId && type === 'scan' && status !== 'complete',
+      )
+    ) {
+      return objectiveId;
+    }
+  }
+  return undefined;
 }
 
 function applyDestruction(commits: readonly DestructionCommit[]): void {
@@ -577,7 +612,13 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
         ? selectAirAimTarget(terrain, flight, current.combat.threats, aerialIds, input.aim, combatConfig)
         : undefined;
     lockedAirThreatId = airTarget?.id;
-    const aimPoint = airTarget?.position ?? (controls.aimSource === 'pointer' ? target : null);
+    const scanTarget = generated.mission.objectives.find(
+      (objective) => objective.type === 'scan' && objective.id === pointerTargetSelection.scanObjectiveId,
+    );
+    const scanAcquisition = !input.firePrimary && !input.fireSecondary;
+    const pointerAimPoint =
+      scanAcquisition && scanTarget?.type === 'scan' ? scanTarget.targetPosition : target;
+    const aimPoint = airTarget?.position ?? (controls.aimSource === 'pointer' ? pointerAimPoint : null);
     if (airTarget) {
       const dx = airTarget.position.x - flight.position.x;
       const dz = airTarget.position.z - flight.position.z;
@@ -823,6 +864,11 @@ function updateReticle(): void {
     if (target === 'hostile') cannonFeedback = pointerTargetSelection.cannonFeedback;
   }
   if (reticle.dataset.aimTarget !== target) reticle.dataset.aimTarget = target;
+  const activeScan = current.objectives.find(
+    (objective) => objective.type === 'scan' && objective.id === pointerTargetSelection.scanObjectiveId,
+  );
+  if (!hidden && activeScan?.scanState) reticle.dataset.scanState = activeScan.scanState;
+  else delete reticle.dataset.scanState;
   if (cannonFeedback && pointer) {
     if (reticle.dataset.cannonFeedback !== cannonFeedback) reticle.dataset.cannonFeedback = cannonFeedback;
     const cueVertical = pointer.y > window.innerHeight - 55 ? 'above' : 'below';
@@ -842,6 +888,7 @@ function resetAimFeedback(): void {
   lockedAirThreatId = undefined;
   pointerTargetSelection = { point: null, reticleTarget: 'empty' };
   reticle.dataset.aimTarget = 'empty';
+  delete reticle.dataset.scanState;
   clearCannonFeedback();
   reticle.hidden = true;
   for (const panel of aimFadePanels) panel.classList.remove('aim-occluded');
@@ -1146,9 +1193,11 @@ function finishSortie(): void {
   getElement('debrief-kicker').textContent = success ? 'Sortie secured' : 'Sortie lost';
   getElement('debrief-title').textContent = success
     ? 'Operation complete'
-    : current.combat.failureReason === 'armor-depleted'
-      ? 'Aircraft destroyed'
-      : 'Fuel exhausted';
+    : current.objectives.some((objective) => objective.type === 'scan' && objective.scanState === 'lost')
+      ? 'Reconnaissance subject lost'
+      : current.combat.failureReason === 'armor-depleted'
+        ? 'Aircraft destroyed'
+        : 'Fuel exhausted';
   const completed = current.objectives.filter(({ status }) => status === 'complete').length;
   const seconds = Math.floor(current.combat.tick / SIMULATION_TICKS_PER_SECOND);
   const { difficulty, seed } = runtime.descriptor;

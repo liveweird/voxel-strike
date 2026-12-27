@@ -8,13 +8,16 @@ import {
   type MissionDefinition,
   type MissionObjective,
   type ObjectiveCompleted,
+  type ObjectiveFailed,
   type ObjectiveProgress,
   type SortieCommand,
   type SortieCompleted,
   type SortieEvent,
   type SortieSnapshot,
+  type VoxelCoordinate,
   type WorldVector3,
 } from '@voxel-strike/contracts';
+import type { VoxelHit } from '@voxel-strike/voxels';
 
 import type { CombatFrame, CombatSession } from '../combat/types.js';
 import type { FlightEnvironment } from '../types.js';
@@ -39,10 +42,15 @@ interface MutableMissionState {
 /** Flight surface plus optional authoritative ownership counts for voxel objectives. */
 export interface MissionEnvironment extends FlightEnvironment {
   readonly structureVoxelCount?: (id: string) => number | undefined;
+  readonly structureContainsVoxel?: (id: string, voxel: Readonly<VoxelCoordinate>) => boolean;
+  readonly traceTerrain?: (
+    start: Readonly<WorldVector3>,
+    end: Readonly<WorldVector3>,
+  ) => Readonly<VoxelHit> | undefined;
 }
 
 export type ObjectiveAvailabilityInput =
-  | { readonly type: 'destroy' | 'destroy-structure' }
+  | { readonly type: 'destroy' | 'destroy-structure' | 'scan' }
   | {
       readonly type: 'rescue' | 'retrieve';
       readonly prerequisiteIds?: readonly string[];
@@ -82,6 +90,7 @@ export function createSortieSession(
       (objective.type === 'rescue' || objective.type === 'retrieve') &&
       objective.prerequisiteIds !== undefined,
   );
+  const hasScanObjectives = mission.objectives.some(({ type }) => type === 'scan');
 
   const state: MutableMissionState = {
     combat: structuredClone(initialCombat),
@@ -113,6 +122,16 @@ export function createSortieSession(
       const progressAtTickStart = hasObjectivePrerequisites
         ? state.objectives.map(({ id, status }) => ({ id, status }))
         : state.objectives;
+      const scanStates = hasScanObjectives
+        ? evaluateScanAcquisition(
+            mission.objectives,
+            state.objectives,
+            combatFrame.snapshot,
+            command,
+            environment,
+            config,
+          )
+        : undefined;
 
       for (let index = 0; index < mission.objectives.length; index += 1) {
         const objective = mission.objectives[index];
@@ -123,6 +142,15 @@ export function createSortieSession(
           continue;
         }
 
+        if (objective.type === 'scan' && scanSubjectLost(objective, environment)) {
+          progress.interactionTicks = 0;
+          progress.scanState = 'lost';
+          state.status = 'failed';
+          state.extractionTicks = 0;
+          events.push(objectiveFailed(mission.id, objective.id, command.tick, sequence));
+          return frameOf(mission, state, config, combatFrame, events);
+        }
+
         const completed = updateObjective(
           progress,
           objective,
@@ -131,6 +159,7 @@ export function createSortieSession(
           environment,
           clearance,
           config,
+          scanStates?.get(objective.id),
         );
         if (completed) {
           events.push(objectiveCompleted(mission.id, objective.id, command.tick, sequence));
@@ -195,6 +224,20 @@ function initialProgress(
     };
   }
 
+  if (objective.type === 'scan') {
+    const distance = scanDistance(objective, combat);
+    return {
+      id: objective.id,
+      type: objective.type,
+      status: 'pending',
+      completedCount: 0,
+      requiredCount: 1,
+      interactionTicks: 0,
+      requiredInteractionTicks: objective.requiredScanTicks,
+      scanState: distance > objective.maximumRange ? 'out-of-range' : 'unframed',
+    };
+  }
+
   return {
     id: objective.id,
     type: objective.type,
@@ -214,6 +257,7 @@ function updateObjective(
   environment: MissionEnvironment,
   clearance: number,
   config: Readonly<MissionConfig>,
+  scanState: NonNullable<ObjectiveProgress['scanState']> | undefined,
 ): boolean {
   if (objective.type === 'destroy') {
     progress.completedCount = destroyedTargetCount(objective, combat);
@@ -227,6 +271,20 @@ function updateObjective(
     return progress.status === 'complete';
   }
 
+  if (objective.type === 'scan') {
+    if (scanState === undefined) throw new RangeError(`Missing scan evaluation for ${objective.id}.`);
+    progress.scanState = scanState;
+    if (progress.scanState === 'scanning') {
+      progress.interactionTicks = Math.min(progress.requiredInteractionTicks, progress.interactionTicks + 1);
+    }
+    if (progress.interactionTicks === progress.requiredInteractionTicks) {
+      progress.completedCount = 1;
+      progress.status = 'complete';
+      progress.scanState = 'captured';
+    }
+    return progress.status === 'complete';
+  }
+
   if (stableInteraction(combat, command, objective.pickupPosition, environment, clearance, config)) {
     progress.interactionTicks = Math.min(progress.requiredInteractionTicks, progress.interactionTicks + 1);
   } else {
@@ -237,6 +295,135 @@ function updateObjective(
     progress.status = 'complete';
   }
   return progress.status === 'complete';
+}
+
+function evaluateScanAcquisition(
+  objectives: readonly MissionObjective[],
+  progress: readonly ObjectiveProgress[],
+  combat: CombatSnapshot,
+  command: SortieCommand,
+  environment: MissionEnvironment,
+  config: Readonly<MissionConfig>,
+): ReadonlyMap<string, NonNullable<ObjectiveProgress['scanState']>> {
+  const states = new Map<string, NonNullable<ObjectiveProgress['scanState']>>();
+  const candidates: Array<{ id: string; miss: number; distance: number }> = [];
+  objectives.forEach((objective, index) => {
+    if (objective.type !== 'scan' || progress[index]?.status === 'complete') return;
+    const state = evaluateScanState(objective, combat, command, environment, config);
+    states.set(objective.id, state);
+    if (state !== 'ready' && state !== 'scanning') return;
+    candidates.push({
+      id: objective.id,
+      miss: scanFramingMiss(objective, combat, command),
+      distance: scanDistance(objective, combat),
+    });
+  });
+  candidates.sort(
+    (left, right) =>
+      left.miss - right.miss || left.distance - right.distance || left.id.localeCompare(right.id),
+  );
+  for (const candidate of candidates.slice(1)) states.set(candidate.id, 'unframed');
+  return states;
+}
+
+function scanDistance(
+  objective: Extract<MissionObjective, { type: 'scan' }>,
+  combat: CombatSnapshot,
+): number {
+  return Math.hypot(
+    objective.targetPosition.x - combat.flight.position.x,
+    objective.targetPosition.y - combat.flight.position.y,
+    objective.targetPosition.z - combat.flight.position.z,
+  );
+}
+
+function scanFramingMiss(
+  objective: Extract<MissionObjective, { type: 'scan' }>,
+  combat: CombatSnapshot,
+  command: SortieCommand,
+): number {
+  const aimPoint = command.input.aimPoint;
+  if (aimPoint !== null) {
+    return Math.hypot(
+      aimPoint.x - objective.targetPosition.x,
+      aimPoint.y - objective.targetPosition.y,
+      aimPoint.z - objective.targetPosition.z,
+    );
+  }
+  const aim = command.input.flight.aim;
+  const aimMagnitude = Math.hypot(aim.x, aim.z);
+  if (aimMagnitude === 0) return Number.POSITIVE_INFINITY;
+  const dx = objective.targetPosition.x - combat.flight.position.x;
+  const dz = objective.targetPosition.z - combat.flight.position.z;
+  return Math.abs(aim.x * dz - aim.z * dx) / aimMagnitude;
+}
+
+function scanSubjectLost(
+  objective: Extract<MissionObjective, { type: 'scan' }>,
+  environment: MissionEnvironment,
+): boolean {
+  if (objective.subjectStructureId === undefined) return false;
+  return environment.structureVoxelCount?.(objective.subjectStructureId) === 0;
+}
+
+function evaluateScanState(
+  objective: Extract<MissionObjective, { type: 'scan' }>,
+  combat: CombatSnapshot,
+  command: SortieCommand,
+  environment: MissionEnvironment,
+  config: Readonly<MissionConfig>,
+): NonNullable<ObjectiveProgress['scanState']> {
+  const { flight } = combat;
+  const dx = objective.targetPosition.x - flight.position.x;
+  const dy = objective.targetPosition.y - flight.position.y;
+  const dz = objective.targetPosition.z - flight.position.z;
+  if (Math.hypot(dx, dy, dz) > objective.maximumRange) return 'out-of-range';
+  if (!scanIsFramed(objective, command, dx, dz)) return 'unframed';
+
+  const hit = environment.traceTerrain?.(flight.position, objective.targetPosition);
+  if (
+    hit !== undefined &&
+    (objective.subjectStructureId === undefined ||
+      !environment.structureContainsVoxel?.(objective.subjectStructureId, hit.voxel))
+  ) {
+    return 'obstructed';
+  }
+
+  const horizontalSpeed = Math.hypot(flight.velocity.x, flight.velocity.z);
+  if (
+    horizontalSpeed > config.maximumHorizontalSpeed ||
+    Math.abs(flight.velocity.y) > config.maximumVerticalSpeed
+  ) {
+    return 'unstable';
+  }
+  return command.input.flight.interact ? 'scanning' : 'ready';
+}
+
+function scanIsFramed(
+  objective: Extract<MissionObjective, { type: 'scan' }>,
+  command: SortieCommand,
+  targetDx: number,
+  targetDz: number,
+): boolean {
+  const aimPoint = command.input.aimPoint;
+  if (aimPoint !== null) {
+    return (
+      Math.hypot(
+        aimPoint.x - objective.targetPosition.x,
+        aimPoint.y - objective.targetPosition.y,
+        aimPoint.z - objective.targetPosition.z,
+      ) <= objective.framingRadius
+    );
+  }
+
+  const aim = command.input.flight.aim;
+  const aimMagnitude = Math.hypot(aim.x, aim.z);
+  const targetDistance = Math.hypot(targetDx, targetDz);
+  if (aimMagnitude === 0 || targetDistance === 0) return false;
+  const along = (aim.x * targetDx + aim.z * targetDz) / aimMagnitude;
+  if (along <= 0) return false;
+  const lateral = Math.abs(aim.x * targetDz - aim.z * targetDx) / aimMagnitude;
+  return lateral <= objective.framingRadius;
 }
 
 function destroyedTargetCount(
@@ -365,6 +552,26 @@ function validateMissionEnvironment(
       );
     }
   }
+  for (const objective of mission.objectives) {
+    if (objective.type !== 'scan') continue;
+    if (!environment.traceTerrain) {
+      throw new RangeError(`Scan objective ${objective.id} requires authoritative terrain sightlines.`);
+    }
+    if (objective.subjectStructureId === undefined) continue;
+    const initialVoxelCount = environment.structureVoxelCount?.(objective.subjectStructureId);
+    if (
+      !Number.isSafeInteger(initialVoxelCount) ||
+      initialVoxelCount === undefined ||
+      initialVoxelCount <= 0
+    ) {
+      throw new RangeError(
+        `Scan objective ${objective.id} references unknown or empty structure ${objective.subjectStructureId}.`,
+      );
+    }
+    if (!environment.structureContainsVoxel) {
+      throw new RangeError(`Scan objective ${objective.id} requires authoritative structure ownership.`);
+    }
+  }
 }
 
 function validateConfig(config: Readonly<MissionConfig>): void {
@@ -402,6 +609,24 @@ function objectiveCompleted(
     sequence,
     missionId,
     objectiveId,
+  };
+}
+
+function objectiveFailed(
+  missionId: string,
+  objectiveId: string,
+  tick: number,
+  sequence: number,
+): ObjectiveFailed {
+  return {
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'objective-failed',
+    eventId: `objective-failed-${tick}-${sequence}`,
+    tick,
+    sequence,
+    missionId,
+    objectiveId,
+    reason: 'subject-lost',
   };
 }
 

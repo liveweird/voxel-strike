@@ -208,6 +208,10 @@ export class SortieTerrain implements CombatEnvironment, ChunkGeometrySource {
     return this.#structureVoxelCounts.get(id);
   }
 
+  structureContainsVoxel(id: string, voxel: Readonly<VoxelCoordinate>): boolean {
+    return this.#structureIdByCell.get(coordinateKey(voxel)) === id;
+  }
+
   /** Removes one registered structure through the ordinary authoritative destruction pipeline. */
   destroyStructure(id: string): DestructionCommit {
     const cells = this.#structures.get(id);

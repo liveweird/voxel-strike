@@ -4,6 +4,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type {
   DestroyStructureObjective,
+  ScanObjective,
   ExplosiveSnapshot,
   ObjectiveProgress,
   SortieEvent,
@@ -27,6 +28,11 @@ interface TargetView {
 interface StructureTargetView {
   readonly element: HTMLElement;
   readonly objective: DestroyStructureObjective;
+}
+
+interface ScanTargetView {
+  readonly element: HTMLElement;
+  readonly objective: ScanObjective;
 }
 
 export type CargoPresentationStatus = 'carrying' | 'available' | 'collected' | 'lost';
@@ -104,6 +110,7 @@ export class TargetIndicators {
   readonly #views = new Map<string, TargetView>();
   readonly #infrastructureViews = new Map<string, HTMLElement>();
   readonly #structureViews = new Map<string, StructureTargetView>();
+  readonly #scanViews = new Map<string, ScanTargetView>();
   readonly #healthPolicy = new ThreatHealthBarPolicy();
 
   constructor(
@@ -115,6 +122,7 @@ export class TargetIndicators {
     this.#views.clear();
     this.#infrastructureViews.clear();
     this.#structureViews.clear();
+    this.#scanViews.clear();
     this.#healthPolicy.reset();
     this.container.replaceChildren();
     const cargoByCarrier = new Map(
@@ -208,6 +216,27 @@ export class TargetIndicators {
       marker.hidden = true;
       this.container.append(marker);
       this.#structureViews.set(objective.id, { element: marker, objective });
+    }
+    for (const objective of generated.mission.objectives) {
+      if (objective.type !== 'scan') continue;
+      const marker = document.createElement('span');
+      marker.className = 'scan-objective-indicator';
+      marker.dataset.scanObjectiveId = objective.id;
+      marker.dataset.scanState = 'out-of-range';
+      marker.dataset.visibleMarker = 'false';
+      marker.dataset.label = objective.label;
+      marker.dataset.worldPosition = [
+        objective.targetPosition.x,
+        objective.targetPosition.y,
+        objective.targetPosition.z,
+      ]
+        .map((coordinate) => coordinate.toFixed(3))
+        .join(',');
+      marker.setAttribute('role', 'img');
+      marker.setAttribute('aria-label', `${objective.label}, out of range`);
+      marker.hidden = true;
+      this.container.append(marker);
+      this.#scanViews.set(objective.id, { element: marker, objective });
     }
   }
 
@@ -355,6 +384,52 @@ export class TargetIndicators {
         status === 'complete' ? `${view.objective.label}, disabled` : `${view.objective.label}, ${percent}%`,
       );
       if (status === 'complete') {
+        view.element.hidden = true;
+        view.element.dataset.visibleMarker = 'false';
+        continue;
+      }
+      const point = view.objective.targetPosition;
+      const projected = Vector3.Project(
+        new Vector3(point.x, point.y, point.z),
+        Matrix.Identity(),
+        scene.getTransformMatrix(),
+        viewport,
+      );
+      if (projected.z < 0 || projected.z > 1) {
+        view.element.hidden = true;
+        view.element.dataset.visibleMarker = 'false';
+        continue;
+      }
+      const margin = 24;
+      const x = Math.min(
+        Math.max((projected.x * this.canvas.clientWidth) / width, margin),
+        Math.max(margin, this.canvas.clientWidth - margin),
+      );
+      const y = Math.min(
+        Math.max((projected.y * this.canvas.clientHeight) / height, margin),
+        Math.max(margin, this.canvas.clientHeight - margin),
+      );
+      view.element.hidden = false;
+      view.element.dataset.visibleMarker = 'true';
+      view.element.style.left = `${x}px`;
+      view.element.style.top = `${y}px`;
+    }
+    for (const [objectiveId, view] of this.#scanViews) {
+      const progress = objectives.find(({ id }) => id === objectiveId);
+      const state = progress?.scanState ?? 'out-of-range';
+      view.element.dataset.scanState = state;
+      const percent = Math.floor(
+        (100 * (progress?.interactionTicks ?? 0)) /
+          Math.max(1, progress?.requiredInteractionTicks ?? view.objective.requiredScanTicks),
+      );
+      view.element.dataset.scanProgress = String(percent);
+      view.element.setAttribute(
+        'aria-label',
+        state === 'scanning'
+          ? `${view.objective.label}, scanning ${percent}%`
+          : `${view.objective.label}, ${state.replaceAll('-', ' ')}`,
+      );
+      if (progress?.status === 'complete') {
         view.element.hidden = true;
         view.element.dataset.visibleMarker = 'false';
         continue;

@@ -732,6 +732,15 @@ kbd {
   border-style: solid;
   border-radius: 2px;
 }
+.aim-reticle[data-aim-target='scan'] {
+  --reticle-color: #b8fff0;
+}
+.aim-reticle[data-aim-target='scan']::before {
+  inset: 3px;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 2px;
+}
 .aim-reticle[data-aim-target='hostile'] {
   --reticle-color: #ff7061;
 }
@@ -763,6 +772,47 @@ kbd {
   letter-spacing: 0.06em;
   line-height: 1;
   text-shadow: none;
+}
+.aim-reticle[data-scan-state]::after {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  min-width: max-content;
+  padding: 2px 4px;
+  transform: translateX(-50%);
+  border: 1px solid currentcolor;
+  background: rgb(23 26 20 / 88%);
+  color: #b8fff0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-shadow: none;
+}
+.aim-reticle[data-scan-state='out-of-range']::after {
+  content: 'RECON OUT OF RANGE';
+}
+.aim-reticle[data-scan-state='unframed']::after {
+  content: 'FRAME SUBJECT';
+}
+.aim-reticle[data-scan-state='obstructed']::after {
+  color: #ffcc78;
+  content: 'SIGHTLINE BLOCKED';
+}
+.aim-reticle[data-scan-state='unstable']::after {
+  color: #ffcc78;
+  content: 'HOLD STEADY';
+}
+.aim-reticle[data-scan-state='ready']::after {
+  content: 'HOLD E TO SCAN';
+}
+.aim-reticle[data-scan-state='scanning']::after {
+  color: #b6efaf;
+  content: 'SCANNING';
+}
+.aim-reticle[data-scan-state='lost']::after {
+  color: #ff8a7a;
+  content: 'SUBJECT LOST';
 }
 .aim-reticle[data-cannon-feedback='clear']::after {
   border-style: solid;
@@ -1120,6 +1170,46 @@ kbd {
   background: rgb(23 26 20 / 85%);
   font-size: 9px;
   white-space: nowrap;
+}
+.scan-objective-indicator {
+  position: absolute;
+  width: 24px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #b8fff0;
+  color: #d7fff7;
+  filter: drop-shadow(0 0 3px rgb(22 18 10 / 90%));
+}
+.scan-objective-indicator::before {
+  position: absolute;
+  inset: 4px 7px;
+  border: 1px solid currentcolor;
+  content: '';
+}
+.scan-objective-indicator::after {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  padding: 1px 4px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: rgb(23 26 20 / 85%);
+  content: attr(data-label);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.scan-objective-indicator[data-scan-state='obstructed'],
+.scan-objective-indicator[data-scan-state='unstable'] {
+  border-color: #ffcc78;
+  color: #ffe0aa;
+}
+.scan-objective-indicator[data-scan-state='scanning'] {
+  border-color: #b6efaf;
+  color: #d6ffd1;
+}
+.scan-objective-indicator[data-scan-state='lost'] {
+  border-color: #ff8a7a;
+  color: #ffc0b8;
 }
 .target-indicator[data-threat-kind='scout'],
 .target-indicator[data-threat-kind='patrol'],

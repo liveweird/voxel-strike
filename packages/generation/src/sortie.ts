@@ -40,6 +40,7 @@ import { addSceneryFireOwnership } from './scenery-fire.js';
 import { addFieldObjective } from './field-objectives.js';
 import { addStructureObjective } from './structure-objectives.js';
 import { addRecoveryObjective } from './recovery-objectives.js';
+import { addReconObjective } from './recon-objectives.js';
 import {
   addInstallationOperations,
   installationOperationProtectedFootprints,
@@ -121,6 +122,7 @@ export const COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION = '1.67.0';
 export const FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.68.0';
 export const STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.69.0';
 export const RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.70.0';
+export const RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.71.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -195,6 +197,7 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+  RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -476,6 +479,7 @@ export function generateSortie(
           version === FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
           version === STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
           version === RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
+          version === RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
           version === LARGE_DESERT_FINE_GENERATOR_VERSION
         ? EXPLOSIVE_DESERT_PALETTE
         : version === BASE_FOREST_FINE_GENERATOR_VERSION ||
@@ -620,6 +624,8 @@ function generateSortieInternal(
       return generateStructureObjectivesDesertFineSortie(seed, materials);
     case RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION:
       return generateRecoveryObjectivesDesertFineSortie(seed, materials);
+    case RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION:
+      return generateReconObjectivesDesertFineSortie(seed, materials);
     case SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION:
       return generateSceneryFireForestFineSortie(seed, materials);
     case CARGO_DESERT_FINE_GENERATOR_VERSION:
@@ -1343,7 +1349,8 @@ type ExpandedGeneratorVersion =
   | typeof COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION
   | typeof FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION
   | typeof STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION
-  | typeof RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
+  | typeof RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION
+  | typeof RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
 
 export function isExpandedGenerator(version: SortieGeneratorVersion): version is ExpandedGeneratorVersion {
   return (
@@ -1390,6 +1397,7 @@ export function isExpandedGenerator(version: SortieGeneratorVersion): version is
     version === FIELD_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
     version === STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
     version === RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
+    version === RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION ||
     isAirfieldResponseGenerator(version)
   );
 }
@@ -1469,6 +1477,13 @@ export function isRecoveryObjectivesGenerator(
   version: SortieGeneratorVersion,
 ): version is typeof RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION {
   return version === RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
+}
+
+/** Identifies the Expanded Desert/Fine profile with photo or area reconnaissance. */
+export function isReconObjectivesGenerator(
+  version: SortieGeneratorVersion,
+): version is typeof RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION {
+  return version === RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION;
 }
 
 /** Identifies the exact Expanded Forest/Fine damage-triggered scenery-fire profile. */
@@ -2158,6 +2173,35 @@ function generateRecoveryObjectivesDesertFineSortie(
       source: {
         ...sortie.mission.source,
         generatorVersion: RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+      },
+    },
+  };
+}
+
+/** Replaces the appended combat assignment with seeded observation work and keeps named recovery. */
+function generateReconObjectivesDesertFineSortie(
+  seed: number,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const sortie =
+    (seed & 7) === 0
+      ? addRecoveryObjective(
+          addReconObjective(
+            generateAmmoDropDesertFineSortie(seed, materials, COUNTERMEASURES_DESERT_FINE_GENERATOR_VERSION),
+          ),
+        )
+      : generateRecoveryObjectivesDesertFineSortie(seed, materials);
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Reconnaissance-objective sortie requires a seeded base mission.');
+  }
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `desert-sortie-v171-${seed.toString(16).padStart(8, '0')}`,
+      source: {
+        ...sortie.mission.source,
+        generatorVersion: RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
       },
     },
   };

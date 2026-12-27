@@ -391,9 +391,9 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Expanded Desert Fine generator 1.70.0 and rules 1.31.0 select a named recovery at a validated installation pickup. Black-box assignments include a destructible wreck outside the rotor clearance.
   - All 51 reference sorties extracted. Chromium verified all three briefings and an off-center pilot pickup with confirmation after reload. Runtime tests restored a partially completed pilot evacuation through extraction. [Evidence](../docs/performance-results/2026-12-27-v061-recovery/README.md).
 
-- [ ] **6.56 Photo and area reconnaissance (VS-044, v0.62)**
-  - Define a scan objective, valid aim envelope and completion progress. Show clear, obstructed and captured states.
-  - Verify blocked sight, a valid scan through ordinary controls, loss of a required subject before capture, and replay during partial progress.
+- [x] **6.56 Photo and area reconnaissance (VS-044, v0.62)**
+  - Expanded Desert Fine generator 1.71.0 and rules 1.32.0 can assign one photo or three area observations. The briefing tracks valid framing, obstruction and captured progress through existing aim and interact controls.
+  - All 48 reference sorties reached extraction. Fixed-tick tests verified blocked sight, partial progress across interruptions and loss before capture. Runtime replay reproduced both partial acquisitions through extraction and a photo-subject failure after weapon damage. Chromium saved during photo acquisition, restored the earned ticks and completed the capture through ordinary controls. [Evidence](../docs/performance-results/2026-12-27-v062-reconnaissance/README.md).
 
 - [ ] **6.57 Hold a target through waves (VS-045, v0.63)**
   - Define the allied target and timer, bounded wave schedule, pursuers and defeat conditions. Show target health and remaining time.
