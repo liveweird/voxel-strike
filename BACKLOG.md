@@ -108,5 +108,5 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 The numbers are planning targets. Split larger batches into additional minor releases when needed, with compatible fixes in patch releases.
 
 - Keep continuous sloped surfaces (VS-017) parked pending coherent geometry and collision design.
-- Finish representative target-GPU workload and chunk-edge validation (VS-007), and run the desktop calibration session for flight, audio, controller and difficulty (VS-008).
+- The [v1.0 validation report](docs/performance-results/2026-12-27-v1-release-validation/README.md) records the current 1080p chunk-edge, traversal and live destruction measurements. Continue monitoring the measured frame spikes under VS-007 and run the desktop calibration session for flight, audio, controller and difficulty under VS-008.
 - Monitor the page-memory signal (VS-014). Dust retention has been evaluated and remains parked (VS-012). The [milestone checklist](tasks/todo.md) records verified gameplay and persistence work alongside outstanding acceptance checks.

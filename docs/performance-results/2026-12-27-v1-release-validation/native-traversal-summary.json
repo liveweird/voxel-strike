@@ -1,0 +1,958 @@
+[
+  {
+    "runtime": {
+      "gameVersion": "0.63.0",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0",
+      "logicalProcessors": 18,
+      "devicePixelRatio": 2,
+      "webGL": {
+        "majorVersion": 2,
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar",
+        "version": "WebGL 2.0"
+      },
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    "capturedAt": "2026-12-27T18:46:23.453Z",
+    "workload": {
+      "id": "expanded-terrain-traversal-v1",
+      "worldSize": {
+        "x": 256,
+        "y": 32,
+        "z": 256
+      },
+      "mode": "manual",
+      "version": "1.64.0",
+      "seed": 8,
+      "voxelSize": 0.25,
+      "stepPhysicalUnits": 0.4,
+      "viewHeight": 44,
+      "ambientOcclusion": false,
+      "blastRadius": 5.5,
+      "blastStrength": 1,
+      "maxDebris": 300,
+      "phases": [
+        {
+          "id": "warmup",
+          "frameCount": 60,
+          "from": {
+            "x": 24,
+            "y": 17,
+            "z": 24
+          },
+          "to": {
+            "x": 24,
+            "y": 17,
+            "z": 24
+          }
+        },
+        {
+          "id": "diagonal",
+          "frameCount": 520,
+          "from": {
+            "x": 24.4,
+            "y": 17,
+            "z": 24.4
+          },
+          "to": {
+            "x": 232,
+            "y": 17,
+            "z": 232
+          }
+        },
+        {
+          "id": "airfield-approach",
+          "frameCount": 82,
+          "from": {
+            "x": 231.7378048780488,
+            "y": 16.96951219512195,
+            "z": 231.60365853658536
+          },
+          "to": {
+            "x": 210.5,
+            "y": 14.5,
+            "z": 199.5
+          }
+        },
+        {
+          "id": "cold-first-blast",
+          "frameCount": 90,
+          "from": {
+            "x": 210.5,
+            "y": 14.5,
+            "z": 199.5
+          },
+          "to": {
+            "x": 210.5,
+            "y": 14.5,
+            "z": 199.5
+          },
+          "blast": {
+            "x": 210.5,
+            "y": 5.5,
+            "z": 199.5
+          }
+        },
+        {
+          "id": "travel-with-debris",
+          "frameCount": 193,
+          "from": {
+            "x": 210.38082901554404,
+            "y": 14.520077720207254,
+            "z": 199.10103626943004
+          },
+          "to": {
+            "x": 187.5,
+            "y": 18.375,
+            "z": 122.5
+          }
+        },
+        {
+          "id": "second-blast",
+          "frameCount": 90,
+          "from": {
+            "x": 187.5,
+            "y": 18.375,
+            "z": 122.5
+          },
+          "to": {
+            "x": 187.5,
+            "y": 18.375,
+            "z": 122.5
+          },
+          "blast": {
+            "x": 187.5,
+            "y": 9.375,
+            "z": 122.5
+          }
+        },
+        {
+          "id": "return-with-remote-debris",
+          "frameCount": 193,
+          "from": {
+            "x": 187.61917098445596,
+            "y": 18.354922279792746,
+            "z": 122.89896373056995
+          },
+          "to": {
+            "x": 210.5,
+            "y": 14.5,
+            "z": 199.5
+          }
+        },
+        {
+          "id": "settling",
+          "frameCount": 90,
+          "from": {
+            "x": 210.5,
+            "y": 14.5,
+            "z": 199.5
+          },
+          "to": {
+            "x": 210.5,
+            "y": 14.5,
+            "z": 199.5
+          }
+        }
+      ],
+      "totalFrames": 1318
+    },
+    "generationMs": 10491,
+    "initialAdmissionMs": 252,
+    "elapsedMs": 12119,
+    "frameMs": {
+      "p50": 8,
+      "p95": 13,
+      "p99": 17,
+      "max": 391,
+      "samples": 1318
+    },
+    "phases": [
+      {
+        "id": "warmup",
+        "frameMs": {
+          "p50": 8,
+          "p95": 10,
+          "p99": 391,
+          "samples": 59
+        },
+        "cpuMs": {
+          "p50": 2,
+          "p95": 3,
+          "p99": 29,
+          "samples": 60
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 1,
+          "samples": 60
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 1,
+          "samples": 60
+        },
+        "renderedFrames": 60,
+        "peakDebris": 0,
+        "peakActiveColliders": 0
+      },
+      {
+        "id": "diagonal",
+        "frameMs": {
+          "p50": 8,
+          "p95": 10,
+          "p99": 14,
+          "samples": 520
+        },
+        "cpuMs": {
+          "p50": 5,
+          "p95": 8,
+          "p99": 9,
+          "samples": 520
+        },
+        "residencyMs": {
+          "p50": 3,
+          "p95": 5,
+          "p99": 6,
+          "samples": 520
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 1,
+          "samples": 520
+        },
+        "renderedFrames": 520,
+        "peakDebris": 0,
+        "peakActiveColliders": 0
+      },
+      {
+        "id": "airfield-approach",
+        "frameMs": {
+          "p50": 8,
+          "p95": 13,
+          "p99": 18,
+          "samples": 82
+        },
+        "cpuMs": {
+          "p50": 4,
+          "p95": 9,
+          "p99": 11,
+          "samples": 82
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 5,
+          "p99": 7,
+          "samples": 82
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 1,
+          "samples": 82
+        },
+        "renderedFrames": 82,
+        "peakDebris": 0,
+        "peakActiveColliders": 0
+      },
+      {
+        "id": "cold-first-blast",
+        "frameMs": {
+          "p50": 8,
+          "p95": 16,
+          "p99": 61,
+          "samples": 90
+        },
+        "cpuMs": {
+          "p50": 4,
+          "p95": 10,
+          "p99": 53,
+          "samples": 90
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 2,
+          "p99": 9,
+          "samples": 90
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 3,
+          "samples": 90
+        },
+        "renderedFrames": 90,
+        "peakDebris": 150,
+        "peakActiveColliders": 14
+      },
+      {
+        "id": "travel-with-debris",
+        "frameMs": {
+          "p50": 9,
+          "p95": 12,
+          "p99": 15,
+          "samples": 193
+        },
+        "cpuMs": {
+          "p50": 6,
+          "p95": 10,
+          "p99": 11,
+          "samples": 193
+        },
+        "residencyMs": {
+          "p50": 1,
+          "p95": 5,
+          "p99": 6,
+          "samples": 193
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 1,
+          "samples": 193
+        },
+        "renderedFrames": 193,
+        "peakDebris": 150,
+        "peakActiveColliders": 30
+      },
+      {
+        "id": "second-blast",
+        "frameMs": {
+          "p50": 8,
+          "p95": 11,
+          "p99": 48,
+          "samples": 90
+        },
+        "cpuMs": {
+          "p50": 5,
+          "p95": 7,
+          "p99": 42,
+          "samples": 90
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 11,
+          "samples": 90
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 2,
+          "p99": 3,
+          "samples": 90
+        },
+        "renderedFrames": 90,
+        "peakDebris": 300,
+        "peakActiveColliders": 44
+      },
+      {
+        "id": "return-with-remote-debris",
+        "frameMs": {
+          "p50": 9,
+          "p95": 14,
+          "p99": 19,
+          "samples": 193
+        },
+        "cpuMs": {
+          "p50": 7,
+          "p95": 11,
+          "p99": 12,
+          "samples": 193
+        },
+        "residencyMs": {
+          "p50": 1,
+          "p95": 5,
+          "p99": 6,
+          "samples": 193
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 2,
+          "samples": 193
+        },
+        "renderedFrames": 193,
+        "peakDebris": 300,
+        "peakActiveColliders": 75
+      },
+      {
+        "id": "settling",
+        "frameMs": {
+          "p50": 9,
+          "p95": 16,
+          "p99": 17,
+          "samples": 90
+        },
+        "cpuMs": {
+          "p50": 7,
+          "p95": 9,
+          "p99": 9,
+          "samples": 90
+        },
+        "residencyMs": {
+          "p50": 1,
+          "p95": 2,
+          "p99": 4,
+          "samples": 90
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 2,
+          "samples": 90
+        },
+        "renderedFrames": 90,
+        "peakDebris": 300,
+        "peakActiveColliders": 78
+      }
+    ],
+    "initial": {
+      "renderVertices": 172224,
+      "renderTriangles": 86112,
+      "colliderVertices": 168572,
+      "colliderTriangles": 84286,
+      "activeColliderVertices": 0,
+      "activeColliderTriangles": 0,
+      "collisionGeometryBytes": 3034296,
+      "activeCollisionGeometryBytes": 0,
+      "residentMeshes": 189,
+      "activeColliders": 0,
+      "preparedCollisionBytes": 3034296,
+      "activeCollisionBytes": 0,
+      "renderBytes": 9300096,
+      "allocatedDebris": 0
+    },
+    "final": {
+      "renderVertices": 247680,
+      "renderTriangles": 123840,
+      "colliderVertices": 239808,
+      "colliderTriangles": 119904,
+      "activeColliderVertices": 30132,
+      "activeColliderTriangles": 15066,
+      "collisionGeometryBytes": 4316544,
+      "activeCollisionGeometryBytes": 542376,
+      "residentMeshes": 390,
+      "activeColliders": 78,
+      "preparedCollisionBytes": 4316544,
+      "activeCollisionBytes": 542376,
+      "renderBytes": 13374720,
+      "allocatedDebris": 300
+    },
+    "afterDebrisReset": {
+      "renderVertices": 235740,
+      "renderTriangles": 117870,
+      "colliderVertices": 228632,
+      "colliderTriangles": 114316,
+      "activeColliderVertices": 0,
+      "activeColliderTriangles": 0,
+      "collisionGeometryBytes": 4115376,
+      "activeCollisionGeometryBytes": 0,
+      "residentMeshes": 351,
+      "activeColliders": 0,
+      "preparedCollisionBytes": 4115376,
+      "activeCollisionBytes": 0,
+      "renderBytes": 12729960,
+      "allocatedDebris": 0
+    },
+    "disposed": {
+      "renderVertices": 0,
+      "renderTriangles": 0,
+      "colliderVertices": 0,
+      "colliderTriangles": 0,
+      "activeColliderVertices": 0,
+      "activeColliderTriangles": 0,
+      "collisionGeometryBytes": 0,
+      "activeCollisionGeometryBytes": 0,
+      "residentMeshes": 0,
+      "activeColliders": 0,
+      "preparedCollisionBytes": 0,
+      "activeCollisionBytes": 0,
+      "renderBytes": 0,
+      "allocatedDebris": 0
+    }
+  },
+  {
+    "runtime": {
+      "gameVersion": "0.63.0",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0",
+      "logicalProcessors": 18,
+      "devicePixelRatio": 2,
+      "webGL": {
+        "majorVersion": 2,
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar",
+        "version": "WebGL 2.0"
+      },
+      "resolution": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    "capturedAt": "2026-12-27T18:47:11.517Z",
+    "workload": {
+      "id": "large-terrain-traversal-v1",
+      "worldSize": {
+        "x": 512,
+        "y": 32,
+        "z": 512
+      },
+      "mode": "manual",
+      "version": "1.60.0",
+      "seed": 8,
+      "voxelSize": 0.5,
+      "stepPhysicalUnits": 0.4,
+      "viewHeight": 44,
+      "ambientOcclusion": false,
+      "blastRadius": 5.5,
+      "blastStrength": 1,
+      "maxDebris": 300,
+      "phases": [
+        {
+          "id": "warmup",
+          "frameCount": 60,
+          "from": {
+            "x": 24,
+            "y": 17,
+            "z": 24
+          },
+          "to": {
+            "x": 24,
+            "y": 17,
+            "z": 24
+          }
+        },
+        {
+          "id": "diagonal",
+          "frameCount": 1160,
+          "from": {
+            "x": 24.4,
+            "y": 17,
+            "z": 24.4
+          },
+          "to": {
+            "x": 488,
+            "y": 17,
+            "z": 488
+          }
+        },
+        {
+          "id": "airfield-approach",
+          "frameCount": 729,
+          "from": {
+            "x": 487.84156378600824,
+            "y": 17.00068587105624,
+            "z": 487.6001371742112
+          },
+          "to": {
+            "x": 372.5,
+            "y": 17.5,
+            "z": 196.5
+          }
+        },
+        {
+          "id": "cold-first-blast",
+          "frameCount": 90,
+          "from": {
+            "x": 372.5,
+            "y": 17.5,
+            "z": 196.5
+          },
+          "to": {
+            "x": 372.5,
+            "y": 17.5,
+            "z": 196.5
+          },
+          "blast": {
+            "x": 372.5,
+            "y": 8.5,
+            "z": 196.5
+          }
+        },
+        {
+          "id": "travel-with-debris",
+          "frameCount": 233,
+          "from": {
+            "x": 372.2510729613734,
+            "y": 17.495171673819744,
+            "z": 196.89914163090128
+          },
+          "to": {
+            "x": 314.5,
+            "y": 16.375,
+            "z": 289.5
+          }
+        },
+        {
+          "id": "second-blast",
+          "frameCount": 90,
+          "from": {
+            "x": 314.5,
+            "y": 16.375,
+            "z": 289.5
+          },
+          "to": {
+            "x": 314.5,
+            "y": 16.375,
+            "z": 289.5
+          },
+          "blast": {
+            "x": 314.5,
+            "y": 7.375,
+            "z": 289.5
+          }
+        },
+        {
+          "id": "return-with-remote-debris",
+          "frameCount": 233,
+          "from": {
+            "x": 314.7489270386266,
+            "y": 16.379828326180256,
+            "z": 289.1008583690987
+          },
+          "to": {
+            "x": 372.5,
+            "y": 17.5,
+            "z": 196.5
+          }
+        },
+        {
+          "id": "settling",
+          "frameCount": 90,
+          "from": {
+            "x": 372.5,
+            "y": 17.5,
+            "z": 196.5
+          },
+          "to": {
+            "x": 372.5,
+            "y": 17.5,
+            "z": 196.5
+          }
+        }
+      ],
+      "totalFrames": 2685
+    },
+    "generationMs": 3757,
+    "initialAdmissionMs": 62,
+    "elapsedMs": 22958,
+    "frameMs": {
+      "p50": 8,
+      "p95": 9,
+      "p99": 10,
+      "max": 287,
+      "samples": 2685
+    },
+    "phases": [
+      {
+        "id": "warmup",
+        "frameMs": {
+          "p50": 8,
+          "p95": 10,
+          "p99": 231,
+          "samples": 59
+        },
+        "cpuMs": {
+          "p50": 1,
+          "p95": 2,
+          "p99": 8,
+          "samples": 60
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 3,
+          "samples": 60
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 0,
+          "p99": 1,
+          "samples": 60
+        },
+        "renderedFrames": 60,
+        "peakDebris": 0,
+        "peakActiveColliders": 0
+      },
+      {
+        "id": "diagonal",
+        "frameMs": {
+          "p50": 8,
+          "p95": 10,
+          "p99": 11,
+          "samples": 1160
+        },
+        "cpuMs": {
+          "p50": 2,
+          "p95": 6,
+          "p99": 8,
+          "samples": 1160
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 5,
+          "p99": 6,
+          "samples": 1160
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 1,
+          "samples": 1160
+        },
+        "renderedFrames": 1160,
+        "peakDebris": 0,
+        "peakActiveColliders": 0
+      },
+      {
+        "id": "airfield-approach",
+        "frameMs": {
+          "p50": 8,
+          "p95": 10,
+          "p99": 10,
+          "samples": 729
+        },
+        "cpuMs": {
+          "p50": 2,
+          "p95": 6,
+          "p99": 8,
+          "samples": 729
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 5,
+          "p99": 6,
+          "samples": 729
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 1,
+          "samples": 729
+        },
+        "renderedFrames": 729,
+        "peakDebris": 0,
+        "peakActiveColliders": 0
+      },
+      {
+        "id": "cold-first-blast",
+        "frameMs": {
+          "p50": 8,
+          "p95": 9,
+          "p99": 28,
+          "samples": 90
+        },
+        "cpuMs": {
+          "p50": 3,
+          "p95": 5,
+          "p99": 22,
+          "samples": 90
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 3,
+          "samples": 90
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "samples": 90
+        },
+        "renderedFrames": 90,
+        "peakDebris": 150,
+        "peakActiveColliders": 5
+      },
+      {
+        "id": "travel-with-debris",
+        "frameMs": {
+          "p50": 8,
+          "p95": 9,
+          "p99": 10,
+          "samples": 233
+        },
+        "cpuMs": {
+          "p50": 3,
+          "p95": 6,
+          "p99": 7,
+          "samples": 233
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 4,
+          "p99": 5,
+          "samples": 233
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "samples": 233
+        },
+        "renderedFrames": 233,
+        "peakDebris": 150,
+        "peakActiveColliders": 8
+      },
+      {
+        "id": "second-blast",
+        "frameMs": {
+          "p50": 8,
+          "p95": 9,
+          "p99": 20,
+          "samples": 90
+        },
+        "cpuMs": {
+          "p50": 3,
+          "p95": 5,
+          "p99": 16,
+          "samples": 90
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 2,
+          "samples": 90
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "samples": 90
+        },
+        "renderedFrames": 90,
+        "peakDebris": 300,
+        "peakActiveColliders": 12
+      },
+      {
+        "id": "return-with-remote-debris",
+        "frameMs": {
+          "p50": 8,
+          "p95": 9,
+          "p99": 10,
+          "samples": 233
+        },
+        "cpuMs": {
+          "p50": 3,
+          "p95": 6,
+          "p99": 7,
+          "samples": 233
+        },
+        "residencyMs": {
+          "p50": 0,
+          "p95": 4,
+          "p99": 5,
+          "samples": 233
+        },
+        "physicsMs": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 2,
+          "samples": 233
+        },
+        "renderedFrames": 233,
+        "peakDebris": 300,
+        "peakActiveColliders": 18
+      },
+      {
+        "id": "settling",
+        "frameMs": {
+          "p50": 8,
+          "p95": 9,
+          "p99": 10,
+          "samples": 90
+        },
+        "cpuMs": {
+          "p50": 3,
+          "p95": 4,
+          "p99": 5,
+          "samples": 90
+        },
+        "residencyMs": {
+          "p50": 1,
+          "p95": 1,
+          "p99": 1,
+          "samples": 90
+        },
+        "physicsMs": {
+          "p50": 0,
+          "p95": 1,
+          "p99": 1,
+          "samples": 90
+        },
+        "renderedFrames": 90,
+        "peakDebris": 300,
+        "peakActiveColliders": 18
+      }
+    ],
+    "initial": {
+      "renderVertices": 50848,
+      "renderTriangles": 25424,
+      "colliderVertices": 49332,
+      "colliderTriangles": 24666,
+      "activeColliderVertices": 0,
+      "activeColliderTriangles": 0,
+      "collisionGeometryBytes": 887976,
+      "activeCollisionGeometryBytes": 0,
+      "residentMeshes": 56,
+      "activeColliders": 0,
+      "preparedCollisionBytes": 887976,
+      "activeCollisionBytes": 0,
+      "renderBytes": 2745792,
+      "allocatedDebris": 0
+    },
+    "final": {
+      "renderVertices": 132508,
+      "renderTriangles": 66254,
+      "colliderVertices": 124996,
+      "colliderTriangles": 62498,
+      "activeColliderVertices": 8732,
+      "activeColliderTriangles": 4366,
+      "collisionGeometryBytes": 2249928,
+      "activeCollisionGeometryBytes": 157176,
+      "residentMeshes": 162,
+      "activeColliders": 18,
+      "preparedCollisionBytes": 2249928,
+      "activeCollisionBytes": 157176,
+      "renderBytes": 7155432,
+      "allocatedDebris": 300
+    },
+    "afterDebrisReset": {
+      "renderVertices": 127544,
+      "renderTriangles": 63772,
+      "colliderVertices": 120344,
+      "colliderTriangles": 60172,
+      "activeColliderVertices": 0,
+      "activeColliderTriangles": 0,
+      "collisionGeometryBytes": 2166192,
+      "activeCollisionGeometryBytes": 0,
+      "residentMeshes": 154,
+      "activeColliders": 0,
+      "preparedCollisionBytes": 2166192,
+      "activeCollisionBytes": 0,
+      "renderBytes": 6887376,
+      "allocatedDebris": 0
+    },
+    "disposed": {
+      "renderVertices": 0,
+      "renderTriangles": 0,
+      "colliderVertices": 0,
+      "colliderTriangles": 0,
+      "activeColliderVertices": 0,
+      "activeColliderTriangles": 0,
+      "collisionGeometryBytes": 0,
+      "activeCollisionGeometryBytes": 0,
+      "residentMeshes": 0,
+      "activeColliders": 0,
+      "preparedCollisionBytes": 0,
+      "activeCollisionBytes": 0,
+      "renderBytes": 0,
+      "allocatedDebris": 0
+    }
+  }
+]
