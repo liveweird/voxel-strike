@@ -4,7 +4,9 @@ An isometric tactical helicopter game in a fully destructible voxel world. Fly s
 
 ![Seed 42 in Voxel Strike, with the Longbow player miniature, hostile Hind and air-target lock cue](docs/gameplay/miniature-results/v022/fine-gamepad-air-lock.png)
 
-[v0.22.0 preview](https://github.com/liveweird/voxel-strike/releases/tag/v0.22.0), captured during its ordinary-control production Chromium air-combat scenario. The [v0.24.0 preview](https://github.com/liveweird/voxel-strike/releases/tag/v0.24.0) includes the complete military miniature roster and strategic mission family. Browse all [playable previews](https://github.com/liveweird/voxel-strike/releases).
+[v0.22.0 preview](https://github.com/liveweird/voxel-strike/releases/tag/v0.22.0), captured during its ordinary-control production Chromium air-combat scenario.
+
+Download the static archive and its SHA-256 checksum, extract it, and follow `RUN.md` to play with Docker Compose. [Stable release v1.0.0](https://github.com/liveweird/voxel-strike/releases/tag/v1.0.0)
 
 ## Development
 
@@ -16,7 +18,7 @@ docker compose up --build -d
 
 Open [http://localhost:5173](http://localhost:5173) in your browser. The server binds to the local machine. The browser uses its graphics hardware for interactive rendering.
 
-Run the checked production build locally with `docker compose --profile production up --build --wait production` and open [http://localhost:4173](http://localhost:4173). The production image serves the static game through pinned unprivileged NGINX. [Published previews](https://github.com/liveweird/voxel-strike/releases) include verified static archives, a standalone Compose service and run instructions.
+Run the checked production build locally with `docker compose --profile production up --build --wait production` and open [http://localhost:4173](http://localhost:4173). The production image serves the static game through pinned unprivileged NGINX.
 
 ## Play a sortie
 

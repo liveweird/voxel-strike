@@ -4,9 +4,13 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
 ### Added
 
+- First stable single-player release. Fly seeded sorties across destructible desert and forest battlefields, complete field assignments, and extract. Portable replays preserve the original generator, rules and difficulty.
 - The original Voxel Strike code and procedural assets are available under the MIT License. The release archive includes the first-party license alongside the runtime dependency notices.
+- The static download includes the prebuilt game, training and benchmark, a standalone Compose runner, and a SHA-256 checksum.
 
 ## [0.63.0] - 2026-12-27
 
@@ -738,7 +742,9 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v0.60.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v1.0.0...master
+[1.0.0]: https://github.com/liveweird/voxel-strike/releases/tag/v1.0.0
+[0.63.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.63.0
 [0.60.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.60.0
 [0.59.1]: https://github.com/liveweird/voxel-strike/releases/tag/v0.59.1
 [0.59.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.59.0

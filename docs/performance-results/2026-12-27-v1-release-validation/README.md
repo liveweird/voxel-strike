@@ -1,6 +1,6 @@
 # v1.0 release validation
 
-Milestone 7.1 validation uses the published `v0.63.0` preview at `bf851fa0e14215da651b30b388d71170bce58a30` as its baseline. The milestone remains open pending stable release acceptance.
+Milestone 7.1 validation uses the published `v0.63.0` preview at `bf851fa0e14215da651b30b388d71170bce58a30` as its baseline. Human desktop calibration remains open at the first stable release.
 
 ## Production and compatibility
 
@@ -49,4 +49,4 @@ The human desktop session still needs recorded results for physical controller a
 
 ## Stable package
 
-After the outstanding gates clear, synchronize the six package manifests and changelog for `1.0.0`. Run the full checks for the candidate commit and verify its own independent static builds and extracted runner before a stable release. [Production release workflow](../../production-release.md)
+The stable download pairs the archive built from the `v1.0.0` tag with its SHA-256 checksum. The archive embeds the source revision and contains the MIT license, dependency notices, and a standalone Compose runner. The release checks verify the synchronized manifests and changelog, independent static builds and extracted runner. [Production release workflow](../../production-release.md) · [Stable download](https://github.com/liveweird/voxel-strike/releases/tag/v1.0.0)

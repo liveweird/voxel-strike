@@ -103,7 +103,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | v0.61   | Completed: POW and pilot rescue, crash-site equipment salvage in Expanded Desert Fine (VS-043). |
 | v0.62   | Completed: photo and area reconnaissance in Expanded Desert Fine (VS-044). |
 | v0.63   | Timed defense and enemy waves (VS-045). |
-| v1.0    | Stable single-player release after milestone acceptance checks.                                                                                                              |
+| v1.0    | Stable single-player release. Human desktop calibration remains tracked in VS-008.                                                                                            |
 
 The numbers are planning targets. Split larger batches into additional minor releases when needed, with compatible fixes in patch releases.
 
