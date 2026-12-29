@@ -49,7 +49,7 @@ import { connectControllerCalibration } from './controller-preferences';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { selectAirAimTarget } from './air-targeting';
-import { enemyHelicopterVariant } from './aerial-threat-view';
+import { enemyHelicopterName, enemyHelicopterVariant } from './aerial-threat-view';
 import {
   cycleMissileMode,
   missileLocked,
@@ -121,7 +121,7 @@ import {
 } from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { loadApacheAsset } from './models/apache-asset';
-import type { HindAsset } from './models/hind-asset';
+import type { EnemyHelicopterAsset, EnemyHelicopterAssetVariant } from './models/enemy-helicopter-asset';
 import { loadUazAsset } from './models/uaz-asset';
 import { TacticalMap } from './tactical-map';
 import { TacticalMapOverview, isTacticalMapOverviewShortcut } from './tactical-map-overview';
@@ -273,8 +273,9 @@ let aerialIds: ReadonlySet<string> = new Set();
 let lockedAirThreatId: string | undefined;
 let visuals: SortieVisuals | undefined;
 let combatEffects: CombatEffects | undefined;
-// Keep a failed template unavailable for the lifetime of the scene as well.
-let hindTemplate: HindAsset | Promise<HindAsset | undefined> | null | undefined;
+type EnemyTemplate = EnemyHelicopterAsset | Promise<EnemyHelicopterAsset | undefined>;
+// Keep failed templates unavailable for the lifetime of the scene as well.
+const enemyTemplates = new Map<EnemyHelicopterAssetVariant, EnemyTemplate | null>();
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
 let paused = false;
@@ -383,42 +384,41 @@ function clearUnloadedLocalSave(): void {
   exportLocalRecord.hidden = true;
 }
 
-function prepareHindAsset(
-  sortie: SortiePresentation,
-): HindAsset | Promise<HindAsset | undefined> | undefined {
-  if (
-    disposed ||
-    !sortie.combat.threats?.some(({ aerial }) => aerial !== undefined) ||
-    enemyHelicopterVariant(sortie.mission.seed) !== 'mi-24'
-  ) {
-    return undefined;
-  }
-  if (hindTemplate === undefined) {
-    loading.textContent = AIRCRAFT_LOADING_MESSAGE;
-    hindTemplate = import('./models/hind-asset')
-      .then(({ loadHindAsset }) => (disposed ? undefined : loadHindAsset(scene)))
-      .then((asset) => {
-        if (!asset) return undefined;
-        if (disposed) {
-          asset.dispose();
-          return undefined;
-        }
-        hindTemplate = asset;
-        return asset;
-      })
-      .catch((error: unknown) => {
-        if (!disposed) console.warn('Using the procedural Hind because its GLB could not load.', error);
-        hindTemplate = null;
+function prepareEnemyHelicopterAsset(sortie: SortiePresentation): EnemyTemplate | undefined {
+  if (disposed || !sortie.combat.threats?.some(({ aerial }) => aerial !== undefined)) return undefined;
+  const variant = enemyHelicopterVariant(sortie.mission.seed);
+  if (variant === 'ka-50') return undefined;
+  const cached = enemyTemplates.get(variant);
+  if (cached !== undefined) return cached ?? undefined;
+
+  loading.textContent = AIRCRAFT_LOADING_MESSAGE;
+  const template = import('./models/enemy-helicopter-asset')
+    .then(({ loadEnemyHelicopterAsset }) => (disposed ? undefined : loadEnemyHelicopterAsset(scene, variant)))
+    .then((asset) => {
+      if (!asset) return undefined;
+      if (disposed) {
+        asset.dispose();
         return undefined;
-      });
-  }
-  return hindTemplate ?? undefined;
+      }
+      enemyTemplates.set(variant, asset);
+      return asset;
+    })
+    .catch((error: unknown) => {
+      if (!disposed) {
+        const name = enemyHelicopterName(sortie.mission.seed);
+        console.warn(`Using the procedural ${name} because its GLB could not load.`, error);
+        enemyTemplates.set(variant, null);
+      }
+      return undefined;
+    });
+  enemyTemplates.set(variant, template);
+  return template;
 }
 
 async function deploySortie(descriptor: SortieRuntimeDescriptor, enableAutosave = true): Promise<void> {
   if (restoring || disposed) return;
   const next = createSortieRuntimeFromDescriptor(descriptor);
-  const template = prepareHindAsset(next.generated);
+  const template = prepareEnemyHelicopterAsset(next.generated);
   const waitingForAsset = template instanceof Promise;
   if (waitingForAsset) {
     beginRuntimeLoad(AIRCRAFT_LOADING_MESSAGE);
@@ -440,7 +440,7 @@ async function deploySortie(descriptor: SortieRuntimeDescriptor, enableAutosave 
   if (!paused) queueSave(true);
 }
 
-function installRuntime(next: SortieRuntime, hindAsset?: HindAsset): void {
+function installRuntime(next: SortieRuntime, enemyHelicopterAsset?: EnemyHelicopterAsset): void {
   resetAimFeedback();
   controls.clear();
   controls.resetControllerActivity();
@@ -503,7 +503,7 @@ function installRuntime(next: SortieRuntime, hindAsset?: HindAsset): void {
   );
   syncTerrainResidency(true);
   waterView = createWaterView(scene, generated.waterBodies ?? [], generated.mission.biome);
-  visuals = createSortieVisuals(scene, shadows, generated, uazAsset, hindAsset);
+  visuals = createSortieVisuals(scene, shadows, generated, uazAsset, enemyHelicopterAsset);
   combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
   mapOverview.close();
@@ -1351,7 +1351,7 @@ async function importSave(file: File): Promise<void> {
   try {
     const value: unknown = JSON.parse(await file.text());
     const restored = await restoreSortieAsync(value, restoreProgress, abort.signal);
-    const asset = await prepareHindAsset(restored.generated);
+    const asset = await prepareEnemyHelicopterAsset(restored.generated);
     if (disposed) return;
     autosaveEnabled = true;
     rejectedLinkIssue = undefined;
@@ -1666,7 +1666,7 @@ try {
     const savedDescriptor = sortieDescriptorFromSave(saved);
     if (sortieLink.issue || matchesSortieLink(sortieLink, savedDescriptor)) {
       const restored = await restoreSortieAsync(saved, restoreProgress, abort.signal);
-      const asset = await prepareHindAsset(restored.generated);
+      const asset = await prepareEnemyHelicopterAsset(restored.generated);
       if (!disposed) {
         installRuntime(restored, asset);
         loaded = true;
@@ -1701,7 +1701,7 @@ if (!disposed && !loaded) {
     showSaveStatus('error', 'Autosave paused');
   }
   const next = createSortieRuntimeFromDescriptor(requestedDescriptor);
-  const asset = await prepareHindAsset(next.generated);
+  const asset = await prepareEnemyHelicopterAsset(next.generated);
   if (!disposed) installRuntime(next, asset);
 }
 if (!disposed) {
@@ -1839,7 +1839,10 @@ function dispose(): void {
   apacheAsset?.dispose();
   instrumentation?.dispose();
   ambientOcclusion.dispose();
-  if (hindTemplate && !(hindTemplate instanceof Promise)) hindTemplate.dispose();
+  for (const template of enemyTemplates.values()) {
+    if (template && !(template instanceof Promise)) template.dispose();
+  }
+  enemyTemplates.clear();
   uazAsset?.dispose();
   scene.dispose();
   engine.dispose();

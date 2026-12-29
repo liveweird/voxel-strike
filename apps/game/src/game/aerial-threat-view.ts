@@ -7,7 +7,7 @@ import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import type { AirfieldResponseSnapshot, ThreatDefinition } from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
 import { createEnemyHelicopterModel, type EnemyHelicopterVariant } from './models/enemy-helicopters';
-import type { HindAsset } from './models/hind-asset';
+import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
 
 const CRASH_SECONDS = 1.3;
 const WRECK_CLEARANCE = 1.1;
@@ -52,12 +52,12 @@ export function createAerialThreatView(
   threat: ThreatDefinition,
   seed: number,
   surfaceHeight: (x: number, z: number) => number | undefined,
-  hindAsset?: HindAsset,
+  asset?: EnemyHelicopterAsset,
 ): AerialThreatView {
   const variant = enemyHelicopterVariant(seed);
   const model =
-    variant === 'mi-24' && hindAsset
-      ? hindAsset.instantiate(threat.id)
+    asset?.variant === variant
+      ? asset.instantiate(threat.id)
       : createEnemyHelicopterModel(scene, threat.id, variant);
   const { root, body, weaponAnchor } = model;
   root.position.set(threat.position.x, threat.position.y, threat.position.z);

@@ -23,7 +23,7 @@ import { isMissileProjectile } from './missile-targeting';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { createScoutVehicle } from './models/scout-vehicles';
 import type { UazAsset } from './models/uaz-asset';
-import type { HindAsset } from './models/hind-asset';
+import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
 import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
 import { createGroundThreatView, type GroundThreatView } from './ground-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION, type EquipmentPresentation } from './equipment-presentation';
@@ -140,7 +140,7 @@ export function createSortieVisuals(
   shadows: ShadowGenerator,
   generated: SortiePresentation,
   uazAsset?: UazAsset,
-  hindAsset?: HindAsset,
+  enemyHelicopterAsset?: EnemyHelicopterAsset,
 ): SortieVisuals {
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
@@ -185,7 +185,7 @@ export function createSortieVisuals(
         threat,
         generated.mission.seed,
         (x, z) => surfaceHeight(generated.world, x, z),
-        hindAsset,
+        enemyHelicopterAsset,
       );
       for (const mesh of view.shadowMeshes) registerShadow(mesh);
       aerialThreats.set(threat.id, view);

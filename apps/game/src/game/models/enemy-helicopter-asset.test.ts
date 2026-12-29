@@ -9,20 +9,27 @@ import type { ThreatDefinition } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 
 import { createAerialThreatView } from '../aerial-threat-view.js';
+import { loadEnemyHelicopterAsset } from './enemy-helicopter-asset.js';
 import { createEnemyHelicopterModel } from './enemy-helicopters.js';
-import { loadHindAsset } from './hind-asset.js';
 
-const bytes = () => readFile(new URL('../../assets/models/mi-24.glb', import.meta.url));
+const cases = [
+  { variant: 'mi-24', seed: 42, rotorBlurs: ['mi24-main-rotor-blur', 'mi24-tail-rotor-blur'] },
+  { variant: 'mi-28', seed: 43, rotorBlurs: ['mi28-main-rotor-blur', 'mi28-tail-rotor-blur'] },
+] as const;
 
-describe('Mi-24 GLB', () => {
-  it('matches the procedural Hind bounds, pivots, muzzle and casters in its animated sortie pose', async () => {
+describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
+  const bytes = () => readFile(new URL(`../../assets/models/${variant}.glb`, import.meta.url));
+
+  it('matches the procedural bounds, pivots, muzzle and casters in its animated sortie pose', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     try {
-      const asset = await loadHindAsset(scene, await bytes());
-      const original = createEnemyHelicopterModel(scene, 'original', 'mi-24');
+      const asset = await loadEnemyHelicopterAsset(scene, variant, await bytes());
+      const original = createEnemyHelicopterModel(scene, 'original', variant);
       const imported = asset.instantiate('imported');
+      expect(asset.variant).toBe(variant);
+      expect(imported.variant).toBe(variant);
       const normalize = (mesh: Mesh) => mesh.name.replace(/^enemy-(original|imported)-/, '');
       expect(imported.opaqueShadowMeshes.map(normalize).sort()).toEqual(
         original.opaqueShadowMeshes.map(normalize).sort(),
@@ -39,11 +46,19 @@ describe('Mi-24 GLB', () => {
           model.body.rotation.set(0.13, 0, -0.28);
           model.animateRotors(delta);
         }
-        expectVector(absolute(imported.mainRotors[0]!), absolute(original.mainRotors[0]!));
-        expectVector(absolute(imported.tailRotor!), absolute(original.tailRotor!));
+        expect(imported.mainRotors).toHaveLength(original.mainRotors.length);
+        for (const [index, rotor] of imported.mainRotors.entries()) {
+          const originalRotor = original.mainRotors[index]!;
+          expectVector(absolute(rotor), absolute(originalRotor));
+          expect(rotor.rotation.y).toBeCloseTo(originalRotor.rotation.y);
+        }
+        if (original.tailRotor) {
+          expectVector(absolute(imported.tailRotor!), absolute(original.tailRotor));
+          expect(imported.tailRotor?.rotation.x).toBeCloseTo(original.tailRotor.rotation.x);
+        } else {
+          expect(imported.tailRotor).toBeNull();
+        }
         expectVector(absolute(imported.weaponAnchor), absolute(original.weaponAnchor));
-        expect(imported.mainRotors[0]?.rotation.y).toBeCloseTo(original.mainRotors[0]!.rotation.y);
-        expect(imported.tailRotor?.rotation.x).toBeCloseTo(original.tailRotor!.rotation.x);
         const [min, max] = bounds(original.opaqueShadowMeshes);
         const [importedMin, importedMax] = bounds(imported.opaqueShadowMeshes);
         expectVector(importedMin, min);
@@ -80,17 +95,18 @@ describe('Mi-24 GLB', () => {
       impact: new StandardMaterial('impact', scene),
     };
     try {
-      const asset = await loadHindAsset(scene, await bytes());
-      const first = createAerialThreatView(scene, materials, threat, 42, () => 1, asset);
+      const asset = await loadEnemyHelicopterAsset(scene, variant, await bytes());
+      const first = createAerialThreatView(scene, materials, threat, seed, () => 1, asset);
       const second = createAerialThreatView(
         scene,
         materials,
         { ...threat, id: 'squadmate' },
-        42,
+        seed,
         () => 1,
         asset,
       );
-      const original = createAerialThreatView(scene, materials, { ...threat, id: 'original' }, 42, () => 1);
+      const original = createAerialThreatView(scene, materials, { ...threat, id: 'original' }, seed, () => 1);
+      expect(scene.getNodeByName('enemy-imported-root-asset')).not.toBeNull();
       const snapshot = {
         ...threat,
         position: { ...threat.position, x: 9, y: 8 },
@@ -99,13 +115,13 @@ describe('Mi-24 GLB', () => {
       };
       for (const view of [first, second, original]) view.update(snapshot, 0.06, 0.06, 0);
       expectVector(first.muzzlePointAt(snapshot.position), original.muzzlePointAt(snapshot.position));
-      const blur = scene.getMeshByName('enemy-imported-mi24-main-rotor-blur');
-      const secondBlur = scene.getMeshByName('enemy-squadmate-mi24-main-rotor-blur');
-      expect(blur?.isEnabled()).toBe(true);
+      const firstBlurs = rotorBlurs.map((name) => scene.getMeshByName(`enemy-imported-${name}`));
+      const secondBlurs = rotorBlurs.map((name) => scene.getMeshByName(`enemy-squadmate-${name}`));
+      expect(firstBlurs.map((mesh) => mesh?.isEnabled())).toEqual([true, true]);
       first.markDestroyed();
       first.update({ ...snapshot, armor: 0 }, 0, 0, 0);
-      expect(blur?.isEnabled()).toBe(false);
-      expect(secondBlur?.isEnabled()).toBe(true);
+      expect(firstBlurs.map((mesh) => mesh?.isEnabled())).toEqual([false, false]);
+      expect(secondBlurs.map((mesh) => mesh?.isEnabled())).toEqual([true, true]);
       expect(first.shadowMeshes.every((mesh) => mesh.material === materials.burned)).toBe(true);
       expect(second.shadowMeshes.every((mesh) => mesh.material !== materials.burned)).toBe(true);
       first.dispose();

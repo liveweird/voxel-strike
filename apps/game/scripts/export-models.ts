@@ -39,15 +39,17 @@ await exportModel(
   },
   aircraftOptions,
 );
-await exportModel(
-  'mi-24',
-  (scene) => {
-    scene.useRightHandedSystem = true;
-    createEnemyHelicopterModel(scene, 'mi24', 'mi-24');
-    convertAircraftMaterials(scene);
-  },
-  aircraftOptions,
-);
+for (const variant of ['mi-24', 'mi-28'] as const) {
+  await exportModel(
+    variant,
+    (scene) => {
+      scene.useRightHandedSystem = true;
+      createEnemyHelicopterModel(scene, variant.replace('-', ''), variant);
+      convertAircraftMaterials(scene);
+    },
+    aircraftOptions,
+  );
+}
 
 function convertAircraftMaterials(scene: Scene): void {
   for (const standard of scene.materials.filter((material) => material instanceof StandardMaterial)) {

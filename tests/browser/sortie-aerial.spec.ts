@@ -4,13 +4,11 @@ import { isCanvasPoint, movementKeys, parsePosition, pauseFlightClock, updateKey
 import { installMockGamepad, setGamepad } from './gamepad-fixture';
 
 const hindGlb = /\/mi-24(?:-[^/]+)?\.glb$/;
+const enemyHelicopterGlb = /\/(mi-24|mi-28|ka-50)(?:-[^/]+)?\.glb$/;
 
 test('loads the Hind only for a sortie with a Hind and reuses it on restart', async ({ page }) => {
   test.setTimeout(150_000);
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    if (hindGlb.test(new URL(request.url()).pathname)) requests.push(request.url());
-  });
+  const requests = observeEnemyHelicopterRequests(page);
   await page.goto('/?seed=42&difficulty=relaxed&generator=1.6.0&rules=1.4.0');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
   await expect(page.locator('#air-key')).toBeHidden();
@@ -48,13 +46,28 @@ test('loads the Hind only for a sortie with a Hind and reuses it on restart', as
   await expect(page.locator('#pause-dialog')).toBeHidden();
   await expect(page.locator('#game')).toBeFocused();
   await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter');
-  expect(requests).toHaveLength(1);
+  expect(requests).toEqual(['mi-24']);
+
+  const seed = page.getByLabel('Sortie seed', { exact: true });
+  const deploy = page.getByRole('button', { name: 'Deploy', exact: true });
+  await seed.fill('43');
+  await deploy.click();
+  await expect(page.locator('.target-indicator[title="Mi-28 Havoc"]')).toHaveAttribute(
+    'data-threat-kind',
+    'helicopter',
+  );
+  expect(requests).toEqual(['mi-24', 'mi-28']);
+
+  await seed.fill('42');
+  await deploy.click();
+  await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter');
+  expect(requests).toEqual(['mi-24', 'mi-28']);
 });
 
 test('keeps the sortie playable when the Hind GLB is invalid', async ({ page }) => {
   test.setTimeout(90_000);
   const fallback = page.waitForEvent('console', {
-    predicate: (message) => message.type() === 'warning' && message.text().includes('procedural Hind'),
+    predicate: (message) => message.type() === 'warning' && message.text().includes('procedural Mi-24 Hind'),
     timeout: 60_000,
   });
   await page.route(hindGlb, (route) => route.fulfill({ contentType: 'model/gltf-binary', body: 'invalid' }));
@@ -69,38 +82,38 @@ test('keeps the sortie playable when the Hind GLB is invalid', async ({ page }) 
   await expect(page.locator('#pause-dialog')).toBeVisible();
 });
 
-for (const [seed, generator, title] of [
-  [42, '1.8.0', 'Mi-24 Hind'],
-  [8, '1.9.0', 'Ka-50'],
+for (const [seed, generator, title, asset] of [
+  [42, '1.8.0', 'Mi-24 Hind', 'mi-24'],
+  [43, '1.8.0', 'Mi-28 Havoc', 'mi-28'],
+  [8, '1.9.0', 'Ka-50', undefined],
 ] as const) {
   test(`follows and destroys the airborne ${title} with pointer and gamepad aim in ${generator}`, async ({
     page,
   }, testInfo) => {
     test.setTimeout(180_000);
     const errors: string[] = [];
-    const hindRequests: string[] = [];
-    page.on('request', (request) => {
-      if (hindGlb.test(new URL(request.url()).pathname)) hindRequests.push(request.url());
-    });
+    const requests = observeEnemyHelicopterRequests(page);
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-      if (message.type() === 'error' || message.text().includes('Using the procedural Hind')) {
+      if (message.type() === 'error' || message.text().includes(`Using the procedural ${title}`)) {
         errors.push(message.text());
       }
     });
-    const hindAsset =
-      seed === 42
-        ? page.waitForResponse((response) => hindGlb.test(new URL(response.url()).pathname))
-        : undefined;
+    const modelResponse = asset
+      ? page.waitForResponse(
+          (response) => enemyHelicopterGlb.exec(new URL(response.url()).pathname)?.[1] === asset,
+        )
+      : undefined;
     await installMockGamepad(page);
     await page.clock.install();
     await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=${generator}&rules=1.5.0&perf=1`);
     await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
-    if (hindAsset) {
-      const response = await hindAsset;
+    if (modelResponse) {
+      const response = await modelResponse;
       expect(response.ok()).toBe(true);
       expect((await response.body()).toString('ascii', 0, 4)).toBe('glTF');
     }
+    expect(requests).toEqual(asset ? [asset] : []);
     await expect(page.locator('#air-key')).toBeVisible();
     const missionPanel = await page.locator('.mission-panel').boundingBox();
     const tacticalMap = await page.locator('.tactical-map').boundingBox();
@@ -203,9 +216,18 @@ for (const [seed, generator, title] of [
     await expect(aircraft).toBeHidden();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     expect((await readPausedEffects(page)).activeWrecks).toBe(0);
-    expect(hindRequests).toHaveLength(seed === 42 ? 2 : 0);
+    expect(requests).toEqual(asset ? [asset, asset] : []);
     expect(errors).toEqual([]);
   });
+}
+
+function observeEnemyHelicopterRequests(page: Page): string[] {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const variant = enemyHelicopterGlb.exec(new URL(request.url()).pathname)?.[1];
+    if (variant) requests.push(variant);
+  });
+  return requests;
 }
 
 async function readPausedEffects(page: Page): Promise<{ activeWrecks: number }> {

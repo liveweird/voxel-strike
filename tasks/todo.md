@@ -422,6 +422,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Request the Hind template only if the generated sortie includes a Hind. Verify that a legacy sortie makes no request and deployment and restart share one load. Exercise a failed load and a tab switch while deployment is waiting for the model.
   - Chromium verified zero Hind requests in generator 1.6.0 with seed 42, then one request on deployment that was reused after restart. A hidden tab paused at the end of loading, and a corrupt file fell back to the procedural aircraft.
 
+- [x] **6.63 Editable Havoc model**
+  - Load the Mi-28 GLB in Havoc sorties. Compare animated bounds, rotor pivots, shadows and muzzle alignment against the original. Verify on-demand loading when switching variants, combat damage and an exact wreck reload.
+  - The 143,088-byte export is reproducible and passed rig and wreck parity tests. Chromium switched from Hind to Havoc and back with one download per variant. Seed 43 completed the Havoc engagement, crash and exact reload.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
