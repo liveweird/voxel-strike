@@ -39,6 +39,8 @@ import {
 import { addScaled, directionBetween, distanceBetween, intersectSegmentSphere } from './intersections.js';
 import {
   activeRelayTarget,
+  GUIDED_AMMO_KEYS,
+  missileAmmoResource,
   MISSILE_LOCK_TICKS,
   RELAY_HIT_RADIUS,
   resolveMissileTargetPosition,
@@ -78,6 +80,7 @@ import {
 } from './weapons.js';
 
 const RESOURCE_KEYS = ['armor', 'fuelTicks', 'cannonAmmo', 'rockets'] as const;
+const RESUPPLY_RESOURCE_KEYS = [...RESOURCE_KEYS, ...GUIDED_AMMO_KEYS] as const;
 const MAX_ACTORS = 1_024;
 const MAX_COMBAT_DISTANCE = 4_096;
 const MAX_COMBAT_TICKS = 216_000;
@@ -96,7 +99,7 @@ export function createCombatSession(
   environment: CombatEnvironment,
   config: Readonly<CombatConfig> = DEFAULT_COMBAT_CONFIG,
 ): CombatSession {
-  validateDefinition(definition);
+  validateDefinition(definition, config);
   const preparedRoadRoutes = (definition.roadRoutes ?? []).map((route) =>
     prepareRoadConvoyRoute(route, environment),
   );
@@ -444,9 +447,13 @@ function processRocketLaunch(
   config: Readonly<CombatConfig>,
   emit: EventEmitter,
 ): void {
+  if (!command.input.flight.fireSecondary) return;
+  const targeting = state.missileTargeting;
+  const ammoResource = missileAmmoResource(state.resources, targeting?.mode ?? 'rocket');
+  const ammo = state.resources[ammoResource];
   if (
-    !command.input.flight.fireSecondary ||
-    state.resources.rockets <= 0 ||
+    ammo === undefined ||
+    ammo <= 0 ||
     command.tick < state.rocketReadyAtTick ||
     state.projectiles.filter(({ ownerId }) => ownerId === state.flight.playerId).length >=
       config.rocket.activeLimit
@@ -454,7 +461,6 @@ function processRocketLaunch(
     return;
   }
   const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
-  const targeting = state.missileTargeting;
   const guided = targeting !== undefined && targeting.mode !== 'rocket';
   const target = guided ? targeting.target : null;
   if (guided && (!target || targeting.acquiredTicks < MISSILE_LOCK_TICKS)) return;
@@ -490,7 +496,7 @@ function processRocketLaunch(
         }
       : {}),
   });
-  state.resources.rockets -= 1;
+  state.resources[ammoResource] = ammo - 1;
   state.rocketReadyAtTick = command.tick + config.rocket.cooldownTicks;
   emit(
     {
@@ -959,8 +965,11 @@ function processSupplies(
     supply.interactionTicks = stable ? supply.interactionTicks + 1 : 0;
     if (supply.interactionTicks < supply.requiredInteractionTicks) continue;
     supply.collected = true;
-    for (const key of RESOURCE_KEYS) {
-      state.resources[key] = Math.min(capacities[key], state.resources[key] + (supply.resources[key] ?? 0));
+    for (const key of RESUPPLY_RESOURCE_KEYS) {
+      const current = state.resources[key];
+      const capacity = capacities[key];
+      if (current === undefined || capacity === undefined) continue;
+      state.resources[key] = Math.min(capacity, current + (supply.resources[key] ?? 0));
     }
     replenishCountermeasures(state, supply.id, config);
     emit({ type: 'supply-collected', supplyId: supply.id });
@@ -1107,11 +1116,19 @@ function validateCountermeasureCommand(command: SortieCommand, config: Readonly<
   }
 }
 
-function validateDefinition(definition: CombatDefinition): void {
-  for (const key of RESOURCE_KEYS) {
+function validateDefinition(definition: CombatDefinition, config: Readonly<CombatConfig>): void {
+  const hasGuidedAmmo = GUIDED_AMMO_KEYS.some(
+    (key) => definition.resources[key] !== undefined || definition.resourceCapacities[key] !== undefined,
+  );
+  if (hasGuidedAmmo && !config.missileTargeting) {
+    throw new RangeError('Separate missile stocks require missile targeting combat tuning.');
+  }
+  for (const key of hasGuidedAmmo ? RESUPPLY_RESOURCE_KEYS : RESOURCE_KEYS) {
     const value = definition.resources[key];
     const capacity = definition.resourceCapacities[key];
     if (
+      value === undefined ||
+      capacity === undefined ||
       !Number.isSafeInteger(value) ||
       value < 0 ||
       value > MAX_RESOURCE ||
@@ -1207,6 +1224,9 @@ function validateDefinition(definition: CombatDefinition): void {
     for (const value of Object.values(supply.resources))
       if (!Number.isSafeInteger(value) || value < 0 || value > MAX_RESOURCE)
         throw new RangeError(`Supply ${supply.id} resources must be nonnegative bounded safe integers.`);
+    if (!hasGuidedAmmo && GUIDED_AMMO_KEYS.some((key) => supply.resources[key] !== undefined)) {
+      throw new RangeError(`Supply ${supply.id} guided ammunition requires separate missile stocks.`);
+    }
   }
   for (const cargo of definition.cargoDrops ?? []) {
     if (!validateContract('StableId', cargo.carrierId)) {
@@ -2047,12 +2067,17 @@ function validateAerialConfig(config: NonNullable<CombatConfig['aerial']>): void
 }
 
 function cloneResources(resources: Readonly<PlayerResources>): PlayerResources {
-  return {
+  const clone: PlayerResources = {
     armor: resources.armor,
     fuelTicks: resources.fuelTicks,
     cannonAmmo: resources.cannonAmmo,
     rockets: resources.rockets,
   };
+  for (const key of GUIDED_AMMO_KEYS) {
+    const value = resources[key];
+    if (value !== undefined) clone[key] = value;
+  }
+  return clone;
 }
 
 function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {

@@ -194,7 +194,6 @@ const hostileLockWarning = getElement('hostile-lock-warning');
 const missileWeaponStatus = getElement('missile-weapon-status');
 const missileMode = getElement('missile-mode');
 const missileAimState = getElement('missile-aim-state');
-const rocketLabel = getElement('rocket-label');
 const missileHints = document.querySelectorAll<HTMLElement>('[data-missile-hint]');
 const legacyWeaponHints = document.querySelectorAll<HTMLElement>('[data-legacy-weapon-hint]');
 const countermeasureHints = document.querySelectorAll<HTMLElement>('[data-countermeasure-hint]');
@@ -832,12 +831,14 @@ function syncTerrainResidency(initial = false): void {
 function updateHud(nowMs: number): void {
   const { combat } = current;
   const ammoDrop = combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION ? combat.ammoDrop : undefined;
+  const selectedMode = missileTargetingOf(current)?.mode;
   const resourceAdvisory = selectResourceAdvisory(generated.combat, {
     status: current.status,
     flightPosition: combat.flight.position,
     resources: combat.resources,
     supplies: combat.supplies,
     ...(ammoDrop === undefined ? {} : { ammoDrop, tick: combat.tick }),
+    ...(selectedMode === undefined ? {} : { missileMode: selectedMode }),
   });
   hud.update(
     generated,
@@ -908,9 +909,9 @@ function updateCountermeasureHud(): void {
 function updateMissileHud(): void {
   const targeting = missileTargetingOf(current);
   const supported = targeting !== undefined;
+  missileMode.classList.toggle('visually-hidden', current.combat.resources.airToAirMissiles !== undefined);
   if (missileWeaponStatus.hidden === supported) {
     missileWeaponStatus.hidden = !supported;
-    rocketLabel.textContent = supported ? 'Missiles' : 'Rockets';
     canvas.setAttribute(
       'aria-label',
       supported
@@ -1326,6 +1327,14 @@ function finishSortie(): void {
   getElement('debrief-fuel').textContent = `${Math.ceil(resources.fuelTicks / SIMULATION_TICKS_PER_SECOND)}s`;
   getElement('debrief-cannon').textContent = String(resources.cannonAmmo);
   getElement('debrief-rockets').textContent = String(resources.rockets);
+  const sharedMissileStock = missileTargetingOf(current) && resources.airToAirMissiles === undefined;
+  getElement('debrief-rocket-label').textContent = sharedMissileStock
+    ? 'Missiles remaining'
+    : 'Rockets remaining';
+  getElement('debrief-air-to-air-row').hidden = resources.airToAirMissiles === undefined;
+  getElement('debrief-air-to-ground-row').hidden = resources.airToGroundMissiles === undefined;
+  getElement('debrief-air-to-air').textContent = String(resources.airToAirMissiles ?? '');
+  getElement('debrief-air-to-ground').textContent = String(resources.airToGroundMissiles ?? '');
   getElement('debrief-threats').textContent =
     `${threats.filter(({ armor }) => armor === 0).length}/${threats.length}`;
   getElement('debrief-terrain').textContent = String(runtime.removedVoxels);

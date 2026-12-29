@@ -519,11 +519,17 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["armor", "fuelTicks", "cannonAmmo", "rockets"],
+      "dependentRequired": {
+        "airToAirMissiles": ["airToGroundMissiles"],
+        "airToGroundMissiles": ["airToAirMissiles"]
+      },
       "properties": {
         "armor": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "fuelTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "cannonAmmo": { "$ref": "#/$defs/NonnegativeSafeInteger" },
-        "rockets": { "$ref": "#/$defs/NonnegativeSafeInteger" }
+        "rockets": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "airToAirMissiles": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "airToGroundMissiles": { "$ref": "#/$defs/NonnegativeSafeInteger" }
       }
     },
     "ThreatSnapshot": {

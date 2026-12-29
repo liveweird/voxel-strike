@@ -22,13 +22,21 @@ The cockpit advisory highlights one low resource in priority order. Armor at or 
 
 ## Helicopter missiles
 
-New deployments use rules 1.34.0. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**. All three modes draw from the same ammunition stock and use the existing supply pickups.
+New deployments use independent ammunition stocks under rules 1.35.0. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**.
 
 | Mode | Aim and launch |
 | --- | --- |
 | Unguided air-to-ground rocket | Fires immediately along the aim line and explodes on impact. |
 | Guided air-to-air | Hold aim over an enemy helicopter to acquire it. |
 | Guided air-to-ground | Hold aim over a ground threat or a marked destructible structure to acquire it. |
+
+| Difficulty | Guided air-to-air | Guided air-to-ground | Unguided rockets | Cannon rounds |
+| --- | ---: | ---: | ---: | ---: |
+| Relaxed | 8 | 12 | 32 | 640 |
+| Standard | 7 | 10 | 28 | 480 |
+| Veteran | 6 | 8 | 24 | 360 |
+
+Firing spends one round from the selected stock. Ground ammunition caches replenish up to one guided air-to-air missile, two guided air-to-ground missiles and six rockets. Parachute crates replenish cannon rounds and rockets. Published rules 1.34.0 retain the shared missile stock for exact replay.
 
 Guided acquisition takes one second of flight time with a clear sightline. The brackets tighten during acquisition and change shape with a confirmation tone when the missile is ready. Moving the reticle far enough away or losing sight of the target drops the lock. A launched missile follows its assigned target while the pilot can aim elsewhere.
 

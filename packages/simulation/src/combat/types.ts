@@ -194,7 +194,9 @@ export interface CargoDropDefinition {
   readonly supplyId: StableId;
   readonly radius: number;
   readonly interactionTicks: number;
-  readonly resources: Readonly<Partial<PlayerResources>>;
+  readonly resources: Readonly<
+    Partial<Pick<PlayerResources, 'armor' | 'fuelTicks' | 'cannonAmmo' | 'rockets'>>
+  >;
   readonly excludedAreas: readonly Readonly<{
     position: Readonly<WorldVector3>;
     radius: number;

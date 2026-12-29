@@ -58,6 +58,40 @@ describe('resource guidance', () => {
     });
   });
 
+  it('guides to a cache with the selected guided stock while keeping survival resources ahead of it', () => {
+    const stocks = { airToAirMissiles: 7, airToGroundMissiles: 10 };
+    const definition = {
+      ...definitions,
+      resourceCapacities: { ...capacities, ...stocks },
+      supplies: [
+        { id: 'near', resources: { rockets: 6, airToGroundMissiles: 2 } },
+        { id: 'far', resources: { armor: 20, airToAirMissiles: 1 } },
+      ],
+    };
+    const airToAirLow = {
+      ...state({ ...stocks, airToAirMissiles: 1 }),
+      missileMode: 'guided-a2a' as const,
+    };
+    expect(selectResourceAdvisory(definition, airToAirLow)).toMatchObject({
+      resource: 'airToAirMissiles',
+      message: 'Low guided A2A stock · Supply',
+      supply: { id: 'far' },
+    });
+    expect(selectResourceAdvisory(definition, { ...airToAirLow, missileMode: 'guided-a2g' })).toBeUndefined();
+    expect(
+      selectResourceAdvisory(definition, {
+        ...airToAirLow,
+        resources: { ...airToAirLow.resources, armor: 30 },
+      })?.resource,
+    ).toBe('armor');
+  });
+
+  it('routes a shared legacy loadout to rocket supplies even when a guided mode is selected', () => {
+    expect(
+      selectResourceAdvisory(definitions, { ...state({ rockets: 1 }), missileMode: 'guided-a2g' }),
+    ).toMatchObject({ resource: 'rockets', supply: { id: 'near' } });
+  });
+
   it('reports unavailable when all capable caches are consumed or legacy definitions have none', () => {
     const consumed = state(
       { fuelTicks: 3_600 },

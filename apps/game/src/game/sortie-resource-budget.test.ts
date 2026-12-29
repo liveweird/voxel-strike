@@ -1,9 +1,10 @@
 import { DESERT_DETAIL_FINE_GENERATOR_VERSION, generateSortie } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
-import { applySortieResourceBudget } from './sortie-resource-budget.js';
+import { applyMissileAmmunition, applySortieResourceBudget } from './sortie-resource-budget.js';
 import {
   CALIBRATED_DIFFICULTY_SORTIE_RULES_VERSION,
+  currentSortieDescriptor,
   latestSortieDescriptor,
   resolveSortieRules,
 } from './sortie-rules.js';
@@ -49,5 +50,33 @@ describe('versioned sortie resource budget', () => {
     expect(() => applySortieResourceBudget({ ...generated, supplies: [] }, budget)).toThrow(
       'Resource budget references missing generated supply supply-forward.',
     );
+  });
+
+  it('outfits the launch aircraft and authored ammunition caches with independent stocks', () => {
+    const generated = generateSortie(2, DESERT_DETAIL_FINE_GENERATOR_VERSION).combat;
+    const rules = resolveSortieRules(currentSortieDescriptor(2));
+    const effective = applyMissileAmmunition(
+      applySortieResourceBudget(generated, rules.resourceBudget),
+      rules.missileAmmunition!,
+    );
+    const loadout = { cannonAmmo: 480, rockets: 28, airToAirMissiles: 7, airToGroundMissiles: 10 };
+    expect(effective.resources).toEqual({ armor: 100, fuelTicks: 10_800, ...loadout });
+    expect(effective.resourceCapacities).toEqual({ armor: 100, fuelTicks: 14_400, ...loadout });
+    expect(effective.supplies).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'supply-forward',
+          resources: {
+            armor: 20,
+            fuelTicks: 1_800,
+            cannonAmmo: 50,
+            rockets: 6,
+            airToAirMissiles: 1,
+            airToGroundMissiles: 2,
+          },
+        }),
+      ]),
+    );
+    expect(generated.resources.airToGroundMissiles).toBeUndefined();
   });
 });

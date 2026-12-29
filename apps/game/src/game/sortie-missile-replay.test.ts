@@ -49,59 +49,76 @@ function targeting(runtime: SortieRuntime) {
 }
 
 describe('seeded missile replays', () => {
-  it('resumes a partial ground lock and launches exactly the same missile', () => {
-    const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(42, 'relaxed'));
-    const aerialIds = new Set(
-      runtime.generated.combat.threats?.filter(({ aerial }) => aerial).map(({ id }) => id),
-    );
-    const nearestGroundThreat = [...runtime.snapshot.combat.threats]
-      .filter(({ id, armor }) => armor > 0 && !aerialIds.has(id))
-      .sort((left, right) => {
-        const { position } = runtime.snapshot.combat.flight;
-        const distance = (target: WorldVector3) => Math.hypot(target.x - position.x, target.z - position.z);
-        return distance(left.position) - distance(right.position);
-      })[0]!;
-    let input: SortieInput = IDLE;
-    while (targeting(runtime).acquiredTicks < 20 && runtime.snapshot.combat.tick < 600) {
-      const target = runtime.snapshot.combat.threats.find(({ id }) => id === nearestGroundThreat.id)!;
-      const acquired = targeting(runtime).acquiredTicks > 0;
-      input = {
-        ...IDLE,
-        flight: { ...IDLE.flight, move: acquired ? IDLE.flight.move : moveToward(runtime, target.position) },
-        missileMode: 'guided-a2g',
-        missileAimPoint: target.position,
-      };
-      step(runtime, input);
-    }
-    expect(targeting(runtime)).toMatchObject({ targetId: nearestGroundThreat.id, acquiredTicks: 20 });
-    const saved = runtime.getSave(SAVE_TIME);
-    assertContract('SortieSave', saved);
-    const restored = restoreSortie(saved);
-    expect(restored.snapshot).toEqual(runtime.snapshot);
-    const initialAmmo = runtime.snapshot.combat.resources.rockets;
-    let launched = false;
-    const fire = { ...input, flight: { ...input.flight, fireSecondary: true } };
-    for (let tick = 0; tick < targeting(runtime).requiredTicks && !launched; tick += 1) {
-      const frame = step(runtime, fire);
-      expect(step(restored, fire)).toEqual(frame);
-      launched = frame.events.some(
-        (event) => event.type === 'weapon-fired' && event.weapon === 'air-to-ground-missile',
+  it.each([
+    ['1.34.0', 'rockets'],
+    ['1.35.0', 'airToGroundMissiles'],
+  ] as const)(
+    'resumes a partial ground lock and spends %s ammunition from %s',
+    (rulesVersion, ammunition) => {
+      const runtime = createSortieRuntimeFromDescriptor({
+        ...currentSortieDescriptor(42, 'relaxed'),
+        rulesVersion,
+      });
+      const aerialIds = new Set(
+        runtime.generated.combat.threats?.filter(({ aerial }) => aerial).map(({ id }) => id),
       );
-    }
-    expect(launched).toBe(true);
-    expect(runtime.snapshot.combat.resources.rockets).toBe(initialAmmo - 1);
-    expect(runtime.snapshot.combat.projectiles).toContainEqual(
-      expect.objectContaining({
-        kind: 'air-to-ground-missile',
-        ownerId: runtime.snapshot.combat.flight.playerId,
-      }),
-    );
-    expect(restored.getSave(SAVE_TIME)).toEqual(runtime.getSave(SAVE_TIME));
-    const inFlight = restoreSortie(runtime.getSave(SAVE_TIME));
-    expect(inFlight.snapshot).toEqual(runtime.snapshot);
-    expect(step(inFlight, IDLE)).toEqual(step(runtime, IDLE));
-    expect(targeting(runtime).targetId).toBeNull();
-  });
+      const nearestGroundThreat = [...runtime.snapshot.combat.threats]
+        .filter(({ id, armor }) => armor > 0 && !aerialIds.has(id))
+        .sort((left, right) => {
+          const { position } = runtime.snapshot.combat.flight;
+          const distance = (target: WorldVector3) => Math.hypot(target.x - position.x, target.z - position.z);
+          return distance(left.position) - distance(right.position);
+        })[0]!;
+      let input: SortieInput = IDLE;
+      while (targeting(runtime).acquiredTicks < 20 && runtime.snapshot.combat.tick < 600) {
+        const target = runtime.snapshot.combat.threats.find(({ id }) => id === nearestGroundThreat.id)!;
+        const acquired = targeting(runtime).acquiredTicks > 0;
+        input = {
+          ...IDLE,
+          flight: {
+            ...IDLE.flight,
+            move: acquired ? IDLE.flight.move : moveToward(runtime, target.position),
+          },
+          missileMode: 'guided-a2g',
+          missileAimPoint: target.position,
+        };
+        step(runtime, input);
+      }
+      expect(targeting(runtime)).toMatchObject({ targetId: nearestGroundThreat.id, acquiredTicks: 20 });
+      const saved = runtime.getSave(SAVE_TIME);
+      assertContract('SortieSave', saved);
+      const restored = restoreSortie(saved);
+      expect(restored.snapshot).toEqual(runtime.snapshot);
+      const initialStocks = runtime.snapshot.combat.resources;
+      let launched = false;
+      const fire = { ...input, flight: { ...input.flight, fireSecondary: true } };
+      for (let tick = 0; tick < targeting(runtime).requiredTicks && !launched; tick += 1) {
+        const frame = step(runtime, fire);
+        expect(step(restored, fire)).toEqual(frame);
+        launched = frame.events.some(
+          (event) => event.type === 'weapon-fired' && event.weapon === 'air-to-ground-missile',
+        );
+      }
+      expect(launched).toBe(true);
+      expect(runtime.snapshot.combat.resources).toMatchObject({
+        [ammunition]: initialStocks[ammunition]! - 1,
+        ...(ammunition === 'airToGroundMissiles'
+          ? { rockets: initialStocks.rockets, airToAirMissiles: initialStocks.airToAirMissiles }
+          : {}),
+      });
+      expect(runtime.snapshot.combat.projectiles).toContainEqual(
+        expect.objectContaining({
+          kind: 'air-to-ground-missile',
+          ownerId: runtime.snapshot.combat.flight.playerId,
+        }),
+      );
+      expect(restored.getSave(SAVE_TIME)).toEqual(runtime.getSave(SAVE_TIME));
+      const inFlight = restoreSortie(runtime.getSave(SAVE_TIME));
+      expect(inFlight.snapshot).toEqual(runtime.snapshot);
+      expect(step(inFlight, IDLE)).toEqual(step(runtime, IDLE));
+      expect(targeting(runtime).targetId).toBeNull();
+    },
+  );
 
   it('brings a hostile helicopter to the allied relay and resolves both attack types', () => {
     const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(41, 'relaxed', '1.72.0'));

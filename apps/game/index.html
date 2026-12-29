@@ -116,14 +116,10 @@
           <div class="meter fuel"><span id="fuel-bar"></span></div>
           <strong id="fuel" data-resource-fuel="0">—</strong>
         </div>
-        <dl class="stock">
+        <dl id="aircraft-stock" class="stock">
           <div>
             <dt>Cannon</dt>
             <dd id="cannon-ammo" data-resource-cannon="0">—</dd>
-          </div>
-          <div>
-            <dt id="rocket-label">Rockets</dt>
-            <dd id="rockets" data-resource-rockets="0">—</dd>
           </div>
           <div id="countermeasure-stock" hidden>
             <dt>Flares</dt>
@@ -133,9 +129,21 @@
             <dt>Clearance</dt>
             <dd id="clearance">—</dd>
           </div>
-          <div>
+          <div id="speed-stock">
             <dt>Speed</dt>
             <dd id="speed" data-flight-speed="0">—</dd>
+          </div>
+          <div id="rocket-stock" data-missile-stock="rocket">
+            <dt id="rocket-label">Rockets</dt>
+            <dd id="rockets" data-resource-rockets="0">—</dd>
+          </div>
+          <div id="air-to-air-stock" data-missile-stock="guided-a2a" hidden>
+            <dt>Guided A2A</dt>
+            <dd id="air-to-air-missiles">—</dd>
+          </div>
+          <div id="air-to-ground-stock" data-missile-stock="guided-a2g" hidden>
+            <dt>Guided A2G</dt>
+            <dd id="air-to-ground-missiles">—</dd>
           </div>
         </dl>
         <p id="missile-weapon-status" hidden>
@@ -433,8 +441,16 @@
               <dd id="debrief-cannon">—</dd>
             </div>
             <div>
-              <dt>Rockets remaining</dt>
+              <dt id="debrief-rocket-label">Rockets remaining</dt>
               <dd id="debrief-rockets">—</dd>
+            </div>
+            <div id="debrief-air-to-air-row" hidden>
+              <dt>Guided A2A remaining</dt>
+              <dd id="debrief-air-to-air">—</dd>
+            </div>
+            <div id="debrief-air-to-ground-row" hidden>
+              <dt>Guided A2G remaining</dt>
+              <dd id="debrief-air-to-ground">—</dd>
             </div>
             <div>
               <dt>Threats disabled</dt>

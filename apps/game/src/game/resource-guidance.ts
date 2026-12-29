@@ -1,18 +1,21 @@
 import {
   SIMULATION_TICKS_PER_SECOND,
   type AmmoDropSnapshot,
+  type MissileMode,
   type PlayerResources,
   type SupplySnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
+import { missileAmmoResource, type MissileAmmoResource } from '@voxel-strike/simulation';
 
-export type LowResource = 'armor' | 'fuelTicks' | 'cannonAmmo' | 'rockets';
+export type LowResource = 'armor' | 'fuelTicks' | 'cannonAmmo' | MissileAmmoResource;
 
 export const RESOURCE_ADVISORY_THRESHOLDS = Object.freeze({
   armorCapacityPercent: 30,
   fuelSeconds: 60,
   cannonCapacityPercent: 10,
   rockets: 2,
+  guidedMissiles: 1,
 });
 
 export interface ResourceGuidanceDefinition {
@@ -38,6 +41,7 @@ export interface ResourceGuidanceState {
   readonly supplies: readonly Readonly<SupplySnapshot>[];
   readonly tick?: number;
   readonly ammoDrop?: Readonly<AmmoDropSnapshot>;
+  readonly missileMode?: MissileMode;
 }
 
 export interface ResourceAdvisory {
@@ -53,24 +57,29 @@ export interface ResourceAdvisory {
     | undefined;
 }
 
-const PRIORITY: readonly LowResource[] = ['armor', 'fuelTicks', 'cannonAmmo', 'rockets'];
+const PRIORITY: readonly LowResource[] = ['armor', 'fuelTicks', 'cannonAmmo'];
 const LABELS: Readonly<Record<LowResource, string>> = {
   armor: 'armor',
   fuelTicks: 'fuel',
   cannonAmmo: 'cannon',
   rockets: 'rockets',
+  airToAirMissiles: 'guided A2A stock',
+  airToGroundMissiles: 'guided A2G stock',
 };
 
 /**
  * Select one actionable low-resource warning. Thresholds are inclusive and priority is
- * armor, fuel, cannon, then rockets. Definitions are optional for published legacy sorties.
+ * armor, fuel, cannon, then the selected missile stock.
  */
 export function selectResourceAdvisory(
   definition: ResourceGuidanceDefinition,
   state: ResourceGuidanceState,
 ): ResourceAdvisory | undefined {
   if (state.status !== 'active') return undefined;
-  const resource = PRIORITY.find((candidate) => isLow(candidate, definition, state));
+  const selectedStock = missileAmmoResource(state.resources, state.missileMode ?? 'rocket');
+  const resource =
+    PRIORITY.find((candidate) => isLow(candidate, definition, state)) ??
+    (isLow(selectedStock, definition, state) ? selectedStock : undefined);
   if (resource === undefined) return undefined;
 
   const definitions = new Map([
@@ -164,5 +173,8 @@ function isLow(
       );
     case 'rockets':
       return resources.rockets <= RESOURCE_ADVISORY_THRESHOLDS.rockets;
+    case 'airToAirMissiles':
+    case 'airToGroundMissiles':
+      return (resources[resource] ?? Infinity) <= RESOURCE_ADVISORY_THRESHOLDS.guidedMissiles;
   }
 }

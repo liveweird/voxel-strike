@@ -1,4 +1,10 @@
-import { SIMULATION_TICKS_PER_SECOND, type SortieCommand, type WorldVector3 } from '@voxel-strike/contracts';
+import {
+  SIMULATION_TICKS_PER_SECOND,
+  type MissileMode,
+  type PlayerResources,
+  type SortieCommand,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
 
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MissileTarget } from './types.js';
@@ -10,6 +16,19 @@ export const RELAY_HIT_RADIUS = 1.25;
 export const MISSILE_ACQUIRE_TOLERANCE = 2;
 export const MISSILE_RETAIN_TOLERANCE = 4;
 export const MISSILE_MAX_LOCK_RANGE = 70;
+
+export const GUIDED_AMMO_KEYS = ['airToAirMissiles', 'airToGroundMissiles'] as const;
+export type MissileAmmoResource = 'rockets' | (typeof GUIDED_AMMO_KEYS)[number];
+
+/** Earlier sortie loadouts draw every missile mode from their rocket stock. */
+export function missileAmmoResource(
+  resources: Readonly<PlayerResources>,
+  mode: MissileMode,
+): MissileAmmoResource {
+  if (mode === 'guided-a2a' && resources.airToAirMissiles !== undefined) return 'airToAirMissiles';
+  if (mode === 'guided-a2g' && resources.airToGroundMissiles !== undefined) return 'airToGroundMissiles';
+  return 'rockets';
+}
 
 export function updateMissileTargeting(
   state: CombatState,

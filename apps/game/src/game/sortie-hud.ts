@@ -15,6 +15,7 @@ import {
   structureObjectivePresentation,
 } from './waypoint-presentation';
 import type { ResourceAdvisory } from './resource-guidance';
+import { missileTargetingOf } from './missile-targeting';
 
 const CAMERA_DIRECTIONS = [
   'forward',
@@ -196,7 +197,13 @@ export class SortieHud {
   readonly #armor = getElement('armor');
   readonly #fuel = getElement('fuel');
   readonly #cannon = getElement('cannon-ammo');
+  readonly #stock = getElement('aircraft-stock');
+  readonly #rocketLabel = getElement('rocket-label');
   readonly #rockets = getElement('rockets');
+  readonly #airToAirStock = getElement('air-to-air-stock');
+  readonly #airToGroundStock = getElement('air-to-ground-stock');
+  readonly #airToAirMissiles = getElement('air-to-air-missiles');
+  readonly #airToGroundMissiles = getElement('air-to-ground-missiles');
   readonly #speed = getElement('speed');
   readonly #position = getElement('position');
   readonly #clearance = getElement('clearance');
@@ -377,6 +384,20 @@ export class SortieHud {
     this.#cannon.dataset.resourceCannon = String(resources.cannonAmmo);
     this.#rockets.textContent = String(resources.rockets);
     this.#rockets.dataset.resourceRockets = String(resources.rockets);
+    const missileMode = missileTargetingOf(snapshot)?.mode;
+    const splitMissileStock =
+      resources.airToAirMissiles !== undefined && resources.airToGroundMissiles !== undefined;
+    this.#stock.toggleAttribute('data-split-missile-stock', splitMissileStock);
+    if (splitMissileStock && missileMode) this.#stock.dataset.selectedMissile = missileMode;
+    else delete this.#stock.dataset.selectedMissile;
+    const rocketLabel = missileMode && !splitMissileStock ? 'Missiles' : 'Rockets';
+    if (this.#rocketLabel.textContent !== rocketLabel) this.#rocketLabel.textContent = rocketLabel;
+    this.#airToAirStock.hidden = !splitMissileStock;
+    this.#airToGroundStock.hidden = !splitMissileStock;
+    if (splitMissileStock) {
+      this.#airToAirMissiles.textContent = String(resources.airToAirMissiles);
+      this.#airToGroundMissiles.textContent = String(resources.airToGroundMissiles);
+    }
     this.#speed.textContent = `${horizontalSpeed(flight).toFixed(1)}`;
     this.#speed.dataset.flightSpeed = horizontalSpeed(flight).toFixed(2);
     this.#position.textContent = `${flight.position.x.toFixed(1)} / ${flight.position.z.toFixed(1)}`;

@@ -205,6 +205,143 @@ describe('helicopter missile modes', () => {
     input: { ...command(tick, { fireSecondary }).input, missileMode: mode, missileAimPoint: aim },
   });
 
+  it('spends only the launched missile stock and cannot borrow when that stock is empty', () => {
+    const stocks = { airToAirMissiles: 1, airToGroundMissiles: 2, rockets: 3 };
+    const groundPosition = { x: 70, y: 1, z: 48 };
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        resources: { ...BASE_DEFINITION.resources, ...stocks },
+        resourceCapacities: { ...BASE_DEFINITION.resourceCapacities, ...stocks },
+        threats: [
+          { ...attackHelicopter, armor: 300, hostileWeapon: 'air-to-air-missile' },
+          { id: 'armor', armor: 300, position: groundPosition, radius: 1, attackProfile: 'passive' },
+        ],
+      },
+      new WeaponEnvironment(),
+      {
+        ...config,
+        hostileWeapons: modernConfig({ 'air-to-air-missile': { detectionRange: 1 } }).hostileWeapons,
+      },
+    );
+    const airStep = () => {
+      const { tick, threats } = session.getSnapshot();
+      const target = threats.find(({ id }) => id === attackHelicopter.id)!;
+      return session.step(guidedCommand(tick + 1, 'guided-a2a', target.position));
+    };
+    for (let tick = 1; tick < 60; tick += 1) airStep();
+    expect(session.getSnapshot().resources).toMatchObject(stocks);
+    const airLaunch = airStep();
+    expect(airLaunch.events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'air-to-air-missile' }),
+    );
+    expect(airLaunch.snapshot.resources).toMatchObject({ ...stocks, airToAirMissiles: 0 });
+
+    for (let tick = 1; tick < config.rocket.cooldownTicks; tick += 1) airStep();
+    const emptyAttempt = airStep();
+    expect(targeting(session)).toMatchObject({ targetId: attackHelicopter.id, acquiredTicks: 60 });
+    expect(emptyAttempt.events.some(({ type }) => type === 'weapon-fired')).toBe(false);
+    expect(emptyAttempt.snapshot.resources).toMatchObject({ ...stocks, airToAirMissiles: 0 });
+
+    const groundStep = () =>
+      session.step(guidedCommand(session.getSnapshot().tick + 1, 'guided-a2g', groundPosition));
+    for (let tick = 1; tick < 60; tick += 1) groundStep();
+    const groundLaunch = groundStep();
+    expect(groundLaunch.events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'air-to-ground-missile' }),
+    );
+    expect(groundLaunch.snapshot.resources).toMatchObject({
+      ...stocks,
+      airToAirMissiles: 0,
+      airToGroundMissiles: 1,
+    });
+
+    for (let tick = 1; tick < config.rocket.cooldownTicks; tick += 1) {
+      session.step(command(session.getSnapshot().tick + 1));
+    }
+    const rocketLaunch = session.step(command(session.getSnapshot().tick + 1, { fireSecondary: true }));
+    expect(rocketLaunch.events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'rocket' }),
+    );
+    expect(rocketLaunch.snapshot.resources).toMatchObject({
+      rockets: 2,
+      airToAirMissiles: 0,
+      airToGroundMissiles: 1,
+    });
+    expect(validateContract('CombatSnapshot', rocketLaunch.snapshot)).toBe(true);
+  });
+
+  it('clamps each supplied stock and leaves guided ammunition unchanged when a cache does not include it', () => {
+    const position = { ...BASE_DEFINITION.flightSpawn.position, y: config.flight.normalClearance };
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        resources: { ...BASE_DEFINITION.resources, rockets: 1, airToAirMissiles: 0, airToGroundMissiles: 1 },
+        resourceCapacities: {
+          ...BASE_DEFINITION.resourceCapacities,
+          rockets: 3,
+          airToAirMissiles: 2,
+          airToGroundMissiles: 4,
+        },
+        supplies: [
+          {
+            id: 'rocket-and-air-cache',
+            position,
+            radius: 3,
+            interactionTicks: 1,
+            resources: { rockets: 8, airToAirMissiles: 4 },
+          },
+          {
+            id: 'ground-cache',
+            position,
+            radius: 3,
+            interactionTicks: 2,
+            resources: { airToGroundMissiles: 8 },
+          },
+        ],
+      },
+      new WeaponEnvironment(),
+      { ...config, supplyMaximumClearance: 20 },
+    );
+    const collect = (tick: number) => session.step(command(tick, { hover: true, interact: true }));
+    const first = collect(1);
+    expect(first.events).toContainEqual(
+      expect.objectContaining({ type: 'supply-collected', supplyId: 'rocket-and-air-cache' }),
+    );
+    expect(first.snapshot.resources).toMatchObject({
+      rockets: 3,
+      airToAirMissiles: 2,
+      airToGroundMissiles: 1,
+    });
+    const second = collect(2);
+    expect(second.events).toContainEqual(
+      expect.objectContaining({ type: 'supply-collected', supplyId: 'ground-cache' }),
+    );
+    expect(second.snapshot.resources).toMatchObject({
+      rockets: 3,
+      airToAirMissiles: 2,
+      airToGroundMissiles: 4,
+    });
+    expect(collect(3).events.some(({ type }) => type === 'supply-collected')).toBe(false);
+  });
+
+  it('rejects split missile stocks with incomplete or invalid capacities', () => {
+    const resources = { ...BASE_DEFINITION.resources, airToAirMissiles: 2, airToGroundMissiles: 1 };
+    const define = (resourceCapacities: CombatDefinition['resourceCapacities']) =>
+      createCombatSession(
+        { ...BASE_DEFINITION, resources, resourceCapacities },
+        new WeaponEnvironment(),
+        config,
+      );
+    expect(() => define(BASE_DEFINITION.resourceCapacities)).toThrow(/airToAirMissiles.*within capacity/);
+    expect(() => define({ ...resources, airToGroundMissiles: 0 })).toThrow(
+      /airToGroundMissiles.*within capacity/,
+    );
+    expect(() => define({ ...resources, airToAirMissiles: 2.5 })).toThrow(
+      /airToAirMissiles.*within capacity/,
+    );
+  });
+
   it('filters target type, retains near misses, requires a fresh second after losing lock, and guides after release', () => {
     const session = createCombatSession(
       { ...BASE_DEFINITION, threats: [{ ...attackHelicopter, hostileWeapon: 'air-to-air-missile' }] },

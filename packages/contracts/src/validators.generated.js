@@ -7043,7 +7043,7 @@ return errors === 0;
 validate207.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const PlayerResources = validate209;
-const schema114 = {"description":"Authoritative consumable and survivability counters for the local player.","type":"object","additionalProperties":false,"required":["armor","fuelTicks","cannonAmmo","rockets"],"properties":{"armor":{"$ref":"#/$defs/NonnegativeSafeInteger"},"fuelTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"cannonAmmo":{"$ref":"#/$defs/NonnegativeSafeInteger"},"rockets":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema114 = {"description":"Authoritative consumable and survivability counters for the local player.","type":"object","additionalProperties":false,"required":["armor","fuelTicks","cannonAmmo","rockets"],"dependentRequired":{"airToAirMissiles":["airToGroundMissiles"],"airToGroundMissiles":["airToAirMissiles"]},"properties":{"armor":{"$ref":"#/$defs/NonnegativeSafeInteger"},"fuelTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"cannonAmmo":{"$ref":"#/$defs/NonnegativeSafeInteger"},"rockets":{"$ref":"#/$defs/NonnegativeSafeInteger"},"airToAirMissiles":{"$ref":"#/$defs/NonnegativeSafeInteger"},"airToGroundMissiles":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
 const schema115 = {"description":"Nonnegative integer representable exactly by JavaScript and JSON consumers.","type":"integer","minimum":0,"maximum":9007199254740991};
 
 function validate209(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -7098,7 +7098,7 @@ vErrors.push(err3);
 errors++;
 }
 for(const key0 in data){
-if(!((((key0 === "armor") || (key0 === "fuelTicks")) || (key0 === "cannonAmmo")) || (key0 === "rockets"))){
+if(!((((((key0 === "armor") || (key0 === "fuelTicks")) || (key0 === "cannonAmmo")) || (key0 === "rockets")) || (key0 === "airToAirMissiles")) || (key0 === "airToGroundMissiles"))){
 const err4 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err4];
@@ -7249,14 +7249,114 @@ errors++;
 }
 }
 }
-}
-else {
-const err17 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.airToAirMissiles !== undefined){
+let data4 = data.airToAirMissiles;
+if(!(((typeof data4 == "number") && (!(data4 % 1) && !isNaN(data4))) && (isFinite(data4)))){
+const err17 = {instancePath:instancePath+"/airToAirMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err17];
 }
 else {
 vErrors.push(err17);
+}
+errors++;
+}
+if((typeof data4 == "number") && (isFinite(data4))){
+if(data4 > 9007199254740991 || isNaN(data4)){
+const err18 = {instancePath:instancePath+"/airToAirMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+if(data4 < 0 || isNaN(data4)){
+const err19 = {instancePath:instancePath+"/airToAirMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+}
+}
+if(data.airToGroundMissiles !== undefined){
+let data5 = data.airToGroundMissiles;
+if(!(((typeof data5 == "number") && (!(data5 % 1) && !isNaN(data5))) && (isFinite(data5)))){
+const err20 = {instancePath:instancePath+"/airToGroundMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+if((typeof data5 == "number") && (isFinite(data5))){
+if(data5 > 9007199254740991 || isNaN(data5)){
+const err21 = {instancePath:instancePath+"/airToGroundMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+if(data5 < 0 || isNaN(data5)){
+const err22 = {instancePath:instancePath+"/airToGroundMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+}
+}
+if(data.airToAirMissiles !== undefined){
+if(data.airToGroundMissiles === undefined){
+const err23 = {instancePath,schemaPath:"#/dependentRequired",keyword:"dependentRequired",params:{property: "airToAirMissiles",
+    missingProperty: "airToGroundMissiles",
+    depsCount: 1,
+    deps: "airToGroundMissiles"},message:"must have property airToGroundMissiles when property airToAirMissiles is present"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+}
+if(data.airToGroundMissiles !== undefined){
+if(data.airToAirMissiles === undefined){
+const err24 = {instancePath,schemaPath:"#/dependentRequired",keyword:"dependentRequired",params:{property: "airToGroundMissiles",
+    missingProperty: "airToAirMissiles",
+    depsCount: 1,
+    deps: "airToAirMissiles"},message:"must have property airToAirMissiles when property airToGroundMissiles is present"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+}
+}
+else {
+const err25 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
 }
 errors++;
 }
@@ -7266,7 +7366,7 @@ return errors === 0;
 validate209.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const ThreatSnapshot = validate210;
-const schema119 = {"description":"Authoritative state needed to render and telegraph one hostile threat.","type":"object","additionalProperties":false,"required":["id","position","radius","armor","aimingAt","windupTicksRemaining"],"properties":{"id":{"$ref":"#/$defs/StableId"},"position":{"$ref":"#/$defs/WorldVector3"},"radius":{"$ref":"#/$defs/PositiveRadius"},"armor":{"$ref":"#/$defs/NonnegativeSafeInteger"},"aimingAt":{"$ref":"#/$defs/NullableWorldVector3"},"windupTicksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema121 = {"description":"Authoritative state needed to render and telegraph one hostile threat.","type":"object","additionalProperties":false,"required":["id","position","radius","armor","aimingAt","windupTicksRemaining"],"properties":{"id":{"$ref":"#/$defs/StableId"},"position":{"$ref":"#/$defs/WorldVector3"},"radius":{"$ref":"#/$defs/PositiveRadius"},"armor":{"$ref":"#/$defs/NonnegativeSafeInteger"},"aimingAt":{"$ref":"#/$defs/NullableWorldVector3"},"windupTicksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
 
 function validate210(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -7610,8 +7710,8 @@ return errors === 0;
 validate210.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const ProjectileSnapshot = validate212;
-const schema125 = {"description":"Authoritative state of one simulated projectile.","oneOf":[{"$ref":"#/$defs/LegacyProjectileSnapshot"},{"$ref":"#/$defs/HostileProjectileSnapshot"}]};
-const schema126 = {"description":"Authoritative state of one simulated projectile.","type":"object","additionalProperties":false,"required":["id","ownerId","kind","position","velocity","ticksRemaining"],"properties":{"id":{"$ref":"#/$defs/StableId"},"ownerId":{"$ref":"#/$defs/StableId"},"kind":{"enum":["rocket","enemy-round"]},"position":{"$ref":"#/$defs/WorldVector3"},"velocity":{"$ref":"#/$defs/WorldVector3"},"ticksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema127 = {"description":"Authoritative state of one simulated projectile.","oneOf":[{"$ref":"#/$defs/LegacyProjectileSnapshot"},{"$ref":"#/$defs/HostileProjectileSnapshot"}]};
+const schema128 = {"description":"Authoritative state of one simulated projectile.","type":"object","additionalProperties":false,"required":["id","ownerId","kind","position","velocity","ticksRemaining"],"properties":{"id":{"$ref":"#/$defs/StableId"},"ownerId":{"$ref":"#/$defs/StableId"},"kind":{"enum":["rocket","enemy-round"]},"position":{"$ref":"#/$defs/WorldVector3"},"velocity":{"$ref":"#/$defs/WorldVector3"},"ticksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
 
 function validate73(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -7789,7 +7889,7 @@ errors++;
 if(data.kind !== undefined){
 let data2 = data.kind;
 if(!((data2 === "rocket") || (data2 === "enemy-round"))){
-const err15 = {instancePath:instancePath+"/kind",schemaPath:"#/properties/kind/enum",keyword:"enum",params:{allowedValues: schema126.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err15 = {instancePath:instancePath+"/kind",schemaPath:"#/properties/kind/enum",keyword:"enum",params:{allowedValues: schema128.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -8042,9 +8142,9 @@ return errors === 0;
 }
 validate73.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema132 = {"description":"Authoritative state of a typed projectile.","type":"object","additionalProperties":false,"required":["id","ownerId","kind","position","velocity","ticksRemaining"],"properties":{"id":{"$ref":"#/$defs/StableId"},"ownerId":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/TypedProjectileWeaponKind"},"position":{"$ref":"#/$defs/WorldVector3"},"velocity":{"$ref":"#/$defs/WorldVector3"},"ticksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
-const schema135 = {"oneOf":[{"$ref":"#/$defs/HostileWeaponKind"},{"enum":["air-to-ground-missile","air-to-ground-rocket"]}]};
-const schema136 = {"enum":["machine-gun","autocannon","tank-shell","manpad","sam","air-to-air-missile","mortar"]};
+const schema134 = {"description":"Authoritative state of a typed projectile.","type":"object","additionalProperties":false,"required":["id","ownerId","kind","position","velocity","ticksRemaining"],"properties":{"id":{"$ref":"#/$defs/StableId"},"ownerId":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/TypedProjectileWeaponKind"},"position":{"$ref":"#/$defs/WorldVector3"},"velocity":{"$ref":"#/$defs/WorldVector3"},"ticksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema137 = {"oneOf":[{"$ref":"#/$defs/HostileWeaponKind"},{"enum":["air-to-ground-missile","air-to-ground-rocket"]}]};
+const schema138 = {"enum":["machine-gun","autocannon","tank-shell","manpad","sam","air-to-air-missile","mortar"]};
 
 function validate76(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -8061,7 +8161,7 @@ let valid0 = false;
 let passing0 = null;
 const _errs1 = errors;
 if(!(((((((data === "machine-gun") || (data === "autocannon")) || (data === "tank-shell")) || (data === "manpad")) || (data === "sam")) || (data === "air-to-air-missile")) || (data === "mortar"))){
-const err0 = {instancePath,schemaPath:"#/$defs/HostileWeaponKind/enum",keyword:"enum",params:{allowedValues: schema136.enum},message:"must be equal to one of the allowed values"};
+const err0 = {instancePath,schemaPath:"#/$defs/HostileWeaponKind/enum",keyword:"enum",params:{allowedValues: schema138.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err0];
 }
@@ -8077,7 +8177,7 @@ passing0 = 0;
 }
 const _errs3 = errors;
 if(!((data === "air-to-ground-missile") || (data === "air-to-ground-rocket"))){
-const err1 = {instancePath,schemaPath:"#/oneOf/1/enum",keyword:"enum",params:{allowedValues: schema135.oneOf[1].enum},message:"must be equal to one of the allowed values"};
+const err1 = {instancePath,schemaPath:"#/oneOf/1/enum",keyword:"enum",params:{allowedValues: schema137.oneOf[1].enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err1];
 }
@@ -8618,7 +8718,7 @@ return errors === 0;
 validate212.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 export const SupplySnapshot = validate215;
-const schema140 = {"description":"Authoritative state of one collectible supply cache.","type":"object","additionalProperties":false,"required":["id","position","radius","collected","interactionTicks"],"properties":{"id":{"$ref":"#/$defs/StableId"},"position":{"$ref":"#/$defs/WorldVector3"},"radius":{"$ref":"#/$defs/PositiveRadius"},"collected":{"type":"boolean"},"interactionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema142 = {"description":"Authoritative state of one collectible supply cache.","type":"object","additionalProperties":false,"required":["id","position","radius","collected","interactionTicks"],"properties":{"id":{"$ref":"#/$defs/StableId"},"position":{"$ref":"#/$defs/WorldVector3"},"radius":{"$ref":"#/$defs/PositiveRadius"},"collected":{"type":"boolean"},"interactionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
 
 function validate215(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -8923,9 +9023,9 @@ return errors === 0;
 validate215.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const CombatSnapshot = validate216;
-const schema145 = {"description":"Authoritative player, combat actor, projectile, supply, and sortie status after a tick.","oneOf":[{"$ref":"#/$defs/CombatSnapshotV1"},{"$ref":"#/$defs/CombatSnapshotV2"},{"$ref":"#/$defs/CombatSnapshotV3"}]};
-const schema146 = {"description":"Authoritative player, combat actor, projectile, supply, and sortie status after a tick.","type":"object","additionalProperties":false,"required":["formatVersion","tick","flight","resources","threats","projectiles","supplies","status","failureReason"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"flight":{"$ref":"#/$defs/FlightSnapshot"},"resources":{"$ref":"#/$defs/PlayerResources"},"threats":{"type":"array","items":{"$ref":"#/$defs/ThreatSnapshot"}},"projectiles":{"type":"array","items":{"$ref":"#/$defs/LegacyProjectileSnapshot"}},"supplies":{"type":"array","items":{"$ref":"#/$defs/SupplySnapshot"}},"status":{"enum":["active","failed"]},"failureReason":{"oneOf":[{"$ref":"#/$defs/FailureReason"},{"type":"null"}]}}};
-const schema149 = {"enum":["armor-depleted","fuel-exhausted"]};
+const schema147 = {"description":"Authoritative player, combat actor, projectile, supply, and sortie status after a tick.","oneOf":[{"$ref":"#/$defs/CombatSnapshotV1"},{"$ref":"#/$defs/CombatSnapshotV2"},{"$ref":"#/$defs/CombatSnapshotV3"}]};
+const schema148 = {"description":"Authoritative player, combat actor, projectile, supply, and sortie status after a tick.","type":"object","additionalProperties":false,"required":["formatVersion","tick","flight","resources","threats","projectiles","supplies","status","failureReason"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"flight":{"$ref":"#/$defs/FlightSnapshot"},"resources":{"$ref":"#/$defs/PlayerResources"},"threats":{"type":"array","items":{"$ref":"#/$defs/ThreatSnapshot"}},"projectiles":{"type":"array","items":{"$ref":"#/$defs/LegacyProjectileSnapshot"}},"supplies":{"type":"array","items":{"$ref":"#/$defs/SupplySnapshot"}},"status":{"enum":["active","failed"]},"failureReason":{"oneOf":[{"$ref":"#/$defs/FailureReason"},{"type":"null"}]}}};
+const schema151 = {"enum":["armor-depleted","fuel-exhausted"]};
 
 function validate50(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -9476,7 +9576,7 @@ vErrors.push(err3);
 errors++;
 }
 for(const key0 in data){
-if(!((((key0 === "armor") || (key0 === "fuelTicks")) || (key0 === "cannonAmmo")) || (key0 === "rockets"))){
+if(!((((((key0 === "armor") || (key0 === "fuelTicks")) || (key0 === "cannonAmmo")) || (key0 === "rockets")) || (key0 === "airToAirMissiles")) || (key0 === "airToGroundMissiles"))){
 const err4 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err4];
@@ -9627,14 +9727,114 @@ errors++;
 }
 }
 }
-}
-else {
-const err17 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.airToAirMissiles !== undefined){
+let data4 = data.airToAirMissiles;
+if(!(((typeof data4 == "number") && (!(data4 % 1) && !isNaN(data4))) && (isFinite(data4)))){
+const err17 = {instancePath:instancePath+"/airToAirMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err17];
 }
 else {
 vErrors.push(err17);
+}
+errors++;
+}
+if((typeof data4 == "number") && (isFinite(data4))){
+if(data4 > 9007199254740991 || isNaN(data4)){
+const err18 = {instancePath:instancePath+"/airToAirMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+if(data4 < 0 || isNaN(data4)){
+const err19 = {instancePath:instancePath+"/airToAirMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+}
+}
+if(data.airToGroundMissiles !== undefined){
+let data5 = data.airToGroundMissiles;
+if(!(((typeof data5 == "number") && (!(data5 % 1) && !isNaN(data5))) && (isFinite(data5)))){
+const err20 = {instancePath:instancePath+"/airToGroundMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+if((typeof data5 == "number") && (isFinite(data5))){
+if(data5 > 9007199254740991 || isNaN(data5)){
+const err21 = {instancePath:instancePath+"/airToGroundMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+if(data5 < 0 || isNaN(data5)){
+const err22 = {instancePath:instancePath+"/airToGroundMissiles",schemaPath:"#/$defs/NonnegativeSafeInteger/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+}
+}
+if(data.airToAirMissiles !== undefined){
+if(data.airToGroundMissiles === undefined){
+const err23 = {instancePath,schemaPath:"#/dependentRequired",keyword:"dependentRequired",params:{property: "airToAirMissiles",
+    missingProperty: "airToGroundMissiles",
+    depsCount: 1,
+    deps: "airToGroundMissiles"},message:"must have property airToGroundMissiles when property airToAirMissiles is present"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+}
+if(data.airToGroundMissiles !== undefined){
+if(data.airToAirMissiles === undefined){
+const err24 = {instancePath,schemaPath:"#/dependentRequired",keyword:"dependentRequired",params:{property: "airToGroundMissiles",
+    missingProperty: "airToAirMissiles",
+    depsCount: 1,
+    deps: "airToAirMissiles"},message:"must have property airToAirMissiles when property airToGroundMissiles is present"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+}
+}
+else {
+const err25 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
 }
 errors++;
 }
@@ -10391,7 +10591,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema146.properties, key0))){
+if(!(func1.call(schema148.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -10541,7 +10741,7 @@ errors++;
 if(data.status !== undefined){
 let data10 = data.status;
 if(!((data10 === "active") || (data10 === "failed"))){
-const err18 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema146.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err18 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema148.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -10558,7 +10758,7 @@ let valid9 = false;
 let passing0 = null;
 const _errs22 = errors;
 if(!((data11 === "armor-depleted") || (data11 === "fuel-exhausted"))){
-const err19 = {instancePath:instancePath+"/failureReason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema149.enum},message:"must be equal to one of the allowed values"};
+const err19 = {instancePath:instancePath+"/failureReason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema151.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -10632,7 +10832,7 @@ return errors === 0;
 }
 validate83.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema150 = {"description":"Combat state with typed hostile projectile kinds.","type":"object","additionalProperties":false,"required":["formatVersion","tick","flight","resources","threats","projectiles","supplies","status","failureReason"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"tick":{"$ref":"#/$defs/Tick"},"flight":{"$ref":"#/$defs/FlightSnapshot"},"resources":{"$ref":"#/$defs/PlayerResources"},"threats":{"type":"array","items":{"$ref":"#/$defs/ThreatSnapshot"}},"projectiles":{"type":"array","items":{"$ref":"#/$defs/ProjectileSnapshot"}},"supplies":{"type":"array","items":{"$ref":"#/$defs/SupplySnapshot"}},"status":{"enum":["active","failed"]},"failureReason":{"oneOf":[{"$ref":"#/$defs/FailureReason"},{"type":"null"}]}}};
+const schema152 = {"description":"Combat state with typed hostile projectile kinds.","type":"object","additionalProperties":false,"required":["formatVersion","tick","flight","resources","threats","projectiles","supplies","status","failureReason"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"tick":{"$ref":"#/$defs/Tick"},"flight":{"$ref":"#/$defs/FlightSnapshot"},"resources":{"$ref":"#/$defs/PlayerResources"},"threats":{"type":"array","items":{"$ref":"#/$defs/ThreatSnapshot"}},"projectiles":{"type":"array","items":{"$ref":"#/$defs/ProjectileSnapshot"}},"supplies":{"type":"array","items":{"$ref":"#/$defs/SupplySnapshot"}},"status":{"enum":["active","failed"]},"failureReason":{"oneOf":[{"$ref":"#/$defs/FailureReason"},{"type":"null"}]}}};
 
 function validate72(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -10807,7 +11007,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema150.properties, key0))){
+if(!(func1.call(schema152.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -10957,7 +11157,7 @@ errors++;
 if(data.status !== undefined){
 let data10 = data.status;
 if(!((data10 === "active") || (data10 === "failed"))){
-const err18 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema150.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err18 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema152.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -10974,7 +11174,7 @@ let valid8 = false;
 let passing0 = null;
 const _errs21 = errors;
 if(!((data11 === "armor-depleted") || (data11 === "fuel-exhausted"))){
-const err19 = {instancePath:instancePath+"/failureReason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema149.enum},message:"must be equal to one of the allowed values"};
+const err19 = {instancePath:instancePath+"/failureReason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema151.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -11048,9 +11248,9 @@ return errors === 0;
 }
 validate90.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema153 = {"description":"Combat state with typed hostile weapons and authoritative explosive infrastructure.","type":"object","additionalProperties":false,"required":["formatVersion","tick","flight","resources","threats","projectiles","supplies","explosives","status","failureReason"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"tick":{"$ref":"#/$defs/Tick"},"flight":{"$ref":"#/$defs/FlightSnapshot"},"resources":{"$ref":"#/$defs/PlayerResources"},"threats":{"type":"array","items":{"$ref":"#/$defs/ThreatSnapshot"}},"projectiles":{"type":"array","items":{"$ref":"#/$defs/ProjectileSnapshot"}},"supplies":{"type":"array","items":{"$ref":"#/$defs/SupplySnapshot"}},"explosives":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/ExplosiveSnapshot"}},"ammoDrop":{"$ref":"#/$defs/AmmoDropSnapshot"},"countermeasures":{"$ref":"#/$defs/CountermeasureSnapshot"},"missileTargeting":{"$ref":"#/$defs/MissileTargetingSnapshot"},"sceneryFires":{"type":"array","maxItems":12,"items":{"$ref":"#/$defs/SceneryFireSnapshot"}},"defense":{"$ref":"#/$defs/DefenseSnapshot"},"status":{"enum":["active","failed"]},"failureReason":{"oneOf":[{"$ref":"#/$defs/FailureReason"},{"type":"null"}]}}};
-const schema155 = {"description":"Authoritative lifecycle and owned-voxel state for one explosive structure.","type":"object","additionalProperties":false,"required":["id","kind","position","initialVoxelCount","remainingVoxelCount","status","readyAtTick"],"properties":{"id":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/ExplosiveKind"},"position":{"$ref":"#/$defs/WorldVector3"},"initialVoxelCount":{"type":"integer","minimum":1,"maximum":4096},"remainingVoxelCount":{"type":"integer","minimum":0,"maximum":4096},"status":{"enum":["intact","burning","detonated"]},"readyAtTick":{"oneOf":[{"$ref":"#/$defs/Tick"},{"type":"null"}]}}};
-const schema157 = {"description":"Destructible infrastructure category with authored ignition and blast behavior.","enum":["fuel-tank","ammunition-store"]};
+const schema155 = {"description":"Combat state with typed hostile weapons and authoritative explosive infrastructure.","type":"object","additionalProperties":false,"required":["formatVersion","tick","flight","resources","threats","projectiles","supplies","explosives","status","failureReason"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"tick":{"$ref":"#/$defs/Tick"},"flight":{"$ref":"#/$defs/FlightSnapshot"},"resources":{"$ref":"#/$defs/PlayerResources"},"threats":{"type":"array","items":{"$ref":"#/$defs/ThreatSnapshot"}},"projectiles":{"type":"array","items":{"$ref":"#/$defs/ProjectileSnapshot"}},"supplies":{"type":"array","items":{"$ref":"#/$defs/SupplySnapshot"}},"explosives":{"type":"array","maxItems":16,"items":{"$ref":"#/$defs/ExplosiveSnapshot"}},"ammoDrop":{"$ref":"#/$defs/AmmoDropSnapshot"},"countermeasures":{"$ref":"#/$defs/CountermeasureSnapshot"},"missileTargeting":{"$ref":"#/$defs/MissileTargetingSnapshot"},"sceneryFires":{"type":"array","maxItems":12,"items":{"$ref":"#/$defs/SceneryFireSnapshot"}},"defense":{"$ref":"#/$defs/DefenseSnapshot"},"status":{"enum":["active","failed"]},"failureReason":{"oneOf":[{"$ref":"#/$defs/FailureReason"},{"type":"null"}]}}};
+const schema157 = {"description":"Authoritative lifecycle and owned-voxel state for one explosive structure.","type":"object","additionalProperties":false,"required":["id","kind","position","initialVoxelCount","remainingVoxelCount","status","readyAtTick"],"properties":{"id":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/ExplosiveKind"},"position":{"$ref":"#/$defs/WorldVector3"},"initialVoxelCount":{"type":"integer","minimum":1,"maximum":4096},"remainingVoxelCount":{"type":"integer","minimum":0,"maximum":4096},"status":{"enum":["intact","burning","detonated"]},"readyAtTick":{"oneOf":[{"$ref":"#/$defs/Tick"},{"type":"null"}]}}};
+const schema159 = {"description":"Destructible infrastructure category with authored ignition and blast behavior.","enum":["fuel-tank","ammunition-store"]};
 
 function validate103(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -11193,7 +11393,7 @@ errors++;
 if(data.kind !== undefined){
 let data1 = data.kind;
 if(!((data1 === "fuel-tank") || (data1 === "ammunition-store"))){
-const err12 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/ExplosiveKind/enum",keyword:"enum",params:{allowedValues: schema157.enum},message:"must be equal to one of the allowed values"};
+const err12 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/ExplosiveKind/enum",keyword:"enum",params:{allowedValues: schema159.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -11372,7 +11572,7 @@ errors++;
 if(data.status !== undefined){
 let data8 = data.status;
 if(!(((data8 === "intact") || (data8 === "burning")) || (data8 === "detonated"))){
-const err27 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema155.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err27 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema157.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -11485,7 +11685,7 @@ return errors === 0;
 }
 validate103.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema160 = {"description":"Authoritative lifecycle of the sortie's renewable ammunition drop. Position is the terrain landing point.","type":"object","additionalProperties":false,"required":["id","position","phase","deliveriesCollected","deliveriesTotal","phaseStartedAtTick","phaseEndsAtTick"],"properties":{"id":{"$ref":"#/$defs/StableId"},"position":{"$ref":"#/$defs/WorldVector3"},"phase":{"enum":["waiting","descending","ready","delayed","exhausted"]},"deliveriesCollected":{"type":"integer","minimum":0,"maximum":8},"deliveriesTotal":{"type":"integer","minimum":1,"maximum":8},"phaseStartedAtTick":{"$ref":"#/$defs/Tick"},"phaseEndsAtTick":{"oneOf":[{"$ref":"#/$defs/Tick"},{"type":"null"}]}}};
+const schema162 = {"description":"Authoritative lifecycle of the sortie's renewable ammunition drop. Position is the terrain landing point.","type":"object","additionalProperties":false,"required":["id","position","phase","deliveriesCollected","deliveriesTotal","phaseStartedAtTick","phaseEndsAtTick"],"properties":{"id":{"$ref":"#/$defs/StableId"},"position":{"$ref":"#/$defs/WorldVector3"},"phase":{"enum":["waiting","descending","ready","delayed","exhausted"]},"deliveriesCollected":{"type":"integer","minimum":0,"maximum":8},"deliveriesTotal":{"type":"integer","minimum":1,"maximum":8},"phaseStartedAtTick":{"$ref":"#/$defs/Tick"},"phaseEndsAtTick":{"oneOf":[{"$ref":"#/$defs/Tick"},{"type":"null"}]}}};
 
 function validate105(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -11724,7 +11924,7 @@ errors++;
 if(data.phase !== undefined){
 let data5 = data.phase;
 if(!(((((data5 === "waiting") || (data5 === "descending")) || (data5 === "ready")) || (data5 === "delayed")) || (data5 === "exhausted"))){
-const err20 = {instancePath:instancePath+"/phase",schemaPath:"#/properties/phase/enum",keyword:"enum",params:{allowedValues: schema160.properties.phase.enum},message:"must be equal to one of the allowed values"};
+const err20 = {instancePath:instancePath+"/phase",schemaPath:"#/properties/phase/enum",keyword:"enum",params:{allowedValues: schema162.properties.phase.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -11942,8 +12142,8 @@ return errors === 0;
 }
 validate105.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema165 = {"description":"Fixed-tick charge reserve, cooldown, incoming guided missile count and active decoy.","type":"object","additionalProperties":false,"required":["charges","maxCharges","readyAtTick","incoming","decoy"],"properties":{"charges":{"type":"integer","minimum":0,"maximum":8},"maxCharges":{"type":"integer","minimum":1,"maximum":8},"readyAtTick":{"$ref":"#/$defs/Tick"},"incoming":{"type":"integer","minimum":0,"maximum":12},"decoy":{"oneOf":[{"$ref":"#/$defs/CountermeasureDecoySnapshot"},{"type":"null"}]}}};
-const schema167 = {"description":"One active arcade decoy and the projectile IDs currently tracking it.","type":"object","additionalProperties":false,"required":["position","deployedAtTick","expiresAtTick","divertedProjectileIds"],"properties":{"position":{"$ref":"#/$defs/WorldVector3"},"deployedAtTick":{"$ref":"#/$defs/Tick"},"expiresAtTick":{"$ref":"#/$defs/Tick"},"divertedProjectileIds":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/StableId"}}}};
+const schema167 = {"description":"Fixed-tick charge reserve, cooldown, incoming guided missile count and active decoy.","type":"object","additionalProperties":false,"required":["charges","maxCharges","readyAtTick","incoming","decoy"],"properties":{"charges":{"type":"integer","minimum":0,"maximum":8},"maxCharges":{"type":"integer","minimum":1,"maximum":8},"readyAtTick":{"$ref":"#/$defs/Tick"},"incoming":{"type":"integer","minimum":0,"maximum":12},"decoy":{"oneOf":[{"$ref":"#/$defs/CountermeasureDecoySnapshot"},{"type":"null"}]}}};
+const schema169 = {"description":"One active arcade decoy and the projectile IDs currently tracking it.","type":"object","additionalProperties":false,"required":["position","deployedAtTick","expiresAtTick","divertedProjectileIds"],"properties":{"position":{"$ref":"#/$defs/WorldVector3"},"deployedAtTick":{"$ref":"#/$defs/Tick"},"expiresAtTick":{"$ref":"#/$defs/Tick"},"divertedProjectileIds":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/StableId"}}}};
 
 function validate108(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -12560,8 +12760,8 @@ return errors === 0;
 }
 validate107.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema172 = {"description":"Current guided weapon acquisition and hostile aircraft targeting the player.","type":"object","additionalProperties":false,"required":["mode","targetId","targetPosition","acquiredTicks","requiredTicks","hostileLockCount"],"properties":{"mode":{"$ref":"#/$defs/MissileMode"},"targetId":{"$ref":"#/$defs/NullableStableId"},"targetPosition":{"$ref":"#/$defs/NullableWorldVector3"},"acquiredTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredTicks":{"$ref":"#/$defs/PositiveSafeInteger"},"hostileLockCount":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
-const schema173 = {"oneOf":[{"$ref":"#/$defs/GuidedMissileMode"},{"const":"rocket"}]};
+const schema174 = {"description":"Current guided weapon acquisition and hostile aircraft targeting the player.","type":"object","additionalProperties":false,"required":["mode","targetId","targetPosition","acquiredTicks","requiredTicks","hostileLockCount"],"properties":{"mode":{"$ref":"#/$defs/MissileMode"},"targetId":{"$ref":"#/$defs/NullableStableId"},"targetPosition":{"$ref":"#/$defs/NullableWorldVector3"},"acquiredTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredTicks":{"$ref":"#/$defs/PositiveSafeInteger"},"hostileLockCount":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema175 = {"oneOf":[{"$ref":"#/$defs/GuidedMissileMode"},{"const":"rocket"}]};
 
 function validate112(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -12640,7 +12840,7 @@ return errors === 0;
 }
 validate112.evaluated = {"dynamicProps":false,"dynamicItems":false};
 
-const schema175 = {"oneOf":[{"$ref":"#/$defs/StableId"},{"type":"null"}]};
+const schema177 = {"oneOf":[{"$ref":"#/$defs/StableId"},{"type":"null"}]};
 
 function validate114(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -12974,8 +13174,8 @@ return errors === 0;
 }
 validate111.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema180 = {"description":"A live fire anchored to surviving owned scenery at the current simulation tick.","type":"object","additionalProperties":false,"required":["id","kind","position","ignitedAtTick","expiresAtTick"],"properties":{"id":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/SceneryFireKind"},"position":{"$ref":"#/$defs/WorldVector3"},"ignitedAtTick":{"$ref":"#/$defs/Tick"},"expiresAtTick":{"$ref":"#/$defs/Tick"}}};
-const schema182 = {"description":"Authored combustible scenery category.","enum":["timber","vegetation"]};
+const schema182 = {"description":"A live fire anchored to surviving owned scenery at the current simulation tick.","type":"object","additionalProperties":false,"required":["id","kind","position","ignitedAtTick","expiresAtTick"],"properties":{"id":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/SceneryFireKind"},"position":{"$ref":"#/$defs/WorldVector3"},"ignitedAtTick":{"$ref":"#/$defs/Tick"},"expiresAtTick":{"$ref":"#/$defs/Tick"}}};
+const schema184 = {"description":"Authored combustible scenery category.","enum":["timber","vegetation"]};
 
 function validate118(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -13098,7 +13298,7 @@ errors++;
 if(data.kind !== undefined){
 let data1 = data.kind;
 if(!((data1 === "timber") || (data1 === "vegetation"))){
-const err10 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/SceneryFireKind/enum",keyword:"enum",params:{allowedValues: schema182.enum},message:"must be equal to one of the allowed values"};
+const err10 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/SceneryFireKind/enum",keyword:"enum",params:{allowedValues: schema184.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -13290,7 +13490,7 @@ return errors === 0;
 }
 validate118.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema186 = {"description":"Authoritative fixed-tick state for one bounded allied-target defense.","type":"object","additionalProperties":false,"required":["targetId","targetPosition","targetHealth","maximumTargetHealth","ticksRemaining","nextWaveTicks","wavesArrived","totalWaves","phase"],"properties":{"targetId":{"$ref":"#/$defs/StableId"},"targetPosition":{"$ref":"#/$defs/WorldVector3"},"targetHealth":{"$ref":"#/$defs/NonnegativeSafeInteger"},"maximumTargetHealth":{"$ref":"#/$defs/PositiveSafeInteger"},"ticksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"},"nextWaveTicks":{"oneOf":[{"$ref":"#/$defs/NonnegativeSafeInteger"},{"type":"null"}]},"wavesArrived":{"type":"integer","minimum":0,"maximum":3},"totalWaves":{"type":"integer","minimum":1,"maximum":3},"phase":{"enum":["ready","active","held","lost"]}}};
+const schema188 = {"description":"Authoritative fixed-tick state for one bounded allied-target defense.","type":"object","additionalProperties":false,"required":["targetId","targetPosition","targetHealth","maximumTargetHealth","ticksRemaining","nextWaveTicks","wavesArrived","totalWaves","phase"],"properties":{"targetId":{"$ref":"#/$defs/StableId"},"targetPosition":{"$ref":"#/$defs/WorldVector3"},"targetHealth":{"$ref":"#/$defs/NonnegativeSafeInteger"},"maximumTargetHealth":{"$ref":"#/$defs/PositiveSafeInteger"},"ticksRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"},"nextWaveTicks":{"oneOf":[{"$ref":"#/$defs/NonnegativeSafeInteger"},{"type":"null"}]},"wavesArrived":{"type":"integer","minimum":0,"maximum":3},"totalWaves":{"type":"integer","minimum":1,"maximum":3},"phase":{"enum":["ready","active","held","lost"]}}};
 
 function validate120(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -13394,7 +13594,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema186.properties, key0))){
+if(!(func1.call(schema188.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -13811,7 +14011,7 @@ errors++;
 if(data.phase !== undefined){
 let data11 = data.phase;
 if(!((((data11 === "ready") || (data11 === "active")) || (data11 === "held")) || (data11 === "lost"))){
-const err42 = {instancePath:instancePath+"/phase",schemaPath:"#/properties/phase/enum",keyword:"enum",params:{allowedValues: schema186.properties.phase.enum},message:"must be equal to one of the allowed values"};
+const err42 = {instancePath:instancePath+"/phase",schemaPath:"#/properties/phase/enum",keyword:"enum",params:{allowedValues: schema188.properties.phase.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err42];
 }
@@ -13950,7 +14150,7 @@ vErrors.push(err9);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema153.properties, key0))){
+if(!(func1.call(schema155.properties, key0))){
 const err10 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err10];
@@ -14188,7 +14388,7 @@ errors = vErrors.length;
 if(data.status !== undefined){
 let data18 = data.status;
 if(!((data18 === "active") || (data18 === "failed"))){
-const err23 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema153.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err23 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema155.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -14205,7 +14405,7 @@ let valid12 = false;
 let passing0 = null;
 const _errs31 = errors;
 if(!((data19 === "armor-depleted") || (data19 === "fuel-exhausted"))){
-const err24 = {instancePath:instancePath+"/failureReason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema149.enum},message:"must be equal to one of the allowed values"};
+const err24 = {instancePath:instancePath+"/failureReason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema151.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -14370,10 +14570,10 @@ return errors === 0;
 validate216.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 export const CombatEvent = validate220;
-const schema194 = {"oneOf":[{"$ref":"#/$defs/WeaponFiredEvent"},{"$ref":"#/$defs/ImpactEvent"},{"$ref":"#/$defs/DamageAppliedEvent"},{"$ref":"#/$defs/ActorDestroyedEvent"},{"$ref":"#/$defs/SupplyCollectedEvent"},{"$ref":"#/$defs/SortieFailedEvent"},{"$ref":"#/$defs/InfrastructureIgnitedEvent"},{"$ref":"#/$defs/InfrastructureDetonatedEvent"}]};
-const schema195 = {"description":"Weapon discharge. Order combat events by tick and then sequence.","oneOf":[{"$ref":"#/$defs/WeaponFiredEventV1"},{"$ref":"#/$defs/HostileWeaponFiredEvent"}]};
-const schema196 = {"description":"Weapon discharge. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","shooterId","weapon","origin","direction","projectileId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"weapon-fired"},"shooterId":{"$ref":"#/$defs/StableId"},"weapon":{"$ref":"#/$defs/WeaponKind"},"origin":{"$ref":"#/$defs/WorldVector3"},"direction":{"$ref":"#/$defs/WorldVector3"},"projectileId":{"$ref":"#/$defs/NullableStableId"}}};
-const schema202 = {"enum":["cannon","rocket","enemy-round"]};
+const schema196 = {"oneOf":[{"$ref":"#/$defs/WeaponFiredEvent"},{"$ref":"#/$defs/ImpactEvent"},{"$ref":"#/$defs/DamageAppliedEvent"},{"$ref":"#/$defs/ActorDestroyedEvent"},{"$ref":"#/$defs/SupplyCollectedEvent"},{"$ref":"#/$defs/SortieFailedEvent"},{"$ref":"#/$defs/InfrastructureIgnitedEvent"},{"$ref":"#/$defs/InfrastructureDetonatedEvent"}]};
+const schema197 = {"description":"Weapon discharge. Order combat events by tick and then sequence.","oneOf":[{"$ref":"#/$defs/WeaponFiredEventV1"},{"$ref":"#/$defs/HostileWeaponFiredEvent"}]};
+const schema198 = {"description":"Weapon discharge. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","shooterId","weapon","origin","direction","projectileId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"weapon-fired"},"shooterId":{"$ref":"#/$defs/StableId"},"weapon":{"$ref":"#/$defs/WeaponKind"},"origin":{"$ref":"#/$defs/WorldVector3"},"direction":{"$ref":"#/$defs/WorldVector3"},"projectileId":{"$ref":"#/$defs/NullableStableId"}}};
+const schema204 = {"enum":["cannon","rocket","enemy-round"]};
 
 function validate126(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -14487,7 +14687,7 @@ vErrors.push(err9);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema196.properties, key0))){
+if(!(func1.call(schema198.properties, key0))){
 const err10 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err10];
@@ -14696,7 +14896,7 @@ errors++;
 if(data.weapon !== undefined){
 let data6 = data.weapon;
 if(!(((data6 === "cannon") || (data6 === "rocket")) || (data6 === "enemy-round"))){
-const err28 = {instancePath:instancePath+"/weapon",schemaPath:"#/$defs/WeaponKind/enum",keyword:"enum",params:{allowedValues: schema202.enum},message:"must be equal to one of the allowed values"};
+const err28 = {instancePath:instancePath+"/weapon",schemaPath:"#/$defs/WeaponKind/enum",keyword:"enum",params:{allowedValues: schema204.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -14920,7 +15120,7 @@ return errors === 0;
 }
 validate126.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema205 = {"description":"Typed hostile weapon launch; a launched projectile always has an identity.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","shooterId","weapon","origin","direction","projectileId"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"weapon-fired"},"shooterId":{"$ref":"#/$defs/StableId"},"weapon":{"$ref":"#/$defs/TypedProjectileWeaponKind"},"origin":{"$ref":"#/$defs/WorldVector3"},"direction":{"$ref":"#/$defs/WorldVector3"},"projectileId":{"$ref":"#/$defs/StableId"}}};
+const schema207 = {"description":"Typed hostile weapon launch; a launched projectile always has an identity.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","shooterId","weapon","origin","direction","projectileId"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"weapon-fired"},"shooterId":{"$ref":"#/$defs/StableId"},"weapon":{"$ref":"#/$defs/TypedProjectileWeaponKind"},"origin":{"$ref":"#/$defs/WorldVector3"},"direction":{"$ref":"#/$defs/WorldVector3"},"projectileId":{"$ref":"#/$defs/StableId"}}};
 
 function validate129(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -15034,7 +15234,7 @@ vErrors.push(err9);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema205.properties, key0))){
+if(!(func1.call(schema207.properties, key0))){
 const err10 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err10];
@@ -15570,8 +15770,8 @@ return errors === 0;
 }
 validate125.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
-const schema213 = {"description":"Weapon impact. Order combat events by tick and then sequence.","oneOf":[{"$ref":"#/$defs/ImpactEventV1"},{"$ref":"#/$defs/HostileImpactEvent"}]};
-const schema214 = {"description":"Weapon impact. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","weapon","position","normal","targetId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"impact"},"weapon":{"$ref":"#/$defs/WeaponKind"},"position":{"$ref":"#/$defs/WorldVector3"},"normal":{"$ref":"#/$defs/WorldVector3"},"targetId":{"$ref":"#/$defs/NullableStableId"}}};
+const schema215 = {"description":"Weapon impact. Order combat events by tick and then sequence.","oneOf":[{"$ref":"#/$defs/ImpactEventV1"},{"$ref":"#/$defs/HostileImpactEvent"}]};
+const schema216 = {"description":"Weapon impact. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","weapon","position","normal","targetId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"impact"},"weapon":{"$ref":"#/$defs/WeaponKind"},"position":{"$ref":"#/$defs/WorldVector3"},"normal":{"$ref":"#/$defs/WorldVector3"},"targetId":{"$ref":"#/$defs/NullableStableId"}}};
 
 function validate134(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -15675,7 +15875,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema214.properties, key0))){
+if(!(func1.call(schema216.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -15839,7 +16039,7 @@ errors++;
 if(data.weapon !== undefined){
 let data5 = data.weapon;
 if(!(((data5 === "cannon") || (data5 === "rocket")) || (data5 === "enemy-round"))){
-const err23 = {instancePath:instancePath+"/weapon",schemaPath:"#/$defs/WeaponKind/enum",keyword:"enum",params:{allowedValues: schema202.enum},message:"must be equal to one of the allowed values"};
+const err23 = {instancePath:instancePath+"/weapon",schemaPath:"#/$defs/WeaponKind/enum",keyword:"enum",params:{allowedValues: schema204.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -16063,7 +16263,7 @@ return errors === 0;
 }
 validate134.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema222 = {"description":"Typed hostile projectile impact with stable projectile and shooter attribution.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","weapon","position","normal","targetId","shooterId","projectileId"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"impact"},"weapon":{"$ref":"#/$defs/TypedProjectileWeaponKind"},"position":{"$ref":"#/$defs/WorldVector3"},"normal":{"$ref":"#/$defs/WorldVector3"},"targetId":{"$ref":"#/$defs/NullableStableId"},"shooterId":{"$ref":"#/$defs/StableId"},"projectileId":{"$ref":"#/$defs/StableId"}}};
+const schema224 = {"description":"Typed hostile projectile impact with stable projectile and shooter attribution.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","weapon","position","normal","targetId","shooterId","projectileId"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"impact"},"weapon":{"$ref":"#/$defs/TypedProjectileWeaponKind"},"position":{"$ref":"#/$defs/WorldVector3"},"normal":{"$ref":"#/$defs/WorldVector3"},"targetId":{"$ref":"#/$defs/NullableStableId"},"shooterId":{"$ref":"#/$defs/StableId"},"projectileId":{"$ref":"#/$defs/StableId"}}};
 
 function validate137(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -16187,7 +16387,7 @@ vErrors.push(err10);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema222.properties, key0))){
+if(!(func1.call(schema224.properties, key0))){
 const err11 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err11];
@@ -16729,7 +16929,7 @@ return errors === 0;
 }
 validate133.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
-const schema230 = {"description":"Applied armor damage. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","targetId","amount","armorRemaining"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"damage-applied"},"targetId":{"$ref":"#/$defs/StableId"},"amount":{"$ref":"#/$defs/NonnegativeSafeInteger"},"armorRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
+const schema232 = {"description":"Applied armor damage. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","targetId","amount","armorRemaining"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"damage-applied"},"targetId":{"$ref":"#/$defs/StableId"},"amount":{"$ref":"#/$defs/NonnegativeSafeInteger"},"armorRemaining":{"$ref":"#/$defs/NonnegativeSafeInteger"}}};
 
 function validate142(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -17115,7 +17315,7 @@ return errors === 0;
 }
 validate142.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema238 = {"description":"Actor destruction. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","targetId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"actor-destroyed"},"targetId":{"$ref":"#/$defs/StableId"}}};
+const schema240 = {"description":"Actor destruction. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","targetId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"actor-destroyed"},"targetId":{"$ref":"#/$defs/StableId"}}};
 
 function validate144(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -17411,7 +17611,7 @@ return errors === 0;
 }
 validate144.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema244 = {"description":"Supply collection. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","supplyId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"supply-collected"},"supplyId":{"$ref":"#/$defs/StableId"}}};
+const schema246 = {"description":"Supply collection. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","supplyId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"supply-collected"},"supplyId":{"$ref":"#/$defs/StableId"}}};
 
 function validate146(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -17707,7 +17907,7 @@ return errors === 0;
 }
 validate146.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema250 = {"description":"Terminal sortie failure. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","reason"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"sortie-failed"},"reason":{"$ref":"#/$defs/FailureReason"}}};
+const schema252 = {"description":"Terminal sortie failure. Order combat events by tick and then sequence.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","reason"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"sortie-failed"},"reason":{"$ref":"#/$defs/FailureReason"}}};
 
 function validate148(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -17945,7 +18145,7 @@ errors++;
 if(data.reason !== undefined){
 let data5 = data.reason;
 if(!((data5 === "armor-depleted") || (data5 === "fuel-exhausted"))){
-const err20 = {instancePath:instancePath+"/reason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema149.enum},message:"must be equal to one of the allowed values"};
+const err20 = {instancePath:instancePath+"/reason",schemaPath:"#/$defs/FailureReason/enum",keyword:"enum",params:{allowedValues: schema151.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -17971,7 +18171,7 @@ return errors === 0;
 }
 validate148.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema256 = {"description":"An explosive structure crossed its voxel-loss threshold and entered its fuse delay.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","structureId","kind","position","readyAtTick"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"infrastructure-ignited"},"structureId":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/ExplosiveKind"},"position":{"$ref":"#/$defs/WorldVector3"},"readyAtTick":{"$ref":"#/$defs/Tick"}}};
+const schema258 = {"description":"An explosive structure crossed its voxel-loss threshold and entered its fuse delay.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","structureId","kind","position","readyAtTick"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"infrastructure-ignited"},"structureId":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/ExplosiveKind"},"position":{"$ref":"#/$defs/WorldVector3"},"readyAtTick":{"$ref":"#/$defs/Tick"}}};
 
 function validate150(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -18075,7 +18275,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema256.properties, key0))){
+if(!(func1.call(schema258.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -18284,7 +18484,7 @@ errors++;
 if(data.kind !== undefined){
 let data6 = data.kind;
 if(!((data6 === "fuel-tank") || (data6 === "ammunition-store"))){
-const err27 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/ExplosiveKind/enum",keyword:"enum",params:{allowedValues: schema157.enum},message:"must be equal to one of the allowed values"};
+const err27 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/ExplosiveKind/enum",keyword:"enum",params:{allowedValues: schema159.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -18441,7 +18641,7 @@ return errors === 0;
 }
 validate150.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema264 = {"description":"An explosive structure detonated after its fuse and global spacing requirements.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","structureId","kind","position","radius"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"infrastructure-detonated"},"structureId":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/ExplosiveKind"},"position":{"$ref":"#/$defs/WorldVector3"},"radius":{"$ref":"#/$defs/PositiveRadius"}}};
+const schema266 = {"description":"An explosive structure detonated after its fuse and global spacing requirements.","type":"object","additionalProperties":false,"required":["formatVersion","tick","sequence","eventId","type","structureId","kind","position","radius"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"eventId":{"$ref":"#/$defs/StableId"},"type":{"const":"infrastructure-detonated"},"structureId":{"$ref":"#/$defs/StableId"},"kind":{"$ref":"#/$defs/ExplosiveKind"},"position":{"$ref":"#/$defs/WorldVector3"},"radius":{"$ref":"#/$defs/PositiveRadius"}}};
 
 function validate152(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -18545,7 +18745,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema264.properties, key0))){
+if(!(func1.call(schema266.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -18754,7 +18954,7 @@ errors++;
 if(data.kind !== undefined){
 let data6 = data.kind;
 if(!((data6 === "fuel-tank") || (data6 === "ammunition-store"))){
-const err27 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/ExplosiveKind/enum",keyword:"enum",params:{allowedValues: schema157.enum},message:"must be equal to one of the allowed values"};
+const err27 = {instancePath:instancePath+"/kind",schemaPath:"#/$defs/ExplosiveKind/enum",keyword:"enum",params:{allowedValues: schema159.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -19098,7 +19298,7 @@ return errors === 0;
 validate220.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 export const ObjectiveProgress = validate229;
-const schema272 = {"description":"Authoritative completion and interaction progress for one mission objective.","type":"object","additionalProperties":false,"required":["id","type","status","completedCount","requiredCount","interactionTicks","requiredInteractionTicks"],"properties":{"id":{"$ref":"#/$defs/StableId"},"type":{"enum":["destroy","destroy-structure","scan","defend","rescue","retrieve"]},"status":{"enum":["pending","complete"]},"completedCount":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredCount":{"$ref":"#/$defs/PositiveSafeInteger"},"interactionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredInteractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"scanState":{"enum":["out-of-range","unframed","obstructed","unstable","ready","scanning","captured","lost"]}}};
+const schema274 = {"description":"Authoritative completion and interaction progress for one mission objective.","type":"object","additionalProperties":false,"required":["id","type","status","completedCount","requiredCount","interactionTicks","requiredInteractionTicks"],"properties":{"id":{"$ref":"#/$defs/StableId"},"type":{"enum":["destroy","destroy-structure","scan","defend","rescue","retrieve"]},"status":{"enum":["pending","complete"]},"completedCount":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredCount":{"$ref":"#/$defs/PositiveSafeInteger"},"interactionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredInteractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"scanState":{"enum":["out-of-range","unframed","obstructed","unstable","ready","scanning","captured","lost"]}}};
 
 function validate229(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -19241,7 +19441,7 @@ errors++;
 if(data.type !== undefined){
 let data1 = data.type;
 if(!((((((data1 === "destroy") || (data1 === "destroy-structure")) || (data1 === "scan")) || (data1 === "defend")) || (data1 === "rescue")) || (data1 === "retrieve"))){
-const err12 = {instancePath:instancePath+"/type",schemaPath:"#/properties/type/enum",keyword:"enum",params:{allowedValues: schema272.properties.type.enum},message:"must be equal to one of the allowed values"};
+const err12 = {instancePath:instancePath+"/type",schemaPath:"#/properties/type/enum",keyword:"enum",params:{allowedValues: schema274.properties.type.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -19254,7 +19454,7 @@ errors++;
 if(data.status !== undefined){
 let data2 = data.status;
 if(!((data2 === "pending") || (data2 === "complete"))){
-const err13 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema272.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err13 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema274.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -19407,7 +19607,7 @@ errors++;
 if(data.scanState !== undefined){
 let data7 = data.scanState;
 if(!((((((((data7 === "out-of-range") || (data7 === "unframed")) || (data7 === "obstructed")) || (data7 === "unstable")) || (data7 === "ready")) || (data7 === "scanning")) || (data7 === "captured")) || (data7 === "lost"))){
-const err26 = {instancePath:instancePath+"/scanState",schemaPath:"#/properties/scanState/enum",keyword:"enum",params:{allowedValues: schema272.properties.scanState.enum},message:"must be equal to one of the allowed values"};
+const err26 = {instancePath:instancePath+"/scanState",schemaPath:"#/properties/scanState/enum",keyword:"enum",params:{allowedValues: schema274.properties.scanState.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -19434,8 +19634,8 @@ return errors === 0;
 validate229.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const SortieSnapshot = validate230;
-const schema278 = {"description":"Authoritative mission, combat, objective, extraction, and terminal state after a tick.","oneOf":[{"$ref":"#/$defs/SortieSnapshotV1"},{"$ref":"#/$defs/SortieSnapshotV2"},{"$ref":"#/$defs/SortieSnapshotV3"}]};
-const schema279 = {"description":"Authoritative mission, combat, objective, extraction, and terminal state after a tick.","type":"object","additionalProperties":false,"required":["formatVersion","missionId","combat","objectives","status","extractionTicks","requiredExtractionTicks"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"missionId":{"$ref":"#/$defs/StableId"},"combat":{"$ref":"#/$defs/CombatSnapshotV1"},"objectives":{"type":"array","items":{"$ref":"#/$defs/ObjectiveProgress"}},"status":{"enum":["active","failed","succeeded"]},"extractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredExtractionTicks":{"$ref":"#/$defs/PositiveSafeInteger"}}};
+const schema280 = {"description":"Authoritative mission, combat, objective, extraction, and terminal state after a tick.","oneOf":[{"$ref":"#/$defs/SortieSnapshotV1"},{"$ref":"#/$defs/SortieSnapshotV2"},{"$ref":"#/$defs/SortieSnapshotV3"}]};
+const schema281 = {"description":"Authoritative mission, combat, objective, extraction, and terminal state after a tick.","type":"object","additionalProperties":false,"required":["formatVersion","missionId","combat","objectives","status","extractionTicks","requiredExtractionTicks"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"missionId":{"$ref":"#/$defs/StableId"},"combat":{"$ref":"#/$defs/CombatSnapshotV1"},"objectives":{"type":"array","items":{"$ref":"#/$defs/ObjectiveProgress"}},"status":{"enum":["active","failed","succeeded"]},"extractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredExtractionTicks":{"$ref":"#/$defs/PositiveSafeInteger"}}};
 
 function validate155(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -19578,7 +19778,7 @@ errors++;
 if(data.type !== undefined){
 let data1 = data.type;
 if(!((((((data1 === "destroy") || (data1 === "destroy-structure")) || (data1 === "scan")) || (data1 === "defend")) || (data1 === "rescue")) || (data1 === "retrieve"))){
-const err12 = {instancePath:instancePath+"/type",schemaPath:"#/properties/type/enum",keyword:"enum",params:{allowedValues: schema272.properties.type.enum},message:"must be equal to one of the allowed values"};
+const err12 = {instancePath:instancePath+"/type",schemaPath:"#/properties/type/enum",keyword:"enum",params:{allowedValues: schema274.properties.type.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -19591,7 +19791,7 @@ errors++;
 if(data.status !== undefined){
 let data2 = data.status;
 if(!((data2 === "pending") || (data2 === "complete"))){
-const err13 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema272.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err13 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema274.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -19744,7 +19944,7 @@ errors++;
 if(data.scanState !== undefined){
 let data7 = data.scanState;
 if(!((((((((data7 === "out-of-range") || (data7 === "unframed")) || (data7 === "obstructed")) || (data7 === "unstable")) || (data7 === "ready")) || (data7 === "scanning")) || (data7 === "captured")) || (data7 === "lost"))){
-const err26 = {instancePath:instancePath+"/scanState",schemaPath:"#/properties/scanState/enum",keyword:"enum",params:{allowedValues: schema272.properties.scanState.enum},message:"must be equal to one of the allowed values"};
+const err26 = {instancePath:instancePath+"/scanState",schemaPath:"#/properties/scanState/enum",keyword:"enum",params:{allowedValues: schema274.properties.scanState.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -19963,7 +20163,7 @@ errors++;
 if(data.status !== undefined){
 let data5 = data.status;
 if(!(((data5 === "active") || (data5 === "failed")) || (data5 === "succeeded"))){
-const err15 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema279.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err15 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema281.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -20059,7 +20259,7 @@ return errors === 0;
 }
 validate158.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema284 = {"description":"Mission state with typed hostile projectile combat state.","type":"object","additionalProperties":false,"required":["formatVersion","missionId","combat","objectives","status","extractionTicks","requiredExtractionTicks"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"missionId":{"$ref":"#/$defs/StableId"},"combat":{"$ref":"#/$defs/CombatSnapshotV2"},"objectives":{"type":"array","items":{"$ref":"#/$defs/ObjectiveProgress"}},"status":{"enum":["active","failed","succeeded"]},"extractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredExtractionTicks":{"$ref":"#/$defs/PositiveSafeInteger"}}};
+const schema286 = {"description":"Mission state with typed hostile projectile combat state.","type":"object","additionalProperties":false,"required":["formatVersion","missionId","combat","objectives","status","extractionTicks","requiredExtractionTicks"],"properties":{"formatVersion":{"type":"string","const":"2.0.0"},"missionId":{"$ref":"#/$defs/StableId"},"combat":{"$ref":"#/$defs/CombatSnapshotV2"},"objectives":{"type":"array","items":{"$ref":"#/$defs/ObjectiveProgress"}},"status":{"enum":["active","failed","succeeded"]},"extractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredExtractionTicks":{"$ref":"#/$defs/PositiveSafeInteger"}}};
 
 function validate162(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -20253,7 +20453,7 @@ errors++;
 if(data.status !== undefined){
 let data5 = data.status;
 if(!(((data5 === "active") || (data5 === "failed")) || (data5 === "succeeded"))){
-const err15 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema284.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err15 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema286.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -20349,7 +20549,7 @@ return errors === 0;
 }
 validate162.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema288 = {"description":"Mission state with authoritative explosive infrastructure combat state.","type":"object","additionalProperties":false,"required":["formatVersion","missionId","combat","objectives","status","extractionTicks","requiredExtractionTicks"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"missionId":{"$ref":"#/$defs/StableId"},"combat":{"$ref":"#/$defs/CombatSnapshotV3"},"objectives":{"type":"array","items":{"$ref":"#/$defs/ObjectiveProgress"}},"status":{"enum":["active","failed","succeeded"]},"extractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredExtractionTicks":{"$ref":"#/$defs/PositiveSafeInteger"}}};
+const schema290 = {"description":"Mission state with authoritative explosive infrastructure combat state.","type":"object","additionalProperties":false,"required":["formatVersion","missionId","combat","objectives","status","extractionTicks","requiredExtractionTicks"],"properties":{"formatVersion":{"type":"string","const":"3.0.0"},"missionId":{"$ref":"#/$defs/StableId"},"combat":{"$ref":"#/$defs/CombatSnapshotV3"},"objectives":{"type":"array","items":{"$ref":"#/$defs/ObjectiveProgress"}},"status":{"enum":["active","failed","succeeded"]},"extractionTicks":{"$ref":"#/$defs/NonnegativeSafeInteger"},"requiredExtractionTicks":{"$ref":"#/$defs/PositiveSafeInteger"}}};
 
 function validate166(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -20543,7 +20743,7 @@ errors++;
 if(data.status !== undefined){
 let data5 = data.status;
 if(!(((data5 === "active") || (data5 === "failed")) || (data5 === "succeeded"))){
-const err15 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema288.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err15 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema290.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -20730,7 +20930,7 @@ return errors === 0;
 validate230.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 export const SortieCompleted = validate234;
-const schema292 = {"description":"Terminal event emitted once a sortie satisfies its objectives and extraction requirement.","type":"object","additionalProperties":false,"required":["formatVersion","type","eventId","tick","sequence","missionId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"type":{"const":"sortie-completed"},"eventId":{"$ref":"#/$defs/StableId"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"missionId":{"$ref":"#/$defs/StableId"}}};
+const schema294 = {"description":"Terminal event emitted once a sortie satisfies its objectives and extraction requirement.","type":"object","additionalProperties":false,"required":["formatVersion","type","eventId","tick","sequence","missionId"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"type":{"const":"sortie-completed"},"eventId":{"$ref":"#/$defs/StableId"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"missionId":{"$ref":"#/$defs/StableId"}}};
 
 function validate234(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -21027,7 +21227,7 @@ return errors === 0;
 validate234.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const SortieEvent = validate235;
-const schema298 = {"oneOf":[{"$ref":"#/$defs/CombatEvent"},{"$ref":"#/$defs/ObjectiveCompleted"},{"$ref":"#/$defs/ObjectiveFailed"},{"$ref":"#/$defs/SortieCompleted"}]};
+const schema300 = {"oneOf":[{"$ref":"#/$defs/CombatEvent"},{"$ref":"#/$defs/ObjectiveCompleted"},{"$ref":"#/$defs/ObjectiveFailed"},{"$ref":"#/$defs/SortieCompleted"}]};
 
 function validate124(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -21224,7 +21424,7 @@ return errors === 0;
 }
 validate124.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
-const schema299 = {"description":"Terminal failure of a required mission objective.","type":"object","additionalProperties":false,"required":["formatVersion","type","eventId","tick","sequence","missionId","objectiveId","reason"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"type":{"const":"objective-failed"},"eventId":{"$ref":"#/$defs/StableId"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"missionId":{"$ref":"#/$defs/StableId"},"objectiveId":{"$ref":"#/$defs/StableId"},"reason":{"enum":["subject-lost","target-lost"]}}};
+const schema301 = {"description":"Terminal failure of a required mission objective.","type":"object","additionalProperties":false,"required":["formatVersion","type","eventId","tick","sequence","missionId","objectiveId","reason"],"properties":{"formatVersion":{"$ref":"#/$defs/FormatVersion"},"type":{"const":"objective-failed"},"eventId":{"$ref":"#/$defs/StableId"},"tick":{"$ref":"#/$defs/Tick"},"sequence":{"$ref":"#/$defs/EventSequence"},"missionId":{"$ref":"#/$defs/StableId"},"objectiveId":{"$ref":"#/$defs/StableId"},"reason":{"enum":["subject-lost","target-lost"]}}};
 
 function validate176(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -21572,7 +21772,7 @@ errors++;
 if(data.reason !== undefined){
 let data7 = data.reason;
 if(!((data7 === "subject-lost") || (data7 === "target-lost"))){
-const err30 = {instancePath:instancePath+"/reason",schemaPath:"#/properties/reason/enum",keyword:"enum",params:{allowedValues: schema299.properties.reason.enum},message:"must be equal to one of the allowed values"};
+const err30 = {instancePath:instancePath+"/reason",schemaPath:"#/properties/reason/enum",keyword:"enum",params:{allowedValues: schema301.properties.reason.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -22005,8 +22205,8 @@ return errors === 0;
 validate235.evaluated = {"dynamicProps":true,"dynamicItems":false};
 
 export const SortieCommandRun = validate240;
-const schema306 = {"description":"Run-length encoded canonical sortie input applied for one or more consecutive ticks.","type":"object","additionalProperties":false,"required":["count","input"],"properties":{"count":{"$ref":"#/$defs/ReplayRunCount"},"input":{"$ref":"#/$defs/SortieInput"}}};
-const schema307 = {"description":"Number of consecutive ticks sharing one canonical sortie input.","type":"integer","minimum":1,"maximum":72000};
+const schema308 = {"description":"Run-length encoded canonical sortie input applied for one or more consecutive ticks.","type":"object","additionalProperties":false,"required":["count","input"],"properties":{"count":{"$ref":"#/$defs/ReplayRunCount"},"input":{"$ref":"#/$defs/SortieInput"}}};
+const schema309 = {"description":"Number of consecutive ticks sharing one canonical sortie input.","type":"integer","minimum":1,"maximum":72000};
 
 function validate240(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -22109,11 +22309,11 @@ return errors === 0;
 validate240.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const SortieSave = validate242;
-const schema308 = {"description":"Strictly versioned canonical deterministic replay record from which authoritative sortie state is reconstructed.","oneOf":[{"$ref":"#/$defs/LegacySortieSave"},{"$ref":"#/$defs/CurrentSortieSave"}]};
-const schema309 = {"description":"Legacy save format published with Voxel Strike v0.5.0. Difficulty was implicit in the rules version.","type":"object","additionalProperties":false,"required":["formatVersion","generatorId","generatorVersion","rulesVersion","seed","missionId","playerId","lastTick","commandRuns","savedAt"],"properties":{"formatVersion":{"const":"1.0.0"},"generatorId":{"$ref":"#/$defs/StableId"},"generatorVersion":{"$ref":"#/$defs/SemanticVersion"},"rulesVersion":{"$ref":"#/$defs/SemanticVersion"},"seed":{"$ref":"#/$defs/Uint32"},"missionId":{"$ref":"#/$defs/StableId"},"playerId":{"$ref":"#/$defs/StableId"},"lastTick":{"$ref":"#/$defs/ReplayTick"},"commandRuns":{"type":"array","maxItems":72000,"items":{"$ref":"#/$defs/SortieCommandRun"}},"savedAt":{"$ref":"#/$defs/UtcTimestamp"}}};
-const schema313 = {"description":"Unsigned 32-bit integer used as a deterministic generator seed.","type":"integer","minimum":0,"maximum":4294967295};
-const schema316 = {"description":"Replay tick or command count bounded to the supported 20-minute sortie duration.","type":"integer","minimum":0,"maximum":72000};
-const schema317 = {"description":"ISO 8601 UTC timestamp used only for save-list display, never simulation state.","type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?Z$"};
+const schema310 = {"description":"Strictly versioned canonical deterministic replay record from which authoritative sortie state is reconstructed.","oneOf":[{"$ref":"#/$defs/LegacySortieSave"},{"$ref":"#/$defs/CurrentSortieSave"}]};
+const schema311 = {"description":"Legacy save format published with Voxel Strike v0.5.0. Difficulty was implicit in the rules version.","type":"object","additionalProperties":false,"required":["formatVersion","generatorId","generatorVersion","rulesVersion","seed","missionId","playerId","lastTick","commandRuns","savedAt"],"properties":{"formatVersion":{"const":"1.0.0"},"generatorId":{"$ref":"#/$defs/StableId"},"generatorVersion":{"$ref":"#/$defs/SemanticVersion"},"rulesVersion":{"$ref":"#/$defs/SemanticVersion"},"seed":{"$ref":"#/$defs/Uint32"},"missionId":{"$ref":"#/$defs/StableId"},"playerId":{"$ref":"#/$defs/StableId"},"lastTick":{"$ref":"#/$defs/ReplayTick"},"commandRuns":{"type":"array","maxItems":72000,"items":{"$ref":"#/$defs/SortieCommandRun"}},"savedAt":{"$ref":"#/$defs/UtcTimestamp"}}};
+const schema315 = {"description":"Unsigned 32-bit integer used as a deterministic generator seed.","type":"integer","minimum":0,"maximum":4294967295};
+const schema318 = {"description":"Replay tick or command count bounded to the supported 20-minute sortie duration.","type":"integer","minimum":0,"maximum":72000};
+const schema319 = {"description":"ISO 8601 UTC timestamp used only for save-list display, never simulation state.","type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?Z$"};
 const pattern77 = new RegExp("^[0-9]{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?Z$", "u");
 
 function validate180(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
@@ -22329,7 +22529,7 @@ vErrors.push(err9);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema309.properties, key0))){
+if(!(func1.call(schema311.properties, key0))){
 const err10 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err10];
@@ -22700,8 +22900,8 @@ return errors === 0;
 }
 validate184.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema318 = {"description":"Current deterministic replay record with an explicit rules difficulty preset.","type":"object","additionalProperties":false,"required":["formatVersion","generatorId","generatorVersion","rulesVersion","difficulty","seed","missionId","playerId","lastTick","commandRuns","savedAt"],"properties":{"formatVersion":{"const":"2.0.0"},"generatorId":{"$ref":"#/$defs/StableId"},"generatorVersion":{"$ref":"#/$defs/SemanticVersion"},"rulesVersion":{"$ref":"#/$defs/SemanticVersion"},"difficulty":{"$ref":"#/$defs/Difficulty"},"seed":{"$ref":"#/$defs/Uint32"},"missionId":{"$ref":"#/$defs/StableId"},"playerId":{"$ref":"#/$defs/StableId"},"lastTick":{"$ref":"#/$defs/ReplayTick"},"commandRuns":{"type":"array","maxItems":72000,"items":{"$ref":"#/$defs/SortieCommandRun"}},"savedAt":{"$ref":"#/$defs/UtcTimestamp"}}};
-const schema322 = {"description":"Player-selected deterministic rules preset stored in current sortie saves.","type":"string","enum":["relaxed","standard","veteran"]};
+const schema320 = {"description":"Current deterministic replay record with an explicit rules difficulty preset.","type":"object","additionalProperties":false,"required":["formatVersion","generatorId","generatorVersion","rulesVersion","difficulty","seed","missionId","playerId","lastTick","commandRuns","savedAt"],"properties":{"formatVersion":{"const":"2.0.0"},"generatorId":{"$ref":"#/$defs/StableId"},"generatorVersion":{"$ref":"#/$defs/SemanticVersion"},"rulesVersion":{"$ref":"#/$defs/SemanticVersion"},"difficulty":{"$ref":"#/$defs/Difficulty"},"seed":{"$ref":"#/$defs/Uint32"},"missionId":{"$ref":"#/$defs/StableId"},"playerId":{"$ref":"#/$defs/StableId"},"lastTick":{"$ref":"#/$defs/ReplayTick"},"commandRuns":{"type":"array","maxItems":72000,"items":{"$ref":"#/$defs/SortieCommandRun"}},"savedAt":{"$ref":"#/$defs/UtcTimestamp"}}};
+const schema324 = {"description":"Player-selected deterministic rules preset stored in current sortie saves.","type":"string","enum":["relaxed","standard","veteran"]};
 
 function validate187(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -22825,7 +23025,7 @@ vErrors.push(err10);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema318.properties, key0))){
+if(!(func1.call(schema320.properties, key0))){
 const err11 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err11];
@@ -22976,7 +23176,7 @@ vErrors.push(err23);
 errors++;
 }
 if(!(((data4 === "relaxed") || (data4 === "standard")) || (data4 === "veteran"))){
-const err24 = {instancePath:instancePath+"/difficulty",schemaPath:"#/$defs/Difficulty/enum",keyword:"enum",params:{allowedValues: schema322.enum},message:"must be equal to one of the allowed values"};
+const err24 = {instancePath:instancePath+"/difficulty",schemaPath:"#/$defs/Difficulty/enum",keyword:"enum",params:{allowedValues: schema324.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err24];
 }

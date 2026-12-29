@@ -25,6 +25,15 @@ describe('combat contract examples', () => {
     expect(validateContract('CombatSnapshot', combatSnapshot)).toBe(true);
   });
 
+  it('accepts paired guided ammunition counters and rejects partial stocks', () => {
+    const resources = combatSnapshot.resources;
+    expect(
+      validateContract('PlayerResources', { ...resources, airToAirMissiles: 0, airToGroundMissiles: 8 }),
+    ).toBe(true);
+    expect(validateContract('PlayerResources', { ...resources, airToAirMissiles: 6 })).toBe(false);
+    expect(validateContract('PlayerResources', { ...resources, airToGroundMissiles: 8 })).toBe(false);
+  });
+
   it.each([
     ['SortieInput', sortieCommand.input],
     ['PlayerResources', combatSnapshot.resources],

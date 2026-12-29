@@ -35,6 +35,7 @@ import {
   RECON_OBJECTIVES_SORTIE_RULES_VERSION,
   DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
   MISSILE_SORTIE_RULES_VERSION,
+  INDEPENDENT_AMMO_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -916,6 +917,15 @@ describe('versioned sortie rules', () => {
       '1.64.0/1.34.0',
       '1.66.0/1.34.0',
       '1.72.0/1.34.0',
+      '1.20.0/1.35.0',
+      '1.21.0/1.35.0',
+      '1.22.0/1.35.0',
+      '1.23.0/1.35.0',
+      '1.60.0/1.35.0',
+      '1.63.0/1.35.0',
+      '1.64.0/1.35.0',
+      '1.66.0/1.35.0',
+      '1.72.0/1.35.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -952,6 +962,7 @@ describe('versioned sortie rules', () => {
       RECON_OBJECTIVES_SORTIE_RULES_VERSION,
       DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
       MISSILE_SORTIE_RULES_VERSION,
+      INDEPENDENT_AMMO_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -981,7 +992,18 @@ describe('versioned sortie rules', () => {
     (generatorVersion) => {
       const historical = resolveSortieRules(latestSortieDescriptor(7, 'veteran', generatorVersion));
       const current = resolveSortieRules(currentSortieDescriptor(7, 'veteran', generatorVersion));
-      expect(current.descriptor.rulesVersion).toBe(MISSILE_SORTIE_RULES_VERSION);
+      expect(current.descriptor.rulesVersion).toBe(INDEPENDENT_AMMO_SORTIE_RULES_VERSION);
+      const shared = resolveSortieRules({
+        ...current.descriptor,
+        rulesVersion: MISSILE_SORTIE_RULES_VERSION,
+      });
+      expect(shared.missileAmmunition).toBeUndefined();
+      expect(current.missileAmmunition).toEqual({
+        airToAirMissiles: 6,
+        airToGroundMissiles: 8,
+        rockets: 24,
+        cannonAmmo: 360,
+      });
       expect(historical.combat.missileTargeting).toBeUndefined();
       expect(current.combat).toEqual({
         ...historical.combat,
@@ -989,6 +1011,7 @@ describe('versioned sortie rules', () => {
         countermeasures: historical.combat.countermeasures ?? expect.objectContaining({ initialCharges: 3 }),
       });
       expect(current.resourceBudget).toEqual(historical.resourceBudget);
+      expect(current.combat).toEqual(shared.combat);
       expectRecursivelyFrozen(current);
     },
   );

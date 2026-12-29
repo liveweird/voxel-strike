@@ -4,6 +4,8 @@ export {
   MISSILE_ACQUIRE_TOLERANCE,
   MISSILE_MAX_LOCK_RANGE,
   MISSILE_RETAIN_TOLERANCE,
+  missileAmmoResource,
+  type MissileAmmoResource,
 } from './missile-targeting.js';
 export { createCombatSession } from './session.js';
 export {

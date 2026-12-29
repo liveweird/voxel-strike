@@ -9,6 +9,10 @@ export interface SortieResourceBudget {
   readonly supplies: Readonly<Record<'supply-forward' | 'supply-deep', Readonly<Partial<PlayerResources>>>>;
 }
 
+export type MissileAmmunition = Readonly<
+  Required<Pick<PlayerResources, 'cannonAmmo' | 'rockets' | 'airToAirMissiles' | 'airToGroundMissiles'>>
+>;
+
 /** Apply a versioned resource policy without mutating generated content or its stable placements. */
 export function applySortieResourceBudget(
   generated: Readonly<CombatDefinition>,
@@ -47,4 +51,24 @@ function applySupplyBudget(
 ): SupplyDefinition {
   const resources = budget.supplies[supply.id as keyof SortieResourceBudget['supplies']];
   return resources === undefined ? supply : { ...supply, resources: { ...resources } };
+}
+
+/** Refit aircraft and authored ammunition caches for the independent weapon stocks. */
+export function applyMissileAmmunition(
+  combat: Readonly<CombatDefinition>,
+  ammunition: MissileAmmunition,
+): CombatDefinition {
+  const supplies = combat.supplies?.map((supply) => {
+    if ((supply.resources.rockets ?? 0) <= 0) return supply;
+    return {
+      ...supply,
+      resources: { ...supply.resources, rockets: 6, airToAirMissiles: 1, airToGroundMissiles: 2 },
+    };
+  });
+  return {
+    ...combat,
+    resources: { ...combat.resources, ...ammunition },
+    resourceCapacities: { ...combat.resourceCapacities, ...ammunition },
+    ...(supplies === undefined ? {} : { supplies }),
+  };
 }

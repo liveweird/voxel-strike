@@ -48,7 +48,7 @@ import {
   type SortieRulesVersion,
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
-import { applySortieResourceBudget } from './sortie-resource-budget.js';
+import { applyMissileAmmunition, applySortieResourceBudget } from './sortie-resource-budget.js';
 import { SortieTerrain } from './sortie-terrain.js';
 
 /** Compatibility alias for published legacy consumers. */
@@ -222,11 +222,14 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
   constructor(descriptor: SortieRuntimeDescriptor) {
     const rules = resolveSortieRules(descriptor);
     const generated = generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
-    const budgetedCombat = applySortieResourceBudget(
+    const baseCombat = applySortieResourceBudget(
       generated.combat,
       rules.resourceBudget,
       generated.mission.objectives,
     );
+    const budgetedCombat = rules.missileAmmunition
+      ? applyMissileAmmunition(baseCombat, rules.missileAmmunition)
+      : baseCombat;
     const combatDefinition = rules.combat.missileTargeting
       ? {
           ...budgetedCombat,

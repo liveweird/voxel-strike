@@ -406,6 +406,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rules 1.34.0 passed 12 reference runs across Relaxed, Standard and Veteran on Compact Desert and Expanded Desert Fine. Seed 42 restores a partial air-to-ground lock and its subsequent in-flight missile. In defense seed 41, the hostile helicopter reaches Allied Relay Cedar and hits with both ground-attack types. Save restoration reproduces both scenarios.
   - Chromium verified keyboard and gamepad mode selection, visible lock progress, loss, reacquisition and an ordinary launch against a named structure in seed 18. Simulation and audio tests cover hostile lock warnings and one-shot confirmation sounds.
 
+- [x] **6.59 Independent ammunition stocks**
+  - Give each helicopter weapon its own stock with a larger cannon reserve. Verify launch accounting, replenishment, compact HUD and historical replay. [Ammunition budgets](../docs/gameplay/combat.md#helicopter-missiles).
+  - Rules 1.35.0 passed 12 reference sorties across the three difficulty presets. Simulation tests cover stock isolation, empty launch attempts and cache limits. Seed 42 preserves exact guided-shot replay for rules 1.34.0 and 1.35.0. Chromium verifies separate launch deductions, compact stock rows and the historical shared-stock display.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

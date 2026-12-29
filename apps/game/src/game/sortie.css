@@ -406,11 +406,34 @@ button:disabled {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.stock:has(#countermeasure-stock:not([hidden])) {
+.stock:not([data-split-missile-stock]):has(#countermeasure-stock:not([hidden])) {
   grid-template-columns: repeat(5, 1fr);
 }
-#countermeasure-stock[hidden] {
-  display: none;
+.stock:not([data-split-missile-stock]) #rocket-stock {
+  grid-column: 2;
+  grid-row: 1;
+}
+.stock[data-split-missile-stock] {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: 8px;
+}
+.stock[data-split-missile-stock] > div {
+  grid-column: span 3;
+}
+.stock[data-split-missile-stock] [data-missile-stock] {
+  grid-column: span 4;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.stock[data-split-missile-stock] #rocket-stock {
+  padding-left: 0;
+}
+.stock[data-selected-missile='rocket'] #rocket-stock,
+.stock[data-selected-missile='guided-a2a'] #air-to-air-stock,
+.stock[data-selected-missile='guided-a2g'] #air-to-ground-stock {
+  border-top-color: var(--green);
+  box-shadow: inset 0 1px var(--green);
+  color: #d7fff7;
 }
 .stock div {
   border-right: 1px solid var(--line);
@@ -419,8 +442,9 @@ button:disabled {
 .stock div:first-child {
   padding-left: 0;
 }
-.stock div:last-child {
-  border: 0;
+.stock #speed-stock,
+.stock #air-to-ground-stock {
+  border-right: 0;
 }
 .stock dt {
   color: var(--muted);
@@ -506,6 +530,9 @@ button:disabled {
 }
 #missile-weapon-status[hidden] {
   display: none;
+}
+#missile-weapon-status:has(#missile-mode.visually-hidden):has(#missile-aim-state[hidden]) {
+  margin: 0;
 }
 #missile-mode {
   color: #d7fff7;

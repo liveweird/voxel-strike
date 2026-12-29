@@ -378,6 +378,8 @@ export interface PlayerResources {
   fuelTicks: NonnegativeSafeInteger;
   cannonAmmo: NonnegativeSafeInteger;
   rockets: NonnegativeSafeInteger;
+  airToAirMissiles?: NonnegativeSafeInteger;
+  airToGroundMissiles?: NonnegativeSafeInteger;
 }
 /**
  * Authoritative state needed to render and telegraph one hostile threat.
