@@ -14,6 +14,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Each helicopter weapon has its own ammunition stock in newly deployed sorties. Guided missiles are scarce, unguided rockets are more plentiful, and the cannon carries a larger reserve.
 - Sorties download each enemy helicopter model only when it is present and reuse it across restarts.
 
+### Fixed
+
+- The tactical map lists explosive infrastructure only in sorties that contain it.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

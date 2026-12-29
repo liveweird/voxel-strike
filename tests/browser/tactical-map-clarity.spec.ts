@@ -69,6 +69,8 @@ for (const viewport of [
     await expect(map).toBeVisible();
     await expect(legend.locator('.key:visible')).toHaveCount(8);
     await expect(page.locator('#air-key')).toBeVisible();
+    await expect(page.locator('#explosive-key')).toBeHidden();
+    await expect(page.locator('#map')).not.toHaveAccessibleName(/explosive infrastructure/);
     await expect(legend).toContainText('Waypoint');
     await expect(legend).toContainText('Threat');
     await expect(legend).toContainText('Objective');
@@ -94,6 +96,7 @@ for (const viewport of [
       timeout: 90_000,
     });
     await expect(page.locator('#explosive-key')).toBeVisible();
+    await expect(page.locator('#map')).toHaveAccessibleName(/explosive infrastructure/);
     await expectTacticalMapLayout(map);
 
     await page.goto('/?seed=67&generator=1.40.0&rules=1.13.0');

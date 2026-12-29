@@ -135,6 +135,7 @@ test('ignites a generated fuel tank, freezes its fuse on pause and restores the 
     await page.reload();
     await expect(page.locator('#loading')).toBeHidden({ timeout: 120_000 });
     await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.36.0');
+    await expect(page.locator('#explosive-key')).toBeVisible();
     await expect(marker).toHaveAttribute('data-status', 'detonated');
     expect(errors, errors.join('\n')).toEqual([]);
   } finally {

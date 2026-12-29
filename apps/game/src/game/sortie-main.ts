@@ -569,10 +569,12 @@ function installRuntime(next: SortieRuntime, enemyHelicopterAsset?: EnemyHelicop
     window.history.replaceState({}, '', writeSortieLink(new URL(window.location.href), next.descriptor));
     seedError.hidden = true;
   }
-  getElement('explosive-key').hidden = current.combat.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION;
+  const hasExplosiveInfrastructure =
+    current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION && current.combat.explosives.length > 0;
+  getElement('explosive-key').hidden = !hasExplosiveInfrastructure;
   getElement('map').setAttribute(
     'aria-label',
-    current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+    hasExplosiveInfrastructure
       ? 'Tactical map of pilot, targets, supply pads, extraction and explosive infrastructure'
       : 'Tactical map of pilot, targets, supply pads and extraction',
   );

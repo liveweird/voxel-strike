@@ -405,6 +405,7 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Offer guided air-to-air, guided air-to-ground and unguided rockets on the current battlefield selections. Verify lock timing and loss, cockpit and audio feedback, CPU air combat and relay attack, and replay with a partial lock or active missile. [Controls and behavior](../docs/gameplay/combat.md#helicopter-missiles).
   - Rules 1.34.0 passed 12 reference runs across Relaxed, Standard and Veteran on Compact Desert and Expanded Desert Fine. Seed 42 restores a partial air-to-ground lock and its subsequent in-flight missile. In defense seed 41, the hostile helicopter reaches Allied Relay Cedar and hits with both ground-attack types. Save restoration reproduces both scenarios.
   - Chromium verified keyboard and gamepad mode selection, visible lock progress, loss, reacquisition and an ordinary launch against a named structure in seed 18. Simulation and audio tests cover hostile lock warnings and one-shot confirmation sounds.
+  - Hosted Chromium exposed an extra Explosive legend key in Compact seed 67. The legend and map label now follow the sortie's explosive roster. Both tactical map viewports and historical explosive infrastructure after reload passed against the checked production build.
 
 - [x] **6.59 Independent ammunition stocks**
   - Give each helicopter weapon its own stock with a larger cannon reserve. Verify launch accounting, replenishment, compact HUD and historical replay. [Ammunition budgets](../docs/gameplay/combat.md#helicopter-missiles).
