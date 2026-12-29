@@ -15,6 +15,7 @@ const destination = resolve(dist, 'third-party');
 const dependencies = [
   { directory: resolve(game, 'node_modules/@babylonjs/core'), files: ['license.md', 'NOTICE.md'] },
   { directory: resolve(game, 'node_modules/@babylonjs/havok'), files: ['LICENSE'] },
+  { directory: resolve(game, 'node_modules/@babylonjs/loaders'), files: ['license.md'] },
   { directory: ajv, files: ['LICENSE'] },
   { directory: fastDeepEqual, files: ['LICENSE'] },
 ];

@@ -22,6 +22,7 @@ import { setSegment } from './mesh-segment';
 import { isMissileProjectile } from './missile-targeting';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { createScoutVehicle } from './models/scout-vehicles';
+import type { UazAsset } from './models/uaz-asset';
 import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
 import { createGroundThreatView, type GroundThreatView } from './ground-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION, type EquipmentPresentation } from './equipment-presentation';
@@ -134,6 +135,7 @@ export function createSortieVisuals(
   scene: Scene,
   shadows: ShadowGenerator,
   generated: SortiePresentation,
+  uazAsset?: UazAsset,
 ): SortieVisuals {
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
@@ -189,6 +191,7 @@ export function createSortieVisuals(
         equipment,
         (x, z) => surfaceHeight(generated.world, x, z),
         roadRoute,
+        uazAsset,
       );
       for (const mesh of view.shadowMeshes) registerShadow(mesh);
       authoredGroundThreats.set(threat.id, view);
@@ -214,8 +217,9 @@ export function createSortieVisuals(
         groundY,
         threat.position.z,
         heading,
+        uazAsset,
       );
-      for (const mesh of view.armoredParts) registerShadow(mesh);
+      for (const mesh of view.opaqueShadowMeshes) registerShadow(mesh);
       threats.set(threat.id, view);
       continue;
     }
@@ -628,9 +632,10 @@ function createScout(
   groundY: number,
   z: number,
   heading: number,
-): ThreatView {
+  uazAsset?: UazAsset,
+): ThreatView & { opaqueShadowMeshes: readonly Mesh[] } {
   const variant = missionSeed % 2 === 0 ? 'btr-80' : 'uaz-469';
-  const model = createScoutVehicle(scene, materials, id, variant);
+  const model = createScoutVehicle(scene, materials, id, variant, uazAsset);
   const { root, swivel, armoredParts } = model;
   root.position.set(x, groundY, z);
   root.rotation.y = heading;
@@ -655,6 +660,7 @@ function createScout(
     beam,
     coil,
     armoredParts,
+    opaqueShadowMeshes: model.opaqueShadowMeshes,
     weaponHeight: model.weaponHeight,
     x,
     z,

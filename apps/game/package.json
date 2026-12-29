@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0 --strictPort",
     "build": "vite build && node ../../scripts/copy-runtime-licenses.mjs",
     "typecheck": "tsc --noEmit",
+    "export:models": "vite build --config vite.model-export.config.ts && node .perf/model-export/export-models.mjs",
     "test": "vitest run --testTimeout 30000",
     "perf:cpu": "vite build --config vite.cpu-bench.config.ts && vitest bench --run --config vite.cpu-bench.config.ts",
     "perf:residency": "vite build --config vite.residency-benchmark.config.ts && node .perf/residency-benchmark/residency-benchmark.mjs",
@@ -18,12 +19,14 @@
   "dependencies": {
     "@babylonjs/core": "9.40.0",
     "@babylonjs/havok": "1.3.14",
+    "@babylonjs/loaders": "9.40.0",
     "@voxel-strike/contracts": "workspace:*",
     "@voxel-strike/generation": "workspace:*",
     "@voxel-strike/simulation": "workspace:*",
     "@voxel-strike/voxels": "workspace:*"
   },
   "devDependencies": {
+    "@babylonjs/serializers": "9.40.0",
     "typescript": "6.0.3",
     "vite": "8.4.4",
     "vitest": "5.1.2"

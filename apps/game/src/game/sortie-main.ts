@@ -119,6 +119,7 @@ import {
   type BattlefieldSize,
 } from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
+import { loadUazAsset } from './models/uaz-asset';
 import { TacticalMap } from './tactical-map';
 import { TacticalMapOverview, isTacticalMapOverviewShortcut } from './tactical-map-overview';
 import { TargetIndicators } from './target-indicators';
@@ -205,7 +206,13 @@ const aimFadePanels = [
   getElement<HTMLElement>('tactical-map'),
 ].filter((panel): panel is HTMLElement => panel !== null);
 configureDesertScene(scene);
-const havok = await HavokPhysics();
+const [havok, uazAsset] = await Promise.all([
+  HavokPhysics(),
+  loadUazAsset(scene).catch((error: unknown) => {
+    console.warn('Using the procedural UAZ because its GLB could not load.', error);
+    return undefined;
+  }),
+]);
 scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
 const instrumentation = telemetry ? new SceneInstrumentation(scene) : undefined;
 if (instrumentation) {
@@ -439,7 +446,7 @@ function installRuntime(next: SortieRuntime): void {
   );
   syncTerrainResidency(true);
   waterView = createWaterView(scene, generated.waterBodies ?? [], generated.mission.biome);
-  visuals = createSortieVisuals(scene, shadows, generated);
+  visuals = createSortieVisuals(scene, shadows, generated, uazAsset);
   combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
   mapOverview.close();
@@ -1764,6 +1771,7 @@ function dispose(): void {
   helicopter.dispose();
   instrumentation?.dispose();
   ambientOcclusion.dispose();
+  uazAsset?.dispose();
   scene.dispose();
   engine.dispose();
 }

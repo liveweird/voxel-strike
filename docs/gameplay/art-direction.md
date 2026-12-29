@@ -31,7 +31,7 @@ The directional sun supplies warm sunlight and filtering-softened shadows. Reduc
 
 Deploy seed 42 for the normal staging scene and the full sortie. Seed 99 provides a second reference for low-hover clearance and extraction area framing. The browser tests capture `sortie-start.png`, `sortie-destruction.png`, `sortie-low-hover.png` and `sortie-complete.png` as visual evidence. Compare these on the target desktop browser as part of the performance and art review.
 
-All game artwork is original procedural geometry or synthesized texture data. See [asset sources and runtime notices](../assets.md) for the corresponding source paths.
+All game artwork is original. The UAZ vehicle uses a Blender-editable GLB asset, and the engine generates terrain and other models and texture data. See the [asset sources and Blender workflow](../assets.md) for the corresponding source paths.
 
 The helicopter model includes restrained engine and side-panel detail plus translucent main and tail rotor sweeps. The sweep meshes are fixed presentation geometry and do not cast shadows. Gameplay explosions use soft procedural dust with warm translucent color and a fading alpha lifecycle. The technical range retains its fixed revision-2 particle appearance for controlled measurements. Player damage adds a short bounded edge vignette driven by authoritative damage events. Reduced-motion mode limits the effect and removes its CSS transition.
 

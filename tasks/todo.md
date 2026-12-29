@@ -410,6 +410,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Give each helicopter weapon its own stock with a larger cannon reserve. Verify launch accounting, replenishment, compact HUD and historical replay. [Ammunition budgets](../docs/gameplay/combat.md#helicopter-missiles).
   - Rules 1.35.0 passed 12 reference sorties across the three difficulty presets. Simulation tests cover stock isolation, empty launch attempts and cache limits. Seed 42 preserves exact guided-shot replay for rules 1.34.0 and 1.35.0. Chromium verifies separate launch deductions, compact stock rows and the historical shared-stock display.
 
+- [x] **6.60 Blender-compatible model pilot**
+  - Export the UAZ and Apache as reproducible GLBs. Load the UAZ in the sortie renderer and document the Blender workflow. [Asset sources and editing](../docs/assets.md#editing-models-in-blender).
+  - Verified byte-identical exports, UAZ silhouette, material colors, weapon pivots, shadows and independent wreck presentation. Chromium in seed 43 loaded the GLB and rendered the scout. The production build reports a 221.52 kB gzip glTF 2.0 loader chunk.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

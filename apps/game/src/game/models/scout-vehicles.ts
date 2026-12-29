@@ -8,6 +8,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
 import { createModelPartRegistry } from './model-parts';
+import type { UazAsset } from './uaz-asset';
 
 export type ScoutVehicleVariant = 'uaz-469' | 'btr-80';
 
@@ -38,7 +39,9 @@ export function createScoutVehicle(
   materials: ScoutVehicleMaterials,
   id: string,
   variant: ScoutVehicleVariant,
+  uazAsset?: UazAsset,
 ): ScoutVehicleModel {
+  if (variant === 'uaz-469' && uazAsset) return uazAsset.instantiate(id);
   const root = new TransformNode(`scout-${id}`, scene);
   const registry = createModelPartRegistry(root);
   const armoredParts: Mesh[] = [];

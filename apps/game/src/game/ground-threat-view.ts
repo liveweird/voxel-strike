@@ -20,6 +20,7 @@ import { createScoutVehicle } from './models/scout-vehicles';
 import { createShoulderFiredSoldier } from './models/shoulder-fired-soldier';
 import { createMortarTeam } from './models/mortar-team';
 import { createStrategicEquipment } from './models/strategic-equipment';
+import type { UazAsset } from './models/uaz-asset';
 
 interface GroundThreatMaterials extends GroundEquipmentMaterials {
   readonly burned: Material;
@@ -43,9 +44,10 @@ function createAuthoredEquipment(
   materials: GroundEquipmentMaterials,
   id: string,
   variant: GroundEquipmentId,
+  uazAsset?: UazAsset,
 ): GroundEquipmentModel<GroundEquipmentId> {
   if (variant === 'uaz-469' || variant === 'btr-80') {
-    const model = createScoutVehicle(scene, materials, id, variant);
+    const model = createScoutVehicle(scene, materials, id, variant, uazAsset);
     return {
       variant,
       root: model.root,
@@ -107,8 +109,9 @@ export function createGroundThreatView(
   equipment: GroundEquipmentId,
   surfaceHeight: (x: number, z: number) => number | undefined,
   roadRoute?: Readonly<RoadConvoyRouteDefinition>,
+  uazAsset?: UazAsset,
 ): GroundThreatView {
-  const model = createAuthoredEquipment(scene, materials, definition.id, equipment);
+  const model = createAuthoredEquipment(scene, materials, definition.id, equipment, uazAsset);
   const { root, swivel, primaryWeaponAnchor } = model;
   const { radius, position } = definition;
   root.position.set(position.x, position.y - radius, position.z);
