@@ -1,0 +1,140 @@
+import {
+  CONTRACT_FORMAT_VERSION,
+  assertContract,
+  type SortieInput,
+  type WorldVector3,
+} from '@voxel-strike/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay.js';
+import { currentSortieDescriptor } from './sortie-rules.js';
+
+const SAVE_TIME = '2026-12-29T12:00:00Z';
+const IDLE: SortieInput = {
+  flight: {
+    move: { x: 0, z: 0 },
+    aim: { x: 0, z: 0 },
+    hover: false,
+    firePrimary: false,
+    fireSecondary: false,
+    interact: false,
+  },
+  aimPoint: null,
+};
+
+function step(runtime: SortieRuntime, input: SortieInput) {
+  return runtime.step({
+    formatVersion: CONTRACT_FORMAT_VERSION,
+    type: 'sortie-input',
+    tick: runtime.snapshot.combat.tick + 1,
+    playerId: runtime.snapshot.combat.flight.playerId,
+    input,
+  });
+}
+
+function moveToward(runtime: SortieRuntime, position: WorldVector3) {
+  const origin = runtime.snapshot.combat.flight.position;
+  const dx = position.x - origin.x;
+  const dz = position.z - origin.z;
+  const scale = 1 / Math.max(1, Math.hypot(dx, dz));
+  return { x: dx * scale, z: dz * scale };
+}
+
+function targeting(runtime: SortieRuntime) {
+  const { combat } = runtime.snapshot;
+  if (combat.formatVersion !== '3.0.0' || !combat.missileTargeting) {
+    throw new Error('Expected the current missile rules.');
+  }
+  return combat.missileTargeting;
+}
+
+describe('seeded missile replays', () => {
+  it('resumes a partial ground lock and launches exactly the same missile', () => {
+    const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(42, 'relaxed'));
+    const aerialIds = new Set(
+      runtime.generated.combat.threats?.filter(({ aerial }) => aerial).map(({ id }) => id),
+    );
+    const nearestGroundThreat = [...runtime.snapshot.combat.threats]
+      .filter(({ id, armor }) => armor > 0 && !aerialIds.has(id))
+      .sort((left, right) => {
+        const { position } = runtime.snapshot.combat.flight;
+        const distance = (target: WorldVector3) => Math.hypot(target.x - position.x, target.z - position.z);
+        return distance(left.position) - distance(right.position);
+      })[0]!;
+    let input: SortieInput = IDLE;
+    while (targeting(runtime).acquiredTicks < 20 && runtime.snapshot.combat.tick < 600) {
+      const target = runtime.snapshot.combat.threats.find(({ id }) => id === nearestGroundThreat.id)!;
+      const acquired = targeting(runtime).acquiredTicks > 0;
+      input = {
+        ...IDLE,
+        flight: { ...IDLE.flight, move: acquired ? IDLE.flight.move : moveToward(runtime, target.position) },
+        missileMode: 'guided-a2g',
+        missileAimPoint: target.position,
+      };
+      step(runtime, input);
+    }
+    expect(targeting(runtime)).toMatchObject({ targetId: nearestGroundThreat.id, acquiredTicks: 20 });
+    const saved = runtime.getSave(SAVE_TIME);
+    assertContract('SortieSave', saved);
+    const restored = restoreSortie(saved);
+    expect(restored.snapshot).toEqual(runtime.snapshot);
+    const initialAmmo = runtime.snapshot.combat.resources.rockets;
+    let launched = false;
+    const fire = { ...input, flight: { ...input.flight, fireSecondary: true } };
+    for (let tick = 0; tick < targeting(runtime).requiredTicks && !launched; tick += 1) {
+      const frame = step(runtime, fire);
+      expect(step(restored, fire)).toEqual(frame);
+      launched = frame.events.some(
+        (event) => event.type === 'weapon-fired' && event.weapon === 'air-to-ground-missile',
+      );
+    }
+    expect(launched).toBe(true);
+    expect(runtime.snapshot.combat.resources.rockets).toBe(initialAmmo - 1);
+    expect(runtime.snapshot.combat.projectiles).toContainEqual(
+      expect.objectContaining({
+        kind: 'air-to-ground-missile',
+        ownerId: runtime.snapshot.combat.flight.playerId,
+      }),
+    );
+    expect(restored.getSave(SAVE_TIME)).toEqual(runtime.getSave(SAVE_TIME));
+    const inFlight = restoreSortie(runtime.getSave(SAVE_TIME));
+    expect(inFlight.snapshot).toEqual(runtime.snapshot);
+    expect(step(inFlight, IDLE)).toEqual(step(runtime, IDLE));
+    expect(targeting(runtime).targetId).toBeNull();
+  });
+
+  it('brings a hostile helicopter to the allied relay and resolves both attack types', () => {
+    const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(41, 'relaxed', '1.72.0'));
+    const relay = runtime.generated.combat.defense!;
+    const raiders = new Set(relay.waves.flatMap(({ threatIds }) => threatIds));
+    const launches = new Set<string>();
+    const impacts = new Set<string>();
+    while (runtime.snapshot.status === 'active' && runtime.snapshot.combat.tick < 2_500 && impacts.size < 2) {
+      const { combat } = runtime.snapshot;
+      const origin = combat.flight.position;
+      const relayDistance = Math.hypot(origin.x - relay.position.x, origin.z - relay.position.z);
+      const move = relayDistance > 4 ? moveToward(runtime, relay.position) : IDLE.flight.move;
+      const raider = combat.threats.find(
+        ({ id, armor, position }) =>
+          raiders.has(id) &&
+          armor > 0 &&
+          Math.hypot(position.x - origin.x, position.y - origin.y, position.z - origin.z) < 30 &&
+          !runtime.terrain.traceTerrain(origin, position),
+      );
+      const frame = step(runtime, {
+        aimPoint: raider?.position ?? null,
+        flight: { ...IDLE.flight, move, firePrimary: raider !== undefined },
+      });
+      for (const event of frame.events) {
+        if (event.type !== 'weapon-fired' && event.type !== 'impact') continue;
+        if (event.weapon !== 'air-to-ground-missile' && event.weapon !== 'air-to-ground-rocket') continue;
+        if (event.type === 'weapon-fired') launches.add(event.weapon);
+        else if (event.targetId === relay.targetId) impacts.add(event.weapon);
+      }
+    }
+    expect([...launches]).toEqual(['air-to-ground-missile', 'air-to-ground-rocket']);
+    expect([...impacts]).toEqual([...launches]);
+    assertContract('SortieSnapshot', runtime.snapshot);
+    expect(restoreSortie(runtime.getSave(SAVE_TIME)).snapshot).toEqual(runtime.snapshot);
+  });
+});

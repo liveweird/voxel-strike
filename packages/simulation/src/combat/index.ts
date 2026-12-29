@@ -1,5 +1,10 @@
 export { AERIAL_THREAT_CONFIG, COLLISION_DAMAGE_CONFIG, DEFAULT_COMBAT_CONFIG } from './config.js';
 export { addScaled, intersectSegmentSphere } from './intersections.js';
+export {
+  MISSILE_ACQUIRE_TOLERANCE,
+  MISSILE_MAX_LOCK_RANGE,
+  MISSILE_RETAIN_TOLERANCE,
+} from './missile-targeting.js';
 export { createCombatSession } from './session.js';
 export {
   evaluateRoadConvoySupport,

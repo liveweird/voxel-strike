@@ -380,6 +380,14 @@ function validateSortieSaveSemantics(save: SortieSave): string[] {
   ) {
     issues.push('$.commandRuns cannot deploy countermeasures in legacy saves');
   }
+  if (
+    save.formatVersion === LEGACY_SAVE_FORMAT_VERSION &&
+    save.commandRuns.some(
+      ({ input }) => input.missileMode !== undefined || input.missileAimPoint !== undefined,
+    )
+  ) {
+    issues.push('$.commandRuns cannot select guided missile controls in legacy saves');
+  }
   for (let index = 1; index < save.commandRuns.length; index += 1) {
     if (areSortieInputsEqual(save.commandRuns[index - 1].input, save.commandRuns[index].input)) {
       issues.push(`$.commandRuns/${index} must merge with the adjacent command run before it`);

@@ -6,11 +6,14 @@ import type {
   ExplosiveSnapshot,
   FlightSnapshot,
   HostileWeaponKind,
+  MissileMode,
   PlayerResources,
   SceneryFireKind,
   SceneryFireSnapshot,
   SortieCommand,
   StableId,
+  TypedProjectileWeaponKind,
+  VoxelCoordinate,
   WorldVector3,
 } from '@voxel-strike/contracts';
 import type { RemovedVoxel, StructureFragment, VoxelHit } from '@voxel-strike/voxels';
@@ -46,6 +49,7 @@ export interface CombatEnvironment extends FlightEnvironment {
   destroyTerrain(explosion: Explosion): DestructionCommit;
   continueDestruction(): DestructionCommit | undefined;
   structureVoxelCount?(id: StableId): number | undefined;
+  structureContainsVoxel?(id: StableId, voxel: Readonly<VoxelCoordinate>): boolean;
   destroyStructure?(id: StableId): DestructionCommit;
 }
 
@@ -229,6 +233,7 @@ export interface CombatDefinition {
   readonly explosives?: readonly ExplosiveDefinition[];
   readonly airfieldResponse?: Readonly<AirfieldResponseDefinition>;
   readonly defense?: Readonly<DefenseDefinition>;
+  readonly missileGroundTargets?: readonly Readonly<{ id: StableId; position: WorldVector3 }>[];
 }
 
 export interface DefenseDefinition {
@@ -331,6 +336,7 @@ export interface CombatConfig {
   readonly ammoDrop?: Readonly<AmmoDropConfig>;
   readonly sceneryFire?: Readonly<SceneryFireConfig>;
   readonly countermeasures?: Readonly<CountermeasureConfig>;
+  readonly missileTargeting?: boolean;
 }
 
 /** Fixed-tick fictional arcade countermeasure tuning in arbitrary game units. */
@@ -409,6 +415,8 @@ export interface MutableThreat {
     engagementTicks: number;
     lineOfSightLossTicks: number;
     collisionDamageReadyAtTick: number;
+    missileTargetId?: StableId;
+    relayMissilesLaunched?: number;
   };
 }
 
@@ -443,7 +451,7 @@ export interface MutableAmmoDrop {
 export interface MutableProjectile {
   id: StableId;
   ownerId: StableId;
-  kind: 'rocket' | 'enemy-round' | HostileWeaponKind;
+  kind: 'rocket' | 'enemy-round' | TypedProjectileWeaponKind;
   position: WorldVector3;
   velocity: WorldVector3;
   ticksRemaining: number;
@@ -453,6 +461,20 @@ export interface MutableProjectile {
   turnRateRadiansPerTick?: number;
   gravityPerTick?: number;
   blastRadius?: number;
+  guidanceTarget?: MissileTarget;
+}
+
+export interface MissileTarget {
+  id: StableId;
+  kind: 'threat' | 'structure' | 'relay';
+  position: WorldVector3;
+}
+
+export interface MutableMissileTargeting {
+  mode: MissileMode;
+  target: MissileTarget | null;
+  acquiredTicks: number;
+  groundTargets: NonNullable<CombatDefinition['missileGroundTargets']>;
 }
 
 export type MutableExplosive = ExplosiveSnapshot;
@@ -478,6 +500,7 @@ export interface CombatState {
   airfieldResponse?: MutableAirfieldResponse;
   countermeasures?: MutableCountermeasures;
   defense?: MutableDefense;
+  missileTargeting?: MutableMissileTargeting;
 }
 
 export interface MutableDefense {

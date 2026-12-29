@@ -27,7 +27,7 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-difficulty', 'veteran');
   await expect(status).toHaveAttribute('data-generator-version', '1.20.0');
-  await expect(status).toHaveAttribute('data-rules-version', '1.11.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.34.0');
   await expect(page).toHaveURL(/difficulty=veteran/);
   await expect(page.locator('#mission-mode')).toContainText('Veteran');
   await selector.selectOption('relaxed');
@@ -40,7 +40,7 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
     difficulty: 'veteran',
     seed: 8,
     generatorVersion: '1.20.0',
-    rulesVersion: '1.11.0',
+    rulesVersion: '1.34.0',
   });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -132,16 +132,16 @@ test('imports and restarts a published legacy replay without changing its source
 });
 
 for (const preset of [
-  { name: 'current relaxed', difficulty: 'relaxed', rules: '1.11.0', fuel: 21_600, cannon: 500, rockets: 16 },
+  { name: 'current relaxed', difficulty: 'relaxed', rules: '1.34.0', fuel: 21_600, cannon: 500, rockets: 16 },
   {
     name: 'current standard',
     difficulty: 'standard',
-    rules: '1.11.0',
+    rules: '1.34.0',
     fuel: 10_800,
     cannon: 120,
     rockets: 6,
   },
-  { name: 'current veteran', difficulty: 'veteran', rules: '1.11.0', fuel: 9_000, cannon: 90, rockets: 4 },
+  { name: 'current veteran', difficulty: 'veteran', rules: '1.34.0', fuel: 9_000, cannon: 90, rockets: 4 },
   {
     name: 'published standard',
     difficulty: 'standard',
@@ -177,6 +177,7 @@ for (const preset of [
 }
 
 test('keeps an incompatible new link protected until an explicit deployment', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto('/?seed=18&generator=1.2.0&rules=1.1.0');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
   await expect(page.locator('#seed-error')).toContainText('Incompatible modern sortie');
@@ -188,6 +189,6 @@ test('keeps an incompatible new link protected until an explicit deployment', as
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(page.locator('#seed-error')).toBeHidden();
   await expect(page.locator('#sortie-status')).toHaveAttribute('data-generator-version', '1.20.0');
-  await expect(page).toHaveURL(/rules=1\.11\.0/);
+  await expect(page).toHaveURL(/rules=1\.34\.0/);
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
 });

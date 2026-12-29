@@ -1,4 +1,11 @@
-import type { SortieEvent, SortieSnapshot, ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import type {
+  MissileTargetingSnapshot,
+  SortieEvent,
+  SortieSnapshot,
+  ThreatSnapshot,
+  WorldVector3,
+} from '@voxel-strike/contracts';
+import { isMissileProjectile, missileLocked, missileTargetingOf } from './missile-targeting';
 
 export type SoundCue =
   | 'cannon'
@@ -13,8 +20,11 @@ export type SoundCue =
   | 'manpad-launch'
   | 'sam-launch'
   | 'air-to-air-launch'
+  | 'air-to-ground-launch'
   | 'mortar-launch'
   | 'enemy-warning'
+  | 'missile-lock'
+  | 'enemy-missile-lock'
   | 'objective'
   | 'resupply'
   | 'player-damage'
@@ -57,7 +67,7 @@ export interface SortieAudio {
   readonly mixLevels: AudioMixLevels;
   subscribeState(listener: () => void, signal: AbortSignal): void;
   unlock(): Promise<void>;
-  reset(snapshot: SortieSnapshot): void;
+  reset(snapshot: SortieSnapshot, aerialIds?: ReadonlySet<string>): void;
   consumeFrame(
     snapshot: SortieSnapshot,
     events: readonly SortieEvent[],
@@ -109,7 +119,9 @@ function soundPresentationsForEvents(
     switch (event.type) {
       case 'weapon-fired':
         if (event.shooterId === playerId && event.weapon === 'cannon') add('cannon');
-        if (event.shooterId === playerId && event.weapon === 'rocket') add('rocket');
+        if (event.weapon === 'rocket' || event.weapon === 'air-to-ground-rocket') {
+          add('rocket', event.shooterId === playerId ? undefined : event.origin);
+        }
         if (event.shooterId !== playerId && event.weapon === 'enemy-round') {
           add('hostile-fire', event.origin);
         }
@@ -118,18 +130,14 @@ function soundPresentationsForEvents(
         if (event.shooterId !== playerId && event.weapon === 'tank-shell') add('tank-shell', event.origin);
         if (event.shooterId !== playerId && event.weapon === 'manpad') add('manpad-launch', event.origin);
         if (event.shooterId !== playerId && event.weapon === 'sam') add('sam-launch', event.origin);
-        if (event.shooterId !== playerId && event.weapon === 'air-to-air-missile')
-          add('air-to-air-launch', event.origin);
+        if (event.weapon === 'air-to-air-missile')
+          add('air-to-air-launch', event.shooterId === playerId ? undefined : event.origin);
+        if (event.weapon === 'air-to-ground-missile')
+          add('air-to-ground-launch', event.shooterId === playerId ? undefined : event.origin);
         if (event.shooterId !== playerId && event.weapon === 'mortar') add('mortar-launch', event.origin);
         break;
       case 'impact':
-        if (
-          event.weapon === 'rocket' ||
-          event.weapon === 'manpad' ||
-          event.weapon === 'sam' ||
-          event.weapon === 'air-to-air-missile' ||
-          event.weapon === 'mortar'
-        )
+        if (event.weapon === 'rocket' || isMissileProjectile(event.weapon) || event.weapon === 'mortar')
           add('explosion', event.position);
         break;
       case 'infrastructure-ignited':
@@ -159,6 +167,22 @@ function soundPresentationsForEvents(
     }
   }
   return [...presentations.values()];
+}
+
+export function missileLockSoundCues(
+  previous: Readonly<MissileTargetingSnapshot> | undefined,
+  current: Readonly<MissileTargetingSnapshot> | undefined,
+): readonly SoundCue[] {
+  if (!current) return [];
+  const cues: SoundCue[] = [];
+  if (
+    missileLocked(current) &&
+    (!missileLocked(previous) || previous?.targetId !== current.targetId || previous.mode !== current.mode)
+  ) {
+    cues.push('missile-lock');
+  }
+  if (current.hostileLockCount > (previous?.hostileLockCount ?? 0)) cues.push('enemy-missile-lock');
+  return cues;
 }
 
 /** Stereo and distance mix for a world-space cue relative to the authoritative player position. */
@@ -238,6 +262,8 @@ class WebSortieAudio implements SortieAudio {
   #noise: AudioBuffer | undefined;
   #rotor: RotorGraph | undefined;
   #previousThreats: readonly ThreatSnapshot[] = [];
+  #previousMissileTargeting: Readonly<MissileTargetingSnapshot> | undefined;
+  #aerialIds: ReadonlySet<string> = new Set();
   #rotorState: RotorSoundState = { frequencyHz: 22, gain: 0 };
   #muted = false;
   #volume: number;
@@ -288,12 +314,14 @@ class WebSortieAudio implements SortieAudio {
     this.#notifyState();
   }
 
-  reset(snapshot: SortieSnapshot): void {
+  reset(snapshot: SortieSnapshot, aerialIds: ReadonlySet<string> = new Set()): void {
     this.#assertUsable();
     const now = this.#context?.currentTime ?? 0;
     this.#stopVoices(now);
     this.#stopRotor(now);
     this.#previousThreats = snapshot.combat.threats.map(cloneThreat);
+    this.#previousMissileTargeting = missileTargetingOf(snapshot);
+    this.#aerialIds = aerialIds;
     this.#rotorState = rotorSoundState(snapshot);
     this.#applyRotor();
   }
@@ -304,7 +332,11 @@ class WebSortieAudio implements SortieAudio {
     spatialBasis?: SortieAudioSpatialBasis,
   ): void {
     this.#assertUsable();
-    const warning = newlyWarningThreatIds(this.#previousThreats, snapshot.combat.threats).length > 0;
+    const targeting = missileTargetingOf(snapshot);
+    const warning = newlyWarningThreatIds(this.#previousThreats, snapshot.combat.threats).some(
+      (id) => !targeting || !this.#aerialIds.has(id),
+    );
+    const missileCues = missileLockSoundCues(this.#previousMissileTargeting, targeting);
     const actorPositions = new Map<string, WorldVector3>();
     for (const threat of this.#previousThreats) actorPositions.set(threat.id, threat.position);
     for (const threat of snapshot.combat.threats) actorPositions.set(threat.id, threat.position);
@@ -314,6 +346,7 @@ class WebSortieAudio implements SortieAudio {
       actorPositions,
     );
     this.#previousThreats = snapshot.combat.threats.map(cloneThreat);
+    this.#previousMissileTargeting = targeting;
     this.#rotorState = rotorSoundState(snapshot);
     this.#applyRotor();
     for (const presentation of presentations) {
@@ -328,6 +361,7 @@ class WebSortieAudio implements SortieAudio {
       this.#play(presentation.cue, spatial);
     }
     if (warning) this.#play('enemy-warning');
+    for (const cue of missileCues) this.#play(cue);
   }
 
   setMuted(muted: boolean): void {
@@ -380,6 +414,7 @@ class WebSortieAudio implements SortieAudio {
     this.#stopRotor(now);
     this.#rotorState = { frequencyHz: 22, gain: 0 };
     this.#previousThreats = [];
+    this.#previousMissileTargeting = undefined;
   }
 
   async dispose(): Promise<void> {
@@ -506,7 +541,7 @@ class WebSortieAudio implements SortieAudio {
         this.#tone(bus, 118, 52, 0.085, 0.22, 'square');
         break;
       case 'rocket':
-        this.#tone(bus, 190, 72, 0.22, 0.18, 'sawtooth');
+        this.#tone(bus, 190, 72, 0.22, 0.18, 'sawtooth', 0, spatial);
         break;
       case 'explosion':
         this.#noiseBurst(bus, 0.48, 0.3, 520, spatial);
@@ -547,6 +582,10 @@ class WebSortieAudio implements SortieAudio {
         this.#noiseBurst(bus, 0.24, 0.1, 2_800, spatial);
         this.#tone(bus, 520, 110, 0.32, 0.08, 'sawtooth', 0, spatial);
         break;
+      case 'air-to-ground-launch':
+        this.#noiseBurst(bus, 0.26, 0.14, 1_600, spatial);
+        this.#tone(bus, 300, 75, 0.34, 0.09, 'sawtooth', 0, spatial);
+        break;
       case 'mortar-launch':
         this.#noiseBurst(bus, 0.16, 0.12, 650, spatial);
         this.#tone(bus, 115, 58, 0.18, 0.1, 'sine', 0, spatial);
@@ -554,6 +593,13 @@ class WebSortieAudio implements SortieAudio {
       case 'enemy-warning':
         this.#tone(bus, 760, 760, 0.07, 0.12, 'square');
         this.#tone(bus, 760, 760, 0.07, 0.12, 'square', 0.13);
+        break;
+      case 'missile-lock':
+        this.#tone(bus, 960, 1_240, 0.16, 0.13, 'triangle');
+        break;
+      case 'enemy-missile-lock':
+        this.#tone(bus, 560, 440, 0.09, 0.15, 'square');
+        this.#tone(bus, 560, 440, 0.13, 0.15, 'square', 0.15);
         break;
       case 'objective':
         this.#tone(bus, 440, 660, 0.16, 0.11, 'triangle');
@@ -686,6 +732,8 @@ class WebSortieAudio implements SortieAudio {
 function mixGroupForCue(cue: SoundCue): Exclude<AudioMixGroup, 'rotor'> {
   switch (cue) {
     case 'enemy-warning':
+    case 'enemy-missile-lock':
+    case 'missile-lock':
     case 'objective':
     case 'resupply':
     case 'player-damage':

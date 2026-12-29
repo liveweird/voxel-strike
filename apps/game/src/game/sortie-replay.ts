@@ -222,11 +222,21 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
   constructor(descriptor: SortieRuntimeDescriptor) {
     const rules = resolveSortieRules(descriptor);
     const generated = generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
-    const combatDefinition = applySortieResourceBudget(
+    const budgetedCombat = applySortieResourceBudget(
       generated.combat,
       rules.resourceBudget,
       generated.mission.objectives,
     );
+    const combatDefinition = rules.combat.missileTargeting
+      ? {
+          ...budgetedCombat,
+          missileGroundTargets: generated.mission.objectives.flatMap((objective) =>
+            objective.type === 'destroy-structure'
+              ? [{ id: objective.structureId, position: objective.targetPosition }]
+              : [],
+          ),
+        }
+      : budgetedCombat;
     const effectiveGenerated =
       combatDefinition === generated.combat ? generated : { ...generated, combat: combatDefinition };
     const destructibleStructureIds = [
@@ -296,7 +306,7 @@ export function createSortieRuntime(seed: number): SortieRuntime {
   return createSortieRuntimeFromDescriptor(legacySortieDescriptor(seed));
 }
 
-/** Create a newly deployed sortie using the latest save/rules format. */
+/** Create a sortie with the generator's default published rules. */
 export function createLatestSortieRuntime(
   seed: number,
   difficulty: Difficulty = DEFAULT_DIFFICULTY,
@@ -486,6 +496,10 @@ function cloneInput(input: SortieInput): SortieInput {
     },
     aimPoint: input.aimPoint === null ? null : { ...input.aimPoint },
     ...(input.deployCountermeasure ? { deployCountermeasure: true } : {}),
+    ...(input.missileMode === undefined ? {} : { missileMode: input.missileMode }),
+    ...(input.missileAimPoint === undefined
+      ? {}
+      : { missileAimPoint: input.missileAimPoint === null ? null : { ...input.missileAimPoint } }),
   };
 }
 

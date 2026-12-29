@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   validateContract,
   type FlightInput,
+  type GuidedMissileMode,
   type HostileWeaponKind,
   type SortieCommand,
   type WorldVector3,
@@ -173,6 +174,259 @@ function modernConfig(
 function threat(id: string, weapon: HostileWeaponKind, position: Readonly<WorldVector3>): ThreatDefinition {
   return { id, hostileWeapon: weapon, position, radius: 1, armor: 20 };
 }
+
+describe('helicopter missile modes', () => {
+  const config = { ...modernConfig(), aerial: AERIAL_THREAT_CONFIG, missileTargeting: true };
+  const attackHelicopter = {
+    id: 'enemy-heli',
+    armor: 40,
+    radius: 1.8,
+    position: { x: 48, y: 7, z: 22 },
+    aerial: {
+      kind: 'helicopter-patrol',
+      waypoints: [
+        { x: 48, z: 22 },
+        { x: 68, z: 22 },
+      ],
+    },
+  } as const satisfies ThreatDefinition;
+  const targeting = (session: ReturnType<typeof createCombatSession>) => {
+    const snapshot = session.getSnapshot();
+    if (snapshot.formatVersion !== '3.0.0') throw new Error('Expected missile-aware snapshot.');
+    return snapshot.missileTargeting;
+  };
+  const guidedCommand = (
+    tick: number,
+    mode: GuidedMissileMode,
+    aim: WorldVector3 | null,
+    fireSecondary = true,
+  ): SortieCommand => ({
+    ...command(tick),
+    input: { ...command(tick, { fireSecondary }).input, missileMode: mode, missileAimPoint: aim },
+  });
+
+  it('filters target type, retains near misses, requires a fresh second after losing lock, and guides after release', () => {
+    const session = createCombatSession(
+      { ...BASE_DEFINITION, threats: [{ ...attackHelicopter, hostileWeapon: 'air-to-air-missile' }] },
+      new WeaponEnvironment(),
+      {
+        ...config,
+        hostileWeapons: modernConfig({ 'air-to-air-missile': { detectionRange: 1 } }).hostileWeapons,
+      },
+    );
+    const aim = (offset = 0) => {
+      const position = session.getSnapshot().threats[0]!.position;
+      return { ...position, z: position.z + offset };
+    };
+    for (let tick = 1; tick <= 12; tick += 1) session.step(guidedCommand(tick, 'guided-a2g', aim()));
+    expect(targeting(session)).toMatchObject({ targetId: null, acquiredTicks: 0 });
+
+    for (let tick = 13; tick <= 22; tick += 1) session.step(guidedCommand(tick, 'guided-a2a', aim()));
+    session.step(guidedCommand(23, 'guided-a2a', aim(3)));
+    expect(targeting(session)).toMatchObject({ targetId: 'enemy-heli', acquiredTicks: 11 });
+    session.step(guidedCommand(24, 'guided-a2a', aim(6)));
+    expect(targeting(session)).toMatchObject({ targetId: null, acquiredTicks: 0 });
+
+    for (let tick = 25; tick <= 83; tick += 1) session.step(guidedCommand(tick, 'guided-a2a', aim()));
+    expect(targeting(session)).toMatchObject({ targetId: 'enemy-heli', acquiredTicks: 59 });
+    expect(session.getSnapshot().resources.rockets).toBe(10);
+    const launch = session.step(guidedCommand(84, 'guided-a2a', aim()));
+    expect(launch.snapshot.resources.rockets).toBe(9);
+    expect(launch.events).toContainEqual(
+      expect.objectContaining({
+        type: 'weapon-fired',
+        weapon: 'air-to-air-missile',
+        shooterId: 'player-one',
+      }),
+    );
+    expect(launch.events.every((event) => validateContract('CombatEvent', event))).toBe(true);
+
+    const firstVelocity = launch.snapshot.projectiles[0]!.velocity;
+    const released = session.step(guidedCommand(85, 'guided-a2a', null, false));
+    expect(targeting(session)).toMatchObject({ targetId: null, acquiredTicks: 0 });
+    expect(released.snapshot.projectiles[0]!.velocity).not.toEqual(firstVelocity);
+    const events = [];
+    for (let tick = 86; tick <= 125; tick += 1) {
+      events.push(...session.step(command(tick)).events);
+    }
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: 'impact', weapon: 'air-to-air-missile', targetId: 'enemy-heli' }),
+    );
+    expect(session.getSnapshot().threats[0]!.armor).toBe(0);
+    expect(validateContract('CombatSnapshot', session.getSnapshot())).toBe(true);
+  });
+
+  it('loses a ground lock behind cover and stops a guided shot at terrain while unguided fire is immediate', () => {
+    const aim = { x: 70, y: 1, z: 48 };
+    const environment = new WeaponEnvironment();
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        threats: [{ id: 'armored-target', armor: 50, position: aim, radius: 1, attackProfile: 'passive' }],
+      },
+      environment,
+      config,
+    );
+    for (let tick = 1; tick <= 15; tick += 1) session.step(guidedCommand(tick, 'guided-a2g', aim));
+    environment.cover = true;
+    session.step(guidedCommand(16, 'guided-a2g', aim));
+    expect(targeting(session)).toMatchObject({ targetId: null, acquiredTicks: 0 });
+    environment.cover = false;
+    for (let tick = 17; tick <= 75; tick += 1) session.step(guidedCommand(tick, 'guided-a2g', aim));
+    expect(targeting(session)).toMatchObject({ targetId: 'armored-target', acquiredTicks: 59 });
+    const launch = session.step(guidedCommand(76, 'guided-a2g', aim));
+    expect(launch.events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'air-to-ground-missile' }),
+    );
+    environment.cover = true;
+    const blocked = session.step(guidedCommand(77, 'guided-a2g', aim));
+    expect(blocked.events).toContainEqual(
+      expect.objectContaining({ type: 'impact', weapon: 'air-to-ground-missile', targetId: null }),
+    );
+    expect(blocked.snapshot.threats[0]!.armor).toBe(50);
+    environment.cover = false;
+    for (let tick = 78; tick <= 105; tick += 1) session.step(command(tick));
+    const untargeted = session.step(command(106, { fireSecondary: true }));
+    expect(untargeted.events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'rocket' }),
+    );
+    expect(untargeted.snapshot.resources.rockets).toBe(8);
+  });
+
+  it('locks a named structure only when the first voxel belongs to it and clears the lock after destruction', () => {
+    class StructureEnvironment extends WeaponEnvironment {
+      intact = true;
+
+      structureVoxelCount(id: string): number | undefined {
+        return id === 'named-structure' ? Number(this.intact) : undefined;
+      }
+
+      structureContainsVoxel(id: string, voxel: VoxelHit['voxel']): boolean {
+        return id === 'named-structure' && voxel.x === 70;
+      }
+
+      override traceTerrain(
+        start: Readonly<WorldVector3>,
+        end: Readonly<WorldVector3>,
+      ): VoxelHit | undefined {
+        if (this.cover || !this.intact || !(start.x < 70 && end.x >= 70)) {
+          return super.traceTerrain(start, end);
+        }
+        return {
+          ...hitAt(start, end, (70 - start.x) / (end.x - start.x), { x: -1, y: 0, z: 0 }),
+          voxel: { x: 70, y: 2, z: 48 },
+        };
+      }
+
+      override destroyTerrain(explosion: { center: Readonly<WorldVector3> }): DestructionCommit {
+        if (Math.abs(explosion.center.x - 70) < 0.1) this.intact = false;
+        return super.destroyTerrain(explosion);
+      }
+    }
+
+    const position = { x: 70.5, y: 2.5, z: 48 };
+    const environment = new StructureEnvironment();
+    const session = createCombatSession(
+      { ...BASE_DEFINITION, missileGroundTargets: [{ id: 'named-structure', position }] },
+      environment,
+      config,
+    );
+    environment.cover = true;
+    session.step(guidedCommand(1, 'guided-a2g', position));
+    expect(targeting(session)?.targetId).toBeNull();
+    environment.cover = false;
+    for (let tick = 2; tick <= 60; tick += 1) session.step(guidedCommand(tick, 'guided-a2g', position));
+    expect(targeting(session)).toMatchObject({ targetId: 'named-structure', acquiredTicks: 59 });
+    expect(session.step(guidedCommand(61, 'guided-a2g', position)).events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'air-to-ground-missile' }),
+    );
+    for (let tick = 62; tick <= 90; tick += 1) {
+      session.step(guidedCommand(tick, 'guided-a2g', position, false));
+    }
+    expect(environment.structureVoxelCount('named-structure')).toBe(0);
+    expect(targeting(session)).toMatchObject({ targetId: null, targetPosition: null, acquiredTicks: 0 });
+  });
+
+  it('telegraphs a CPU air lock and restarts the windup after sight is broken', () => {
+    const environment = new WeaponEnvironment();
+    const session = createCombatSession(
+      { ...BASE_DEFINITION, threats: [{ ...attackHelicopter, hostileWeapon: 'air-to-air-missile' }] },
+      environment,
+      config,
+    );
+    for (let tick = 1; tick <= 30; tick += 1) session.step(command(tick));
+    expect(targeting(session)?.hostileLockCount).toBe(1);
+    environment.cover = true;
+    session.step(command(31));
+    expect(targeting(session)?.hostileLockCount).toBe(0);
+    environment.cover = false;
+    for (let tick = 32; tick <= 90; tick += 1) {
+      expect(session.step(command(tick)).events).toEqual([]);
+    }
+    const launch = session.step(command(91));
+    expect(launch.events).toContainEqual(
+      expect.objectContaining({
+        type: 'weapon-fired',
+        shooterId: 'enemy-heli',
+        weapon: 'air-to-air-missile',
+      }),
+    );
+    expect(targeting(session)?.hostileLockCount).toBe(0);
+  });
+
+  it('uses guided and unguided CPU strikes against the active relay, without warning the player of a lock', () => {
+    const relay = { x: 48, y: 0, z: 48 };
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        threats: [
+          { ...attackHelicopter, hostileWeapon: 'air-to-air-missile' },
+          {
+            id: 'slow-raider',
+            armor: 20,
+            radius: 0.5,
+            position: { ...relay, x: 53, y: 0.5 },
+            attackProfile: 'passive',
+            patrol: { kind: 'scout-loop', speedPerTick: 0.01, waypoints: [{ x: 53, z: 48 }, relay] },
+          },
+        ],
+        defense: {
+          targetHealth: 80,
+          targetId: 'allied-relay',
+          position: relay,
+          durationTicks: 120,
+          activationRadius: 4,
+          waves: [{ offsetTicks: 0, threatIds: ['slow-raider'] }],
+        },
+      },
+      new WeaponEnvironment(),
+      config,
+    );
+    const impacts = [];
+    for (let tick = 1; tick <= 112; tick += 1) {
+      const frame = session.step(command(tick));
+      impacts.push(...frame.events.filter(({ type }) => type === 'impact'));
+      if (tick < 91) expect(targeting(session)?.hostileLockCount).toBe(0);
+    }
+    expect(impacts).toEqual([
+      expect.objectContaining({
+        weapon: 'air-to-ground-missile',
+        shooterId: 'enemy-heli',
+        targetId: 'allied-relay',
+      }),
+      expect.objectContaining({
+        weapon: 'air-to-ground-rocket',
+        shooterId: 'enemy-heli',
+        targetId: 'allied-relay',
+      }),
+    ]);
+    expect(impacts.every((impact) => validateContract('CombatEvent', impact))).toBe(true);
+    expect(session.getSnapshot()).toMatchObject({
+      defense: { phase: 'active', targetHealth: 60 },
+      resources: { armor: 200 },
+    });
+  });
+});
 
 describe('typed hostile weapons', () => {
   it('launches every typed weapon with valid v2 events and leak-free v2 snapshots', () => {

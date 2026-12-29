@@ -47,7 +47,7 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(status).toHaveAttribute('data-generator-version', '1.23.0');
 
   const saved = await exportSave(page);
-  expect(saved).toMatchObject({ generatorVersion: '1.23.0', rulesVersion: '1.11.0' });
+  expect(saved).toMatchObject({ generatorVersion: '1.23.0', rulesVersion: '1.34.0' });
   expect(saved).not.toHaveProperty('biome');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -75,7 +75,7 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await battlefield.selectOption('expanded');
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-generator-version', '1.64.0', { timeout: 180_000 });
-  await expect(status).toHaveAttribute('data-rules-version', '1.25.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.34.0');
   await expect(status).toHaveAttribute('data-biome', 'forest');
   await expect(status).toHaveAttribute('data-voxel-size', '0.25');
   await expect(status).toHaveAttribute('data-battlefield-size', 'expanded');
@@ -101,7 +101,7 @@ test('deploys, restarts and restores independently selected battlefield, biome a
   await expect(detail.locator('option[value="1.21.0"]')).toBeDisabled();
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-generator-version', '1.60.0', { timeout: 300_000 });
-  await expect(status).toHaveAttribute('data-rules-version', '1.21.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.34.0');
   await expect(status).toHaveAttribute('data-battlefield-size', 'large');
   await expect(status).toHaveAttribute('data-world-width', '512');
   await expect(status).toHaveAttribute('data-voxel-size', '0.5');

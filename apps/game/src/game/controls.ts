@@ -7,6 +7,7 @@ import {
 
 const GAMEPAD_DEADZONE = DEFAULT_CONTROLLER_DEADZONE_PERCENT / 100;
 const GAMEPAD_START_BUTTON = 9;
+const GAMEPAD_WEAPON_CYCLE_BUTTON = 12;
 const GAMEPLAY_GAMEPAD_BUTTONS = [0, 1, 2, 4, 6, 7] as const;
 const ACTIVE_KEYS = new Set([
   'KeyW',
@@ -30,6 +31,7 @@ export interface FlightControlCallbacks {
   onPause: () => void;
   onRestart: () => void;
   onControllerLost: () => void;
+  supportsWeaponCycle?: () => boolean;
 }
 
 export interface GamepadActionState {
@@ -95,7 +97,7 @@ export class GamepadActionTracker {
 }
 
 /** A keyboard action pulse remains pending until exactly one simulation tick consumes it. */
-export class CountermeasureKeyTracker {
+export class ActionPressTracker {
   #down = false;
   #pending = false;
 
@@ -162,10 +164,13 @@ export class FlightControls {
   readonly #previousTabIndex: string | null;
   readonly #previousTouchAction: string;
   readonly #gamepadActions = new GamepadActionTracker();
-  readonly #countermeasureKey = new CountermeasureKeyTracker();
+  readonly #countermeasureKey = new ActionPressTracker();
+  readonly #weaponCycle = new ActionPressTracker();
+  readonly #gamepadWeaponCycle = new ActionPressTracker();
   readonly #diagnosticListeners = new Set<(diagnostics: ControllerDiagnostics) => void>();
   #pointerPosition: { x: number; y: number } | undefined;
   #aimSource: 'pointer' | 'gamepad' | 'none' = 'none';
+  #lastAimDevice: 'pointer' | 'gamepad' | undefined;
   #moveDeadzone = GAMEPAD_DEADZONE;
   #aimDeadzone = GAMEPAD_DEADZONE;
   #activeGameplayGamepad: string | undefined;
@@ -240,7 +245,7 @@ export class FlightControls {
     this.#publishDiagnostics({ ...this.#diagnostics, lossPending: false });
   }
 
-  sample(basis: CameraBasis, pointerAim?: WorldVector2): FlightInput {
+  sample(basis: CameraBasis, pointerAim?: WorldVector2, preserveAimDevice = false): FlightInput {
     const keyboardMove = normalizeVector({
       x: Number(this.#keys.has('KeyD')) - Number(this.#keys.has('KeyA')),
       z: Number(this.#keys.has('KeyW')) - Number(this.#keys.has('KeyS')),
@@ -266,7 +271,9 @@ export class FlightControls {
       : { x: 0, z: 0 };
     let aim = stickAim;
     this.#aimSource = stickAim.x !== 0 || stickAim.z !== 0 ? 'gamepad' : 'none';
-    if (stickAim.x === 0 && stickAim.z === 0 && pointerAim) {
+    if (this.#aimSource === 'gamepad') this.#lastAimDevice = 'gamepad';
+    if (preserveAimDevice && this.#lastAimDevice === 'gamepad') this.#aimSource = 'gamepad';
+    if (this.#aimSource === 'none' && pointerAim) {
       aim = normalizeVector(pointerAim);
       this.#aimSource = 'pointer';
     }
@@ -290,6 +297,13 @@ export class FlightControls {
     return this.#countermeasureKey.consume();
   }
 
+  /** Consume a single cycle request at the fixed-tick boundary even if both devices request one. */
+  consumeWeaponCycle(): boolean {
+    const keyboard = this.#weaponCycle.consume();
+    const gamepad = this.#gamepadWeaponCycle.consume();
+    return keyboard === true || gamepad === true;
+  }
+
   /** Poll once per rendered frame, including while simulation is paused. */
   pollGamepadActions(): void {
     if (this.#disposed || document.visibilityState !== 'visible' || !document.hasFocus()) {
@@ -304,6 +318,7 @@ export class FlightControls {
       this.#activeGameplayGamepad = undefined;
       this.#controllerLossPending = true;
       this.#gamepadActions.poll(undefined);
+      this.#gamepadWeaponCycle.clear();
       this.#callbacks.onControllerLost();
       this.#publishDiagnostics({
         connected: false,
@@ -322,7 +337,11 @@ export class FlightControls {
       aimMagnitude,
       lossPending: this.#controllerLossPending,
     });
-    const gameplayPressed = GAMEPLAY_GAMEPAD_BUTTONS.some((index) => isGamepadButtonDown(gamepad, index));
+    const weaponCyclePressed =
+      this.#callbacks.supportsWeaponCycle?.() === true &&
+      isGamepadButtonDown(gamepad, GAMEPAD_WEAPON_CYCLE_BUTTON);
+    const gameplayPressed =
+      weaponCyclePressed || GAMEPLAY_GAMEPAD_BUTTONS.some((index) => isGamepadButtonDown(gamepad, index));
     const pausePressed = isGamepadButtonDown(gamepad, GAMEPAD_START_BUTTON);
     const pauseRequested = this.#gamepadActions.poll(
       gamepad
@@ -335,6 +354,8 @@ export class FlightControls {
           }
         : undefined,
     );
+    if (!weaponCyclePressed) this.#gamepadWeaponCycle.release();
+    else if (!this.#gamepadActions.suppressGameplayButtons) this.#gamepadWeaponCycle.press();
     if (
       gamepad &&
       (moveMagnitude > this.#moveDeadzone ||
@@ -352,8 +373,11 @@ export class FlightControls {
     this.#mouseButtons.clear();
     this.#pointerPosition = undefined;
     this.#aimSource = 'none';
+    this.#lastAimDevice = undefined;
     this.#gamepadActions.disarmPause();
     this.#countermeasureKey.clear();
+    this.#weaponCycle.clear();
+    this.#gamepadWeaponCycle.clear();
   }
 
   dispose(): void {
@@ -385,10 +409,20 @@ export class FlightControls {
   }
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (document.activeElement !== this.#canvas || !ACTIVE_KEYS.has(event.code)) return;
-    if (event.code === 'KeyC' && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
+    const cycle = event.code === 'KeyV' && this.#callbacks.supportsWeaponCycle?.() === true;
+    if (document.activeElement !== this.#canvas || (!cycle && !ACTIVE_KEYS.has(event.code))) return;
+    if (
+      (cycle || event.code === 'KeyC') &&
+      (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    ) {
+      return;
+    }
     event.preventDefault();
 
+    if (cycle) {
+      this.#weaponCycle.press(event.repeat);
+      return;
+    }
     if (event.code === 'Escape' || event.code === 'KeyP') {
       if (!event.repeat) this.#callbacks.onPause();
       this.clear();
@@ -407,6 +441,10 @@ export class FlightControls {
   };
 
   readonly #onKeyUp = (event: KeyboardEvent): void => {
+    if (event.code === 'KeyV') {
+      this.#weaponCycle.release();
+      return;
+    }
     if (event.code === 'KeyC') {
       this.#countermeasureKey.release();
       if (document.activeElement === this.#canvas) event.preventDefault();
@@ -472,6 +510,7 @@ export class FlightControls {
   #updatePointerPosition(event: PointerEvent): void {
     const bounds = this.#canvas.getBoundingClientRect();
     this.#pointerPosition = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    this.#lastAimDevice = 'pointer';
   }
 
   #clearPointerInput(): void {

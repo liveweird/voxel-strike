@@ -11,6 +11,7 @@ import {
 import {
   LATEST_SORTIE_RULES_VERSION,
   PATROL_SORTIE_RULES_VERSION,
+  currentSortieDescriptor,
   isSortieRulesVersion,
   latestSortieDescriptor,
   resolveSortieRules,
@@ -41,7 +42,10 @@ export function resolveSweepVersions(
 ): SweepVersions {
   const generatorVersion =
     generatorText === undefined ? parseGenerator(LATEST_GENERATOR_VERSION) : parseGenerator(generatorText);
-  const defaultDescriptor = latestSortieDescriptor(0, 'standard', generatorVersion);
+  const defaultDescriptor =
+    generatorText === undefined
+      ? currentSortieDescriptor(0)
+      : latestSortieDescriptor(0, 'standard', generatorVersion);
   const rulesVersion = rulesText === undefined ? defaultDescriptor.rulesVersion : parseRules(rulesText);
   resolveSortieRules({ ...defaultDescriptor, rulesVersion });
   return { generatorVersion, rulesVersion };

@@ -122,7 +122,7 @@
             <dd id="cannon-ammo" data-resource-cannon="0">—</dd>
           </div>
           <div>
-            <dt>Rockets</dt>
+            <dt id="rocket-label">Rockets</dt>
             <dd id="rockets" data-resource-rockets="0">—</dd>
           </div>
           <div id="countermeasure-stock" hidden>
@@ -138,6 +138,13 @@
             <dd id="speed" data-flight-speed="0">—</dd>
           </div>
         </dl>
+        <p id="missile-weapon-status" hidden>
+          <span id="missile-mode" role="status"></span>
+          <strong id="missile-aim-state" role="status" hidden></strong>
+        </p>
+        <strong id="hostile-lock-warning" role="status" aria-live="assertive" hidden
+          >Enemy missile lock</strong
+        >
         <p
           id="countermeasure-status"
           class="countermeasure-status"
@@ -263,7 +270,10 @@
         <button type="button" data-export-performance>Export performance JSON</button>
       </details>
       <p class="controls-hint">
-        <span><kbd>WASD</kbd> fly</span><span><kbd>LMB</kbd> cannon</span><span><kbd>RMB</kbd> rocket</span
+        <span><kbd>WASD</kbd> fly</span><span><kbd>LMB</kbd> cannon</span
+        ><span data-legacy-weapon-hint><kbd>RMB</kbd> rocket</span
+        ><span data-missile-hint hidden><kbd>RMB</kbd> missile</span
+        ><span data-missile-hint hidden><kbd>V</kbd> cycle</span
         ><span data-countermeasure-hint hidden><kbd>C</kbd> flare</span
         ><span><kbd>Space + E</kbd> interact</span><span><kbd>M</kbd> map</span
         ><span><kbd>P</kbd> pause</span>
@@ -340,7 +350,10 @@
                   <dt><kbd>LMB</kbd></dt>
                   <dd>Cannon</dd>
                   <dt><kbd>RMB</kbd></dt>
-                  <dd>Rockets</dd>
+                  <dd data-legacy-weapon-hint>Rockets</dd>
+                  <dd data-missile-hint hidden>Fire selected missile</dd>
+                  <dt data-missile-hint hidden><kbd>V</kbd></dt>
+                  <dd data-missile-hint hidden>Cycle missile mode</dd>
                   <dt data-countermeasure-hint hidden><kbd>C</kbd></dt>
                   <dd data-countermeasure-hint hidden>Deploy countermeasure</dd>
                   <dt><kbd>Space</kbd></dt>
@@ -363,7 +376,10 @@
                   <dt>RT / south</dt>
                   <dd>Cannon</dd>
                   <dt>LT / east</dt>
-                  <dd>Rockets</dd>
+                  <dd data-legacy-weapon-hint>Rockets</dd>
+                  <dd data-missile-hint hidden>Fire selected missile</dd>
+                  <dt data-missile-hint hidden>D-pad ↑</dt>
+                  <dd data-missile-hint hidden>Cycle missile mode</dd>
                   <dt>LB</dt>
                   <dd>Brake / hover</dd>
                   <dt>LB + west</dt>

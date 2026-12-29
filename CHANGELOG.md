@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- New sorties equip the player with guided air-to-air missiles, guided air-to-ground missiles and unguided rockets. Guided weapons show lock progress and play a confirmation tone. Enemy helicopters warn the player before launching guided air-to-air missiles and can use guided missiles or rockets against the allied relay during defense.
+
 ## [1.0.0] - 2026-12-28
 
 ### Added

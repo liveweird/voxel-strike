@@ -50,6 +50,7 @@ import {
   RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
   RECON_OBJECTIVES_SORTIE_RULES_VERSION,
   DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
+  MISSILE_SORTIE_RULES_VERSION,
   SCENERY_FIRE_SORTIE_RULES_VERSION,
   CHECKPOINT_INFRASTRUCTURE_SORTIE_RULES_VERSION,
   WIDE_HOVER_PADS_SORTIE_RULES_VERSION,
@@ -75,6 +76,7 @@ import {
   isDifficulty,
   isSortieRulesVersion,
   defaultRulesForGenerator,
+  currentSortieDescriptor,
   latestSortieDescriptor,
   legacySortieDescriptor,
   resolveSortieRules,
@@ -229,6 +231,7 @@ function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
       return SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION;
     case AMMO_DROP_SORTIE_RULES_VERSION:
       return AMMO_DROP_DESERT_FINE_GENERATOR_VERSION;
+    case MISSILE_SORTIE_RULES_VERSION:
     case undefined:
       return LATEST_GENERATOR_VERSION;
   }
@@ -236,7 +239,9 @@ function generatorForPartialLink(link: SortieLink): SortieGeneratorVersion {
 
 function rulesForPartialLink(link: SortieLink): SortieRulesVersion {
   if (link.rulesVersion !== undefined) return link.rulesVersion;
-  return defaultRulesForGenerator(link.generatorVersion ?? LATEST_GENERATOR_VERSION);
+  return link.generatorVersion === undefined
+    ? currentSortieDescriptor(0).rulesVersion
+    : defaultRulesForGenerator(link.generatorVersion);
 }
 
 export function writeSortieLink(url: URL, descriptor: SortieRuntimeDescriptor): URL {

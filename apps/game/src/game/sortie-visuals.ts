@@ -19,6 +19,7 @@ import type {
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
+import { isMissileProjectile } from './missile-targeting';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { createScoutVehicle } from './models/scout-vehicles';
 import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
@@ -1121,10 +1122,6 @@ function orientAlongVelocity(root: TransformNode, velocity: WorldVector3): void 
   root.rotation.set(-Math.atan2(velocity.y, horizontal), Math.atan2(velocity.x, velocity.z), 0);
 }
 
-function isMissileProjectile(kind: ProjectileSnapshot['kind']): boolean {
-  return kind === 'manpad' || kind === 'sam' || kind === 'air-to-air-missile';
-}
-
 function missileDimensions(kind: ProjectileSnapshot['kind']): {
   readonly length: number;
   readonly diameter: number;
@@ -1134,6 +1131,8 @@ function missileDimensions(kind: ProjectileSnapshot['kind']): {
   if (kind === 'enemy-round') return { length: 0.64, diameter: 0.16, nose: 0.22, flame: 0.25 };
   if (kind === 'sam') return { length: 1.05, diameter: 0.2, nose: 0.28, flame: 0.36 };
   if (kind === 'air-to-air-missile') return { length: 0.82, diameter: 0.15, nose: 0.23, flame: 0.3 };
+  if (kind === 'air-to-ground-missile') return { length: 0.98, diameter: 0.22, nose: 0.25, flame: 0.34 };
+  if (kind === 'air-to-ground-rocket') return { length: 0.67, diameter: 0.12, nose: 0.13, flame: 0.22 };
   return { length: 0.62, diameter: 0.13, nose: 0.2, flame: 0.24 };
 }
 

@@ -12,14 +12,15 @@ import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import {
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
-  type HostileWeaponKind,
   type SceneryFireKind,
   type SortieEvent,
   type SortieSnapshot,
+  type TypedProjectileWeaponKind,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 
 import { setSegment } from './mesh-segment.js';
+import { isMissileProjectile } from './missile-targeting.js';
 
 const MAX_EXPLOSIONS = 8;
 const MAX_IMPACTS = 20;
@@ -134,7 +135,7 @@ interface ParticleResources {
 interface RocketSample {
   readonly position: WorldVector3;
   readonly velocity: WorldVector3;
-  readonly kind: 'rocket' | HostileWeaponKind;
+  readonly kind: 'rocket' | TypedProjectileWeaponKind;
 }
 
 /** Scene-owned, bounded presentation for weapon traces, impacts, smoke, and wreck fire. */
@@ -269,7 +270,7 @@ class BabylonCombatEffects implements CombatEffects {
     if (this.#disposed) return;
     this.#rocketPositions.clear();
     for (const projectile of snapshot.combat.projectiles) {
-      if (projectile.kind === 'rocket' || isMissileWeapon(projectile.kind)) {
+      if (projectile.kind === 'rocket' || isMissileProjectile(projectile.kind)) {
         this.#rocketPositions.set(projectile.id, {
           position: { ...projectile.position },
           velocity: { ...projectile.velocity },
@@ -293,7 +294,8 @@ class BabylonCombatEffects implements CombatEffects {
       switch (event.type) {
         case 'weapon-fired': {
           this.#activateMuzzle(event.origin);
-          if (event.weapon === 'rocket' || isMissileWeapon(event.weapon) || event.weapon === 'mortar') break;
+          if (event.weapon === 'rocket' || isMissileProjectile(event.weapon) || event.weapon === 'mortar')
+            break;
           const maximum =
             event.weapon === 'cannon'
               ? 11
@@ -312,7 +314,7 @@ class BabylonCombatEffects implements CombatEffects {
         case 'impact':
           if (event.weapon === 'rocket') {
             this.#activateExplosion(event.position, event.normal);
-          } else if (isMissileWeapon(event.weapon)) {
+          } else if (isMissileProjectile(event.weapon)) {
             this.#activateExplosion(event.position, event.normal);
             this.#activateImpact(event.position, event.normal, 'missile');
           } else if (event.weapon === 'mortar') {
@@ -931,6 +933,10 @@ function rocketTrail(
     system.direction2 = new Vector3(0.08, 0.12, 0.08);
     system.color1 = new Color4(1, 0.82, 0.38, 0.85);
     system.color2 = new Color4(0.92, 0.5, 0.18, 0.45);
+  } else if (kind === 'air-to-ground-missile') {
+    system.minSize = 0.24;
+    system.maxSize = 0.72;
+    system.color1 = new Color4(1, 0.68, 0.36, 0.78);
   }
   return system;
 }
@@ -1184,10 +1190,6 @@ function normalized(vector: Readonly<WorldVector3>): WorldVector3 {
   const magnitude = Math.hypot(vector.x, vector.y, vector.z);
   if (!Number.isFinite(magnitude) || magnitude <= 0.0001) return { x: 0, y: 1, z: 0 };
   return { x: vector.x / magnitude, y: vector.y / magnitude, z: vector.z / magnitude };
-}
-
-function isMissileWeapon(value: string): value is 'manpad' | 'sam' | 'air-to-air-missile' {
-  return value === 'manpad' || value === 'sam' || value === 'air-to-air-missile';
 }
 
 function limitSegment(

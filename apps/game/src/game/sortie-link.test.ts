@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { descriptorForSortieLink, matchesSortieLink, parseSortieLink, writeSortieLink } from './sortie-link';
-import { latestSortieDescriptor, legacySortieDescriptor } from './sortie-rules';
+import { currentSortieDescriptor, latestSortieDescriptor, legacySortieDescriptor } from './sortie-rules';
 
 describe('versioned sortie links', () => {
   it('round-trips exact legacy, published-modern and latest identities with unrelated parameters', () => {
@@ -75,6 +75,7 @@ describe('versioned sortie links', () => {
       latestSortieDescriptor(8, 'standard', '1.70.0'),
       latestSortieDescriptor(8, 'standard', '1.71.0'),
       latestSortieDescriptor(8, 'standard', '1.72.0'),
+      currentSortieDescriptor(8, 'standard', '1.72.0'),
       { ...latestSortieDescriptor(8, 'standard', '1.20.0'), rulesVersion: '1.9.0' as const },
       { ...latestSortieDescriptor(8, 'standard', '1.21.0'), rulesVersion: '1.9.0' as const },
     ];
@@ -88,15 +89,15 @@ describe('versioned sortie links', () => {
     }
   });
 
-  it('defaults seed-only links and new deployments to generator 1.20 with rules 1.11', () => {
+  it('defaults seed-only links and new deployments to current missile rules', () => {
     const link = parseSortieLink('?seed=42');
     expect(matchesSortieLink(link, legacySortieDescriptor(42))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(42, 'relaxed'))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(99))).toBe(false);
-    expect(descriptorForSortieLink(link, 0)).toEqual(latestSortieDescriptor(42));
+    expect(descriptorForSortieLink(link, 0)).toEqual(currentSortieDescriptor(42));
     expect(descriptorForSortieLink(link, 0)).toMatchObject({
       generatorVersion: '1.20.0',
-      rulesVersion: '1.11.0',
+      rulesVersion: '1.34.0',
     });
   });
 
@@ -208,6 +209,7 @@ describe('versioned sortie links', () => {
     ['?rules=1.31.0', '1.70.0', '1.31.0', 'standard'],
     ['?rules=1.32.0', '1.71.0', '1.32.0', 'standard'],
     ['?rules=1.33.0', '1.72.0', '1.33.0', 'standard'],
+    ['?rules=1.34.0', '1.20.0', '1.34.0', 'standard'],
     ['?rules=1.23.0', '1.62.0', '1.23.0', 'standard'],
     ['?rules=1.24.0', '1.63.0', '1.24.0', 'standard'],
     ['?rules=1.25.0', '1.64.0', '1.25.0', 'standard'],

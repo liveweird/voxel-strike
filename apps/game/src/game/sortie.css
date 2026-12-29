@@ -497,6 +497,37 @@ button:disabled {
 .countermeasure-status[hidden] {
   display: none;
 }
+#missile-weapon-status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+#missile-weapon-status[hidden] {
+  display: none;
+}
+#missile-mode {
+  color: #d7fff7;
+  font-weight: 700;
+}
+#missile-aim-state {
+  color: #ffe4a3;
+}
+#hostile-lock-warning {
+  display: inline-block;
+  margin-top: 6px;
+  border: 1px solid #ffc96a;
+  padding: 3px 6px;
+  background: #422006;
+  color: #ffe4a3;
+  font-size: 10px;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+#hostile-lock-warning[hidden] {
+  display: none;
+}
 #missile-warning {
   border: 1px solid #ff795f;
   padding: 3px 6px;
@@ -1128,6 +1159,39 @@ kbd {
   position: fixed;
   inset: 0;
   pointer-events: none;
+}
+.missile-target-lock {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(currentColor, currentColor) top left / 9px 2px,
+    linear-gradient(currentColor, currentColor) top left / 2px 9px,
+    linear-gradient(currentColor, currentColor) top right / 9px 2px,
+    linear-gradient(currentColor, currentColor) top right / 2px 9px,
+    linear-gradient(currentColor, currentColor) bottom left / 9px 2px,
+    linear-gradient(currentColor, currentColor) bottom left / 2px 9px,
+    linear-gradient(currentColor, currentColor) bottom right / 9px 2px,
+    linear-gradient(currentColor, currentColor) bottom right / 2px 9px;
+  background-repeat: no-repeat;
+  color: #ffd58a;
+  filter: drop-shadow(0 1px 2px #151811);
+}
+.missile-target-lock[data-lock-state='locked'] {
+  border: 2px solid currentColor;
+  background: none;
+  color: #95ffad;
+}
+.missile-target-lock-label {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  background: #171a14ed;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 .target-indicator {
   position: absolute;

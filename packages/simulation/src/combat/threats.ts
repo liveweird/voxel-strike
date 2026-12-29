@@ -3,8 +3,9 @@ import type { CombatEvent, FlightInput, WorldVector3 } from '@voxel-strike/contr
 import { stepFlightWithImpact } from '../flight.js';
 import { resolveAirfieldResponse, updateAirfieldAircraft } from './airfield-response.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
+import { activeRelayTarget, MISSILE_LOCK_TICKS } from './missile-targeting.js';
 import { evaluateRoadConvoySupport, roadConvoySweepIsSupported } from './road-convoy.js';
-import type { CombatConfig, CombatEnvironment, CombatState, MutableThreat } from './types.js';
+import type { CombatConfig, CombatEnvironment, CombatState, MissileTarget, MutableThreat } from './types.js';
 import { hasExplosionLineOfSight } from './weapons.js';
 
 type WithoutEventEnvelope<Event> = Event extends CombatEvent
@@ -24,9 +25,15 @@ export function updateThreats(
   for (const threat of [...state.threats].sort((a, b) => a.id.localeCompare(b.id))) {
     if (threat.defensePhase === 'waiting' || threat.defensePhase === 'retired') continue;
     if (threat.armor <= 0) continue;
+    const aerialMissileLoadout =
+      config.missileTargeting && threat.aerial && threat.hostileWeapon === 'air-to-air-missile';
+    const relay =
+      aerialMissileLoadout && (threat.aerial!.relayMissilesLaunched ?? 0) < 2
+        ? activeRelayTarget(state)
+        : undefined;
     if (threat.aerial) {
       if (updateAirfieldAircraft(state, threat, environment, config, emit)) continue;
-      advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit);
+      advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit, relay);
       if (threat.armor <= 0) continue;
     } else if (threat.roadTravel) {
       const route = state.roadRoutes.find(({ id }) => id === threat.roadTravel!.routeId)!;
@@ -50,6 +57,11 @@ export function updateThreats(
     if (!attack) {
       threat.aimingAt = null;
       threat.windupTicksRemaining = 0;
+      continue;
+    }
+
+    if (aerialMissileLoadout) {
+      updateAerialMissileAttack(threat, state, tick, relay, environment, config, emit);
       continue;
     }
 
@@ -149,8 +161,93 @@ function advanceRoadConvoy(threat: MutableThreat, state: CombatState, environmen
 
 function canLaunchHostileProjectile(state: CombatState, config: Readonly<CombatConfig>): boolean {
   return (
-    state.projectiles.filter(({ kind }) => kind !== 'rocket').length < config.threat.activeProjectileLimit
+    state.projectiles.filter(({ ownerId }) => ownerId !== state.flight.playerId).length <
+    config.threat.activeProjectileLimit
   );
+}
+
+function updateAerialMissileAttack(
+  threat: MutableThreat,
+  state: CombatState,
+  tick: number,
+  relay: MissileTarget | undefined,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+): void {
+  const aerial = threat.aerial!;
+  const tuning = threat.hostileConfig!;
+  const targetId = relay?.id ?? state.flight.playerId;
+  const target = relay?.position ?? state.flight.position;
+  const unguided = relay !== undefined && aerial.relayMissilesLaunched === 1;
+  const direction = directionBetween(threat.position, target);
+  const heading = aerial.flight.yawRadians;
+  const hold = aerial.missileTargetId === targetId;
+  const horizontal = direction ? Math.hypot(direction.x, direction.z) : 0;
+  const inReticle =
+    direction !== undefined &&
+    direction.x * Math.sin(heading) + direction.z * Math.cos(heading) >=
+      horizontal * Math.cos(((hold ? 28 : 18) * Math.PI) / 180);
+  if (
+    aerial.phase !== 'engage' ||
+    tick < threat.readyAtTick ||
+    !direction ||
+    !inReticle ||
+    distanceBetween(threat.position, target) > tuning.detectionRange ||
+    !hasExplosionLineOfSight(environment, threat.position, target)
+  ) {
+    aerial.missileTargetId = undefined;
+    threat.aimingAt = null;
+    threat.windupTicksRemaining = 0;
+    return;
+  }
+
+  aerial.missileTargetId = targetId;
+  threat.aimingAt = { ...target };
+  const remaining = unguided ? 0 : hold ? threat.windupTicksRemaining - 1 : MISSILE_LOCK_TICKS - 1;
+  if (remaining > 0) {
+    threat.windupTicksRemaining = remaining;
+    return;
+  }
+  if (!canLaunchHostileProjectile(state, config)) {
+    threat.windupTicksRemaining = unguided ? 0 : 1;
+    return;
+  }
+
+  if (relay) {
+    const weapon = unguided ? 'air-to-ground-rocket' : 'air-to-ground-missile';
+    const projectileId = `${weapon}-${state.nextProjectileSequence++}`;
+    state.projectiles.push({
+      id: projectileId,
+      ownerId: threat.id,
+      kind: weapon,
+      position: { ...threat.position },
+      velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, tuning.projectileSpeedPerTick),
+      ticksRemaining: tuning.projectileLifetimeTicks,
+      damage: unguided ? 8 : 12,
+      trajectory: unguided ? 'straight' : 'guided',
+      turnRateRadiansPerTick: tuning.turnRateRadiansPerTick,
+      guidanceTarget: relay,
+    });
+    aerial.relayMissilesLaunched = (aerial.relayMissilesLaunched ?? 0) + 1;
+    emit(
+      {
+        type: 'weapon-fired',
+        shooterId: threat.id,
+        weapon,
+        origin: { ...threat.position },
+        direction,
+        projectileId,
+      },
+      '2.0.0',
+    );
+  } else {
+    launchTypedHostileProjectile(threat, state, environment, emit);
+  }
+  aerial.missileTargetId = undefined;
+  threat.aimingAt = null;
+  threat.windupTicksRemaining = 0;
+  threat.readyAtTick = tick + tuning.cooldownTicks;
 }
 
 function launchTypedHostileProjectile(
@@ -231,6 +328,7 @@ function advanceAerialThreat(
   environment: CombatEnvironment,
   config: Readonly<CombatConfig>,
   emit: EventEmitter,
+  relay?: MissileTarget,
 ): void {
   const aerial = threat.aerial;
   const tuning = config.aerial;
@@ -245,7 +343,11 @@ function advanceAerialThreat(
     playerDistance <= detectionRange && hasExplosionLineOfSight(environment, threat.position, playerPosition);
   const distanceFromHome = Math.hypot(threat.position.x - home.x, threat.position.z - home.z);
 
-  if (aerial.phase === 'patrol' && canSeePlayer) {
+  if (relay) {
+    aerial.phase = 'engage';
+    aerial.engagementTicks = 0;
+    aerial.lineOfSightLossTicks = 0;
+  } else if (aerial.phase === 'patrol' && canSeePlayer) {
     aerial.phase = 'engage';
     aerial.engagementTicks = 0;
     aerial.lineOfSightLossTicks = 0;
@@ -262,17 +364,19 @@ function advanceAerialThreat(
       aerial.lineOfSightLossTicks = 0;
       threat.aimingAt = null;
       threat.windupTicksRemaining = 0;
+      aerial.missileTargetId = undefined;
     }
   } else if (distanceFromHome <= tuning.returnArrivalDistance) {
     aerial.phase = 'patrol';
     aerial.nextWaypointIndex = 1;
   }
 
-  const movementTarget = getAerialMovementTarget(threat, playerPosition, tuning);
+  const attackPosition = relay?.position ?? playerPosition;
+  const movementTarget = getAerialMovementTarget(threat, attackPosition, tuning);
   const movement = movementTarget
     ? normalizedHorizontalDirection(threat.position, movementTarget)
     : { x: 0, z: 0 };
-  const aimTarget = aerial.phase === 'engage' ? playerPosition : movementTarget;
+  const aimTarget = aerial.phase === 'engage' ? attackPosition : movementTarget;
   const aim = aimTarget ? normalizedHorizontalDirection(threat.position, aimTarget) : movement;
   const input: FlightInput = {
     move: movement,
@@ -294,6 +398,7 @@ function advanceAerialThreat(
       aerial.phase = 'return';
       threat.aimingAt = null;
       threat.windupTicksRemaining = 0;
+      aerial.missileTargetId = undefined;
     } else {
       aerial.phase = 'patrol';
       aerial.nextWaypointIndex = 1;

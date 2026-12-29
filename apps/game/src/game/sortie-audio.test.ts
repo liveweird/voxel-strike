@@ -1,5 +1,6 @@
 import {
   EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  type MissileTargetingSnapshot,
   type SortieEvent,
   type SortieSnapshotV1,
   type ThreatSnapshot,
@@ -8,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createSortieAudio,
+  missileLockSoundCues,
   newlyWarningThreatIds,
   rotorSoundState,
   soundCuesForEvents,
@@ -90,6 +92,23 @@ describe('explosive infrastructure audio', () => {
 });
 
 describe('audio presentation policy', () => {
+  it('confirms a fresh own lock and warns only when an enemy lock begins', () => {
+    const acquiring: MissileTargetingSnapshot = {
+      mode: 'guided-a2a',
+      targetId: 'target',
+      targetPosition: { x: 10, y: 12, z: 14 },
+      acquiredTicks: 59,
+      requiredTicks: 60,
+      hostileLockCount: 0,
+    };
+    const acquired = { ...acquiring, acquiredTicks: 60, hostileLockCount: 1 };
+    expect(missileLockSoundCues(undefined, acquiring)).toEqual([]);
+    expect(missileLockSoundCues(acquiring, acquired)).toEqual(['missile-lock', 'enemy-missile-lock']);
+    expect(missileLockSoundCues(acquired, { ...acquired })).toEqual([]);
+    expect(missileLockSoundCues(acquired, acquiring)).toEqual([]);
+    expect(missileLockSoundCues(acquiring, acquired)).toContain('missile-lock');
+  });
+
   it('drives rotor character from hover, velocity and terminal state', () => {
     const cruise = snapshot();
     const hover = snapshot({

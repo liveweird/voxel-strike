@@ -20,9 +20,25 @@ Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining f
 
 The cockpit advisory highlights one low resource in priority order. Armor at or below 30% of capacity takes precedence, followed by fuel at or below 60 simulation seconds, cannon ammunition at or below 10% of capacity, then rockets at or below two rounds. The nearest uncollected cache with a positive grant for that resource is selected from the current snapshot and deployed definitions. A camera-relative arrow, rounded distance and outlined teal cache marker indicate the route, including when the compact HUD hides its map. When no eligible cache remains, the advisory reports resupply unavailable. These are presentation thresholds; resource accounting and mission objectives follow the deployed rules. The debrief reports consumed caches alongside the remaining resources.
 
+## Helicopter missiles
+
+New deployments use rules 1.34.0. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**. All three modes draw from the same ammunition stock and use the existing supply pickups.
+
+| Mode | Aim and launch |
+| --- | --- |
+| Unguided air-to-ground rocket | Fires immediately along the aim line and explodes on impact. |
+| Guided air-to-air | Hold aim over an enemy helicopter to acquire it. |
+| Guided air-to-ground | Hold aim over a ground threat or a marked destructible structure to acquire it. |
+
+Guided acquisition takes one second of flight time with a clear sightline. The brackets tighten during acquisition and change shape with a confirmation tone when the missile is ready. Moving the reticle far enough away or losing sight of the target drops the lock. A launched missile follows its assigned target while the pilot can aim elsewhere.
+
+The cockpit warns when a hostile helicopter starts locking onto the player. Break the sightline to interrupt acquisition or use **C** to deploy flares and chaff after launch. In a relay defense, enemy helicopters can also attack the relay with guided missiles and unguided rockets. Terrain can stop both types.
+
+Saves retain the original rules identity and record the selected guided mode and aim. Restoring a current sortie reconstructs lock progress and missiles in flight.
+
 ## Parachute ammunition
 
-New **Expanded · Desert · Fine** deployments use generator 1.65.0 and rules 1.26.0. The ammo drop is marked on the tactical map, and the cockpit shows its countdown, descent and readiness. Hold **Space** and **E** over a landed crate to collect up to 100 cannon rounds and three rockets, within your aircraft's capacities. A crate stays available while both ammunition pools are full.
+Parachute ammunition first appeared in **Expanded · Desert · Fine** with generator 1.65.0 and rules 1.26.0. The ammo drop is marked on the tactical map, and the cockpit shows its countdown, descent and readiness. Hold **Space** and **E** over a landed crate to collect up to 100 cannon rounds and three rockets, within your aircraft's capacities. A crate stays available while both ammunition pools are full.
 
 The first parachute starts descending three seconds into the sortie and descends for four seconds. The replacement countdown starts at pickup. Relaxed, Standard and Veteran have four, three and two deliveries, with respective replacement delays of 24, 30 and 40 seconds. Every available crate uses the same fixed-tick hover interaction as other supplies. Terrain damage can divert a delivery to the extraction pad or delay it until a safe landing is available. The cockpit reports delays and an exhausted reserve.
 
@@ -36,7 +52,7 @@ The terrain adapter identifies the affected material through explicit voxel owne
 
 ## Flares and chaff
 
-Select **Expanded · Desert · Fine** for generator 1.67.0 and rules 1.28.0. The cockpit warns when a guided missile is incoming. Press **C** to spend one combined flares-and-chaff charge. Start with three charges and wait four seconds between deployments. Hover and hold **E** over either ground supply cache to regain one charge, up to three.
+Countermeasures first appeared in **Expanded · Desert · Fine** with generator 1.67.0 and rules 1.28.0. The cockpit warns when a guided missile is incoming. Press **C** to spend one combined flares-and-chaff charge. Start with three charges and wait four seconds between deployments. In Expanded Desert Fine, hover and hold **E** over either ground supply cache to regain one charge, up to three.
 
 The decoy lasts 2.4 seconds. It can draw in-range guided missiles away from your helicopter. Newly launched missiles can still trigger the warning, and diverted missiles can hit terrain or your helicopter if their paths cross. Missiles that reach the decoy are spent there. Surviving missiles resume guidance when it expires. Ballistic rounds continue their ordinary flight.
 

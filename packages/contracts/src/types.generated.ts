@@ -34,6 +34,7 @@ export type GameEvent = VoxelChunkChanged | ObjectiveCompleted;
  */
 export type EventSequence = number;
 export type NullableWorldVector3 = WorldVector3 | null;
+export type GuidedMissileMode = 'guided-a2a' | 'guided-a2g';
 /**
  * Nonnegative integer representable exactly by JavaScript and JSON consumers.
  */
@@ -42,6 +43,7 @@ export type NonnegativeSafeInteger = number;
  * Authoritative state of one simulated projectile.
  */
 export type ProjectileSnapshot = LegacyProjectileSnapshot | HostileProjectileSnapshot;
+export type TypedProjectileWeaponKind = HostileWeaponKind | ('air-to-ground-missile' | 'air-to-ground-rocket');
 export type HostileWeaponKind =
   'machine-gun' | 'autocannon' | 'tank-shell' | 'manpad' | 'sam' | 'air-to-air-missile' | 'mortar';
 /**
@@ -53,6 +55,8 @@ export type FailureReason = 'armor-depleted' | 'fuel-exhausted';
  * Destructible infrastructure category with authored ignition and blast behavior.
  */
 export type ExplosiveKind = 'fuel-tank' | 'ammunition-store';
+export type MissileMode = GuidedMissileMode | 'rocket';
+export type NullableStableId = StableId | null;
 /**
  * Authored combustible scenery category.
  */
@@ -71,7 +75,6 @@ export type CombatEvent =
  */
 export type WeaponFiredEvent = WeaponFiredEventV1 | HostileWeaponFiredEvent;
 export type WeaponKind = 'cannon' | 'rocket' | 'enemy-round';
-export type NullableStableId = StableId | null;
 /**
  * Weapon impact. Order combat events by tick and then sequence.
  */
@@ -348,11 +351,13 @@ export interface ObjectiveCompleted {
   objectiveId: StableId;
 }
 /**
- * Pilot controls, optional resolved world-space aim point, and optional countermeasure attempt.
+ * Pilot controls, world-space aim points, optional guided weapon mode and optional countermeasure attempt.
  */
 export interface SortieInput {
   flight: FlightInput;
   aimPoint: NullableWorldVector3;
+  missileMode?: GuidedMissileMode;
+  missileAimPoint?: NullableWorldVector3;
   deployCountermeasure?: true;
 }
 /**
@@ -397,12 +402,12 @@ export interface LegacyProjectileSnapshot {
   ticksRemaining: NonnegativeSafeInteger;
 }
 /**
- * Authoritative state of a typed hostile projectile.
+ * Authoritative state of a typed projectile.
  */
 export interface HostileProjectileSnapshot {
   id: StableId;
   ownerId: StableId;
-  kind: HostileWeaponKind;
+  kind: TypedProjectileWeaponKind;
   position: WorldVector3;
   velocity: WorldVector3;
   ticksRemaining: NonnegativeSafeInteger;
@@ -604,6 +609,7 @@ export interface CombatSnapshotV3 {
       ];
   ammoDrop?: AmmoDropSnapshot;
   countermeasures?: CountermeasureSnapshot;
+  missileTargeting?: MissileTargetingSnapshot;
   /**
    * @maxItems 12
    */
@@ -739,6 +745,17 @@ export interface CountermeasureDecoySnapshot {
   divertedProjectileIds: StableId[];
 }
 /**
+ * Current guided weapon acquisition and hostile aircraft targeting the player.
+ */
+export interface MissileTargetingSnapshot {
+  mode: MissileMode;
+  targetId: NullableStableId;
+  targetPosition: NullableWorldVector3;
+  acquiredTicks: NonnegativeSafeInteger;
+  requiredTicks: PositiveSafeInteger;
+  hostileLockCount: NonnegativeSafeInteger;
+}
+/**
  * A live fire anchored to surviving owned scenery at the current simulation tick.
  */
 export interface SceneryFireSnapshot {
@@ -787,7 +804,7 @@ export interface HostileWeaponFiredEvent {
   eventId: StableId;
   type: 'weapon-fired';
   shooterId: StableId;
-  weapon: HostileWeaponKind;
+  weapon: TypedProjectileWeaponKind;
   origin: WorldVector3;
   direction: WorldVector3;
   projectileId: StableId;
@@ -815,7 +832,7 @@ export interface HostileImpactEvent {
   sequence: EventSequence;
   eventId: StableId;
   type: 'impact';
-  weapon: HostileWeaponKind;
+  weapon: TypedProjectileWeaponKind;
   position: WorldVector3;
   normal: WorldVector3;
   targetId: NullableStableId;

@@ -103,6 +103,25 @@ describe('save boundary validation', () => {
     expect(validateContract('SortieSave', sortieSave)).toBe(true);
   });
 
+  it('retains mode changes and neutral missile aim as separate replay inputs', () => {
+    const base = sortieCommandRun.input;
+    const airLock = { ...base, missileMode: 'guided-a2a' as const };
+    const groundLock = { ...base, missileMode: 'guided-a2g' as const };
+    const neutralAim = { ...groundLock, missileAimPoint: null };
+    const explicitAim = { ...groundLock, missileAimPoint: base.aimPoint };
+    const commandRuns = [base, airLock, groundLock, neutralAim, explicitAim].map((input) => ({
+      count: 1,
+      input,
+    }));
+    expect(
+      validateContract('SortieSave', { ...sortieSave, rulesVersion: '1.34.0', lastTick: 5, commandRuns }),
+    ).toBe(true);
+    expect(validateContract('SortieSave', { ...legacySortieSave, lastTick: 5, commandRuns })).toBe(false);
+    expect(areSortieInputsEqual(explicitAim, { ...explicitAim, missileAimPoint: { ...base.aimPoint } })).toBe(
+      true,
+    );
+  });
+
   it('requires command run counts to sum exactly to lastTick', () => {
     const invalidSave = { ...sortieSave, lastTick: sortieSave.lastTick + 1 };
 

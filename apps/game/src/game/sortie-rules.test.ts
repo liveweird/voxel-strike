@@ -34,11 +34,13 @@ import {
   RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
   RECON_OBJECTIVES_SORTIE_RULES_VERSION,
   DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
+  MISSILE_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
   LATEST_SORTIE_RULES_VERSION,
   VARIED_SORTIE_RULES_VERSION,
+  currentSortieDescriptor,
   latestSortieDescriptor,
   legacySortieDescriptor,
   resolveSortieRules,
@@ -905,6 +907,15 @@ describe('versioned sortie rules', () => {
       '1.70.0/1.31.0',
       '1.71.0/1.32.0',
       '1.72.0/1.33.0',
+      '1.20.0/1.34.0',
+      '1.21.0/1.34.0',
+      '1.22.0/1.34.0',
+      '1.23.0/1.34.0',
+      '1.60.0/1.34.0',
+      '1.63.0/1.34.0',
+      '1.64.0/1.34.0',
+      '1.66.0/1.34.0',
+      '1.72.0/1.34.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -940,6 +951,7 @@ describe('versioned sortie rules', () => {
       RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION,
       RECON_OBJECTIVES_SORTIE_RULES_VERSION,
       DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION,
+      MISSILE_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -953,6 +965,33 @@ describe('versioned sortie rules', () => {
       }
     }
   });
+
+  it.each([
+    '1.20.0',
+    '1.21.0',
+    '1.22.0',
+    '1.23.0',
+    '1.60.0',
+    '1.63.0',
+    '1.64.0',
+    '1.66.0',
+    '1.72.0',
+  ] as const)(
+    'adds the missile loadout to new deployments of %s without changing its base tuning',
+    (generatorVersion) => {
+      const historical = resolveSortieRules(latestSortieDescriptor(7, 'veteran', generatorVersion));
+      const current = resolveSortieRules(currentSortieDescriptor(7, 'veteran', generatorVersion));
+      expect(current.descriptor.rulesVersion).toBe(MISSILE_SORTIE_RULES_VERSION);
+      expect(historical.combat.missileTargeting).toBeUndefined();
+      expect(current.combat).toEqual({
+        ...historical.combat,
+        missileTargeting: true,
+        countermeasures: historical.combat.countermeasures ?? expect.objectContaining({ initialCharges: 3 }),
+      });
+      expect(current.resourceBudget).toEqual(historical.resourceBudget);
+      expectRecursivelyFrozen(current);
+    },
+  );
 
   it.each(['1.6.0', '1.7.0'] as const)(
     'adds collision response only to new rules for %s',

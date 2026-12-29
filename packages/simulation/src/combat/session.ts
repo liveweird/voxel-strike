@@ -37,6 +37,13 @@ import {
   updateAmmoDrop,
 } from './ammo-drop.js';
 import { addScaled, directionBetween, distanceBetween, intersectSegmentSphere } from './intersections.js';
+import {
+  activeRelayTarget,
+  MISSILE_LOCK_TICKS,
+  RELAY_HIT_RADIUS,
+  resolveMissileTargetPosition,
+  updateMissileTargeting,
+} from './missile-targeting.js';
 import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
 import { updateSceneryFires } from './scenery-fire.js';
 import { updateThreats } from './threats.js';
@@ -100,6 +107,7 @@ export function createCombatSession(
   validateExplosiveRequirements(definition, environment, config);
   validateAmmoDropRequirements(definition, environment, config);
   validateCountermeasureRequirements(definition, config);
+  validateMissileGroundTargets(definition, environment, config);
   validateActorBounds(definition, environment, config);
   validateAirfieldResponse(
     definition.airfieldResponse,
@@ -131,6 +139,7 @@ export function createCombatSession(
 
   const sessionConfig = cloneCombatConfig(config);
   const combatFormatVersion =
+    !sessionConfig.missileTargeting &&
     definition.explosives === undefined &&
     definition.ammoDrop === undefined &&
     definition.defense === undefined &&
@@ -237,6 +246,16 @@ export function createCombatSession(
     collisionDamageReadyAtTick: 1,
     nextProjectileSequence: 1,
     nextDetonationAtTick: 1,
+    ...(sessionConfig.missileTargeting
+      ? {
+          missileTargeting: {
+            mode: 'rocket' as const,
+            target: null,
+            acquiredTicks: 0,
+            groundTargets: structuredClone(definition.missileGroundTargets ?? []),
+          },
+        }
+      : {}),
     ...(sessionConfig.countermeasures
       ? {
           countermeasures: {
@@ -260,12 +279,18 @@ export function createCombatSession(
   const capacities = cloneResources(definition.resourceCapacities);
 
   return {
-    getSnapshot: () => snapshotOf(state, combatFormatVersion, sessionConfig),
+    getSnapshot: () => snapshotOf(state, combatFormatVersion, sessionConfig, environment),
     getAirfieldResponse: () => snapshotAirfieldResponse(state.airfieldResponse, state.flight.tick),
     getClearance: () => getFlightClearance(state.flight, environment, sessionConfig.flight),
     step(command): CombatFrame {
       validateCommand(command, state);
       validateCountermeasureCommand(command, sessionConfig);
+      if (
+        !sessionConfig.missileTargeting &&
+        (command.input.missileMode !== undefined || command.input.missileAimPoint !== undefined)
+      ) {
+        throw new RangeError('Guided missile input requires missile targeting combat tuning.');
+      }
       const events: CombatEvent[] = [];
       const dirtyChunks = new Set<string>();
       const destructionCommits: DestructionCommit[] = [];
@@ -328,6 +353,7 @@ export function createCombatSession(
           environment,
         );
       }
+      updateMissileTargeting(state, command, environment, sessionConfig);
       processRocketLaunch(state, command, environment, sessionConfig, emit);
       updateThreats(state, command.tick, environment, sessionConfig, emit);
       finishDefenseTick(state, command.tick, emit);
@@ -338,7 +364,7 @@ export function createCombatSession(
       applyFailure(state, emit);
 
       return {
-        snapshot: snapshotOf(state, combatFormatVersion, sessionConfig),
+        snapshot: snapshotOf(state, combatFormatVersion, sessionConfig, environment),
         events: events.map((event) => structuredClone(event)),
         dirtyChunks: [...dirtyChunks].sort(),
         destructionCommits,
@@ -422,37 +448,61 @@ function processRocketLaunch(
     !command.input.flight.fireSecondary ||
     state.resources.rockets <= 0 ||
     command.tick < state.rocketReadyAtTick ||
-    state.projectiles.filter(({ kind }) => kind === 'rocket').length >= config.rocket.activeLimit
+    state.projectiles.filter(({ ownerId }) => ownerId === state.flight.playerId).length >=
+      config.rocket.activeLimit
   ) {
     return;
   }
   const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
-  const direction = resolveAimDirection(
-    environment,
-    origin,
-    command.input.aimPoint,
-    state.flight.aimRadians,
-    config.defaultAimDistance,
-  );
-  const id = `rocket-${state.nextProjectileSequence++}`;
+  const targeting = state.missileTargeting;
+  const guided = targeting !== undefined && targeting.mode !== 'rocket';
+  const target = guided ? targeting.target : null;
+  if (guided && (!target || targeting.acquiredTicks < MISSILE_LOCK_TICKS)) return;
+  const direction = target
+    ? directionBetween(origin, target.position)
+    : resolveAimDirection(
+        environment,
+        origin,
+        command.input.aimPoint,
+        state.flight.aimRadians,
+        config.defaultAimDistance,
+      );
+  if (!direction) return;
+  const kind =
+    targeting?.mode === 'guided-a2a'
+      ? 'air-to-air-missile'
+      : targeting?.mode === 'guided-a2g'
+        ? 'air-to-ground-missile'
+        : 'rocket';
+  const id = `${kind}-${state.nextProjectileSequence++}`;
   state.projectiles.push({
     id,
     ownerId: state.flight.playerId,
-    kind: 'rocket',
+    kind,
     position: origin,
     velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, config.rocket.speedPerTick),
     ticksRemaining: config.rocket.lifetimeTicks,
+    ...(target
+      ? {
+          trajectory: 'guided' as const,
+          turnRateRadiansPerTick: 0.1,
+          guidanceTarget: structuredClone(target),
+        }
+      : {}),
   });
   state.resources.rockets -= 1;
   state.rocketReadyAtTick = command.tick + config.rocket.cooldownTicks;
-  emit({
-    type: 'weapon-fired',
-    shooterId: state.flight.playerId,
-    weapon: 'rocket',
-    origin,
-    direction,
-    projectileId: id,
-  });
+  emit(
+    {
+      type: 'weapon-fired',
+      shooterId: state.flight.playerId,
+      weapon: kind,
+      origin,
+      direction,
+      projectileId: id,
+    },
+    kind === 'rocket' ? CONTRACT_FORMAT_VERSION : HOSTILE_COMBAT_FORMAT_VERSION,
+  );
 }
 
 function advanceProjectiles(
@@ -464,11 +514,18 @@ function advanceProjectiles(
 ): void {
   const survivors: MutableProjectile[] = [];
   for (const projectile of [...state.projectiles].sort((a, b) => a.id.localeCompare(b.id))) {
-    const typedHostile = isHostileWeaponKind(projectile.kind);
+    const { kind } = projectile;
+    const typed = kind !== 'rocket' && kind !== 'enemy-round';
+    const playerProjectile = projectile.ownerId === state.flight.playerId;
+    const relayProjectile = !playerProjectile && projectile.guidanceTarget?.kind === 'relay';
     const diverted = state.countermeasures?.decoy?.divertedProjectileIds.includes(projectile.id) ?? false;
-    const guidedTarget = diverted ? state.countermeasures!.decoy!.position : state.flight.position;
+    const guidedTarget = diverted
+      ? state.countermeasures!.decoy!.position
+      : projectile.guidanceTarget
+        ? resolveMissileTargetPosition(state, environment, projectile.guidanceTarget)
+        : state.flight.position;
     const velocity =
-      projectile.trajectory === 'guided'
+      projectile.trajectory === 'guided' && guidedTarget
         ? guidedVelocity(
             projectile.velocity,
             projectile.position,
@@ -480,7 +537,7 @@ function advanceProjectiles(
     let impact: ProjectileImpact | undefined =
       projectile.trajectory === 'ballistic'
         ? terrainImpact(environment, projectile.position, end)
-        : projectile.kind === 'enemy-round' || typedHostile
+        : !playerProjectile
           ? findPlayerOrTerrainImpact(
               environment,
               projectile.position,
@@ -489,6 +546,13 @@ function advanceProjectiles(
               config.threat.playerCollisionRadius,
             )
           : findWeaponImpact(environment, projectile.position, end, state.threats);
+    if (relayProjectile) {
+      const relay = activeRelayTarget(state);
+      const hit = relay && intersectSegmentSphere(projectile.position, end, relay.position, RELAY_HIT_RADIUS);
+      if (relay && hit && (!impact || hit.distance < impact.distance - 1e-8)) {
+        impact = { kind: 'relay', targetId: relay.id, ...hit };
+      }
+    }
     if (diverted) {
       const decoy = intersectSegmentSphere(
         projectile.position,
@@ -501,14 +565,22 @@ function advanceProjectiles(
       }
     }
     if (impact) {
-      if (typedHostile) {
+      const targetId =
+        impact.kind === 'player'
+          ? state.flight.playerId
+          : impact.kind === 'threat'
+            ? impact.threatId
+            : impact.kind === 'relay'
+              ? impact.targetId
+              : null;
+      if (typed) {
         emit(
           {
             type: 'impact',
-            weapon: projectile.kind,
+            weapon: kind,
             position: impact.point,
             normal: impact.normal,
-            targetId: impact.kind === 'player' ? state.flight.playerId : null,
+            targetId,
             shooterId: projectile.ownerId,
             projectileId: projectile.id,
           },
@@ -517,18 +589,13 @@ function advanceProjectiles(
       } else {
         emit({
           type: 'impact',
-          weapon: projectile.kind as 'rocket' | 'enemy-round',
+          weapon: kind,
           position: impact.point,
           normal: impact.normal,
-          targetId:
-            impact.kind === 'threat'
-              ? impact.threatId
-              : impact.kind === 'player'
-                ? state.flight.playerId
-                : null,
+          targetId,
         });
       }
-      if (projectile.kind === 'rocket') {
+      if (playerProjectile) {
         applyExplosion(
           state,
           environment,
@@ -538,7 +605,14 @@ function advanceProjectiles(
           emit,
           commitDestruction,
         );
-      } else if (typedHostile && projectile.trajectory === 'ballistic') {
+      } else if (relayProjectile) {
+        if (impact.kind === 'relay' && state.defense?.phase === 'active') {
+          state.defense.targetHealth = Math.max(0, state.defense.targetHealth - (projectile.damage ?? 0));
+        } else if (impact.kind === 'player') {
+          damagePlayer(state, projectile.damage ?? 0, emit);
+        }
+        commitDestruction(environment.destroyTerrain({ center: impact.point, radius: 2.5, strength: 0.45 }));
+      } else if (typed && projectile.trajectory === 'ballistic') {
         applyHostileBlast(
           state,
           environment,
@@ -547,7 +621,7 @@ function advanceProjectiles(
           projectile.blastRadius ?? 0,
           emit,
         );
-      } else if (typedHostile && impact.kind === 'player') {
+      } else if (typed && impact.kind === 'player') {
         damagePlayer(state, projectile.damage ?? 0, emit);
       } else if (impact.kind === 'player') {
         const shooter = state.threats.find(({ id }) => id === projectile.ownerId);
@@ -575,6 +649,13 @@ function advanceProjectiles(
 type ProjectileImpact =
   | NonNullable<ReturnType<typeof findPlayerOrTerrainImpact>>
   | NonNullable<ReturnType<typeof findWeaponImpact>>
+  | {
+      readonly kind: 'relay';
+      readonly targetId: string;
+      readonly distance: number;
+      readonly point: WorldVector3;
+      readonly normal: WorldVector3;
+    }
   | {
       readonly kind: 'decoy';
       readonly distance: number;
@@ -910,7 +991,12 @@ function snapshotOf(
     | typeof HOSTILE_COMBAT_FORMAT_VERSION
     | typeof EXPLOSIVE_COMBAT_FORMAT_VERSION,
   config: Readonly<CombatConfig>,
+  environment: CombatEnvironment,
 ): CombatSnapshot {
+  const targeting = state.missileTargeting;
+  const targetPosition = targeting?.target
+    ? resolveMissileTargetPosition(state, environment, targeting.target)
+    : undefined;
   return structuredClone({
     formatVersion,
     tick: state.flight.tick,
@@ -973,6 +1059,23 @@ function snapshotOf(
               }
             : {}),
           ...(state.defense ? { defense: snapshotDefense(state.defense, state.flight.tick) } : {}),
+          ...(targeting
+            ? {
+                missileTargeting: {
+                  mode: targeting.mode,
+                  targetId: targetPosition ? (targeting.target?.id ?? null) : null,
+                  targetPosition: targetPosition ?? null,
+                  acquiredTicks: targetPosition ? targeting.acquiredTicks : 0,
+                  requiredTicks: MISSILE_LOCK_TICKS,
+                  hostileLockCount: state.threats.filter(
+                    (threat) =>
+                      threat.armor > 0 &&
+                      threat.windupTicksRemaining > 0 &&
+                      threat.aerial?.missileTargetId === state.flight.playerId,
+                  ).length,
+                },
+              }
+            : {}),
         }
       : {}),
     status: state.status,
@@ -1607,6 +1710,35 @@ function validateAerialRequirements(
   }
 }
 
+function validateMissileGroundTargets(
+  definition: CombatDefinition,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+): void {
+  const targets = definition.missileGroundTargets;
+  if (!targets?.length) return;
+  if (!config.missileTargeting || !environment.structureVoxelCount || !environment.structureContainsVoxel) {
+    throw new RangeError(
+      'Missile ground targets require targeting rules and authoritative structure geometry.',
+    );
+  }
+  if (targets.length > MAX_ACTORS) throw new RangeError('Too many missile ground targets.');
+  const ids = new Set([definition.playerId, ...(definition.threats ?? []).map(({ id }) => id)]);
+  for (const { id, position } of targets) {
+    if (
+      !validateContract('StableId', id) ||
+      ids.has(id) ||
+      ![position.x, position.y, position.z].every(Number.isFinite) ||
+      Math.abs(position.y) > MAX_COMBAT_DISTANCE ||
+      !isInsideHorizontalBounds(position, environment) ||
+      (environment.structureVoxelCount(id) ?? 0) <= 0
+    ) {
+      throw new RangeError(`Missile ground target ${id} must identify a distinct registered structure.`);
+    }
+    ids.add(id);
+  }
+}
+
 function validateExplosiveRequirements(
   definition: CombatDefinition,
   environment: CombatEnvironment,
@@ -1943,6 +2075,7 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
     muzzleOffsetY: config.muzzleOffsetY,
     supplyMaximumSpeed: config.supplyMaximumSpeed,
     supplyMaximumClearance: config.supplyMaximumClearance,
+    ...(config.missileTargeting ? { missileTargeting: true } : {}),
     ...(config.collisionDamage ? { collisionDamage: { ...config.collisionDamage } } : {}),
     ...(config.aerial
       ? {

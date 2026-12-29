@@ -193,7 +193,7 @@ export function updateAirfieldAircraft(
   return true;
 }
 
-/** Resolves death/support precedence, then observes the first qualifying armor loss. */
+/** Resolves death/support precedence before observing scramble triggers. */
 export function resolveAirfieldResponse(
   state: CombatState,
   tick: number,
@@ -235,7 +235,7 @@ export function resolveAirfieldResponse(
     const threat = state.threats.find((candidate) => candidate.id === id)!;
     return threat.armor < response.initialArmor[id]!;
   });
-  if (damaged) {
+  if (damaged || (config.missileTargeting && state.defense?.phase === 'active')) {
     response.phase = 'warning';
     response.launchAtTick = tick + response.launchDelayTicks;
   }

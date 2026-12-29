@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   GamepadActionTracker,
-  CountermeasureKeyTracker,
+  ActionPressTracker,
   applyRadialDeadzone,
   cameraRelativeVector,
   selectActiveStandardGamepad,
   type GamepadActionState,
 } from './controls';
 
-describe('CountermeasureKeyTracker', () => {
+describe('ActionPressTracker', () => {
   it('emits one pulse per fresh press and ignores held-key repeats', () => {
-    const tracker = new CountermeasureKeyTracker();
+    const tracker = new ActionPressTracker();
 
     tracker.press();
     tracker.press(true);
@@ -24,7 +24,7 @@ describe('CountermeasureKeyTracker', () => {
   });
 
   it('drops a pending pulse when interaction state is cleared', () => {
-    const tracker = new CountermeasureKeyTracker();
+    const tracker = new ActionPressTracker();
 
     tracker.press();
     tracker.clear();

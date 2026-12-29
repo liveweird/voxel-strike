@@ -476,14 +476,28 @@
     "HostileWeaponKind": {
       "enum": ["machine-gun", "autocannon", "tank-shell", "manpad", "sam", "air-to-air-missile", "mortar"]
     },
+    "TypedProjectileWeaponKind": {
+      "oneOf": [
+        { "$ref": "#/$defs/HostileWeaponKind" },
+        { "enum": ["air-to-ground-missile", "air-to-ground-rocket"] }
+      ]
+    },
+    "GuidedMissileMode": {
+      "enum": ["guided-a2a", "guided-a2g"]
+    },
+    "MissileMode": {
+      "oneOf": [{ "$ref": "#/$defs/GuidedMissileMode" }, { "const": "rocket" }]
+    },
     "SortieInput": {
-      "description": "Pilot controls, optional resolved world-space aim point, and optional countermeasure attempt.",
+      "description": "Pilot controls, world-space aim points, optional guided weapon mode and optional countermeasure attempt.",
       "type": "object",
       "additionalProperties": false,
       "required": ["flight", "aimPoint"],
       "properties": {
         "flight": { "$ref": "#/$defs/FlightInput" },
         "aimPoint": { "$ref": "#/$defs/NullableWorldVector3" },
+        "missileMode": { "$ref": "#/$defs/GuidedMissileMode" },
+        "missileAimPoint": { "$ref": "#/$defs/NullableWorldVector3" },
         "deployCountermeasure": { "const": true, "type": "boolean" }
       }
     },
@@ -564,7 +578,7 @@
       }
     },
     "HostileProjectileSnapshot": {
-      "description": "Authoritative state of a typed hostile projectile.",
+      "description": "Authoritative state of a typed projectile.",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "ownerId", "kind", "position", "velocity", "ticksRemaining"],
@@ -576,7 +590,7 @@
           "$ref": "#/$defs/StableId"
         },
         "kind": {
-          "$ref": "#/$defs/HostileWeaponKind"
+          "$ref": "#/$defs/TypedProjectileWeaponKind"
         },
         "position": {
           "$ref": "#/$defs/WorldVector3"
@@ -868,6 +882,7 @@
         },
         "ammoDrop": { "$ref": "#/$defs/AmmoDropSnapshot" },
         "countermeasures": { "$ref": "#/$defs/CountermeasureSnapshot" },
+        "missileTargeting": { "$ref": "#/$defs/MissileTargetingSnapshot" },
         "sceneryFires": {
           "type": "array",
           "maxItems": 12,
@@ -878,6 +893,27 @@
         "failureReason": {
           "oneOf": [{ "$ref": "#/$defs/FailureReason" }, { "type": "null" }]
         }
+      }
+    },
+    "MissileTargetingSnapshot": {
+      "description": "Current guided weapon acquisition and hostile aircraft targeting the player.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "targetId",
+        "targetPosition",
+        "acquiredTicks",
+        "requiredTicks",
+        "hostileLockCount"
+      ],
+      "properties": {
+        "mode": { "$ref": "#/$defs/MissileMode" },
+        "targetId": { "$ref": "#/$defs/NullableStableId" },
+        "targetPosition": { "$ref": "#/$defs/NullableWorldVector3" },
+        "acquiredTicks": { "$ref": "#/$defs/NonnegativeSafeInteger" },
+        "requiredTicks": { "$ref": "#/$defs/PositiveSafeInteger" },
+        "hostileLockCount": { "$ref": "#/$defs/NonnegativeSafeInteger" }
       }
     },
     "DefenseSnapshot": {
@@ -1006,7 +1042,7 @@
           "$ref": "#/$defs/StableId"
         },
         "weapon": {
-          "$ref": "#/$defs/HostileWeaponKind"
+          "$ref": "#/$defs/TypedProjectileWeaponKind"
         },
         "origin": {
           "$ref": "#/$defs/WorldVector3"
@@ -1110,7 +1146,7 @@
           "const": "impact"
         },
         "weapon": {
-          "$ref": "#/$defs/HostileWeaponKind"
+          "$ref": "#/$defs/TypedProjectileWeaponKind"
         },
         "position": {
           "$ref": "#/$defs/WorldVector3"

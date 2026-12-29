@@ -21,13 +21,19 @@ import {
   ContractValidationError,
   SIMULATION_TICKS_PER_SECOND,
   assertContract,
+  type GuidedMissileMode,
   type MissionDefinition,
   type SortieSave,
   type SortieCommand,
   type SortieSnapshot,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { findWeaponImpact, type CombatConfig, type DestructionCommit } from '@voxel-strike/simulation';
+import {
+  MISSILE_MAX_LOCK_RANGE,
+  findWeaponImpact,
+  type CombatConfig,
+  type DestructionCommit,
+} from '@voxel-strike/simulation';
 
 import { ChunkRenderer } from '../chunk-renderer';
 import { formatBytes } from '../benchmark';
@@ -43,6 +49,16 @@ import { connectControllerCalibration } from './controller-preferences';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { selectAirAimTarget } from './air-targeting';
+import {
+  cycleMissileMode,
+  missileLocked,
+  missileTargetingOf,
+  MISSILE_MODE_LABEL,
+  pointerMissileAimPoint,
+  stickMissileAimPoint,
+  type MissileAimCandidate,
+  type MissilePointerRay,
+} from './missile-targeting';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 import { PlayerDamageFeedback } from './damage-feedback';
 import { selectDebrisFragments } from './debris-fragments';
@@ -90,7 +106,7 @@ import {
 import {
   DEFAULT_DIFFICULTY,
   isDifficulty,
-  latestSortieDescriptor,
+  currentSortieDescriptor,
   LEGACY_SORTIE_RULES_VERSION,
   INERTIAL_SORTIE_RULES_VERSION,
   resolveSortieRules,
@@ -122,6 +138,7 @@ const PERF_REFRESH_MS = 1000;
 const PERF_RESOURCE_MS = 500;
 
 const canvas = getElement<HTMLCanvasElement>('game');
+const legacyCanvasLabel = canvas.getAttribute('aria-label') ?? '';
 const loading = getElement('loading');
 const seedInput = getElement<HTMLInputElement>('seed-input');
 const difficultySelect = getElement<HTMLSelectElement>('difficulty-select');
@@ -173,6 +190,13 @@ const countermeasureCharges = getElement('countermeasure-charges');
 const countermeasureStatus = getElement('countermeasure-status');
 const countermeasureReadiness = getElement('countermeasure-readiness');
 const missileWarning = getElement('missile-warning');
+const hostileLockWarning = getElement('hostile-lock-warning');
+const missileWeaponStatus = getElement('missile-weapon-status');
+const missileMode = getElement('missile-mode');
+const missileAimState = getElement('missile-aim-state');
+const rocketLabel = getElement('rocket-label');
+const missileHints = document.querySelectorAll<HTMLElement>('[data-missile-hint]');
+const legacyWeaponHints = document.querySelectorAll<HTMLElement>('[data-legacy-weapon-hint]');
 const countermeasureHints = document.querySelectorAll<HTMLElement>('[data-countermeasure-hint]');
 const aimFadePanels = [
   getElement<HTMLElement>('seed-form'),
@@ -263,10 +287,12 @@ interface PointerTargetSelection {
   readonly threatId?: string;
   readonly scanObjectiveId?: string;
   readonly cannonFeedback?: CannonAimFeedback;
+  readonly missileRay?: MissilePointerRay;
 }
 let pointerTargetSelection: PointerTargetSelection = { point: null, reticleTarget: 'empty' };
 
 const controls = new FlightControls(canvas, {
+  supportsWeaponCycle: () => !!current && current.status === 'active' && !!missileTargetingOf(current),
   onPause: togglePause,
   onRestart: restart,
   onControllerLost: handleControllerLost,
@@ -302,7 +328,7 @@ connectAudioControls(
 );
 
 function startSortie(seed: number): void {
-  deploySortie(latestSortieDescriptor(seed, selectedDifficulty(), selectedGeneratorVersion()));
+  deploySortie(currentSortieDescriptor(seed, selectedDifficulty(), selectedGeneratorVersion()));
 }
 
 function selectedGeneratorVersion() {
@@ -393,7 +419,7 @@ function installRuntime(next: SortieRuntime): void {
   telemetryStartTick = current.combat.tick;
   lastPerformanceAt = 0;
   lastResourceAt = 0;
-  audio.reset(current);
+  audio.reset(current, aerialIds);
   // Initial coverage uses the deployed camera, including the selected framing
   // and viewport aspect, before any geometry or physics bodies can render.
   snapCameraTo(camera, current.combat.flight);
@@ -514,8 +540,14 @@ function pointerTarget(): PointerTargetSelection {
   const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera, false);
   const end = ray.origin.add(ray.direction.scale(camera.maxZ));
   const hit = findWeaponImpact(terrain, ray.origin, end, current.combat.threats);
+  const missileRay: MissilePointerRay = {
+    origin: ray.origin,
+    direction: ray.direction,
+    hitPoint: hit?.point ?? null,
+    hitDistance: hit?.distance ?? camera.maxZ,
+  };
   if (!hit) {
-    return { point: null, reticleTarget: scanTarget ?? 'empty', pointer, ...scanIdentity };
+    return { point: null, reticleTarget: scanTarget ?? 'empty', pointer, missileRay, ...scanIdentity };
   }
   if (hit.kind === 'threat') {
     const threat = current.combat.threats.find(({ id }) => id === hit.threatId);
@@ -524,11 +556,30 @@ function pointerTarget(): PointerTargetSelection {
       point: threat?.position ?? hit.point,
       reticleTarget: scanTarget ?? (liveThreat ? 'hostile' : 'empty'),
       pointer,
+      missileRay,
       threatId: hit.threatId,
       ...scanIdentity,
     };
   }
-  return { point: hit.point, reticleTarget: scanTarget ?? 'terrain', pointer, ...scanIdentity };
+  return { point: hit.point, reticleTarget: scanTarget ?? 'terrain', pointer, missileRay, ...scanIdentity };
+}
+
+function missileAimCandidates(mode: GuidedMissileMode): readonly MissileAimCandidate[] {
+  const aerial = mode === 'guided-a2a';
+  const candidates: MissileAimCandidate[] = current.combat.threats.filter(
+    ({ id, armor }) => armor > 0 && aerialIds.has(id) === aerial,
+  );
+  if (!aerial) {
+    for (const objective of generated.mission.objectives) {
+      if (
+        objective.type === 'destroy-structure' &&
+        !current.objectives.some(({ id, status }) => id === objective.id && status === 'complete')
+      ) {
+        candidates.push({ id: objective.structureId, position: objective.targetPosition });
+      }
+    }
+  }
+  return candidates;
 }
 
 function scanObjectiveAtPointer(pointer: Readonly<{ x: number; y: number }>): string | undefined {
@@ -603,15 +654,20 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     const target = pointerTargetSelection.point;
     const flight = current.combat.flight;
     const basis = getCameraBasis(camera);
+    const targeting = missileTargetingOf(current);
+    const weaponCycle = controls.consumeWeaponCycle();
+    const selectedMode = targeting && (weaponCycle ? cycleMissileMode(targeting.mode) : targeting.mode);
+    const guided = selectedMode !== undefined && selectedMode !== 'rocket';
     const input = controls.sample(
       basis,
       target ? { x: target.x - flight.position.x, z: target.z - flight.position.z } : undefined,
+      guided,
     );
     const airTarget =
       controls.aimSource === 'gamepad'
         ? selectAirAimTarget(terrain, flight, current.combat.threats, aerialIds, input.aim, combatConfig)
         : undefined;
-    lockedAirThreatId = airTarget?.id;
+    lockedAirThreatId = guided ? undefined : airTarget?.id;
     const scanTarget = generated.mission.objectives.find(
       (objective) => objective.type === 'scan' && objective.id === pointerTargetSelection.scanObjectiveId,
     );
@@ -619,6 +675,25 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     const pointerAimPoint =
       scanAcquisition && scanTarget?.type === 'scan' ? scanTarget.targetPosition : target;
     const aimPoint = airTarget?.position ?? (controls.aimSource === 'pointer' ? pointerAimPoint : null);
+    let guidedAimInput: Pick<SortieCommand['input'], 'missileMode' | 'missileAimPoint'> = {};
+    if (guided) {
+      const candidates = missileAimCandidates(selectedMode);
+      const retainedId = targeting?.mode === selectedMode ? targeting.targetId : null;
+      const missileAimPoint =
+        controls.aimSource === 'gamepad'
+          ? stickMissileAimPoint(
+              flight.position,
+              input.aim,
+              candidates,
+              retainedId,
+              Math.min(
+                MISSILE_MAX_LOCK_RANGE,
+                combatConfig.rocket.speedPerTick * combatConfig.rocket.lifetimeTicks,
+              ),
+            )
+          : pointerMissileAimPoint(pointerTargetSelection.missileRay, candidates, retainedId);
+      guidedAimInput = { missileMode: selectedMode, missileAimPoint };
+    }
     if (airTarget) {
       const dx = airTarget.position.x - flight.position.x;
       const dz = airTarget.position.z - flight.position.z;
@@ -637,6 +712,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
       input: {
         flight: input,
         aimPoint,
+        ...guidedAimInput,
         ...(deployCountermeasure && countermeasuresSupported ? { deployCountermeasure: true } : {}),
       },
     };
@@ -774,6 +850,7 @@ function updateHud(nowMs: number): void {
     runtime.getAirfieldResponse(),
   );
   updateCountermeasureHud();
+  updateMissileHud();
   map.draw(
     generated,
     current,
@@ -796,8 +873,6 @@ function updateCountermeasureHud(): void {
     countermeasureStock.hidden = !supported;
     countermeasureStatus.hidden = !supported;
     for (const hint of countermeasureHints) hint.hidden = !supported;
-    if (supported) canvas.setAttribute('aria-keyshortcuts', 'C');
-    else canvas.removeAttribute('aria-keyshortcuts');
   }
   if (!countermeasures) {
     missileWarning.hidden = true;
@@ -828,6 +903,42 @@ function updateCountermeasureHud(): void {
       countermeasures.incoming === 1 ? 'Incoming missile' : `Incoming missiles ×${countermeasures.incoming}`;
     if (missileWarning.textContent !== warning) missileWarning.textContent = warning;
   }
+}
+
+function updateMissileHud(): void {
+  const targeting = missileTargetingOf(current);
+  const supported = targeting !== undefined;
+  if (missileWeaponStatus.hidden === supported) {
+    missileWeaponStatus.hidden = !supported;
+    rocketLabel.textContent = supported ? 'Missiles' : 'Rockets';
+    canvas.setAttribute(
+      'aria-label',
+      supported
+        ? 'Voxel Strike battlefield. Use W A S D to fly, pointer to aim, left click for cannon, V to cycle missiles, right click to fire a missile, and Space plus E for hover interactions.'
+        : legacyCanvasLabel,
+    );
+    for (const hint of missileHints) hint.hidden = !supported;
+    for (const hint of legacyWeaponHints) hint.hidden = supported;
+  }
+  const shortcuts = [countermeasureStatus.hidden ? '' : 'C', supported ? 'V' : ''].filter(Boolean).join(' ');
+  if ((canvas.getAttribute('aria-keyshortcuts') ?? '') !== shortcuts) {
+    if (shortcuts) canvas.setAttribute('aria-keyshortcuts', shortcuts);
+    else canvas.removeAttribute('aria-keyshortcuts');
+  }
+  if (targeting && missileMode.dataset.mode !== targeting.mode) {
+    missileMode.dataset.mode = targeting.mode;
+    missileMode.textContent = MISSILE_MODE_LABEL[targeting.mode];
+  }
+  const locking = targeting && targeting.targetId !== null && !paused && current.status === 'active';
+  missileAimState.hidden = !locking;
+  if (locking) {
+    const state = missileLocked(targeting) ? 'Locked' : 'Locking';
+    if (missileAimState.textContent !== state) missileAimState.textContent = state;
+  }
+  const hostileLocks = !paused && current.status === 'active' ? (targeting?.hostileLockCount ?? 0) : 0;
+  hostileLockWarning.hidden = hostileLocks === 0;
+  const warning = hostileLocks > 1 ? `Enemy missile lock ×${hostileLocks}` : 'Enemy missile lock';
+  if (hostileLockWarning.textContent !== warning) hostileLockWarning.textContent = warning;
 }
 
 function updateReticle(): void {
@@ -1292,7 +1403,7 @@ function randomSortie(): void {
   const randomSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
   const seed = randomSeed === generated.mission.seed ? (randomSeed + 1) >>> 0 : randomSeed;
   deploySortie(
-    latestSortieDescriptor(
+    currentSortieDescriptor(
       seed,
       debriefDialog.open ? runtime.descriptor.difficulty : selectedDifficulty(),
       selectedGeneratorVersion(),
@@ -1460,7 +1571,7 @@ window.addEventListener('beforeunload', dispose, { signal: abort.signal });
 const sortieLink = parseSortieLink(location.search);
 // Unsupported explicit links open a protected preview only when no local sortie can be restored.
 const requestedDescriptor = sortieLink.issue
-  ? latestSortieDescriptor(sortieLink.seed ?? DEFAULT_SEED, sortieLink.difficulty)
+  ? currentSortieDescriptor(sortieLink.seed ?? DEFAULT_SEED, sortieLink.difficulty)
   : descriptorForSortieLink(sortieLink, DEFAULT_SEED);
 let loaded = false;
 let localRecord: LocalSaveRead = { present: false };
@@ -1589,6 +1700,7 @@ if (!disposed) {
       current.combat.supplies,
       runtime.getAirfieldResponse(),
       current.objectives,
+      active ? missileTargetingOf(current) : undefined,
     );
     if (telemetry && work) {
       const { destruction, ...frameWork } = work;

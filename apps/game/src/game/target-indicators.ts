@@ -6,6 +6,7 @@ import type {
   DestroyStructureObjective,
   ScanObjective,
   ExplosiveSnapshot,
+  MissileTargetingSnapshot,
   ObjectiveProgress,
   SortieEvent,
   SupplySnapshot,
@@ -15,6 +16,7 @@ import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
+import { missileLocked } from './missile-targeting';
 
 interface TargetView {
   element: HTMLElement;
@@ -112,11 +114,18 @@ export class TargetIndicators {
   readonly #structureViews = new Map<string, StructureTargetView>();
   readonly #scanViews = new Map<string, ScanTargetView>();
   readonly #healthPolicy = new ThreatHealthBarPolicy();
+  readonly #missileLock = document.createElement('span');
+  readonly #missileLockLabel = document.createElement('span');
 
   constructor(
     private readonly container: HTMLElement,
     private readonly canvas: HTMLCanvasElement,
-  ) {}
+  ) {
+    this.#missileLock.className = 'missile-target-lock';
+    this.#missileLockLabel.className = 'missile-target-lock-label';
+    this.#missileLockLabel.setAttribute('aria-hidden', 'true');
+    this.#missileLock.append(this.#missileLockLabel);
+  }
 
   reset(generated: SortiePresentation): void {
     this.#views.clear();
@@ -243,6 +252,8 @@ export class TargetIndicators {
       this.container.append(marker);
       this.#scanViews.set(objective.id, { element: marker, objective });
     }
+    this.#hideMissileLock();
+    this.container.append(this.#missileLock);
   }
 
   consumeEvents(events: readonly SortieEvent[], timeSeconds: number): void {
@@ -261,6 +272,7 @@ export class TargetIndicators {
     supplies: readonly SupplySnapshot[] = [],
     airfieldResponse?: AirfieldResponseSnapshot,
     objectives: readonly ObjectiveProgress[] = [],
+    missileTargeting?: Readonly<MissileTargetingSnapshot>,
   ): void {
     const width = engine.getRenderWidth();
     const height = engine.getRenderHeight();
@@ -465,5 +477,48 @@ export class TargetIndicators {
       view.element.style.left = `${x}px`;
       view.element.style.top = `${y}px`;
     }
+    const lockPosition = missileTargeting?.targetPosition;
+    if (!lockPosition || !missileTargeting.targetId) {
+      this.#hideMissileLock();
+      return;
+    }
+    const projected = Vector3.Project(
+      new Vector3(lockPosition.x, lockPosition.y, lockPosition.z),
+      Matrix.Identity(),
+      scene.getTransformMatrix(),
+      viewport,
+    );
+    const targetView = this.#views.get(missileTargeting.targetId);
+    if (
+      targetView?.element.hidden === true ||
+      projected.z < 0 ||
+      projected.z > 1 ||
+      projected.x < 0 ||
+      projected.x > width ||
+      projected.y < 0 ||
+      projected.y > height
+    ) {
+      this.#hideMissileLock();
+      return;
+    }
+    this.#missileLock.hidden = false;
+    const locked = missileLocked(missileTargeting);
+    const progress = Math.min(1, missileTargeting.acquiredTicks / missileTargeting.requiredTicks);
+    this.#missileLock.dataset.targetId = missileTargeting.targetId;
+    this.#missileLock.dataset.lockState = locked ? 'locked' : 'acquiring';
+    this.#missileLock.style.left = `${(projected.x * this.canvas.clientWidth) / width}px`;
+    this.#missileLock.style.top = `${(projected.y * this.canvas.clientHeight) / height}px`;
+    this.#missileLock.style.width = `${64 - progress * 24}px`;
+    this.#missileLock.style.height = `${52 - progress * 18}px`;
+    const label = locked ? 'Locked' : 'Locking';
+    if (this.#missileLockLabel.textContent !== label) this.#missileLockLabel.textContent = label;
+  }
+
+  #hideMissileLock(): void {
+    if (this.#missileLock.hidden) return;
+    this.#missileLock.hidden = true;
+    delete this.#missileLock.dataset.targetId;
+    delete this.#missileLock.dataset.lockState;
+    this.#missileLockLabel.textContent = '';
   }
 }

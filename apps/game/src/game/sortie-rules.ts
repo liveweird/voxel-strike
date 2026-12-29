@@ -46,6 +46,14 @@ import {
   GENERATOR_ID,
   GENERATOR_VERSION,
   LATEST_GENERATOR_VERSION,
+  LATEST_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
+  SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  DEFENSE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   PATROL_GENERATOR_VERSION,
   RIDGE_GENERATOR_VERSION,
   HALF_RESOLUTION_GENERATOR_VERSION,
@@ -115,7 +123,8 @@ export const STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION = '1.30.0';
 export const RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION = '1.31.0';
 export const RECON_OBJECTIVES_SORTIE_RULES_VERSION = '1.32.0';
 export const DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION = '1.33.0';
-export const LATEST_SORTIE_RULES_VERSION = DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION;
+export const MISSILE_SORTIE_RULES_VERSION = '1.34.0';
+export const LATEST_SORTIE_RULES_VERSION = MISSILE_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -154,7 +163,20 @@ export type SortieRulesVersion =
   | typeof STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION
   | typeof RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION
   | typeof RECON_OBJECTIVES_SORTIE_RULES_VERSION
-  | typeof DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION;
+  | typeof DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION
+  | typeof MISSILE_SORTIE_RULES_VERSION;
+
+const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
+  LATEST_GENERATOR_VERSION,
+  LATEST_EXTRA_FINE_GENERATOR_VERSION,
+  FOREST_FINE_GENERATOR_VERSION,
+  FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
+  SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
+  EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  DEFENSE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+]);
 
 export interface SortieRuntimeDescriptor {
   readonly saveFormatVersion: SortieSaveFormatVersion;
@@ -408,21 +430,23 @@ const SCENERY_FIRE_COMBAT_BY_DIFFICULTY = Object.freeze(
   ) as Record<Difficulty, Readonly<CombatConfig>>,
 );
 
+const COUNTERMEASURE_TUNING = deepFreeze({
+  initialCharges: 3,
+  maxCharges: 3,
+  cooldownTicks: 4 * SIMULATION_TICKS_PER_SECOND,
+  durationTicks: 144,
+  attractionRadius: 42,
+  warningRadius: 42,
+  supplyCharges: { 'supply-forward': 1, 'supply-deep': 1 },
+});
+
 const COUNTERMEASURES_COMBAT_BY_DIFFICULTY = Object.freeze(
   Object.fromEntries(
     DIFFICULTIES.map((difficulty): [Difficulty, Readonly<CombatConfig>] => [
       difficulty,
       deepFreeze({
         ...AMMO_DROP_COMBAT_BY_DIFFICULTY[difficulty],
-        countermeasures: {
-          initialCharges: 3,
-          maxCharges: 3,
-          cooldownTicks: 4 * SIMULATION_TICKS_PER_SECOND,
-          durationTicks: 144,
-          attractionRadius: 42,
-          warningRadius: 42,
-          supplyCharges: { 'supply-forward': 1, 'supply-deep': 1 },
-        },
+        countermeasures: COUNTERMEASURE_TUNING,
       }),
     ]),
   ) as Record<Difficulty, Readonly<CombatConfig>>,
@@ -530,6 +554,17 @@ export function latestSortieDescriptor(
   });
 }
 
+/** New deployments use the current rules. Generator-only links retain their original pairing. */
+export function currentSortieDescriptor(
+  seed: number,
+  difficulty: Difficulty = DEFAULT_DIFFICULTY,
+  generatorVersion: SortieGeneratorVersion = LATEST_GENERATOR_VERSION,
+): SortieRuntimeDescriptor {
+  const descriptor = latestSortieDescriptor(seed, difficulty, generatorVersion);
+  if (!MISSILE_GENERATORS.has(generatorVersion)) return descriptor;
+  return freezeDescriptor({ ...descriptor, rulesVersion: MISSILE_SORTIE_RULES_VERSION });
+}
+
 /** Validate a descriptor completely before callers generate a voxel world. */
 export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieRules {
   assertUint32(descriptor.seed);
@@ -541,6 +576,25 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   }
   if (!isDifficulty(descriptor.difficulty)) {
     throw new RangeError(`Unsupported sortie difficulty ${String(descriptor.difficulty)}.`);
+  }
+  if (
+    descriptor.saveFormatVersion === CURRENT_SAVE_FORMAT_VERSION &&
+    descriptor.rulesVersion === MISSILE_SORTIE_RULES_VERSION &&
+    MISSILE_GENERATORS.has(descriptor.generatorVersion)
+  ) {
+    const base = resolveSortieRules({
+      ...descriptor,
+      rulesVersion: defaultRulesForGenerator(descriptor.generatorVersion),
+    });
+    return deepFreeze({
+      ...base,
+      descriptor: freezeDescriptor(descriptor),
+      combat: {
+        ...base.combat,
+        missileTargeting: true,
+        countermeasures: base.combat.countermeasures ?? { ...COUNTERMEASURE_TUNING, supplyCharges: {} },
+      },
+    });
   }
 
   if (descriptor.saveFormatVersion === LEGACY_SAVE_FORMAT_VERSION) {
@@ -757,7 +811,8 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === STRUCTURE_OBJECTIVES_SORTIE_RULES_VERSION ||
     value === RECOVERY_OBJECTIVES_SORTIE_RULES_VERSION ||
     value === RECON_OBJECTIVES_SORTIE_RULES_VERSION ||
-    value === DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION
+    value === DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION ||
+    value === MISSILE_SORTIE_RULES_VERSION
   );
 }
 
