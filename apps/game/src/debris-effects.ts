@@ -16,7 +16,7 @@ import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody.js';
 import { PhysicsShapeBox } from '@babylonjs/core/Physics/v2/physicsShape.js';
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { RgbaColor } from '@voxel-strike/contracts';
+import type { MissionDefinition, RgbaColor } from '@voxel-strike/contracts';
 
 export const DEFAULT_FRAGMENT_SIZE = 0.72;
 const DEFAULT_MAX_PARTICLE_BURSTS = 8;
@@ -25,7 +25,7 @@ const MOVING_SPEED_SQUARED = 0.04;
 export const GAME_DEBRIS_BODY_LIMIT = 300;
 export const BENCHMARK_DEBRIS_BODY_LIMIT = 1_000;
 
-export type DebrisDustStyle = 'technical' | 'desert' | 'forest';
+export type DebrisDustStyle = 'technical' | MissionDefinition['biome'];
 
 export interface DebrisEffectsOptions {
   maxBodies: number;
@@ -433,6 +433,10 @@ export class DebrisEffects {
       particles.color1 = new Color4(0.67, 0.65, 0.52, 0.6);
       particles.color2 = new Color4(0.42, 0.41, 0.32, 0.38);
       particles.colorDead = new Color4(0.32, 0.33, 0.27, 0);
+    } else if (this.#dustStyle === 'arctic') {
+      particles.color1 = new Color4(0.83, 0.9, 0.96, 0.65);
+      particles.color2 = new Color4(0.57, 0.67, 0.77, 0.38);
+      particles.colorDead = new Color4(0.41, 0.51, 0.62, 0);
     } else {
       particles.color1 = new Color4(1, 0.63, 0.18, 1);
       particles.color2 = new Color4(0.45, 0.31, 0.2, 0.75);
@@ -488,6 +492,11 @@ function createBurstTexture(scene: Scene, dustStyle: DebrisDustStyle): DynamicTe
     gradient.addColorStop(0.4, 'rgba(203,205,177,.46)');
     gradient.addColorStop(0.74, 'rgba(151,155,126,.14)');
     gradient.addColorStop(1, 'rgba(101,105,83,0)');
+  } else if (dustStyle === 'arctic') {
+    gradient.addColorStop(0, 'rgba(246,251,255,.83)');
+    gradient.addColorStop(0.4, 'rgba(211,228,241,.5)');
+    gradient.addColorStop(0.74, 'rgba(163,188,212,.15)');
+    gradient.addColorStop(1, 'rgba(125,156,182,0)');
   } else {
     gradient.addColorStop(0, 'rgba(255,235,185,1)');
     gradient.addColorStop(0.4, 'rgba(233,143,54,.9)');

@@ -17,6 +17,8 @@ import {
   type ThreatAttackProfileId,
 } from '@voxel-strike/simulation';
 import {
+  ARCTIC_FINE_GENERATOR_VERSION,
+  ARCTIC_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_EXTRA_FINE_GENERATOR_VERSION,
   AERIAL_FINE_GENERATOR_VERSION,
   ARMOR_FINE_GENERATOR_VERSION,
@@ -83,6 +85,7 @@ import {
   isLargeOperationsGenerator,
   isSortieGeneratorVersion,
   isForestGenerator,
+  isArcticGenerator,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import { hostileWeaponProfiles, recalibratedHostileWeaponProfiles } from './hostile-weapon-tuning.js';
@@ -173,6 +176,8 @@ const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
   LATEST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_FINE_GENERATOR_VERSION,
   FOREST_EXTRA_FINE_GENERATOR_VERSION,
+  ARCTIC_FINE_GENERATOR_VERSION,
+  ARCTIC_EXTRA_FINE_GENERATOR_VERSION,
   STRATEGIC_BATTERY_DESERT_FINE_GENERATOR_VERSION,
   SCENERY_FIRE_FOREST_FINE_GENERATOR_VERSION,
   EXPANDED_WIDE_HOVER_PADS_DESERT_EXTRA_FINE_GENERATOR_VERSION,
@@ -917,7 +922,10 @@ function isCalibratedDifficultyGenerator(version: SortieGeneratorVersion): boole
     !isConvoyGenerator(version) &&
     !isOperationsGenerator(version) &&
     !isExplosiveGenerator(version) &&
-    (isDesertDetailGenerator(version) || isForestGenerator(version) || isExpandedGenerator(version))
+    (isDesertDetailGenerator(version) ||
+      isForestGenerator(version) ||
+      isArcticGenerator(version) ||
+      isExpandedGenerator(version))
   );
 }
 

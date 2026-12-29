@@ -68,8 +68,9 @@ describe('contract boundary validation', () => {
     ).toBe(false);
   });
 
-  it('accepts forest missions and rejects unknown biome identities', () => {
+  it('accepts biome identities for forest and Arctic tundra and rejects unknown biomes', () => {
     expect(validateContract('MissionDefinition', { ...mission, biome: 'forest' })).toBe(true);
+    expect(validateContract('MissionDefinition', { ...mission, biome: 'arctic' })).toBe(true);
     expect(validateContract('MissionDefinition', { ...mission, biome: 'tundra' })).toBe(false);
   });
 

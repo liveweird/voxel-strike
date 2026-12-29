@@ -19,6 +19,7 @@ import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } f
 
 import { DESERT_DETAIL_MATERIALS, decorateDesert } from './desert-vegetation.js';
 import { FOREST_MATERIALS, decorateForest } from './forest-vegetation.js';
+import { ARCTIC_CONIFER_MATERIALS, addArcticConifers } from './arctic-vegetation.js';
 import {
   expandedRoadRoutes,
   expandedRoadSegments as createExpandedRoadSegments,
@@ -125,6 +126,8 @@ export const STRUCTURE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.69.0';
 export const RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.70.0';
 export const RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.71.0';
 export const DEFENSE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION = '1.72.0';
+export const ARCTIC_FINE_GENERATOR_VERSION = '1.73.0';
+export const ARCTIC_EXTRA_FINE_GENERATOR_VERSION = '1.74.0';
 export const LATEST_GENERATOR_VERSION = DESERT_DETAIL_FINE_GENERATOR_VERSION;
 export const LATEST_EXTRA_FINE_GENERATOR_VERSION = DESERT_DETAIL_EXTRA_FINE_GENERATOR_VERSION;
 export const SUPPORTED_GENERATOR_VERSIONS = [
@@ -201,6 +204,8 @@ export const SUPPORTED_GENERATOR_VERSIONS = [
   RECOVERY_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   RECON_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
   DEFENSE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
+  ARCTIC_FINE_GENERATOR_VERSION,
+  ARCTIC_EXTRA_FINE_GENERATOR_VERSION,
 ] as const;
 export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[number];
 
@@ -252,6 +257,21 @@ const MATERIALS: readonly MaterialDefinition[] = Object.freeze([
 const DESERT_DETAIL_PALETTE: readonly MaterialDefinition[] = Object.freeze([
   ...MATERIALS,
   ...DESERT_DETAIL_MATERIALS,
+]);
+const ARCTIC_PALETTE: readonly MaterialDefinition[] = Object.freeze([
+  Object.freeze({
+    ...MATERIALS[0]!,
+    key: 'packed-snow',
+    blastResistance: 0.1,
+    color: Object.freeze({ r: 0.82, g: 0.87, b: 0.92, a: 1 }),
+  }),
+  Object.freeze({
+    ...MATERIALS[1]!,
+    key: 'tundra-rock',
+    color: Object.freeze({ r: 0.35, g: 0.39, b: 0.43, a: 1 }),
+  }),
+  ...MATERIALS.slice(2),
+  ...ARCTIC_CONIFER_MATERIALS,
 ]);
 const BASE_DESERT_PALETTE: readonly MaterialDefinition[] = Object.freeze([
   ...DESERT_DETAIL_PALETTE,
@@ -496,7 +516,9 @@ export function generateSortie(
               ? FOREST_MATERIALS
               : isDesertDetailGenerator(version)
                 ? DESERT_DETAIL_PALETTE
-                : MATERIALS;
+                : isArcticGenerator(version)
+                  ? ARCTIC_PALETTE
+                  : MATERIALS;
   return generateSortieInternal(seed, version, materials);
 }
 
@@ -568,6 +590,10 @@ function generateSortieInternal(
       return generateForestSortie(seed, version, CAMP_FINE_GENERATOR_VERSION, materials);
     case FOREST_EXTRA_FINE_GENERATOR_VERSION:
       return generateForestSortie(seed, version, CAMP_EXTRA_FINE_GENERATOR_VERSION, materials);
+    case ARCTIC_FINE_GENERATOR_VERSION:
+      return generateArcticSortie(seed, version, CAMP_FINE_GENERATOR_VERSION, materials);
+    case ARCTIC_EXTRA_FINE_GENERATOR_VERSION:
+      return generateArcticSortie(seed, version, CAMP_EXTRA_FINE_GENERATOR_VERSION, materials);
     case EXPANDED_DESERT_FINE_GENERATOR_VERSION:
     case EXPANDED_DESERT_EXTRA_FINE_GENERATOR_VERSION:
       return generateExpandedDesertSortie(seed, version, materials);
@@ -1600,6 +1626,37 @@ function generateForestSortie(
     mission: {
       ...sortie.mission,
       id: `forest-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      source: { ...sortie.mission.source, generatorVersion: version },
+    },
+  };
+}
+
+type ArcticGeneratorVersion =
+  typeof ARCTIC_FINE_GENERATOR_VERSION | typeof ARCTIC_EXTRA_FINE_GENERATOR_VERSION;
+
+/** Identifies the compact Arctic tundra profiles. */
+export function isArcticGenerator(version: SortieGeneratorVersion): version is ArcticGeneratorVersion {
+  return version === ARCTIC_FINE_GENERATOR_VERSION || version === ARCTIC_EXTRA_FINE_GENERATOR_VERSION;
+}
+
+/** Uses the camp's natural surface layer for snow and leaves exposed rock and authored routes in place. */
+function generateArcticSortie(
+  seed: number,
+  version: ArcticGeneratorVersion,
+  baseVersion: CampGeneratorVersion,
+  materials: readonly MaterialDefinition[],
+): GeneratedSortie {
+  const sortie = addArcticConifers(generateSortieInternal(seed, baseVersion, materials));
+  if (sortie.mission.source.type !== 'seeded') {
+    throw new Error('Arctic sortie requires a seeded base mission.');
+  }
+  const suffix = version === ARCTIC_FINE_GENERATOR_VERSION ? 'v173' : 'v174';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `arctic-sortie-${suffix}-${seed.toString(16).padStart(8, '0')}`,
+      biome: 'arctic',
       source: { ...sortie.mission.source, generatorVersion: version },
     },
   };

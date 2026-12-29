@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.9.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.10.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.9.0 adds authoritative voxel-destruction mission objectives.",
+  "description": "Schema revision 1.10.0 adds the Arctic tundra mission biome.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -372,7 +372,7 @@
           "minimum": 0,
           "maximum": 4294967295
         },
-        "biome": { "type": "string", "enum": ["desert", "forest"] },
+        "biome": { "type": "string", "enum": ["desert", "forest", "arctic"] },
         "worldSize": {
           "description": "Physical mission extent in world units, independent of voxel grid density.",
           "type": "object",

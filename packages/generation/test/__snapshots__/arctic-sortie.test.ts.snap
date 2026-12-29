@@ -1,0 +1,71 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`versioned compact Arctic tundra > makes supported, irregular snowy groves and destructible terrain in 1.73.0 1`] = `
+{
+  "combatHash": 2123862236,
+  "conifers": 38,
+  "destroyTargets": [
+    "turret-north",
+    "turret-south",
+  ],
+  "firstRoots": [
+    "41.5,36",
+    "45.5,34.5",
+    "42,32",
+    "22,49.5",
+    "62,52",
+    "70,55",
+    "61.5,43",
+  ],
+  "layout": "crosswind",
+  "materialsHash": 2379127091,
+  "missionHash": 588309616,
+  "occupiedVoxels": 786332,
+  "patrolWaypoints": [
+    "55,116",
+    "68,116",
+    "68,105",
+    "55,105",
+  ],
+  "seed": 8,
+  "structureCellCount": 6232,
+  "structureCount": 46,
+  "structuresHash": 282195404,
+  "worldHash": 3687935902,
+}
+`;
+
+exports[`versioned compact Arctic tundra > makes supported, irregular snowy groves and destructible terrain in 1.74.0 1`] = `
+{
+  "combatHash": 2756396287,
+  "conifers": 37,
+  "destroyTargets": [
+    "turret-north",
+    "turret-south",
+  ],
+  "firstRoots": [
+    "41.25,36",
+    "45.25,36.25",
+    "39,31.75",
+    "23.25,49.25",
+    "69.75,54.75",
+    "61.5,43.25",
+    "66.25,49.5",
+  ],
+  "layout": "crosswind",
+  "materialsHash": 2379127091,
+  "missionHash": 4268305606,
+  "occupiedVoxels": 6280020,
+  "patrolWaypoints": [
+    "55,116",
+    "68,116",
+    "68,105",
+    "55,105",
+  ],
+  "seed": 8,
+  "structureCellCount": 39523,
+  "structureCount": 45,
+  "structuresHash": 545498447,
+  "worldHash": 3998875637,
+}
+`;

@@ -439,6 +439,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the centered airframe and paired stores using the supplied high-detail reference. Preserve rotor animation and both weapon origins.
   - Two exports matched byte for byte. The Apache tests cover mirrored bounds, centered radar, animated pivots and weapon origins. Desktop Chrome displayed the revised helicopter in flight training. See the [model comparisons and provenance](../docs/assets.md#apache-miniature).
 
+- [x] **6.67 Arctic tundra biome (VS-002)**
+  - Add a selectable compact biome with destructible snow, exposed rock, irregular snow-covered conifer groves, cold dust and a readable tactical map at both terrain densities.
+  - Seed 8 generated 38 Fine and 37 Extra fine trees in at least four populated groves at each density. The tests verified crown variation, snow caps, root support, collapse and crater geometry. Reference pilots completed seeds 8 and 42 at both densities. Chromium deployed both profiles and restored an edited Extra fine sortie after reload. Desktop Chrome displayed seed 8 with snow-covered conifers and a readable tactical map.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

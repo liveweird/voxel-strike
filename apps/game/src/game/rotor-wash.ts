@@ -7,7 +7,7 @@ import '@babylonjs/core/Particles/webgl2ParticleSystem.js';
 import '@babylonjs/core/Particles/particleSystemComponent.js';
 import { ParticleSystem } from '@babylonjs/core/Particles/particleSystem.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { FlightSnapshot } from '@voxel-strike/contracts';
+import type { FlightSnapshot, MissionDefinition } from '@voxel-strike/contracts';
 
 const PARTICLE_CAPACITY = 900;
 const MAX_CLEARANCE = 7.5;
@@ -47,7 +47,7 @@ export interface RotorWash {
   dispose(): void;
 }
 
-export type RotorWashBiome = 'desert' | 'forest';
+export type RotorWashBiome = MissionDefinition['biome'];
 
 type ColorTuple = readonly [red: number, green: number, blue: number, alpha: number];
 
@@ -77,6 +77,16 @@ const ROTOR_WASH_DUST_PROFILES = {
       [0, 'rgba(239,239,218,.88)'],
       [0.45, 'rgba(186,188,153,.44)'],
       [1, 'rgba(96,101,78,0)'],
+    ],
+  },
+  arctic: {
+    color1: [0.83, 0.89, 0.94, 0.15],
+    color2: [0.67, 0.76, 0.83, 0.08],
+    colorDead: [0.53, 0.62, 0.72, 0],
+    textureStops: [
+      [0, 'rgba(243,250,255,.9)'],
+      [0.45, 'rgba(184,210,231,.48)'],
+      [1, 'rgba(125,154,181,0)'],
     ],
   },
 } as const satisfies Readonly<Record<RotorWashBiome, RotorWashDustProfile>>;

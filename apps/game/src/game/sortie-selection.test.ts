@@ -8,6 +8,8 @@ describe('sortie battlefield selection', () => {
     ['desert', 'compact', true, '1.21.0'],
     ['forest', 'compact', false, '1.22.0'],
     ['forest', 'compact', true, '1.23.0'],
+    ['arctic', 'compact', false, '1.73.0'],
+    ['arctic', 'compact', true, '1.74.0'],
     ['desert', 'expanded', false, '1.72.0'],
     ['desert', 'expanded', true, '1.63.0'],
     ['forest', 'expanded', false, '1.66.0'],
@@ -25,8 +27,19 @@ describe('sortie battlefield selection', () => {
     expect(() => generatorVersionForSelection('desert', 'large', true)).toThrow(/requires.*Fine terrain/);
   });
 
+  it('rejects larger Arctic Tundra battlefields', () => {
+    expect(() => generatorVersionForSelection('arctic', 'expanded', true)).toThrow(
+      /requires a Compact battlefield/,
+    );
+    expect(() => generatorVersionForSelection('arctic', 'large', false)).toThrow(
+      /requires a Compact battlefield/,
+    );
+  });
+
   it.each([
     ['1.20.0', 'compact'],
+    ['1.73.0', 'compact'],
+    ['1.74.0', 'compact'],
     ['1.44.0', 'expanded'],
     ['1.49.0', 'expanded'],
     ['1.48.0', 'large'],

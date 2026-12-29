@@ -82,6 +82,8 @@ function assertExpandedWorld(sortie: GeneratedSortie, voxelSize: 0.5 | 0.25, bio
 }
 
 function assertRoadSurface(sortie: GeneratedSortie, startId: string, endId: string): void {
+  const { biome } = sortie.mission;
+  if (biome === 'arctic') throw new Error('Expanded road test requires a desert or forest sortie.');
   const start = sortie.landmarks.find(({ id }) => id === startId)?.position;
   const end = sortie.landmarks.find(({ id }) => id === endId)?.position;
   if (!start || !end) throw new Error('Expanded road test lacks landmark endpoints.');
@@ -100,7 +102,7 @@ function assertRoadSurface(sortie: GeneratedSortie, startId: string, endId: stri
     const top = sortie.world.getColumnSurfaceHeight(x, z);
     expect(top).toBeDefined();
     expect(sortie.world.getMaterial(sortie.world.getVoxel(x, top! - 1, z))?.key).toBe(
-      biomeRoadMaterial(sortie.mission.biome),
+      biomeRoadMaterial(biome),
     );
   }
 }

@@ -140,6 +140,11 @@ const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
 const PERF_REFRESH_MS = 1000;
 const PERF_RESOURCE_MS = 500;
 const MODEL_LOADING_MESSAGE = 'Loading sortie models…';
+const BIOME_BRIEFING = {
+  desert: { label: 'Desert', title: 'Field operation' },
+  forest: { label: 'Forest', title: 'Forest operation' },
+  arctic: { label: 'Arctic Tundra', title: 'Arctic tundra operation' },
+} as const satisfies Record<MissionDefinition['biome'], { label: string; title: string }>;
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const legacyCanvasLabel = canvas.getAttribute('aria-label') ?? '';
@@ -343,7 +348,8 @@ function startSortie(seed: number): void {
 
 function selectedGeneratorVersion() {
   const extraFine = terrainDetailSelect.value === LATEST_EXTRA_FINE_GENERATOR_VERSION;
-  const biome = biomeSelect.value === 'forest' ? 'forest' : 'desert';
+  const selection = biomeSelect.value;
+  const biome = selection === 'forest' || selection === 'arctic' ? selection : 'desert';
   const battlefieldSize: BattlefieldSize =
     battlefieldSizeSelect.value === 'large'
       ? 'large'
@@ -353,15 +359,19 @@ function selectedGeneratorVersion() {
   return generatorVersionForSelection(biome, battlefieldSize, extraFine);
 }
 
-function syncLargeBattlefieldControls(): void {
+function syncBattlefieldControls(): void {
+  const tundra = biomeSelect.value === 'arctic';
+  if (tundra) battlefieldSizeSelect.value = 'compact';
   const large = battlefieldSizeSelect.value === 'large';
-  const forest = biomeSelect.querySelector<HTMLOptionElement>('option[value="forest"]');
-  const extraFine = terrainDetailSelect.querySelector<HTMLOptionElement>(
-    `option[value="${LATEST_EXTRA_FINE_GENERATOR_VERSION}"]`,
-  );
-  if (!forest || !extraFine) throw new Error('Missing battlefield compatibility options.');
-  forest.disabled = large;
-  extraFine.disabled = large;
+  for (const option of biomeSelect.options) {
+    option.disabled = large && option.value !== 'desert';
+  }
+  for (const option of battlefieldSizeSelect.options) {
+    option.disabled = tundra && option.value !== 'compact';
+  }
+  for (const option of terrainDetailSelect.options) {
+    option.disabled = large && option.value === LATEST_EXTRA_FINE_GENERATOR_VERSION;
+  }
   if (large) {
     biomeSelect.value = 'desert';
     terrainDetailSelect.value = LATEST_GENERATOR_VERSION;
@@ -504,9 +514,9 @@ function installRuntime(next: SortieRuntime): void {
   battlefieldSizeSelect.value = battlefieldSizeForGenerator(next.descriptor.generatorVersion);
   terrainDetailSelect.value =
     next.generated.world.voxelSize === 0.25 ? LATEST_EXTRA_FINE_GENERATOR_VERSION : LATEST_GENERATOR_VERSION;
-  syncLargeBattlefieldControls();
+  syncBattlefieldControls();
   const { difficulty, generatorVersion, rulesVersion } = next.descriptor;
-  const biomeName = generated.mission.biome === 'forest' ? 'Forest' : 'Desert';
+  const { label: biomeName, title: biomeTitle } = BIOME_BRIEFING[generated.mission.biome];
   const battlefieldSize = battlefieldSizeForGenerator(generatorVersion);
   const battlefieldName =
     battlefieldSize === 'large'
@@ -529,8 +539,7 @@ function installRuntime(next: SortieRuntime): void {
         : 'Classic steering';
   getElement('mission-mode').textContent =
     `${biomeName} · ${modeName} · ${battlefieldName} · ${rulesVersion === LEGACY_SORTIE_RULES_VERSION ? 'Legacy sortie' : terrainName} · ${steering}`;
-  getElement('mission-title').textContent =
-    generated.mission.biome === 'forest' ? 'Forest operation' : 'Field operation';
+  getElement('mission-title').textContent = biomeTitle;
   const statusElement = getElement('sortie-status');
   statusElement.dataset.biome = generated.mission.biome;
   statusElement.dataset.battlefieldSize = battlefieldSize;
@@ -1499,7 +1508,8 @@ getElement<HTMLFormElement>('seed-form').addEventListener(
   { signal: abort.signal },
 );
 getElement('random-seed').addEventListener('click', randomSortie, { signal: abort.signal });
-battlefieldSizeSelect.addEventListener('change', syncLargeBattlefieldControls, { signal: abort.signal });
+biomeSelect.addEventListener('change', syncBattlefieldControls, { signal: abort.signal });
+battlefieldSizeSelect.addEventListener('change', syncBattlefieldControls, { signal: abort.signal });
 getElement('save-now').addEventListener(
   'click',
   () => {

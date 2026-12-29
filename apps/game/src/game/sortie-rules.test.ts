@@ -118,6 +118,8 @@ describe('versioned sortie rules', () => {
     expect(latestSortieDescriptor(1, 'standard', '1.21.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.22.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.23.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.73.0').rulesVersion).toBe('1.11.0');
+    expect(latestSortieDescriptor(1, 'standard', '1.74.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.24.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.25.0').rulesVersion).toBe('1.11.0');
     expect(latestSortieDescriptor(1, 'standard', '1.26.0').rulesVersion).toBe('1.11.0');
@@ -863,6 +865,8 @@ describe('versioned sortie rules', () => {
       '1.25.0/1.11.0',
       '1.26.0/1.11.0',
       '1.27.0/1.11.0',
+      '1.73.0/1.11.0',
+      '1.74.0/1.11.0',
       '1.28.0/1.11.0',
       '1.29.0/1.11.0',
       '1.30.0/1.11.0',
@@ -917,6 +921,8 @@ describe('versioned sortie rules', () => {
       '1.64.0/1.34.0',
       '1.66.0/1.34.0',
       '1.72.0/1.34.0',
+      '1.73.0/1.34.0',
+      '1.74.0/1.34.0',
       '1.20.0/1.35.0',
       '1.21.0/1.35.0',
       '1.22.0/1.35.0',
@@ -926,6 +932,8 @@ describe('versioned sortie rules', () => {
       '1.64.0/1.35.0',
       '1.66.0/1.35.0',
       '1.72.0/1.35.0',
+      '1.73.0/1.35.0',
+      '1.74.0/1.35.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -987,6 +995,8 @@ describe('versioned sortie rules', () => {
     '1.64.0',
     '1.66.0',
     '1.72.0',
+    '1.73.0',
+    '1.74.0',
   ] as const)(
     'adds the missile loadout to new deployments of %s without changing its base tuning',
     (generatorVersion) => {

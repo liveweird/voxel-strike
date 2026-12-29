@@ -196,34 +196,9 @@ function planForestStructure(
   const cells = new Map<string, VoxelEdit>();
   if (kind === 'tree') planConifer(cells, start, scale, radius, 4.5 + variant * 0.5);
   else planShrub(cells, start, scale, radius, variant);
-  const edits = [...cells.values()].sort(compareEdits);
-  const owned = new Set(edits.map(({ coordinate }) => coordinateKey(coordinate)));
   const maxCells = kind === 'tree' ? (voxelSize === 0.5 ? 512 : 4_096) : voxelSize === 0.5 ? 32 : 256;
-  if (
-    edits.length === 0 ||
-    edits.length > maxCells ||
-    !isFaceConnected(edits) ||
-    edits.some(
-      ({ coordinate }) =>
-        !insideWorld(world, coordinate) || world.getVoxel(coordinate.x, coordinate.y, coordinate.z) !== 0,
-    ) ||
-    start.y === 0 ||
-    edits
-      .filter(({ coordinate }) => coordinate.y === start.y)
-      .some(
-        ({ coordinate }) =>
-          !world.isSolidMaterial(world.getVoxel(coordinate.x, coordinate.y - 1, coordinate.z)),
-      ) ||
-    edits.some(({ coordinate }) => {
-      if (coordinate.y === start.y) return false;
-      const below = { x: coordinate.x, y: coordinate.y - 1, z: coordinate.z };
-      return (
-        !owned.has(coordinateKey(below)) && world.isSolidMaterial(world.getVoxel(below.x, below.y, below.z))
-      );
-    })
-  ) {
-    return undefined;
-  }
+  const edits = supportedForestEdits(world, cells, start.y, maxCells);
+  if (edits === undefined) return undefined;
   return {
     definition: {
       id: `forest-${kind}-${String(index + 1).padStart(2, '0')}`,
@@ -233,6 +208,42 @@ function planForestStructure(
     anchor,
     radius,
   };
+}
+
+export function supportedForestEdits(
+  world: VoxelWorld,
+  cells: ReadonlyMap<string, VoxelEdit>,
+  rootY: number,
+  maxCells: number,
+): readonly VoxelEdit[] | undefined {
+  const edits = [...cells.values()].sort(compareEdits);
+  const owned = new Set(edits.map(({ coordinate }) => coordinateKey(coordinate)));
+  if (
+    edits.length === 0 ||
+    edits.length > maxCells ||
+    !isFaceConnected(edits) ||
+    edits.some(
+      ({ coordinate }) =>
+        !insideWorld(world, coordinate) || world.getVoxel(coordinate.x, coordinate.y, coordinate.z) !== 0,
+    ) ||
+    rootY === 0 ||
+    edits
+      .filter(({ coordinate }) => coordinate.y === rootY)
+      .some(
+        ({ coordinate }) =>
+          !world.isSolidMaterial(world.getVoxel(coordinate.x, coordinate.y - 1, coordinate.z)),
+      ) ||
+    edits.some(({ coordinate }) => {
+      if (coordinate.y === rootY) return false;
+      const below = { x: coordinate.x, y: coordinate.y - 1, z: coordinate.z };
+      return (
+        !owned.has(coordinateKey(below)) && world.isSolidMaterial(world.getVoxel(below.x, below.y, below.z))
+      );
+    })
+  ) {
+    return undefined;
+  }
+  return edits;
 }
 
 function planConifer(
@@ -356,6 +367,15 @@ function collectProtectedSegments(sortie: GeneratedSortie): readonly ProtectedSe
   return segments;
 }
 
+export function createForestSiteCheck(sortie: GeneratedSortie): (point: Point2, radius: number) => boolean {
+  const segments = collectProtectedSegments(sortie);
+  const bounds = [
+    ...sortie.structures.map((structure) => horizontalBounds(sortie.world, structure)),
+    ...(sortie.installations?.map((installation) => installation.bounds) ?? []),
+  ];
+  return (point, radius) => hasClearApproach(sortie, point, radius, segments, bounds);
+}
+
 function hasClearApproach(
   sortie: GeneratedSortie,
   point: Point2,
@@ -413,7 +433,7 @@ function resolvePalette(sortie: GeneratedSortie): void {
   }
 }
 
-function material(
+export function material(
   id: number,
   key: string,
   blastResistance: number,
@@ -458,7 +478,11 @@ function distance(first: Point2, second: Point2): number {
   return Math.hypot(first.x - second.x, first.z - second.z);
 }
 
-function addCell(cells: Map<string, VoxelEdit>, coordinate: VoxelCoordinate, materialId: number): void {
+export function addCell(
+  cells: Map<string, VoxelEdit>,
+  coordinate: VoxelCoordinate,
+  materialId: number,
+): void {
   cells.set(coordinateKey(coordinate), { coordinate, materialId });
 }
 
@@ -495,7 +519,7 @@ function insideWorld(world: VoxelWorld, coordinate: VoxelCoordinate): boolean {
   );
 }
 
-function coordinateKey({ x, y, z }: VoxelCoordinate): string {
+export function coordinateKey({ x, y, z }: VoxelCoordinate): string {
   return `${x},${y},${z}`;
 }
 function compareEdits(left: VoxelEdit, right: VoxelEdit): number {

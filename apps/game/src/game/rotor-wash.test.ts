@@ -76,4 +76,14 @@ describe('rotor wash biome presentation', () => {
     expect(forest.color2[3]).toBe(desert.color2[3]);
     expect(forest.textureStops).toHaveLength(desert.textureStops.length);
   });
+
+  it('gives Arctic Tundra a cool snow plume at the existing wash opacity', () => {
+    const snow = rotorWashDustProfile('arctic');
+    const desert = rotorWashDustProfile();
+
+    expect(snow.color1[2]).toBeGreaterThan(snow.color1[0]);
+    expect(snow.color2[2]).toBeGreaterThan(snow.color2[0]);
+    expect(snow.color1[3]).toBe(desert.color1[3]);
+    expect(snow.color2[3]).toBe(desert.color2[3]);
+  });
 });

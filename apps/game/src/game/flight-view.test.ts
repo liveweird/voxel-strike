@@ -18,7 +18,7 @@ import {
 } from './flight-view';
 
 describe('flight biome appearance', () => {
-  it('switches forest and desert on the existing scene, lights and terrain material', () => {
+  it('switches biomes on the existing scene, lights and terrain material', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     try {
@@ -47,6 +47,13 @@ describe('flight biome appearance', () => {
         expect(scene.fogColor.asArray()).toEqual(Color3.FromHexString('#94aaa0').asArray());
         expect(lighting.sky.diffuse.asArray()).toEqual(Color3.FromHexString('#e2eee6').asArray());
         expect(material.ambientColor.asArray()).toEqual(Color3.FromHexString('#687f60').asArray());
+
+        configureFlightScene(scene, 'arctic');
+        configureFlightLighting(lighting, 'arctic');
+        configureTerrainAppearance(material, 'arctic');
+        expect(scene.fogColor.b).toBeGreaterThan(scene.fogColor.r);
+        expect(lighting.sky.diffuse.b).toBeGreaterThan(lighting.sky.diffuse.r);
+        expect(material.ambientColor.b).toBeGreaterThan(material.ambientColor.r);
 
         configureFlightScene(scene, 'desert');
         configureFlightLighting(lighting, 'desert');

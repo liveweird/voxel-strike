@@ -1,4 +1,6 @@
 import {
+  ARCTIC_FINE_GENERATOR_VERSION,
+  ARCTIC_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_EXTRA_FINE_GENERATOR_VERSION,
   FOREST_FINE_GENERATOR_VERSION,
   LATEST_EXTRA_FINE_GENERATOR_VERSION,
@@ -25,6 +27,12 @@ export function generatorVersionForSelection(
   battlefieldSize: BattlefieldSize,
   extraFine: boolean,
 ): SortieGeneratorVersion {
+  if (biome === 'arctic') {
+    if (battlefieldSize !== 'compact') {
+      throw new RangeError('Arctic Tundra requires a Compact battlefield.');
+    }
+    return extraFine ? ARCTIC_EXTRA_FINE_GENERATOR_VERSION : ARCTIC_FINE_GENERATOR_VERSION;
+  }
   if (battlefieldSize === 'large') {
     if (biome !== 'desert' || extraFine) {
       throw new RangeError('The experimental Large battlefield requires the Desert biome and Fine terrain.');

@@ -41,6 +41,14 @@ export function configureFlightScene(scene: Scene, biome: MissionDefinition['bio
     scene.fogEnd = 145;
     scene.imageProcessingConfiguration.contrast = 1.16;
     scene.imageProcessingConfiguration.exposure = 1.06;
+  } else if (biome === 'arctic') {
+    scene.clearColor = new Color4(0.65, 0.73, 0.8, 1);
+    scene.ambientColor = Color3.FromHexString('#546779');
+    scene.fogColor = Color3.FromHexString('#a6b8c5');
+    scene.fogStart = 77;
+    scene.fogEnd = 145;
+    scene.imageProcessingConfiguration.contrast = 1.12;
+    scene.imageProcessingConfiguration.exposure = 0.94;
   } else {
     scene.clearColor = new Color4(0.71, 0.64, 0.48, 1);
     scene.ambientColor = Color3.FromHexString('#51493f');
@@ -242,6 +250,13 @@ export function configureFlightLighting(lighting: FlightLighting, biome: Mission
     sun.intensity = 1.38;
     sun.diffuse = Color3.FromHexString('#f6edce');
     sun.specular = Color3.FromHexString('#e9eee2');
+  } else if (biome === 'arctic') {
+    sky.intensity = 0.88;
+    sky.diffuse = Color3.FromHexString('#dcecfb');
+    sky.groundColor = Color3.FromHexString('#697d90');
+    sun.intensity = 1.16;
+    sun.diffuse = Color3.FromHexString('#eef3fc');
+    sun.specular = Color3.FromHexString('#e2edfb');
   } else {
     sky.intensity = 0.68;
     sky.diffuse = Color3.FromHexString('#fff0dd');
@@ -264,9 +279,15 @@ export function configureTerrainAppearance(
   material: StandardMaterial,
   biome: MissionDefinition['biome'],
 ): void {
-  material.specularColor = Color3.FromHexString(biome === 'forest' ? '#141d18' : '#17140e');
-  material.specularPower = biome === 'forest' ? 18 : 24;
-  material.ambientColor = Color3.FromHexString(biome === 'forest' ? '#687f60' : '#6b5438');
+  if (biome === 'arctic') {
+    material.specularColor = Color3.FromHexString('#19202b');
+    material.specularPower = 16;
+    material.ambientColor = Color3.FromHexString('#536777');
+  } else {
+    material.specularColor = Color3.FromHexString(biome === 'forest' ? '#141d18' : '#17140e');
+    material.specularPower = biome === 'forest' ? 18 : 24;
+    material.ambientColor = Color3.FromHexString(biome === 'forest' ? '#687f60' : '#6b5438');
+  }
 }
 
 export function interpolateFlightSnapshot(

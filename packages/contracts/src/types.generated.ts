@@ -110,7 +110,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.9.0 adds authoritative voxel-destruction mission objectives.
+ * Schema revision 1.10.0 adds the Arctic tundra mission biome.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -165,7 +165,7 @@ export interface MissionDefinition {
    * Unsigned 32-bit deterministic seed; authored sorties use it for any procedural details.
    */
   seed: number;
-  biome: 'desert' | 'forest';
+  biome: 'desert' | 'forest' | 'arctic';
   /**
    * Physical mission extent in world units, independent of voxel grid density.
    */
