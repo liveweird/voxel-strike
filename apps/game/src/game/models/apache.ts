@@ -6,16 +6,27 @@ import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { airframe } from './apache-shapes.js';
 import { createModelPartRegistry } from './model-parts.js';
 
 const MAIN_ROTOR_RADIUS = 2.48;
 
 type ApacheMaterialName =
-  'olive' | 'sand' | 'glass' | 'dark' | 'rotor' | 'rotorBlur' | 'rotorEdge' | 'rotorSweep' | 'orange';
+  | 'olive'
+  | 'trim'
+  | 'steel'
+  | 'sand'
+  | 'glass'
+  | 'dark'
+  | 'rotor'
+  | 'rotorBlur'
+  | 'rotorEdge'
+  | 'rotorSweep'
+  | 'orange';
 
 export interface ApacheModel {
   root: TransformNode;
@@ -54,151 +65,276 @@ export function createApacheModel(scene: Scene): ApacheModel {
     return mesh;
   };
 
-  const body = solid(
-    CreateSphere('helicopter-fuselage', { diameter: 2, segments: 8 }, scene),
+  // Dimensions taken from the leveled reference, in the existing +Z flight frame.
+  // Keep the mast, turret and launch socket fixed while fairing the body around them.
+  solid(
+    airframe(
+      'helicopter-fuselage',
+      scene,
+      [
+        [-1.34, 0.29, -0.22, 0.28],
+        [-0.91, 0.48, -0.38, 0.58],
+        [-0.33, 0.51, -0.43, 0.76],
+        [0.17, 0.46, -0.44, 0.74],
+        [0.36, 0.39, -0.44, 0.25],
+        [1.32, 0.34, -0.39, 0.13],
+        [1.65, 0.26, -0.31, 0.09],
+        [1.76, 0.21, -0.27, 0.03],
+      ],
+      0.36,
+    ),
     materials.olive,
   );
-  body.scaling.set(0.82, 0.55, 1.24);
-  body.position.set(0, 0.02, 0.05);
-  body.convertToFlatShadedMesh();
 
-  const belly = solid(
-    CreateBox('fuselage-belly', { width: 0.92, height: 0.34, depth: 1.7 }, scene),
-    materials.dark,
-  );
-  belly.position.set(0, -0.43, 0.22);
-  belly.rotation.x = -0.04;
+  // Batch small fixed details by finish. Animated components stay on their own pivots.
+  const trim: Mesh[] = [];
+  const graphite: Mesh[] = [];
+  const amber: Mesh[] = [];
+  const metal: Mesh[] = [];
+  function box(width: number, height: number, depth: number, x: number, y: number, z: number): Mesh {
+    const part = CreateBox('panel', { width, height, depth }, scene);
+    part.position.set(x, y, z);
+    return part;
+  }
+  function round(
+    diameter: number,
+    length: number,
+    x: number,
+    y: number,
+    z: number,
+    axis: 'x' | 'y' | 'z' = 'z',
+  ): Mesh {
+    const part = CreateCylinder('fitting', { diameter, height: length, tessellation: 12 }, scene);
+    if (axis === 'z') part.rotation.x = Math.PI / 2;
+    if (axis === 'x') part.rotation.z = Math.PI / 2;
+    part.position.set(x, y, z);
+    return part;
+  }
+  function batch(name: string, parts: Mesh[], material: StandardMaterial, parent = attitude): void {
+    const mesh = Mesh.MergeMeshes(parts, true);
+    if (!mesh) throw new Error(`Could not assemble ${name}`);
+    mesh.name = name;
+    solid(mesh, material, parent);
+  }
 
-  const forwardCanopy = transparent(
-    CreateCylinder(
-      'helicopter-cockpit-forward',
-      { height: 0.92, diameterTop: 0.7, diameterBottom: 0.88, tessellation: 4 },
-      scene,
-    ),
-    materials.glass,
-  );
-  forwardCanopy.position.set(0, 0.22, 1.16);
-  forwardCanopy.rotation.x = Math.PI / 2 - 0.08;
-  forwardCanopy.scaling.set(0.78, 1, 0.72);
-  forwardCanopy.convertToFlatShadedMesh();
-
-  const rearCanopy = transparent(
-    CreateCylinder(
+  // Two stepped windshields, with narrow frames following the sloping roof.
+  transparent(
+    airframe(
       'helicopter-cockpit-rear',
-      { height: 0.78, diameterTop: 0.88, diameterBottom: 1.02, tessellation: 4 },
       scene,
+      [
+        [0.14, 0.32, 0.21, 0.77],
+        [0.57, 0.32, 0.19, 0.77],
+        [0.96, 0.29, 0.14, 0.49],
+      ],
+      0.14,
     ),
     materials.glass,
   );
-  rearCanopy.position.set(0, 0.42, 0.48);
-  rearCanopy.rotation.x = Math.PI / 2 - 0.05;
-  rearCanopy.scaling.set(0.76, 1, 0.72);
-  rearCanopy.convertToFlatShadedMesh();
-
-  const canopyDivider = solid(
-    CreateBox('cockpit-divider', { width: 0.82, height: 0.08, depth: 0.1 }, scene),
-    materials.dark,
+  transparent(
+    airframe(
+      'helicopter-cockpit-forward',
+      scene,
+      [
+        [0.96, 0.29, 0.14, 0.49],
+        [1.14, 0.29, 0.11, 0.48],
+        [1.51, 0.25, 0.07, 0.12],
+      ],
+      0.14,
+    ),
+    materials.glass,
   );
-  canopyDivider.position.set(0, 0.58, 0.79);
-  canopyDivider.rotation.x = -0.32;
+  trim.push(
+    box(0.68, 0.06, 0.18, 0, 0.77, 0.23),
+    box(0.64, 0.047, 0.05, 0, 0.77, 0.57),
+    box(0.61, 0.052, 0.23, 0, 0.49, 1.05),
+    box(0.54, 0.05, 0.06, 0, 0.12, 1.5),
+  );
+  graphite.push(box(0.64, 0.12, 1.92, 0, -0.4, 0.31));
+  // Stacked day/night optics ahead of the independent chin gun.
+  const optics = airframe(
+    'nose-sensors',
+    scene,
+    [
+      [1.63, 0.21, -0.3, 0.06],
+      [1.83, 0.23, -0.3, 0.06],
+      [1.9, 0.18, -0.26, 0.02],
+    ],
+    0.36,
+  );
+  solid(optics, materials.trim);
+  trim.push(box(0.28, 0.11, 0.22, 0, 0.09, 1.71));
+  graphite.push(
+    box(0.21, 0.065, 0.06, 0, 0.1, 1.815),
+    round(0.157, 0.06, -0.086, -0.085, 1.9),
+    round(0.14, 0.06, 0.083, -0.16, 1.9),
+  );
+  metal.push(round(0.108, 0.02, -0.086, -0.085, 1.932), round(0.09, 0.02, 0.083, -0.16, 1.932));
+  amber.push(box(0.075, 0.04, 0.02, 0.08, -0.036, 1.91));
 
   const missileLaunch = new TransformNode('helicopter-missile-launch', scene);
   const podLength = 1.18;
   for (const side of [-1, 1]) {
-    const engine = solid(
-      CreateCylinder(
-        `engine-nacelle-${side}`,
-        { height: 1.42, diameterTop: 0.58, diameterBottom: 0.66, tessellation: 8 },
+    const frame = box(0.048, 0.05, 0.49, side * 0.27, 0.63, 0.765);
+    frame.rotation.x = 0.62;
+    const front = box(0.046, 0.05, 0.53, side * 0.24, 0.3, 1.325);
+    front.rotation.x = 0.77;
+    const pillar = box(0.052, 0.458, 0.056, side * 0.308, 0.415, 0.738);
+    pillar.rotation.x = -0.15;
+    trim.push(frame, front, pillar, box(0.05, 0.055, 0.36, side * 0.283, 0.77, 0.405));
+    const cheek = solid(
+      airframe(
+        `avionics-${side}`,
         scene,
+        [
+          [0.14, 0.125, -0.3, 0.21],
+          [0.55, 0.145, -0.31, 0.21],
+          [1.34, 0.112, -0.26, 0.11],
+          [1.55, 0.065, -0.2, 0.05],
+        ],
+        0.32,
+      ),
+      materials.trim,
+    );
+    cheek.position.x = side * 0.391;
+
+    const engineX = side * 0.69;
+    const engine = solid(
+      airframe(
+        `engine-nacelle-${side}`,
+        scene,
+        [
+          [-1.07, 0.207, 0.17, 0.58],
+          [-0.82, 0.29, 0.105, 0.7],
+          [0.17, 0.29, 0.14, 0.725],
+          [0.32, 0.235, 0.19, 0.66],
+        ],
+        0.46,
       ),
       materials.olive,
     );
-    engine.position.set(side * 0.69, 0.46, -0.24);
-    engine.rotation.x = Math.PI / 2;
-    engine.convertToFlatShadedMesh();
+    engine.position.x = engineX;
+    trim.push(round(0.49, 0.22, engineX, 0.425, 0.355), round(0.44, 0.1, engineX, 0.38, -1.05));
+    graphite.push(round(0.39, 0.025, engineX, 0.425, 0.469), round(0.36, 0.05, engineX, 0.38, -1.09));
+    metal.push(round(0.122, 0.066, engineX, 0.425, 0.48));
+    for (let vent = 0; vent < 4; vent++) {
+      graphite.push(box(0.205, 0.023, 0.04, engineX, 0.713, -0.42 - vent * 0.081));
+    }
 
-    const intake = solid(
-      CreateCylinder(`engine-intake-${side}`, { height: 0.14, diameter: 0.48, tessellation: 8 }, scene),
-      materials.dark,
-    );
-    intake.position.set(side * 0.69, 0.48, 0.5);
-    intake.rotation.x = Math.PI / 2;
-
-    const stubWing = solid(
-      CreateBox(`stub-wing-${side}`, { width: 1.22, height: 0.11, depth: 0.62 }, scene),
+    const wing = solid(
+      airframe(`stub-wing-${side}`, scene, [
+        [-0.32, 0.602, -0.08, 0.006],
+        [-0.17, 0.61, -0.1, 0.055],
+        [0.29, 0.61, -0.1, 0.055],
+        [0.38, 0.57, -0.07, 0.013],
+      ]),
       materials.olive,
     );
-    stubWing.position.set(side * 0.99, -0.08, 0.02);
-    stubWing.rotation.z = side * -0.08;
-
-    const pylon = solid(
-      CreateBox(`weapon-pylon-${side}`, { width: 0.12, height: 0.35, depth: 0.22 }, scene),
-      materials.sand,
+    wing.position.x = side * 1.02;
+    amber.push(box(0.1, 0.061, 0.061, side * 1.535, -0.03, 0.369));
+    trim.push(
+      box(0.13, 0.22, 0.35, side * 1.46, -0.17, 0.02),
+      box(0.18, 0.16, 0.41, side * 0.96, -0.14, 0.02),
     );
-    pylon.position.set(side * 1.46, -0.28, 0.03);
 
+    const podX = side * 1.46;
     const weaponPod = solid(
-      CreateCylinder(`weapon-pod-${side}`, { height: podLength, diameter: 0.3, tessellation: 8 }, scene),
-      materials.dark,
+      CreateCylinder(`weapon-pod-${side}`, { height: podLength, diameter: 0.33, tessellation: 16 }, scene),
+      materials.trim,
     );
-    weaponPod.position.set(side * 1.46, -0.42, 0.12);
+    weaponPod.position.set(podX, -0.42, 0.12);
     weaponPod.rotation.x = Math.PI / 2;
     if (side === 1) {
       missileLaunch.parent = weaponPod;
       missileLaunch.position.y = podLength / 2;
     }
+    graphite.push(round(0.339, 0.049, podX, -0.42, 0.57), round(0.339, 0.049, podX, -0.42, -0.348));
+    metal.push(round(0.304, 0.012, podX, -0.42, 0.71));
+    graphite.push(round(0.074, 0.014, podX, -0.42, 0.717));
+    for (let tube = 0; tube < 7; tube++) {
+      const angle = (tube * 2 * Math.PI) / 7;
+      graphite.push(
+        round(0.067, 0.014, podX + side * Math.cos(angle) * 0.103, -0.42 + Math.sin(angle) * 0.103, 0.717),
+      );
+    }
+    // A compact four-round rack inboard of each rocket pod.
+    graphite.push(box(0.42, 0.052, 0.62, side * 0.96, -0.397, 0.06));
+    for (const offset of [0.85, 1.07]) {
+      for (const y of [-0.29, -0.51]) {
+        const x = side * offset;
+        graphite.push(round(0.167, 1.03, x, y, 0.11));
+        const nose = CreateCylinder(
+          'missile-tip',
+          { diameterTop: 0.073, diameterBottom: 0.166, height: 0.16, tessellation: 10 },
+          scene,
+        );
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(x, y, 0.705);
+        trim.push(nose);
+        amber.push(round(0.084, 0.047, x, y, 0.782));
+      }
+    }
 
-    const mainStrut = solid(
-      CreateCylinder(`landing-strut-${side}`, { height: 0.74, diameter: 0.09, tessellation: 6 }, scene),
+    const strut = solid(
+      CreateCylinder(`landing-strut-${side}`, { height: 0.73, diameter: 0.091, tessellation: 8 }, scene),
       materials.dark,
     );
-    mainStrut.position.set(side * 0.64, -0.53, -0.14);
-    mainStrut.rotation.z = side * -0.24;
-
-    const mainWheel = solid(
-      CreateCylinder(`landing-wheel-${side}`, { height: 0.16, diameter: 0.35, tessellation: 12 }, scene),
-      materials.dark,
-    );
-    mainWheel.position.set(side * 0.77, -0.9, -0.14);
-    mainWheel.rotation.z = Math.PI / 2;
+    strut.position.set(side * 0.55, -0.598, 0.68);
+    strut.rotation.z = side * 0.49;
+    const brace = box(0.061, 0.816, 0.07, side * 0.557, -0.57, 0.884);
+    brace.rotation.x = 0.57;
+    brace.rotation.z = side * 0.392;
+    metal.push(brace);
+    const wheel = solid(round(0.35, 0.17, side * 0.74, -0.9, 0.68, 'x'), materials.dark);
+    wheel.name = `landing-wheel-${side}`;
+    trim.push(round(0.2, 0.192, side * 0.74, -0.9, 0.68, 'x'));
+    metal.push(round(0.085, 0.212, side * 0.74, -0.9, 0.68, 'x'));
   }
 
-  const tailBoom = solid(
-    CreateCylinder(
+  solid(
+    airframe(
       'tail-boom',
-      { height: 2.75, diameterTop: 0.5, diameterBottom: 0.22, tessellation: 6 },
       scene,
+      [
+        [-3.45, 0.145, -0.125, 0.267],
+        [-2.8, 0.18, -0.15, 0.285],
+        [-1.51, 0.248, -0.21, 0.34],
+        [-0.82, 0.34, -0.29, 0.49],
+      ],
+      0.46,
     ),
     materials.olive,
   );
-  tailBoom.position.set(0, 0.1, -2.05);
-  tailBoom.rotation.x = Math.PI / 2;
-
-  const tailFin = solid(
-    CreateBox('tail-fin', { width: 0.13, height: 0.98, depth: 0.63 }, scene),
-    materials.sand,
+  const fin = solid(
+    airframe('tail-fin', scene, [
+      [-0.68, 0.058, 0.95, 1.02],
+      [-0.48, 0.089, 0.36, 1.02],
+      [-0.3, 0.097, 0.04, 0.98],
+      [0.09, 0.093, 0.02, 0.24],
+    ]),
+    materials.trim,
   );
-  tailFin.position.set(0, 0.49, -3.25);
-  tailFin.rotation.x = -0.24;
-
-  const tailPlane = solid(
-    CreateBox('tail-plane', { width: 1.18, height: 0.09, depth: 0.45 }, scene),
+  fin.position.z = -3.08;
+  const stabilator = solid(
+    airframe('tail-plane', scene, [
+      [-3.32, 0.78, 0.079, 0.15],
+      [-3.05, 0.83, 0.054, 0.16],
+      [-2.94, 0.71, 0.081, 0.15],
+    ]),
     materials.olive,
   );
-  tailPlane.position.set(0, 0.19, -3.02);
-
-  const tailStrut = solid(
-    CreateCylinder('landing-strut-tail', { height: 0.48, diameter: 0.07, tessellation: 6 }, scene),
-    materials.dark,
-  );
-  tailStrut.position.set(0, -0.33, -2.91);
+  stabilator.position.y = -0.04;
+  const tailStrut = solid(round(0.07, 0.48, 0, -0.33, -2.91, 'y'), materials.dark);
+  tailStrut.name = 'landing-strut-tail';
   tailStrut.rotation.x = -0.16;
-  const tailWheel = solid(
-    CreateCylinder('landing-wheel-tail', { height: 0.13, diameter: 0.27, tessellation: 10 }, scene),
-    materials.dark,
-  );
-  tailWheel.position.set(0, -0.59, -2.86);
-  tailWheel.rotation.z = Math.PI / 2;
+  const tailWheel = solid(round(0.27, 0.13, 0, -0.59, -2.86, 'x'), materials.dark);
+  tailWheel.name = 'landing-wheel-tail';
+  trim.push(round(0.146, 0.15, 0, -0.59, -2.86, 'x'), round(0.61, 0.09, 0, 0.782, -0.12, 'y'));
+  amber.push(round(0.1, 0.065, 0, 1.035, -3.47, 'y'), round(0.106, 0.065, 0, 0.684, -0.586, 'y'));
+  batch('airframe-trim', trim, materials.trim);
+  batch('airframe-hardware', graphite, materials.dark);
+  batch('airframe-steel', metal, materials.steel);
+  batch('airframe-markings', amber, materials.orange);
 
   const mast = solid(
     CreateCylinder('main-rotor-mast', { height: 0.58, diameter: 0.17, tessellation: 8 }, scene),
@@ -221,12 +357,19 @@ export function createApacheModel(scene: Scene): ApacheModel {
   );
   radarSupport.position.set(0, 1.26, -0.12);
   const radar = solid(
-    CreateSphere('longbow-radar-dome', { diameter: 0.58, segments: 10 }, scene),
-    materials.dark,
+    CreateCylinder('longbow-radar-dome', { diameter: 0.84, height: 0.155, tessellation: 24 }, scene),
+    materials.trim,
   );
-  radar.position.set(0, 1.39, -0.12);
-  radar.scaling.set(1, 0.31, 0.7);
-  radar.convertToFlatShadedMesh();
+  radar.position.set(0, 1.359, -0.12);
+  const crown = solid(
+    CreateCylinder(
+      'longbow-radar-cap',
+      { diameterTop: 0.71, diameterBottom: 0.84, height: 0.055, tessellation: 24 },
+      scene,
+    ),
+    materials.trim,
+  );
+  crown.position.set(0, 1.463, -0.12);
 
   const rotorDisc = effect(
     CreateDisc('main-rotor-blur', { radius: MAIN_ROTOR_RADIUS, tessellation: 48 }, scene),
@@ -250,6 +393,7 @@ export function createApacheModel(scene: Scene): ApacheModel {
     sweep.position.y = -0.005;
     sweep.rotation.y = (index * Math.PI) / 2 + Math.PI / 7;
   }
+  const mainTips: Mesh[] = [];
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2;
     const blade = solid(
@@ -259,19 +403,24 @@ export function createApacheModel(scene: Scene): ApacheModel {
     );
     blade.position.set(Math.cos(angle) * 1.28, 0, -Math.sin(angle) * 1.28);
     blade.rotation.y = angle;
+    const tip = box(0.119, 0.051, 0.246, Math.cos(angle) * 2.401, 0, -Math.sin(angle) * 2.401);
+    tip.rotation.y = angle;
+    mainTips.push(tip);
   }
+  batch('main-blade-tips', mainTips, materials.orange, mainRotor);
 
+  const tailTips: Mesh[] = [];
   const tailRotor = new TransformNode('tail-rotor', scene);
   tailRotor.parent = attitude;
-  tailRotor.position.set(0.13, 0.38, -3.43);
+  tailRotor.position.set(0.224, 0.755, -3.48);
   const tailHub = solid(
-    CreateCylinder('tail-rotor-hub', { height: 0.26, diameter: 0.2, tessellation: 8 }, scene),
+    CreateCylinder('tail-rotor-hub', { height: 0.32, diameter: 0.2, tessellation: 8 }, scene),
     materials.sand,
     tailRotor,
   );
   tailHub.rotation.z = Math.PI / 2;
   const tailDisc = effect(
-    CreateDisc('tail-rotor-blur', { radius: 0.78, tessellation: 32 }, scene),
+    CreateDisc('tail-rotor-blur', { radius: 0.635, tessellation: 32 }, scene),
     materials.rotorBlur,
     tailRotor,
   );
@@ -280,13 +429,17 @@ export function createApacheModel(scene: Scene): ApacheModel {
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2;
     const blade = solid(
-      CreateBox(`tail-rotor-blade-${index}`, { width: 0.07, height: 0.78, depth: 0.08 }, scene),
+      CreateBox(`tail-rotor-blade-${index}`, { width: 0.07, height: 0.6, depth: 0.105 }, scene),
       materials.rotor,
       tailRotor,
     );
-    blade.position.set(0, Math.cos(angle) * 0.39, Math.sin(angle) * 0.39);
+    blade.position.set(0, Math.cos(angle) * 0.3, Math.sin(angle) * 0.3);
     blade.rotation.x = angle;
+    const tailTip = box(0.076, 0.08, 0.111, 0, Math.cos(angle) * 0.59, Math.sin(angle) * 0.59);
+    tailTip.rotation.x = angle;
+    tailTips.push(tailTip);
   }
+  batch('tail-blade-tips', tailTips, materials.orange, tailRotor);
 
   const turret = new TransformNode('nose-turret', scene);
   turret.parent = attitude;
@@ -315,12 +468,6 @@ export function createApacheModel(scene: Scene): ApacheModel {
   cannonMuzzle.parent = turretBarrel;
   cannonMuzzle.position.y = barrelLength / 2;
 
-  const accent = solid(
-    CreateBox('fuselage-accent', { width: 0.48, height: 0.06, depth: 0.28 }, scene),
-    materials.orange,
-  );
-  accent.position.set(0, 0.56, -0.05);
-
   let disposed = false;
   return {
     root,
@@ -347,7 +494,7 @@ function createMaterials(scene: Scene): Record<ApacheMaterialName, StandardMater
     material.specularColor = Color3.FromHexString(specular);
     return material;
   };
-  const glass = create('helicopter-glass', '#223a40', '#8aa5a0');
+  const glass = create('helicopter-glass', '#28465e', '#8aa5a0');
   glass.alpha = 0.92;
   const rotorBlur = create('helicopter-rotor-blur', '#74786d', '#000000');
   rotorBlur.alpha = 0.075;
@@ -360,14 +507,16 @@ function createMaterials(scene: Scene): Record<ApacheMaterialName, StandardMater
   rotorSweep.alpha = 0.18;
   rotorSweep.disableLighting = true;
   return {
+    trim: create('helicopter-trim', '#747e55', '#33382a'),
+    steel: create('helicopter-steel', '#596369', '#535d6a'),
     olive: create('helicopter-olive', '#596244', '#252b1e'),
-    sand: create('helicopter-sand', '#a9915f', '#3b3324'),
+    sand: create('helicopter-sand', '#71775a', '#3b3324'),
     glass,
     dark: create('helicopter-dark', '#272b28', '#555b55'),
     rotor: create('helicopter-rotor', '#34372f', '#11130f'),
     rotorBlur,
     rotorEdge,
     rotorSweep,
-    orange: create('helicopter-accent', '#c96730', '#482415'),
+    orange: create('helicopter-accent', '#eea238', '#482415'),
   };
 }

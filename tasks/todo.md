@@ -435,6 +435,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Load the remaining ground equipment and infantry from editable GLBs. Include legacy turrets and scouts, defense models and supply and pickup models. Require valid GLBs in flight training, sortie deployment and save restoration.
   - Two pinned exports reproduced all 26 assets byte for byte. Rig and presentation checks cover weapon pivots, shadows, wrecks, dynamic supply and defense actors, and legacy replays. Chromium verified aircraft asset selection, UAZ rendering, Osa template reuse on restart, and recovery from corrupt or unavailable GLBs. [Model inventory and authoring workflow](../docs/assets.md#editing-models-in-blender).
 
+- [x] **6.66 AH-64D Longbow miniature refinement**
+  - Rebuild the centered airframe and paired stores using the supplied high-detail reference. Preserve rotor animation and both weapon origins.
+  - Two exports matched byte for byte. The Apache tests cover mirrored bounds, centered radar, animated pivots and weapon origins. Desktop Chrome displayed the revised helicopter in flight training. See the [model comparisons and provenance](../docs/assets.md#apache-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

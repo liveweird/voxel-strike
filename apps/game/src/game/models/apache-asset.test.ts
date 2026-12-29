@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import type { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
@@ -107,6 +108,47 @@ describe('Apache GLB', () => {
     }
   });
 
+  it('mirrors the paired airframe parts and aligns the radar dome with the rotor mast', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadApacheAsset(scene, await bytes());
+      const model = asset.instantiate();
+
+      for (const part of ['engine-nacelle', 'stub-wing', 'weapon-pod', 'landing-wheel']) {
+        const negative = boundsOf(scene, `${part}--1`);
+        const positive = boundsOf(scene, `${part}-1`);
+        expect(positive.centerWorld.x, part).toBeGreaterThan(0);
+        expect(negative.minimumWorld.asArray(), part).toEqual([
+          expect.closeTo(-positive.maximumWorld.x, 4),
+          expect.closeTo(positive.minimumWorld.y, 4),
+          expect.closeTo(positive.minimumWorld.z, 4),
+        ]);
+        expect(negative.maximumWorld.asArray(), part).toEqual([
+          expect.closeTo(-positive.minimumWorld.x, 4),
+          expect.closeTo(positive.maximumWorld.y, 4),
+          expect.closeTo(positive.maximumWorld.z, 4),
+        ]);
+      }
+
+      const dome = boundsOf(scene, 'longbow-radar-dome').centerWorld;
+      const cap = boundsOf(scene, 'longbow-radar-cap');
+      expect(cap.maximumWorld.y).toBeLessThanOrEqual(1.5);
+      expect(cap.centerWorld.x).toBeCloseTo(dome.x, 4);
+      expect(cap.centerWorld.z).toBeCloseTo(dome.z, 4);
+      const mast = boundsOf(scene, 'main-rotor-mast').centerWorld;
+      expect(dome.x).toBeCloseTo(mast.x, 4);
+      expect(dome.z).toBeCloseTo(mast.z, 4);
+
+      model.dispose();
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('preserves the linear paint, translucent glass and unlit rotor blur', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
@@ -155,6 +197,13 @@ describe('Apache GLB', () => {
     }
   });
 });
+
+function boundsOf(scene: Scene, name: string): BoundingBox {
+  const mesh = scene.getMeshByName(name);
+  if (!mesh || mesh.getTotalVertices() === 0) throw new Error(`The Apache mesh ${name} is missing.`);
+  mesh.computeWorldMatrix(true);
+  return mesh.getBoundingInfo().boundingBox;
+}
 
 function positionOf(scene: Scene, name: string): Vector3 {
   const node = scene.getTransformNodeByName(name) ?? scene.getMeshByName(name);

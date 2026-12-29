@@ -21,6 +21,12 @@ Voxel Strike uses original model assets, procedural artwork and synthesized soun
 
 Aircraft, ground actors and standalone mission props load from 26 editable GLBs. The pinned development container exports these assets from the original mesh factories. Voxel terrain and structures are generated for each sortie. Projectile and indicator geometry, effect textures and synthesized audio are created at runtime.
 
+## Apache miniature
+
+The [Longbow concept](gameplay/concept-art/ah-64d-longbow.png) and the supplied ComfyUI model `ah64longbow.glb` informed the proportions of the cockpit, engines, radar and weapon stations. Viewed along the leveled rotor axes, the reference's tail veers off center and the wing stores sit at different longitudinal positions. The [Apache factory](../apps/game/src/game/models/apache.ts) builds the body from [chamfered cross sections](../apps/game/src/game/models/apache-shapes.ts) and uses the same dimensions for both sides. The tail rotor remains offset on the fin. The downloaded mesh and textures are not bundled or required for export.
+
+The [three-quarter comparison](gameplay/concept-art/ah-64d-before-after.png) and [front view](gameplay/concept-art/ah-64d-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. The exported asset grew from 322,532 to 445,624 bytes and from 6,970 to 10,490 triangles including rotor effects. Small fixed details share meshes by material. The cannon and missile anchors retain their original positions.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.
