@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createGroundThreatView } from '../ground-threat-view.js';
 import { createScoutVehicle, type ScoutVehicleModel } from './scout-vehicles.js';
+import { loadGroundModelAsset } from './ground-model-asset';
 import { loadUazAsset } from './uaz-asset.js';
 
 const bytes = () => readFile(new URL('../../assets/models/uaz-469.glb', import.meta.url));
@@ -27,7 +28,7 @@ describe('UAZ GLB', () => {
     try {
       const asset = await loadUazAsset(scene, await bytes());
       const original = createScoutVehicle(scene, materials, 'original', 'uaz-469');
-      const model = createScoutVehicle(scene, materials, 'glb', 'uaz-469', asset);
+      const model = asset.instantiate('glb');
       expect(model.opaqueShadowMeshes).toEqual(model.armoredParts);
       expect(model.opaqueShadowMeshes).toHaveLength(original.opaqueShadowMeshes.length);
       expect(model.swivel.name).toBe('scout-swivel-glb');
@@ -83,24 +84,14 @@ describe('UAZ GLB', () => {
       armor: 40,
     };
     try {
-      const asset = await loadUazAsset(scene, await bytes());
-      const first = createGroundThreatView(
-        scene,
-        materials,
-        definition,
-        'uaz-469',
-        () => 0,
-        undefined,
-        asset,
-      );
+      const asset = await loadGroundModelAsset(scene, 'uaz-469', await bytes());
+      const first = createGroundThreatView(scene, materials, definition, asset, () => 0);
       const second = createGroundThreatView(
         scene,
         materials,
         { ...definition, id: 'second-asset-scout' },
-        'uaz-469',
-        () => 0,
-        undefined,
         asset,
+        () => 0,
       );
       first.update({ ...definition, aimingAt: { x: 12, y: 1.5, z: 8 }, windupTicksRemaining: 3 }, 0, 0);
       expect(first.muzzlePointAt(definition.position)).toMatchObject({

@@ -1,9 +1,13 @@
+import { readFile } from 'node:fs/promises';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { CONTRACT_FORMAT_VERSION, type FlightSnapshot } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { createHelicopter } from './helicopter.js';
+import { loadApacheAsset } from './models/apache-asset.js';
+
+const bytes = () => readFile(new URL('../assets/models/apache.glb', import.meta.url));
 
 const snapshot: FlightSnapshot = {
   formatVersion: CONTRACT_FORMAT_VERSION,
@@ -17,10 +21,12 @@ const snapshot: FlightSnapshot = {
 };
 
 describe('helicopter view', () => {
-  it('updates the fixed presentation model without allocating per frame and releases it', () => {
+  it('updates the fixed presentation model without allocating per frame and releases it', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
-    const view = createHelicopter(scene);
+    scene.useRightHandedSystem = true;
+    const asset = await loadApacheAsset(scene, await bytes());
+    const view = createHelicopter(asset);
     try {
       const initialMeshCount = scene.meshes.length;
       const blurNames = ['main-rotor-blur', 'main-rotor-edge', 'main-rotor-sweep-0', 'tail-rotor-blur'];
@@ -56,18 +62,20 @@ describe('helicopter view', () => {
 
       view.dispose();
       expect(scene.meshes).toHaveLength(0);
-      expect(scene.materials).toHaveLength(0);
       expect(() => view.dispose()).not.toThrow();
     } finally {
+      asset.dispose();
       scene.dispose();
       engine.dispose();
     }
   });
 
-  it('keeps the Longbow silhouette inside its vertical allowance and preserves rotor scale', () => {
+  it('keeps the Longbow silhouette inside its vertical allowance and preserves rotor scale', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
-    const view = createHelicopter(scene);
+    scene.useRightHandedSystem = true;
+    const asset = await loadApacheAsset(scene, await bytes());
+    const view = createHelicopter(asset);
     try {
       const radar = scene.getMeshByName('longbow-radar-dome');
       const mainRotor = scene.getTransformNodeByName('main-rotor');
@@ -106,15 +114,18 @@ describe('helicopter view', () => {
       }
     } finally {
       view.dispose();
+      asset.dispose();
       scene.dispose();
       engine.dispose();
     }
   });
 
-  it('shows pronounced lateral drift and forward momentum without moving the authoritative root', () => {
+  it('shows pronounced lateral drift and forward momentum without moving the authoritative root', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
-    const view = createHelicopter(scene);
+    scene.useRightHandedSystem = true;
+    const asset = await loadApacheAsset(scene, await bytes());
+    const view = createHelicopter(asset);
     try {
       const attitude = scene.getTransformNodeByName('helicopter-attitude');
       expect(attitude).not.toBeNull();
@@ -140,16 +151,19 @@ describe('helicopter view', () => {
       expect(view.root.position.asArray()).toEqual([12, 9, 18]);
     } finally {
       view.dispose();
+      asset.dispose();
       scene.dispose();
       engine.dispose();
     }
   });
 
-  it('responds consistently across frame rates and explicitly resets same-tick presentation state', () => {
+  it('responds consistently across frame rates and explicitly resets same-tick presentation state', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
-    const sixtyFps = createHelicopter(scene);
-    const thirtyFps = createHelicopter(scene);
+    scene.useRightHandedSystem = true;
+    const asset = await loadApacheAsset(scene, await bytes());
+    const sixtyFps = createHelicopter(asset);
+    const thirtyFps = createHelicopter(asset);
     try {
       const drifting = {
         ...snapshot,
@@ -194,6 +208,7 @@ describe('helicopter view', () => {
     } finally {
       sixtyFps.dispose();
       thirtyFps.dispose();
+      asset.dispose();
       scene.dispose();
       engine.dispose();
     }

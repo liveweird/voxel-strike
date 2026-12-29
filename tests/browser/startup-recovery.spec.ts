@@ -18,6 +18,14 @@ const pages = [
     preserveSave: false,
   },
   {
+    name: 'flight range Apache model',
+    path: '/flight.html',
+    ready: '#flight-status',
+    text: 'In flight',
+    failure: 'apache',
+    preserveSave: false,
+  },
+  {
     name: 'performance range',
     path: '/benchmark.html',
     ready: '#status',
@@ -33,9 +41,10 @@ for (const target of pages) {
     let savedSortie: { removedVoxels: string; rockets: string; tick: string } | undefined;
     if (target.preserveSave) savedSortie = await createSavedSortie(page, target.path);
 
+    const assetRoute = target.failure === 'apache' ? /\/apache(?:-[^/]+)?\.glb$/ : '**/*.wasm';
     let blockedStartupAsset = false;
-    if (target.failure === 'wasm') {
-      await page.route('**/*.wasm', async (route) => {
+    if (target.failure !== 'webgl') {
+      await page.route(assetRoute, async (route) => {
         blockedStartupAsset = true;
         await route.abort('failed');
       });
@@ -62,13 +71,18 @@ for (const target of pages) {
     await expect(page.locator('.startup-failure h1')).toHaveText('Unable to start Voxel Strike');
     await expect(page.locator('.startup-failure button')).toBeFocused();
     await expect(page.locator('main')).toHaveJSProperty('inert', true);
-    if (target.failure === 'wasm') expect(blockedStartupAsset).toBe(true);
+    if (target.failure !== 'webgl') expect(blockedStartupAsset).toBe(true);
+    if (target.failure === 'apache') {
+      await expect(page.locator('#startup-failure-message')).toContainText(
+        'The Apache model could not load.',
+      );
+    }
     await page.keyboard.press('Escape');
     await expect(page.locator('.startup-failure')).toBeVisible();
 
     const expectedUrl = page.url();
-    if (target.failure === 'wasm') {
-      await page.unroute('**/*.wasm');
+    if (target.failure !== 'webgl') {
+      await page.unroute(assetRoute);
     } else {
       await page.evaluate(() => sessionStorage.setItem('voxel-strike-test-webgl-ready', '1'));
     }

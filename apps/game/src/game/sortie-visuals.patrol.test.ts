@@ -1,3 +1,4 @@
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
@@ -12,7 +13,7 @@ import {
 import { generateSortie } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
-import { createSortieVisuals } from './sortie-visuals';
+import { createTestSortieVisuals } from './sortie-model-test-helpers';
 
 describe('mobile scout presentation', () => {
   it.each([
@@ -30,7 +31,7 @@ describe('mobile scout presentation', () => {
     },
   ])(
     'uses the seed-selected miniature for $seed without changing scout lifecycle behavior',
-    ({ seed, expectedMesh, absentMesh, wheels }) => {
+    async ({ seed, expectedMesh, absentMesh, wheels }) => {
       const engine = new NullEngine();
       const scene = new Scene(engine);
       const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
@@ -39,7 +40,7 @@ describe('mobile scout presentation', () => {
       const scoutDefinition = generated.combat.threats?.find(({ patrol }) => patrol?.kind === 'scout-loop');
       if (!scoutDefinition) throw new Error('Generator 1.2 did not create its mobile scout');
       expect(scoutDefinition).toMatchObject({ id: 'patrol-scout', radius: 1.25, armor: 45 });
-      const visuals = createSortieVisuals(scene, shadows, generated);
+      const visuals = await createTestSortieVisuals(scene, shadows, generated);
 
       try {
         const movedPosition = {
@@ -61,7 +62,7 @@ describe('mobile scout presentation', () => {
         expect(signatureMesh).not.toBeNull();
         expect(scene.getMeshByName(absentMesh)).toBeNull();
         expect(shadows.getShadowMap()?.renderList).toContain(signatureMesh);
-        expect(hull?.material?.name).toBe('sortie-olive');
+        expect(hull?.material).toBeInstanceOf(PBRMaterial);
 
         visuals.update(createSnapshot(generated, movedPosition, 0), 1 / 60, 2);
         expect(hull?.material?.name).toBe('sortie-burned');
@@ -80,7 +81,7 @@ describe('mobile scout presentation', () => {
     },
   );
 
-  it('shares windup, damage feedback, destruction and disposal across turret and scout views', () => {
+  it('shares windup, damage feedback, destruction and disposal across turret and scout views', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
@@ -89,7 +90,7 @@ describe('mobile scout presentation', () => {
     const scout = generated.combat.threats?.find(({ patrol }) => patrol?.kind === 'scout-loop');
     const turret = generated.combat.threats?.find(({ patrol }) => patrol === undefined);
     if (!scout || !turret) throw new Error('Generator 1.2 did not create both hostile models');
-    const visuals = createSortieVisuals(scene, shadows, generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, generated);
     const target = generated.combat.flightSpawn.position;
 
     try {
@@ -164,13 +165,13 @@ describe('mobile scout presentation', () => {
       engine.dispose();
     }
   });
-  it('exposes the rendered rocket position for trail alignment and removes it on impact', () => {
+  it('exposes the rendered rocket position for trail alignment and removes it on impact', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
     const shadows = new ShadowGenerator(32, light);
     const generated = generateSortie(42, '1.2.0');
-    const visuals = createSortieVisuals(scene, shadows, generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, generated);
     const snapshot = createSnapshot(generated, { x: 30, y: 8, z: 30 }, 45);
     const rocket = {
       id: 'rocket-one',
@@ -227,7 +228,7 @@ describe('mobile scout presentation', () => {
     }
   });
 
-  it('creates, removes and restores a dynamic cargo cache from authoritative supply snapshots', () => {
+  it('creates, removes and restores a dynamic cargo cache from authoritative supply snapshots', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const light = new DirectionalLight('sun', new Vector3(0, -1, 0), scene);
@@ -251,7 +252,7 @@ describe('mobile scout presentation', () => {
         ],
       },
     };
-    const visuals = createSortieVisuals(scene, shadows, generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, generated);
     const snapshot = createSnapshot(generated, leader.position, leader.armor);
     const cargo = {
       id: 'supply-convoy-cargo',

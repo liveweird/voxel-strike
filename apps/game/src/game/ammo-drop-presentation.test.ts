@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { selectResourceAdvisory } from './resource-guidance.js';
 import type { SortiePresentation } from './sortie-replay.js';
 import { ammoDropAnnouncement, ammoDropHudText } from './sortie-hud.js';
-import { createSortieVisuals } from './sortie-visuals.js';
+import { createTestSortieVisuals } from './sortie-model-test-helpers';
 import { ammoDropMapCue } from './tactical-map.js';
 
 function drop(phase: AmmoDropSnapshot['phase'], phaseEndsAtTick: number | null = 160): AmmoDropSnapshot {
@@ -84,7 +84,7 @@ describe('ammo drop presentation cues', () => {
 });
 
 describe('ammo drop pooled world view', () => {
-  it('descends by authoritative tick, lands, hides, and reuses the same crate', () => {
+  it('descends by authoritative tick, lands, hides, and reuses the same crate', async () => {
     const landing = { x: 30, y: 2, z: 40 };
     const snapshot = {
       status: 'active',
@@ -140,7 +140,7 @@ describe('ammo drop pooled world view', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
-    const visuals = createSortieVisuals(scene, shadows, generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, generated);
     try {
       mutable.tick = 150;
       mutable.ammoDrop = {

@@ -4,6 +4,7 @@ import { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot } from '@voxel-strike/contracts';
 import type { ThreatDefinition } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
+import { loadTestGroundModel } from './sortie-model-test-helpers';
 import { createGroundThreatView } from './ground-threat-view';
 
 function fixture() {
@@ -33,7 +34,7 @@ function snapshot(definition: ThreatDefinition): ThreatSnapshot {
 }
 
 describe('authored ground threat presentation', () => {
-  it('moves an armored patrol, aligns its weapon, and settles the burned vehicle with borrowed materials intact', () => {
+  it('moves an armored patrol, aligns its weapon, and settles the burned vehicle with borrowed materials intact', async () => {
     const { engine, scene, materials } = fixture();
     const definition: ThreatDefinition = {
       id: 'armor',
@@ -52,7 +53,8 @@ describe('authored ground threat presentation', () => {
       },
     };
     let surface = 5;
-    const view = createGroundThreatView(scene, materials, definition, 't-72', () => surface);
+    const asset = await loadTestGroundModel(scene, 't-72');
+    const view = createGroundThreatView(scene, materials, definition, asset, () => surface);
     const root = scene.getTransformNodeByName('ground-armor-t-72-root')!;
     const swivel = scene.getTransformNodeByName('ground-armor-t-72-swivel')!;
     const beam = scene.getMeshByName('ground-aim-armor')!;
@@ -100,7 +102,7 @@ describe('authored ground threat presentation', () => {
     }
   });
 
-  it('initializes convoy heading and follows authoritative slope without changing combat state', () => {
+  it('initializes convoy heading and follows authoritative slope without changing combat state', async () => {
     const { engine, scene, materials } = fixture();
     const route = {
       id: 'road-route',
@@ -120,7 +122,8 @@ describe('authored ground threat presentation', () => {
       armor: 60,
       roadTravel: { routeId: route.id, initialDistance: 10 },
     };
-    const view = createGroundThreatView(scene, materials, definition, 'bmp-2', () => 5, route);
+    const asset = await loadTestGroundModel(scene, 'bmp-2');
+    const view = createGroundThreatView(scene, materials, definition, asset, () => 5, route);
     const root = scene.getTransformNodeByName('ground-convoy-bmp-2-root')!;
     try {
       expect(root.rotation.y).toBeCloseTo(Math.PI / 2);
@@ -145,7 +148,7 @@ describe('authored ground threat presentation', () => {
 
   it.each(['scud-b', 'bm-21-grad'] as const)(
     'presents a stationary passive %s objective and settles its wreck',
-    (equipment) => {
+    async (equipment) => {
       const { engine, scene, materials } = fixture();
       const definition: ThreatDefinition = {
         id: 'launcher',
@@ -156,7 +159,8 @@ describe('authored ground threat presentation', () => {
         groundFootprintRadius: 1.75,
       };
       let ground = 4;
-      const view = createGroundThreatView(scene, materials, definition, equipment, () => ground);
+      const asset = await loadTestGroundModel(scene, equipment);
+      const view = createGroundThreatView(scene, materials, definition, asset, () => ground);
       const state = snapshot(definition);
       try {
         const root = scene.getTransformNodeByName(`strategic-launcher-${equipment}-root`)!;
@@ -180,7 +184,7 @@ describe('authored ground threat presentation', () => {
     },
   );
 
-  it('aims a stationary infantry miniature with its actual launcher tip and restores a fallen wreck', () => {
+  it('aims a stationary infantry miniature with its actual launcher tip and restores a fallen wreck', async () => {
     const { engine, scene, materials } = fixture();
     const definition: ThreatDefinition = {
       id: 'soldier',
@@ -190,7 +194,8 @@ describe('authored ground threat presentation', () => {
       attackProfile: 'infantry',
       groundFootprintRadius: 0.4,
     };
-    const view = createGroundThreatView(scene, materials, definition, 'igla', () => 3);
+    const asset = await loadTestGroundModel(scene, 'igla');
+    const view = createGroundThreatView(scene, materials, definition, asset, () => 3);
     const state = snapshot(definition);
     try {
       state.aimingAt = { x: 8, y: 9, z: 5 };
@@ -204,7 +209,7 @@ describe('authored ground threat presentation', () => {
       expect(muzzle.x).toBeCloseTo(launcher.getBoundingInfo().boundingBox.maximumWorld.x);
       state.armor = 0;
       view.dispose();
-      const restored = createGroundThreatView(scene, materials, definition, 'igla', () => 3);
+      const restored = createGroundThreatView(scene, materials, definition, asset, () => 3);
       try {
         restored.update(state, 0, 0);
         expect(scene.getMeshByName('ground-windup-soldier')?.isEnabled()).toBe(false);
@@ -220,7 +225,7 @@ describe('authored ground threat presentation', () => {
     }
   });
 
-  it('aims a compact mortar team from the tube muzzle and restores its burned position', () => {
+  it('aims a compact mortar team from the tube muzzle and restores its burned position', async () => {
     const { engine, scene, materials } = fixture();
     const definition: ThreatDefinition = {
       id: 'mortar-crew',
@@ -230,7 +235,8 @@ describe('authored ground threat presentation', () => {
       attackProfile: 'infantry',
       groundFootprintRadius: 0.55,
     };
-    const view = createGroundThreatView(scene, materials, definition, 'mortar-team', () => 3);
+    const asset = await loadTestGroundModel(scene, 'mortar-team');
+    const view = createGroundThreatView(scene, materials, definition, asset, () => 3);
     const state = snapshot(definition);
     try {
       state.aimingAt = { x: 6, y: 3, z: 18 };

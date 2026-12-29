@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { replaySignature } from './replay-signature.test-helper.js';
 import { flyReferenceSortie } from './sortie-balance-pilot.js';
 import { createLatestSortieRuntime, restoreSortie, type SortieRuntime } from './sortie-replay.js';
-import { createSortieVisuals } from './sortie-visuals.js';
+import { createTestSortieVisuals } from './sortie-model-test-helpers';
 
 const REFERENCE_SEED = 41;
 const SAVED_AT = '2026-12-27T18:00:00Z';
@@ -48,7 +48,7 @@ function approachWithoutFiring(runtime: SortieRuntime): SortieCommand {
 }
 
 describe('seeded timed defense', () => {
-  it('restores a moving wave exactly and secures the relay through extraction', () => {
+  it('restores a moving wave exactly and secures the relay through extraction', async () => {
     const original = createLatestSortieRuntime(
       REFERENCE_SEED,
       'veteran',
@@ -132,7 +132,7 @@ describe('seeded timed defense', () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
-    const visuals = createSortieVisuals(scene, shadows, restored.generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, restored.generated);
     try {
       const raiderViews = [...waveIds].map((id) => scene.getTransformNodeByName(id)!);
       visuals.update(deployment, 0, 0);

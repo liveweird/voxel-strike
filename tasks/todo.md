@@ -431,6 +431,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Load the Ka-50 GLB in its seeded sorties. Verify the two counter-rotating pivots, both rotor blur meshes, muzzle alignment and damage presentation. Confirm combat, an exact wreck reload and isolation of the Ka-50 request.
   - Two pinned exports reproduced all five tracked GLBs byte-for-byte, including the 89,436-byte Ka-50. Chromium verified that seed 8 requested only the Ka-50 and restored its destroyed aircraft at the exact saved position. Blender 4.0.2 repainted both the Havoc and Ka-50 while preserving their rig names, and the runtime rig tests passed against those edited files.
 
+- [x] **6.65 GLB-only aircraft, ground actors and mission props (VS-046)**
+  - Load the remaining ground equipment and infantry from editable GLBs. Include legacy turrets and scouts, defense models and supply and pickup models. Require valid GLBs in flight training, sortie deployment and save restoration.
+  - Two pinned exports reproduced all 26 assets byte for byte. Rig and presentation checks cover weapon pivots, shadows, wrecks, dynamic supply and defense actors, and legacy replays. Chromium verified aircraft asset selection, UAZ rendering, Osa template reuse on restart, and recovery from corrupt or unavailable GLBs. [Model inventory and authoring workflow](../docs/assets.md#editing-models-in-blender).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

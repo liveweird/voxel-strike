@@ -26,6 +26,7 @@ import {
 } from '@voxel-strike/simulation';
 import { sweepVoxelBox } from '@voxel-strike/voxels';
 import { ChunkRenderer } from '../chunk-renderer';
+import { ModelLoadError } from '../model-load-error';
 import { VoxelWorld } from '../voxel-world';
 import { FlightControls, isFormControlTarget } from './controls';
 import { connectControllerCalibration } from './controller-preferences';
@@ -93,9 +94,10 @@ const engine = new Engine(canvas, true, {
 });
 const scene = new Scene(engine);
 configureDesertScene(scene);
-const apacheAssetReady = loadApacheAsset(scene).catch((error: unknown) => {
-  console.warn('Using the procedural Apache because its GLB could not load.', error);
-  return undefined;
+const apacheAsset = await loadApacheAsset(scene).catch((error: unknown) => {
+  scene.dispose();
+  engine.dispose();
+  throw new ModelLoadError('Apache', error);
 });
 
 const world = new VoxelWorld('prototype');
@@ -126,8 +128,7 @@ const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator,
 });
 chunkRenderer.rebuildAll(world);
 
-const apacheAsset = await apacheAssetReady;
-const helicopter = createHelicopter(scene, apacheAsset);
+const helicopter = createHelicopter(apacheAsset);
 for (const mesh of helicopter.shadowMeshes) shadowGenerator.addShadowCaster(mesh, false);
 const pickupMarker = createPickupMarker(scene, pickupPosition.x, pickupSurface, pickupPosition.z);
 
@@ -480,7 +481,7 @@ function dispose(): void {
   controls.dispose();
   engine.stopRenderLoop();
   helicopter.dispose();
-  apacheAsset?.dispose();
+  apacheAsset.dispose();
   chunkRenderer.dispose();
   ambientOcclusion.dispose();
   scene.dispose();

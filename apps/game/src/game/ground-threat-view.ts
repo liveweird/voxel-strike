@@ -4,25 +4,15 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
-import type { GroundEquipmentId } from '@voxel-strike/generation';
 import {
   roadConvoyDirectionAtDistance,
   type RoadConvoyRouteDefinition,
   type ThreatDefinition,
 } from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
-import {
-  createGroundEquipment,
-  type GroundEquipmentMaterials,
-  type GroundEquipmentModel,
-} from './models/ground-equipment';
-import { createScoutVehicle } from './models/scout-vehicles';
-import { createShoulderFiredSoldier } from './models/shoulder-fired-soldier';
-import { createMortarTeam } from './models/mortar-team';
-import { createStrategicEquipment } from './models/strategic-equipment';
-import type { UazAsset } from './models/uaz-asset';
+import type { GroundModelAsset } from './models/ground-model-asset';
 
-interface GroundThreatMaterials extends GroundEquipmentMaterials {
+interface GroundThreatMaterials {
   readonly burned: Material;
   readonly hostile: Material;
   readonly hostileBeam: Material;
@@ -39,80 +29,17 @@ export interface GroundThreatView {
   dispose(): void;
 }
 
-function createAuthoredEquipment(
-  scene: Scene,
-  materials: GroundEquipmentMaterials,
-  id: string,
-  variant: GroundEquipmentId,
-  uazAsset?: UazAsset,
-): GroundEquipmentModel<GroundEquipmentId> {
-  if (variant === 'uaz-469' || variant === 'btr-80') {
-    const model = createScoutVehicle(scene, materials, id, variant, uazAsset);
-    return {
-      variant,
-      root: model.root,
-      swivel: model.swivel,
-      weaponAnchors: [model.weaponAnchor],
-      primaryWeaponAnchor: model.weaponAnchor,
-      recolorableParts: model.armoredParts,
-      opaqueShadowMeshes: model.opaqueShadowMeshes,
-      dispose: () => {
-        if (!model.root.isDisposed()) model.root.dispose(false);
-      },
-    };
-  }
-  if (variant === 'igla' || variant === 'strela') {
-    const model = createShoulderFiredSoldier(scene, materials, id, variant);
-    return {
-      variant,
-      root: model.root,
-      swivel: model.root,
-      weaponAnchors: [model.weaponAnchor],
-      primaryWeaponAnchor: model.weaponAnchor,
-      recolorableParts: model.armoredParts,
-      opaqueShadowMeshes: model.opaqueShadowMeshes,
-      dispose: () => {
-        if (!model.root.isDisposed()) model.root.dispose(false);
-      },
-    };
-  }
-  if (variant === 'mortar-team') {
-    const model = createMortarTeam(scene, materials, id);
-    return {
-      variant,
-      root: model.root,
-      swivel: model.root,
-      weaponAnchors: [model.weaponAnchor],
-      primaryWeaponAnchor: model.weaponAnchor,
-      recolorableParts: model.recolorableParts,
-      opaqueShadowMeshes: model.opaqueShadowMeshes,
-      dispose: model.dispose,
-    };
-  }
-  if (
-    variant === '9k33-osa' ||
-    variant === '9k37-buk' ||
-    variant === 's-300ps' ||
-    variant === 'scud-b' ||
-    variant === 'bm-21-grad'
-  ) {
-    return createStrategicEquipment(scene, materials, id, variant);
-  }
-  return createGroundEquipment(scene, materials, id, variant);
-}
-
 /** Ground equipment consumes authoritative position and attack state; derived weapon pose is visual. */
 export function createGroundThreatView(
   scene: Scene,
   materials: GroundThreatMaterials,
   definition: ThreatDefinition,
-  equipment: GroundEquipmentId,
+  asset: GroundModelAsset,
   surfaceHeight: (x: number, z: number) => number | undefined,
   roadRoute?: Readonly<RoadConvoyRouteDefinition>,
-  uazAsset?: UazAsset,
 ): GroundThreatView {
-  const model = createAuthoredEquipment(scene, materials, definition.id, equipment, uazAsset);
-  const { root, swivel, primaryWeaponAnchor } = model;
+  const model = asset.instantiate(definition.id);
+  const { root, swivel, weaponAnchor } = model;
   const { radius, position } = definition;
   root.position.set(position.x, position.y - radius, position.z);
   const waypoint = definition.patrol?.waypoints[1];
@@ -126,7 +53,7 @@ export function createGroundThreatView(
   beam.isPickable = false;
   beam.setEnabled(false);
   const coil = CreateSphere(`ground-windup-${definition.id}`, { diameter: 0.27, segments: 6 }, scene);
-  coil.parent = primaryWeaponAnchor;
+  coil.parent = weaponAnchor;
   coil.material = materials.hostile;
   coil.isPickable = false;
   coil.setEnabled(false);
@@ -151,9 +78,9 @@ export function createGroundThreatView(
       if (disposed) return { ...authoritativeCenter };
       root.computeWorldMatrix(true);
       swivel.computeWorldMatrix(true);
-      primaryWeaponAnchor.computeWorldMatrix(true);
+      weaponAnchor.computeWorldMatrix(true);
       const ground = root.getAbsolutePosition();
-      const muzzle = primaryWeaponAnchor.getAbsolutePosition();
+      const muzzle = weaponAnchor.getAbsolutePosition();
       return {
         x: authoritativeCenter.x + muzzle.x - ground.x,
         y: authoritativeCenter.y + muzzle.y - (ground.y + radius),
@@ -189,8 +116,8 @@ export function createGroundThreatView(
       if (target && windingUp) {
         const heading = Math.atan2(target.x - root.position.x, target.z - root.position.z);
         swivel.rotation.y = swivel === root ? heading : heading - root.rotation.y;
-        primaryWeaponAnchor.computeWorldMatrix(true);
-        setSegment(beam, primaryWeaponAnchor.getAbsolutePosition(), target);
+        weaponAnchor.computeWorldMatrix(true);
+        setSegment(beam, weaponAnchor.getAbsolutePosition(), target);
       }
       beam.setEnabled(windingUp);
       coil.setEnabled(windingUp || damageFlash > 0);
@@ -201,7 +128,7 @@ export function createGroundThreatView(
       if (disposed) return;
       disposed = true;
       beam.dispose();
-      model.dispose();
+      root.dispose(false);
     },
   };
 }

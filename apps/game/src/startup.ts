@@ -1,4 +1,5 @@
 import './startup.css';
+import { ModelLoadError } from './model-load-error';
 
 type StartupEntry = 'sortie' | 'flight' | 'benchmark';
 
@@ -53,6 +54,10 @@ function showStartupFailure(error: unknown): void {
       <button type="button">Reload</button>
     </div>
   `;
+  if (error instanceof ModelLoadError) {
+    dialog.querySelector('#startup-failure-message')!.textContent =
+      `${error.message} Check that the game assets are available on the local server, then reload.`;
+  }
   dialog.querySelector('button')?.addEventListener('click', () => location.reload());
   dialog.addEventListener('cancel', (event) => event.preventDefault());
   document.body.append(dialog);

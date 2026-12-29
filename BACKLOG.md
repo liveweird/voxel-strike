@@ -49,7 +49,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-043 | Monitoring | Personnel rescue and equipment salvage scenarios | v0.61 adds POW rescue, pilot evacuation and crash-site black-box recovery in Expanded Desert Fine. All 51 reference sorties extracted and Chromium verified pickup and reload. Revisit risk to personnel or equipment after playtesting recovery pacing. [Evidence](docs/performance-results/2026-12-27-v061-recovery/README.md). |
 | VS-044 | Completed | Photo and area reconnaissance | Expanded Desert Fine can assign a photograph or three area observations. Stable, unobstructed aim earns progress, and saves restore unfinished captures. [Evidence](docs/performance-results/2026-12-27-v062-reconnaissance/README.md). |
 | VS-045 | Completed | Timed defense and enemy waves | Expanded Desert Fine can assign a 30-second hold of Allied Relay Cedar against three two-raider waves. Verified expiry precedence, exact mid-wave replay and bounded actor and frame work. [Evidence](docs/performance-results/2026-12-27-v063-defense/README.md). |
-| VS-046 | Completed | Expand the Blender model workflow | The UAZ, Apache, Mi-24 Hind, Mi-28 Havoc and Ka-50 load as GLB. Each enemy model downloads only when that aircraft appears and the scene retains the template across restarts. [Asset workflow](docs/assets.md#editing-models-in-blender). |
+| VS-046 | Completed | Expand the Blender model workflow | All 26 standalone model assets load as GLB, including the complete aircraft and ground equipment rosters, legacy actors and mission props. The scene loads the selected sortie's assets and retains templates across restarts. [Asset workflow](docs/assets.md#editing-models-in-blender). |
 
 ## Next active work
 

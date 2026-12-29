@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { airfieldHudCue } from './sortie-hud.js';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay.js';
 import { latestSortieDescriptor } from './sortie-rules.js';
-import { createSortieVisuals } from './sortie-visuals.js';
+import { createTestSortieVisuals } from './sortie-model-test-helpers';
 import { airfieldMapCue } from './tactical-map.js';
 import { airfieldMarkerCue } from './target-indicators.js';
 
@@ -30,7 +30,7 @@ function response(
   };
 }
 
-function createAircraftPresentation() {
+async function createAircraftPresentation() {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
@@ -40,7 +40,7 @@ function createAircraftPresentation() {
   const snapshot = structuredClone(runtime.snapshot);
   const aircraft = snapshot.combat.threats.find(({ id }) => id === 'helicopter-patrol');
   if (!aircraft) throw new Error('Expected generated airfield response aircraft');
-  const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+  const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
   const root = scene.getTransformNodeByName('enemy-helicopter-patrol-root');
   if (!root) throw new Error('Expected airfield aircraft root');
   return {
@@ -100,8 +100,8 @@ describe('airfield response cues', () => {
 });
 
 describe('airfield response aircraft presentation', () => {
-  it('holds parked rotors, spools during warning, takes off, and settles a grounded wreck immediately', () => {
-    const presentation = createAircraftPresentation();
+  it('holds parked rotors, spools during warning, takes off, and settles a grounded wreck immediately', async () => {
+    const presentation = await createAircraftPresentation();
     const { aircraft, root, runtime, scene, snapshot, visuals } = presentation;
 
     try {
@@ -147,8 +147,8 @@ describe('airfield response aircraft presentation', () => {
     ['during active flight', 7],
   ])(
     'keeps ordinary crash animation for a response aircraft destroyed %s',
-    (_label, altitude) => {
-      const presentation = createAircraftPresentation();
+    async (_label, altitude) => {
+      const presentation = await createAircraftPresentation();
       const { aircraft, root, runtime, snapshot, visuals } = presentation;
       try {
         const ground = runtime.terrain.surfaceHeight(aircraft.position.x, aircraft.position.z) ?? 0;
@@ -171,8 +171,8 @@ describe('airfield response aircraft presentation', () => {
     30_000,
   );
 
-  it('restores a previously lifted destroyed response aircraft as an already settled wreck', () => {
-    const presentation = createAircraftPresentation();
+  it('restores a previously lifted destroyed response aircraft as an already settled wreck', async () => {
+    const presentation = await createAircraftPresentation();
     const { aircraft, root, runtime, snapshot, visuals } = presentation;
     try {
       const ground = runtime.terrain.surfaceHeight(aircraft.position.x, aircraft.position.z) ?? 0;

@@ -8,6 +8,7 @@ import { CONTRACT_FORMAT_VERSION, type FlightSnapshot } from '@voxel-strike/cont
 import { describe, expect, it } from 'vitest';
 
 import { createHelicopter } from '../helicopter.js';
+import { createApacheModel } from './apache.js';
 import { loadApacheAsset } from './apache-asset.js';
 
 const bytes = () => readFile(new URL('../../assets/models/apache.glb', import.meta.url));
@@ -31,9 +32,12 @@ describe('Apache GLB', () => {
     source.useRightHandedSystem = true;
     imported.useRightHandedSystem = true;
     try {
-      const originalView = createHelicopter(source);
+      const originalView = createHelicopter({
+        instantiate: () => createApacheModel(source),
+        dispose: () => undefined,
+      });
       const asset = await loadApacheAsset(imported, await bytes());
-      const glbView = createHelicopter(imported, asset);
+      const glbView = createHelicopter(asset);
       expect(glbView.shadowMeshes.map(({ name }) => name).sort()).toEqual(
         originalView.shadowMeshes.map(({ name }) => name).sort(),
       );
@@ -91,7 +95,7 @@ describe('Apache GLB', () => {
       expect(bounds(imported).maximumWorld.equalsWithEpsilon(bounds(source).maximumWorld, 1e-4)).toBe(true);
       glbView.dispose();
       expect(imported.meshes).toHaveLength(0);
-      const replacement = createHelicopter(imported, asset);
+      const replacement = createHelicopter(asset);
       expect(replacement.shadowMeshes).toHaveLength(originalView.shadowMeshes.length);
       replacement.dispose();
       originalView.dispose();

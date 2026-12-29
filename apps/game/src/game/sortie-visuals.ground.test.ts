@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { createCombatEffects } from './combat-effects';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay';
 import { latestSortieDescriptor } from './sortie-rules';
-import { createSortieVisuals } from './sortie-visuals';
+import { createTestSortieVisuals } from './sortie-model-test-helpers';
 
 describe('authored ground equipment in sortie visuals', () => {
-  it('presents every typed hostile projectile distinctly and removes stale views on reset', () => {
+  it('presents every typed hostile projectile distinctly and removes stale views on reset', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
@@ -42,7 +42,7 @@ describe('authored ground equipment in sortie visuals', () => {
         })),
       },
     };
-    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
     try {
       visuals.update(state, 0, 1);
       expect(scene.getMeshByName('enemy-round-typed-machine-gun')?.material?.name).toBe('sortie-machine-gun');
@@ -75,7 +75,7 @@ describe('authored ground equipment in sortie visuals', () => {
     [67, '9k33-osa', 'launcher-tip'],
     [16, '9k37-buk', 'launcher-tip'],
     [10, 's-300ps', 'canister-tip--0.42--0.3'],
-  ] as const)('starts %s %s missile graphics at its model anchor', (seed, equipment, anchorName) => {
+  ] as const)('starts %s %s missile graphics at its model anchor', async (seed, equipment, anchorName) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
@@ -87,7 +87,7 @@ describe('authored ground equipment in sortie visuals', () => {
     const [id] = entry;
     const state = structuredClone(runtime.snapshot);
     const threat = state.combat.threats.find(({ id: actorId }) => actorId === id)!;
-    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
     const effects = createCombatEffects(scene, (x, z) => runtime.terrain.surfaceHeight(x, z));
     try {
       threat.aimingAt = { ...state.combat.flight.position };
@@ -149,7 +149,7 @@ describe('authored ground equipment in sortie visuals', () => {
     }
   });
 
-  it('uses the seed-authored infantry model and muzzle-aligned missile presentation without changing the authoritative event', () => {
+  it('uses the seed-authored infantry model and muzzle-aligned missile presentation without changing the authoritative event', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
@@ -158,7 +158,7 @@ describe('authored ground equipment in sortie visuals', () => {
     const id = 'turret-south';
     expect(runtime.generated.equipment?.[id]).toBe('igla');
     const soldier = state.combat.threats.find(({ id: actorId }) => actorId === id)!;
-    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
     const effects = createCombatEffects(scene, (x, z) => runtime.terrain.surfaceHeight(x, z));
     try {
       soldier.aimingAt = { ...state.combat.flight.position };
@@ -232,7 +232,7 @@ describe('authored ground equipment in sortie visuals', () => {
       expect(scene.getMeshByName(`missile-soldier-torso-${id}`)?.material?.name).toBe('sortie-burned');
       visuals.dispose();
       expect(modelRoot.isDisposed()).toBe(true);
-      const restored = createSortieVisuals(scene, shadows, runtime.generated);
+      const restored = await createTestSortieVisuals(scene, shadows, runtime.generated);
       try {
         restored.update(state, 0, 0);
         expect(scene.getTransformNodeByName(`projectile-${roundId}`)?.position.asArray()).toEqual([

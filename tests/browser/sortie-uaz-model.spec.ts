@@ -46,3 +46,26 @@ test('loads the UAZ GLB and renders the scout in an ordinary sortie', async ({ p
   await expect(scout).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('uaz-glb-in-sortie.png') });
 });
+
+test('loads the Osa GLB for its seeded sortie and reuses the template on restart', async ({ page }) => {
+  test.setTimeout(90_000);
+  const isOsa = (url: string) => /\/9k33-osa(?:-[^/]+)?\.glb$/.test(new URL(url).pathname);
+  let requests = 0;
+  page.on('request', (request) => {
+    if (isOsa(request.url())) requests += 1;
+  });
+  const modelResponse = page.waitForResponse((response) => isOsa(response.url()));
+  await page.goto('/?seed=67&difficulty=relaxed&generator=1.12.0');
+  await expect(page.locator('html')).toHaveAttribute('data-startup', 'ready', { timeout: 60_000 });
+  const response = await modelResponse;
+  expect(response.ok()).toBe(true);
+  expect((await response.body()).toString('ascii', 0, 4)).toBe('glTF');
+  const marker = page.locator('.target-indicator[data-equipment="9k33-osa"]');
+  await expect(marker).toHaveCount(1);
+  const deployedMarker = await marker.elementHandle();
+
+  await page.getByRole('button', { name: 'Restart', exact: true }).click();
+  await expect.poll(() => deployedMarker.evaluate((element) => element.isConnected)).toBe(false);
+  await expect(marker).toHaveCount(1);
+  expect(requests).toBe(1);
+});

@@ -7,19 +7,19 @@ import { CONTRACT_FORMAT_VERSION, type SortieEvent } from '@voxel-strike/contrac
 import { describe, expect, it } from 'vitest';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay';
 import { latestSortieDescriptor } from './sortie-rules';
-import { createSortieVisuals } from './sortie-visuals';
+import { createTestSortieVisuals } from './sortie-model-test-helpers';
 
 const ID = 'helicopter-patrol';
 
 describe('aerial sortie presentation', () => {
-  it('uses snapshot altitude, follows pose and weapon attachment, then settles the crash independently of the authoritative actor', () => {
+  it('uses snapshot altitude, follows pose and weapon attachment, then settles the crash independently of the authoritative actor', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
     const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(42, 'relaxed', '1.8.0'));
     const snapshot = structuredClone(runtime.snapshot);
     const threat = snapshot.combat.threats.find(({ id }) => id === ID)!;
-    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
     try {
       visuals.update(snapshot, 0, 0);
       const root = scene.getTransformNodeByName(`enemy-${ID}-root`)!;
@@ -77,7 +77,7 @@ describe('aerial sortie presentation', () => {
       expect(root.isDisposed()).toBe(true);
       expect(shadows.getShadowMap()?.renderList).not.toContain(body);
 
-      const restored = createSortieVisuals(scene, shadows, runtime.generated);
+      const restored = await createTestSortieVisuals(scene, shadows, runtime.generated);
       try {
         restored.update(snapshot, 0, 0);
         expect(restored.aerialWreckPositions.get(ID)?.y).toBeCloseTo(settledHeight);
@@ -91,14 +91,14 @@ describe('aerial sortie presentation', () => {
     }
   }, 30_000);
 
-  it('aligns aerial fire presentation with the rendered muzzle while preserving authoritative state', () => {
+  it('aligns aerial fire presentation with the rendered muzzle while preserving authoritative state', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
     const runtime = createSortieRuntimeFromDescriptor(latestSortieDescriptor(42, 'relaxed', '1.8.0'));
     const snapshot = structuredClone(runtime.snapshot);
     const threat = snapshot.combat.threats.find(({ id }) => id === ID)!;
-    const visuals = createSortieVisuals(scene, shadows, runtime.generated);
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
 
     try {
       visuals.update(snapshot, 0, 0);
@@ -174,7 +174,7 @@ describe('aerial sortie presentation', () => {
       visuals.dispose();
       expect(projectile.isDisposed()).toBe(true);
 
-      const restored = createSortieVisuals(scene, shadows, runtime.generated);
+      const restored = await createTestSortieVisuals(scene, shadows, runtime.generated);
       try {
         restored.update(snapshot, 1 / 60, 0);
         expect(scene.getTransformNodeByName('projectile-round-visible')?.position.asArray()).toEqual([

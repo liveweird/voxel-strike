@@ -13,19 +13,19 @@ import { GLTF2Export, type IExportOptions } from '@babylonjs/serializers/glTF/2.
 
 import { createApacheModel } from '../src/game/models/apache.js';
 import { createEnemyHelicopterModel } from '../src/game/models/enemy-helicopters.js';
+import { createGroundEquipment, type GroundEquipmentModel } from '../src/game/models/ground-equipment.js';
+import { createMortarTeam } from '../src/game/models/mortar-team.js';
 import { createScoutVehicle } from '../src/game/models/scout-vehicles.js';
+import { createShoulderFiredSoldier } from '../src/game/models/shoulder-fired-soldier.js';
+import { createStrategicEquipment } from '../src/game/models/strategic-equipment.js';
+import { exportSortieModels } from './export-sortie-models.js';
 
 const outputDirectory = resolve(process.argv[2] ?? '../../artifacts/model-exports');
 await mkdir(outputDirectory, { recursive: true });
 const aircraftOptions = { removeNoopRootNodes: false };
 
 await exportModel('uaz-469', (scene) => {
-  const materials = {
-    olive: paint(scene, 'olive', Color3.FromHexString('#596244')),
-    sand: paint(scene, 'sand', Color3.FromHexString('#b69b65')),
-    dark: paint(scene, 'dark', Color3.FromHexString('#282c28')),
-  };
-  const scout = createScoutVehicle(scene, materials, 'uaz-469', 'uaz-469');
+  const scout = createScoutVehicle(scene, groundPaint(scene), 'uaz-469', 'uaz-469');
   const windupAnchor = new TransformNode('scout-windup-anchor-uaz-469', scene);
   windupAnchor.parent = scout.swivel;
   windupAnchor.position.copyFrom(scout.windupPosition);
@@ -49,6 +49,81 @@ for (const variant of ['mi-24', 'mi-28', 'ka-50'] as const) {
     },
     aircraftOptions,
   );
+}
+
+await exportGroundModel('btr-80', (scene, materials) => {
+  const scout = createScoutVehicle(scene, materials, 'model', 'btr-80');
+  const windup = new TransformNode('ground-windup', scene);
+  windup.parent = scout.swivel;
+  windup.position.copyFrom(scout.windupPosition);
+  return {
+    root: scout.root,
+    swivel: scout.swivel,
+    primaryWeaponAnchor: scout.weaponAnchor,
+    recolorableParts: scout.armoredParts,
+  };
+});
+for (const variant of ['igla', 'strela'] as const) {
+  await exportGroundModel(variant, (scene, materials) => {
+    const soldier = createShoulderFiredSoldier(scene, materials, 'model', variant);
+    return {
+      root: soldier.root,
+      swivel: soldier.root,
+      primaryWeaponAnchor: soldier.weaponAnchor,
+      recolorableParts: soldier.armoredParts,
+    };
+  });
+}
+await exportGroundModel('mortar-team', (scene, materials) => {
+  const team = createMortarTeam(scene, materials, 'model');
+  return {
+    root: team.root,
+    swivel: team.root,
+    primaryWeaponAnchor: team.weaponAnchor,
+    recolorableParts: team.recolorableParts,
+  };
+});
+for (const variant of ['bmp-2', 't-72', 't-80', 'zsu-23-4', '2k22-tunguska-m'] as const) {
+  await exportGroundModel(variant, (scene, materials) =>
+    createGroundEquipment(scene, materials, 'model', variant),
+  );
+}
+for (const variant of ['9k33-osa', '9k37-buk', 's-300ps', 'scud-b', 'bm-21-grad'] as const) {
+  await exportGroundModel(variant, (scene, materials) =>
+    createStrategicEquipment(scene, materials, 'model', variant),
+  );
+}
+await exportSortieModels(exportModel);
+
+type GroundExportRig = Pick<
+  GroundEquipmentModel,
+  'root' | 'swivel' | 'primaryWeaponAnchor' | 'recolorableParts'
+>;
+
+async function exportGroundModel(
+  name: string,
+  create: (scene: Scene, materials: ReturnType<typeof groundPaint>) => GroundExportRig,
+): Promise<void> {
+  await exportModel(
+    name,
+    (scene) => {
+      scene.useRightHandedSystem = true;
+      const { root, swivel, primaryWeaponAnchor, recolorableParts } = create(scene, groundPaint(scene));
+      root.name += ':ground-root';
+      if (swivel !== root) swivel.name += ':ground-swivel';
+      primaryWeaponAnchor.name += ':ground-muzzle';
+      for (const part of recolorableParts) part.name = `wreck-${part.name}`;
+    },
+    { removeNoopRootNodes: false },
+  );
+}
+
+function groundPaint(scene: Scene) {
+  return {
+    olive: paint(scene, 'olive', Color3.FromHexString('#596244')),
+    sand: paint(scene, 'sand', Color3.FromHexString('#b69b65')),
+    dark: paint(scene, 'dark', Color3.FromHexString('#282c28')),
+  };
 }
 
 function convertAircraftMaterials(scene: Scene): void {

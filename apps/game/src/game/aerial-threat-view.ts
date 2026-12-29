@@ -6,7 +6,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import type { AirfieldResponseSnapshot, ThreatDefinition } from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
-import { createEnemyHelicopterModel, type EnemyHelicopterVariant } from './models/enemy-helicopters';
+import type { EnemyHelicopterVariant } from './models/enemy-helicopters';
 import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
 
 const CRASH_SECONDS = 1.3;
@@ -52,13 +52,13 @@ export function createAerialThreatView(
   threat: ThreatDefinition,
   seed: number,
   surfaceHeight: (x: number, z: number) => number | undefined,
-  asset?: EnemyHelicopterAsset,
+  asset: EnemyHelicopterAsset,
 ): AerialThreatView {
   const variant = enemyHelicopterVariant(seed);
-  const model =
-    asset?.variant === variant
-      ? asset.instantiate(threat.id)
-      : createEnemyHelicopterModel(scene, threat.id, variant);
+  if (asset.variant !== variant) {
+    throw new Error(`The airborne threat ${threat.id} requires the ${variant} GLB.`);
+  }
+  const model = asset.instantiate(threat.id);
   const { root, body, weaponAnchor } = model;
   root.position.set(threat.position.x, threat.position.y, threat.position.z);
   const destination = threat.aerial?.waypoints[1];

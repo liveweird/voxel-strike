@@ -26,7 +26,7 @@ test('loads only the deployed aircraft and reuses its template when returning to
   });
   try {
     await page.getByRole('button', { name: 'Deploy', exact: true }).click();
-    await expect(page.locator('#loading')).toHaveText('Loading helicopter model…');
+    await expect(page.locator('#loading')).toHaveText('Loading sortie models…');
     await expect(page.locator('#seed-form')).toHaveJSProperty('inert', true);
     await expect.poll(() => requests.length).toBe(1);
     await page.evaluate(() => {
@@ -66,22 +66,26 @@ test('loads only the deployed aircraft and reuses its template when returning to
   expect(requests).toEqual(['mi-24', 'mi-28']);
 });
 
-test('keeps the sortie playable when the Hind GLB is invalid', async ({ page }) => {
+test('keeps the active sortie when a required GLB is invalid and retries deployment', async ({ page }) => {
   test.setTimeout(90_000);
-  const fallback = page.waitForEvent('console', {
-    predicate: (message) => message.type() === 'warning' && message.text().includes('procedural Mi-24 Hind'),
-    timeout: 60_000,
-  });
-  await page.route(hindGlb, (route) => route.fulfill({ contentType: 'model/gltf-binary', body: 'invalid' }));
-  await page.goto('/?seed=42&difficulty=relaxed&generator=1.8.0&rules=1.5.0');
-  await fallback;
+  await page.goto('/?seed=42&difficulty=relaxed&generator=1.6.0&rules=1.4.0');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
-  await expect(page.locator('.target-indicator[title="Mi-24 Hind"]')).toHaveAttribute(
-    'data-threat-kind',
-    'helicopter',
-  );
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
-  await expect(page.locator('#pause-dialog')).toBeVisible();
+  await expect(page.locator('#air-key')).toBeHidden();
+  const originalUrl = page.url();
+  const deploy = page.getByRole('button', { name: 'Deploy', exact: true });
+  const aircraft = page.locator('.target-indicator[title="Mi-24 Hind"]');
+  await page.route(hindGlb, (route) => route.fulfill({ contentType: 'model/gltf-binary', body: 'invalid' }));
+
+  await deploy.click();
+  await expect(page.locator('#save-error')).toHaveText('The Mi-24 Hind model could not load.');
+  await expect(page.locator('#loading')).toBeHidden();
+  await expect(aircraft).toHaveCount(0);
+  expect(page.url()).toBe(originalUrl);
+
+  await page.unroute(hindGlb);
+  await deploy.click();
+  await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter', { timeout: 60_000 });
+  await expect(page.locator('#save-error')).toBeHidden();
 });
 
 for (const [seed, generator, title, asset] of [

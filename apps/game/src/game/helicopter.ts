@@ -1,10 +1,8 @@
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
-import type { Scene } from '@babylonjs/core/scene.js';
 import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 
-import { createApacheModel } from './models/apache.js';
 import type { ApacheAsset } from './models/apache-asset.js';
 
 const MAX_BANK_RADIANS = 0.3;
@@ -26,8 +24,8 @@ export interface HelicopterView {
  * Creates the player's miniature Apache. The model faces +Z at yaw zero;
  * its under-nose turret follows the snapshot's independent aim heading.
  */
-export function createHelicopter(scene: Scene, asset?: ApacheAsset): HelicopterView {
-  const model = asset?.instantiate() ?? createApacheModel(scene);
+export function createHelicopter(asset: ApacheAsset): HelicopterView {
+  const model = asset.instantiate();
   const { root, attitude, mainRotor, tailRotor, turret, cannonMuzzle, missileLaunch } = model;
   const muzzleInTurret = positionInPivot(cannonMuzzle, turret);
   const launchInAttitude = positionInPivot(missileLaunch, attitude);

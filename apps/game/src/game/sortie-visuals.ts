@@ -1,6 +1,7 @@
 import type { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import type { Material } from '@babylonjs/core/Materials/material.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
@@ -21,9 +22,8 @@ import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
 import { isMissileProjectile } from './missile-targeting';
 import { surfaceHeight } from '@voxel-strike/voxels';
-import { createScoutVehicle } from './models/scout-vehicles';
-import type { UazAsset } from './models/uaz-asset';
-import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
+import type { GroundModelAsset } from './models/ground-model-asset';
+import { legacyScoutVariant, type SortieModelLibrary } from './sortie-model-library';
 import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
 import { createGroundThreatView, type GroundThreatView } from './ground-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION, type EquipmentPresentation } from './equipment-presentation';
@@ -93,6 +93,7 @@ interface ObjectiveView {
   z: number;
   groundY: number;
   complete: boolean;
+  readonly shadowMeshes: readonly Mesh[];
 }
 
 interface ExtractionView {
@@ -112,14 +113,11 @@ interface ProjectileView {
 }
 
 interface VisualMaterials {
-  olive: StandardMaterial;
   sand: StandardMaterial;
-  dark: StandardMaterial;
   burned: StandardMaterial;
   hostile: StandardMaterial;
   hostileBeam: StandardMaterial;
   objective: StandardMaterial;
-  rescue: StandardMaterial;
   supply: StandardMaterial;
   extraction: StandardMaterial;
   inactive: StandardMaterial;
@@ -139,8 +137,7 @@ export function createSortieVisuals(
   scene: Scene,
   shadows: ShadowGenerator,
   generated: SortiePresentation,
-  uazAsset?: UazAsset,
-  enemyHelicopterAsset?: EnemyHelicopterAsset,
+  models: SortieModelLibrary,
 ): SortieVisuals {
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
@@ -173,7 +170,7 @@ export function createSortieVisuals(
 
   for (const threat of generated.combat.threats ?? []) {
     if (defense && waveThreatIds.has(threat.id)) {
-      const view = createWaveRaider(scene, materials, threat.id, threat.position, defense.position);
+      const view = createWaveRaider(models, threat.id, threat.position, defense.position);
       for (const mesh of view.parts) registerShadow(mesh);
       waveRaiders.set(threat.id, view);
       continue;
@@ -185,7 +182,7 @@ export function createSortieVisuals(
         threat,
         generated.mission.seed,
         (x, z) => surfaceHeight(generated.world, x, z),
-        enemyHelicopterAsset,
+        models.aircraftModel(generated.mission.seed),
       );
       for (const mesh of view.shadowMeshes) registerShadow(mesh);
       aerialThreats.set(threat.id, view);
@@ -198,10 +195,9 @@ export function createSortieVisuals(
         scene,
         materials,
         threat,
-        equipment,
+        models.groundModel(equipment),
         (x, z) => surfaceHeight(generated.world, x, z),
         roadRoute,
-        uazAsset,
       );
       for (const mesh of view.shadowMeshes) registerShadow(mesh);
       authoredGroundThreats.set(threat.id, view);
@@ -222,25 +218,40 @@ export function createSortieVisuals(
         scene,
         materials,
         threat.id,
-        generated.mission.seed,
+        models.groundModel(legacyScoutVariant(generated.mission.seed)),
         threat.position.x,
         groundY,
         threat.position.z,
         heading,
-        uazAsset,
       );
       for (const mesh of view.opaqueShadowMeshes) registerShadow(mesh);
       threats.set(threat.id, view);
       continue;
     }
-    const view = createTurret(scene, materials, threat.id, threat.position.x, groundY, threat.position.z);
+    const view = createTurret(
+      scene,
+      materials,
+      models,
+      threat.id,
+      threat.position.x,
+      groundY,
+      threat.position.z,
+    );
     for (const mesh of view.armoredParts) registerShadow(mesh);
     threats.set(threat.id, view);
   }
 
   for (const supply of generated.combat.supplies ?? []) {
     const groundY = queryGround(generated, supply.position.x, supply.position.z, supply.position.y);
-    const view = createSupply(scene, materials, supply.id, supply.position.x, groundY, supply.position.z);
+    const view = createSupply(
+      scene,
+      materials,
+      models,
+      supply.id,
+      supply.position.x,
+      groundY,
+      supply.position.z,
+    );
     for (const mesh of view.shadowMeshes) registerShadow(mesh);
     supplies.set(supply.id, view);
   }
@@ -252,17 +263,18 @@ export function createSortieVisuals(
     const view = createObjective(
       scene,
       materials,
+      models,
       objective.id,
       objective.type,
       position.x,
       groundY,
       position.z,
     );
-    for (const mesh of view.subject.getChildMeshes()) registerShadow(mesh);
+    for (const mesh of view.shadowMeshes) registerShadow(mesh);
     objectives.set(objective.id, view);
   }
 
-  const relay = defense && createAlliedRelay(scene, materials, defense.position, generated);
+  const relay = defense && createAlliedRelay(scene, materials, models, defense.position, generated);
   if (relay) for (const mesh of relay.parts) registerShadow(mesh);
 
   const extractionPosition = generated.mission.extractionPosition;
@@ -336,7 +348,7 @@ export function createSortieVisuals(
         relay.signal.material =
           defenseState.targetHealth <= defenseState.maximumTargetHealth / 4
             ? materials.hostile
-            : materials.objective;
+            : relay.signalPaint;
         if (defenseState.phase === 'lost') {
           for (const mesh of relay.parts) mesh.material = materials.burned;
         }
@@ -349,6 +361,7 @@ export function createSortieVisuals(
         const view = createSupply(
           scene,
           materials,
+          models,
           ammoDrop.id,
           ammoDrop.position.x,
           groundY,
@@ -361,7 +374,15 @@ export function createSortieVisuals(
       for (const supply of snapshot.combat.supplies) {
         if (!cargoSupplyIds.has(supply.id) || supplies.has(supply.id)) continue;
         const groundY = queryGround(generated, supply.position.x, supply.position.z, supply.position.y);
-        const view = createSupply(scene, materials, supply.id, supply.position.x, groundY, supply.position.z);
+        const view = createSupply(
+          scene,
+          materials,
+          models,
+          supply.id,
+          supply.position.x,
+          groundY,
+          supply.position.z,
+        );
         for (const mesh of view.shadowMeshes) registerShadow(mesh);
         supplies.set(supply.id, view);
       }
@@ -557,51 +578,15 @@ export function createSortieVisuals(
 function createTurret(
   scene: Scene,
   materials: VisualMaterials,
+  models: SortieModelLibrary,
   id: string,
   x: number,
   groundY: number,
   z: number,
 ): ThreatView {
-  const root = new TransformNode(`turret-${id}`, scene);
+  const { root, swivel, parts: armoredParts } = models.propModel('legacy-turret').instantiate(id);
+  if (!swivel) throw new Error('The turret model requires an aiming pivot.');
   root.position.set(x, groundY, z);
-  const armoredParts: Mesh[] = [];
-  const base = CreateCylinder(
-    `turret-base-${id}`,
-    { height: 0.5, diameterTop: 1.8, diameterBottom: 2.35, tessellation: 8 },
-    scene,
-  );
-  base.parent = root;
-  base.position.y = 0.25;
-  base.material = materials.sand;
-  armoredParts.push(base);
-
-  const swivel = new TransformNode(`turret-swivel-${id}`, scene);
-  swivel.parent = root;
-  swivel.position.y = 0.62;
-  const housing = CreateSphere(`turret-housing-${id}`, { diameter: 1.55, segments: 6 }, scene);
-  housing.parent = swivel;
-  housing.scaling.set(1, 0.65, 1.05);
-  housing.position.y = 0.35;
-  housing.material = materials.olive;
-  housing.convertToFlatShadedMesh();
-  armoredParts.push(housing);
-
-  const barrel = CreateCylinder(
-    `turret-barrel-${id}`,
-    { height: 2.1, diameter: 0.18, tessellation: 8 },
-    scene,
-  );
-  barrel.parent = swivel;
-  barrel.position.set(0, 0.38, 1.2);
-  barrel.rotation.x = Math.PI / 2;
-  barrel.material = materials.dark;
-  armoredParts.push(barrel);
-
-  const shield = CreateBox(`turret-shield-${id}`, { width: 1.25, height: 0.58, depth: 0.16 }, scene);
-  shield.parent = swivel;
-  shield.position.set(0, 0.32, 0.78);
-  shield.material = materials.olive;
-  armoredParts.push(shield);
 
   const coil = CreateCylinder(`turret-windup-${id}`, { height: 0.3, diameter: 0.34, tessellation: 8 }, scene);
   coil.parent = swivel;
@@ -636,22 +621,22 @@ function createScout(
   scene: Scene,
   materials: VisualMaterials,
   id: string,
-  missionSeed: number,
+  asset: GroundModelAsset,
   x: number,
   groundY: number,
   z: number,
   heading: number,
-  uazAsset?: UazAsset,
 ): ThreatView & { opaqueShadowMeshes: readonly Mesh[] } {
-  const variant = missionSeed % 2 === 0 ? 'btr-80' : 'uaz-469';
-  const model = createScoutVehicle(scene, materials, id, variant, uazAsset);
-  const { root, swivel, armoredParts } = model;
+  const model = asset.instantiate(id);
+  const { root, swivel, weaponAnchor, windupPosition, recolorableParts: armoredParts } = model;
+  if (!windupPosition) throw new Error('The scout model requires a windup anchor.');
+  const weaponHeight = weaponAnchor.getAbsolutePosition().y;
   root.position.set(x, groundY, z);
   root.rotation.y = heading;
 
   const coil = CreateCylinder(`scout-windup-${id}`, { height: 0.22, diameter: 0.28, tessellation: 8 }, scene);
   coil.parent = swivel;
-  coil.position.copyFrom(model.windupPosition);
+  coil.position.copyFrom(windupPosition);
   coil.rotation.x = Math.PI / 2;
   coil.material = materials.hostile;
   coil.setEnabled(false);
@@ -670,7 +655,7 @@ function createScout(
     coil,
     armoredParts,
     opaqueShadowMeshes: model.opaqueShadowMeshes,
-    weaponHeight: model.weaponHeight,
+    weaponHeight,
     x,
     z,
     groundY,
@@ -739,6 +724,7 @@ function setThreatDestroyed(view: ThreatView, materials: VisualMaterials): void 
 function createSupply(
   scene: Scene,
   materials: VisualMaterials,
+  models: SortieModelLibrary,
   id: string,
   x: number,
   groundY: number,
@@ -749,41 +735,15 @@ function createSupply(
   root.position.set(x, groundY + 0.06, z);
   const ring = createRing(scene, `supply-ring-${id}`, 4.4, 0.16, materials.supply);
   ring.parent = root;
-  const crate = new TransformNode(`supply-crate-${id}`, scene);
+  const crateModel = models.propModel('supply-crate').instantiate(id);
+  const crate = crateModel.root;
   crate.parent = root;
   crate.position.y = 0.55;
-  const box = CreateBox(`supply-box-${id}`, { width: 1.7, height: 1.05, depth: 1.25 }, scene);
-  box.parent = crate;
-  box.material = materials.olive;
-  const bandX = CreateBox(`supply-band-x-${id}`, { width: 1.82, height: 0.14, depth: 1.34 }, scene);
-  bandX.parent = crate;
-  bandX.material = materials.supply;
-  const bandZ = CreateBox(`supply-band-z-${id}`, { width: 0.18, height: 1.14, depth: 1.34 }, scene);
-  bandZ.parent = crate;
-  bandZ.material = materials.supply;
-  let parachute: TransformNode | undefined;
-  if (withParachute) {
-    parachute = new TransformNode(`supply-parachute-${id}`, scene);
+  const parachuteModel = withParachute ? models.propModel('supply-parachute').instantiate(id) : undefined;
+  const parachute = parachuteModel?.root;
+  if (parachute) {
     parachute.parent = root;
     parachute.position.y = 4.2;
-    const canopy = CreateSphere(`supply-canopy-${id}`, { diameter: 4.2, segments: 12 }, scene);
-    canopy.parent = parachute;
-    canopy.scaling.y = 0.22;
-    canopy.material = materials.supply;
-    for (const xOffset of [-1.25, 1.25]) {
-      for (const zOffset of [-0.85, 0.85]) {
-        const cord = CreateCylinder(
-          `supply-cord-${id}-${xOffset}-${zOffset}`,
-          { height: 3.4, diameter: 0.035, tessellation: 5 },
-          scene,
-        );
-        cord.parent = parachute;
-        cord.position.set(xOffset * 0.45, -1.72, zOffset * 0.45);
-        cord.rotation.x = zOffset * 0.16;
-        cord.rotation.z = -xOffset * 0.16;
-        cord.material = materials.sand;
-      }
-    }
   }
   return {
     id,
@@ -795,13 +755,14 @@ function createSupply(
     groundY,
     collected: false,
     ...(parachute ? { parachute } : {}),
-    shadowMeshes: [...crate.getChildMeshes(), ...(parachute?.getChildMeshes() ?? [])],
+    shadowMeshes: [...crateModel.parts, ...(parachuteModel?.parts ?? [])],
   };
 }
 
 function createObjective(
   scene: Scene,
   materials: VisualMaterials,
+  models: SortieModelLibrary,
   id: string,
   type: 'rescue' | 'retrieve',
   x: number,
@@ -812,87 +773,39 @@ function createObjective(
   root.position.set(x, groundY + 0.07, z);
   const ring = createRing(scene, `objective-ring-${id}`, 6.6, 0.19, materials.objective);
   ring.parent = root;
-  const subject = new TransformNode(`objective-subject-${id}`, scene);
+  const { root: subject, parts } = models
+    .propModel(type === 'rescue' ? 'rescue-person' : 'retrieve-case')
+    .instantiate(id);
   subject.parent = root;
-
-  if (type === 'rescue') {
-    const body = CreateCylinder(
-      `rescue-body-${id}`,
-      { height: 1.05, diameterTop: 0.48, diameterBottom: 0.68, tessellation: 7 },
-      scene,
-    );
-    body.parent = subject;
-    body.position.y = 0.58;
-    body.material = materials.rescue;
-    const head = CreateSphere(`rescue-head-${id}`, { diameter: 0.4, segments: 6 }, scene);
-    head.parent = subject;
-    head.position.y = 1.34;
-    head.material = materials.sand;
-  } else {
-    const fieldCase = CreateBox(`retrieve-case-${id}`, { width: 1.05, height: 0.48, depth: 0.76 }, scene);
-    fieldCase.parent = subject;
-    fieldCase.position.y = 0.3;
-    fieldCase.material = materials.dark;
-    const stripe = CreateBox(`retrieve-stripe-${id}`, { width: 1.1, height: 0.08, depth: 0.8 }, scene);
-    stripe.parent = subject;
-    stripe.position.y = 0.54;
-    stripe.material = materials.objective;
-  }
-  return { id, type, root, subject, ring, x, z, groundY, complete: false };
+  return { id, type, root, subject, ring, x, z, groundY, complete: false, shadowMeshes: parts };
 }
 
 function createWaveRaider(
-  scene: Scene,
-  materials: VisualMaterials,
+  models: SortieModelLibrary,
   id: string,
   spawn: Readonly<WorldVector3>,
   target: Readonly<WorldVector3>,
 ): WaveRaiderView {
-  const root = new TransformNode(id, scene);
+  const { root, parts } = models.propModel('wave-raider').instantiate(id);
   root.rotation.y = Math.atan2(target.x - spawn.x, target.z - spawn.z);
   root.setEnabled(false);
-  const hull = CreateBox(`${id}-hull`, { width: 0.86, height: 0.45, depth: 1.65 }, scene);
-  hull.parent = root;
-  hull.position.y = 0.49;
-  hull.material = materials.olive;
-  const cab = CreateBox(`${id}-cab`, { width: 0.76, height: 0.43, depth: 0.74 }, scene);
-  cab.parent = root;
-  cab.position.set(0, 0.83, -0.15);
-  cab.material = materials.hostile;
-  const tracks = [-0.5, 0.5].map((x, index) => {
-    const track = CreateBox(`${id}-track-${index}`, { width: 0.25, height: 0.42, depth: 1.75 }, scene);
-    track.parent = root;
-    track.position.set(x, 0.24, 0);
-    track.material = materials.dark;
-    return track;
-  });
-  return { root, parts: [hull, cab, ...tracks], destroyed: false };
+  return { root, parts, destroyed: false };
 }
 
 function createAlliedRelay(
   scene: Scene,
   materials: VisualMaterials,
+  models: SortieModelLibrary,
   position: Readonly<WorldVector3>,
   generated: SortiePresentation,
-): { root: TransformNode; ring: Mesh; signal: Mesh; parts: readonly Mesh[] } {
-  const root = new TransformNode('allied-relay', scene);
+): { root: TransformNode; ring: Mesh; signal: Mesh; signalPaint: Material | null; parts: readonly Mesh[] } {
+  const { root, parts, signal } = models.propModel('allied-relay').instantiate('allied-relay');
+  if (!signal) throw new Error('The allied relay model requires a signal panel.');
   const ground = queryGround(generated, position.x, position.z, position.y);
   root.position.set(position.x, ground + 0.06, position.z);
   const ring = createRing(scene, 'allied-relay-ring', 5.2, 0.13, materials.objective);
   ring.parent = root;
-  const base = CreateBox('allied-relay-cabinet', { width: 2.4, height: 1.15, depth: 1.65 }, scene);
-  base.parent = root;
-  base.position.y = 0.58;
-  base.material = materials.dark;
-  const signal = CreateBox('allied-relay-panel', { width: 2.48, height: 0.18, depth: 1.73 }, scene);
-  signal.parent = root;
-  signal.position.y = 1.1;
-  signal.material = materials.objective;
-  const mast = CreateCylinder('allied-relay-mast', { height: 1.8, diameter: 0.16, tessellation: 6 }, scene);
-  mast.parent = root;
-  mast.position.set(0.65, 1.85, 0);
-  mast.material = materials.sand;
-  return { root, ring, signal, parts: [base, signal, mast] };
+  return { root, ring, signal, signalPaint: signal.material, parts };
 }
 
 function createExtraction(
@@ -1165,14 +1078,11 @@ function createMaterials(scene: Scene): VisualMaterials {
     return material;
   };
   return {
-    olive: create('sortie-olive', '#596244'),
     sand: create('sortie-sand', '#b69b65'),
-    dark: create('sortie-dark', '#282c28'),
     burned: create('sortie-burned', '#24211e', '#150b05'),
     hostile: create('sortie-hostile', '#b9412f', '#d65730'),
     hostileBeam: create('sortie-hostile-beam', '#f05b38', '#ff6938', 0.72),
     objective: create('sortie-objective', '#2e8e9b', '#42b9c3'),
-    rescue: create('sortie-rescue', '#d8a34d', '#714315'),
     supply: create('sortie-supply', '#5a9e77', '#65c391'),
     extraction: create('sortie-extraction-active', '#86aa64', '#93cb70', 0.34),
     inactive: create('sortie-inactive', '#5b5c51', '#25261f', 0.62),

@@ -113,7 +113,18 @@ describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
         () => 1,
         asset,
       );
-      const original = createAerialThreatView(scene, materials, { ...threat, id: 'original' }, seed, () => 1);
+      const original = createAerialThreatView(
+        scene,
+        materials,
+        { ...threat, id: 'original' },
+        seed,
+        () => 1,
+        {
+          variant,
+          instantiate: (id) => createEnemyHelicopterModel(scene, id, variant),
+          dispose: () => undefined,
+        },
+      );
       expect(scene.getNodeByName('enemy-imported-root-asset')).not.toBeNull();
       const snapshot = {
         ...threat,

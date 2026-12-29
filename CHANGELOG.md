@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- All aircraft, ground equipment, infantry, and standalone mission props use editable GLB models. Sorties load their own roster and reuse loaded models on restart. If a required model cannot load, deployment reports the asset and can be retried.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
