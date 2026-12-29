@@ -18,19 +18,21 @@ Voxel Strike uses original model assets, procedural artwork and synthesized soun
 | Synthesized rotor, weapons and mission cues                                        | `apps/game/src/game/sortie-audio.ts`                                                                                                             |
 | HUD, tactical map and typography                                                   | `apps/game/index.html`, `sortie.css`, `tactical-map.ts`                                                                                          |
 
-Most models and textures are created programmatically in the browser. Sound effects use Web Audio synthesis and the UI uses system fonts. The pinned development container can export the UAZ and Apache from the original mesh factories.
+Most models and textures are created programmatically in the browser. Sound effects use Web Audio synthesis and the UI uses system fonts. The pinned development container can export the UAZ, Apache and Hind from the original mesh factories.
 
 ## Editing models in Blender
 
-The [UAZ-469 GLB](../apps/game/src/assets/models/uaz-469.glb) is the asset loaded by the sortie renderer. The [Apache GLB](../apps/game/src/assets/models/apache.glb) is available for editing and includes the separate main rotor, tail rotor and turret pivots. The Apache's in-game visuals still use the procedural factory.
+The [UAZ-469 GLB](../apps/game/src/assets/models/uaz-469.glb), [Apache GLB](../apps/game/src/assets/models/apache.glb) and [Mi-24 Hind GLB](../apps/game/src/assets/models/mi-24.glb) are editable runtime assets. The Apache is used in sorties and the flight range. The Hind is used when a sortie selects the Mi-24 variant.
 
 1. Import the file with **File → Import → glTF 2.0**. Save a local Blender project if you want to keep Blender-specific edits. [Blender glTF manual](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)
-2. Keep the UAZ at its imported scale and orientation, with the ground-level root named `scout-uaz-469`. Keep `scout-swivel-uaz-469` below the root and `scout-weapon-anchor-uaz-469` and `scout-windup-anchor-uaz-469` below the swivel. The runtime rotates the swivel; the two empty nodes position the muzzle and windup effect.
-3. Export **glTF Binary (.glb)** with the meshes, materials and empty nodes. Replace `apps/game/src/assets/models/uaz-469.glb` and reload the game. Keep external image files embedded in the GLB and leave animations, skins and compression off for the rigid UAZ. The game controls motion, targeting and wreck pose.
+2. Keep the model at its imported scale and orientation. Preserve the named nodes and their hierarchy so the runtime can animate the rig.
+3. Export **glTF Binary (.glb)** with the meshes, materials and empty nodes. Embed any images and leave animations, skins and compression off for these rigid models. Replace the corresponding file in `apps/game/src/assets/models/` and reload the game.
 
-The UAZ renderer shares a loaded asset template across redeployments and creates individual meshes for each scout. The voxel terrain and its collision, weapon intersections and replay logic are independent of this visual asset. If the file is unavailable or its named nodes are invalid, the original procedural UAZ is used.
+- **UAZ** — keep the ground-level root `scout-uaz-469` and its swivel `scout-swivel-uaz-469`. Put `scout-weapon-anchor-uaz-469` and `scout-windup-anchor-uaz-469` under the swivel.
+- **Apache** — keep `helicopter-root` above `helicopter-attitude`. The two rotor pivots `main-rotor` and `tail-rotor`, and the turret `nose-turret`, are direct children of the attitude node. Keep `helicopter-cannon-muzzle` below the turret and `helicopter-missile-launch` below the attitude node.
+- **Hind** — keep `enemy-mi24-root` above `enemy-mi24-body`. The rotor pivots `enemy-mi24-mi24-main-rotor` and `enemy-mi24-mi24-tail-rotor` are direct children of the body. Keep `enemy-mi24-mi24-main-rotor-blur` and `enemy-mi24-mi24-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi24-weapon-anchor` below the body.
 
-The initial round-trip test compares the imported silhouette and palette with the procedural original. Update those visual expectations for intentional redesigns and keep the muzzle, swivel, shadow and wreck checks.
+The renderer loads a template per asset and provides procedural fallback geometry if a file fails to load or its rig is invalid. The named anchors position visible weapon effects. Collision, damage and replay use the simulation state. Blender 4.0.2 was used to repaint and re-export the UAZ, and Chromium displayed the modified scout through the same asset loader.
 
 To reproduce the starting exports from the original factories, run this from the repository root:
 

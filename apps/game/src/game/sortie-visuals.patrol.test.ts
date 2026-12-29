@@ -181,18 +181,39 @@ describe('mobile scout presentation', () => {
       ticksRemaining: 30,
     };
     try {
+      const cannonMuzzle = { x: 14, y: 13.5, z: 24 };
+      const missileRail = { x: 14, y: 14, z: 24.5 };
+      const launch = {
+        formatVersion: CONTRACT_FORMAT_VERSION,
+        type: 'weapon-fired',
+        eventId: 'player-launch',
+        tick: 1,
+        sequence: 0,
+        shooterId: rocket.ownerId,
+        weapon: 'rocket',
+        origin: { ...rocket.position },
+        direction: { x: 1, y: 0, z: 0 },
+        projectileId: rocket.id,
+      } as const;
+      const cannon = { ...launch, eventId: 'player-cannon', weapon: 'cannon', projectileId: null } as const;
+      const [renderedLaunch, renderedCannon] = visuals.consumeEvents([launch, cannon], (weapon) =>
+        weapon === 'cannon' ? cannonMuzzle : missileRail,
+      );
+      expect(renderedLaunch).toEqual({ ...launch, origin: missileRail });
+      expect(renderedCannon).toEqual({ ...cannon, origin: cannonMuzzle });
+      expect(launch.origin).toEqual(rocket.position);
       snapshot.combat.projectiles = [rocket, { ...rocket, id: 'enemy-round-one', kind: 'enemy-round' }];
       visuals.update(snapshot, 1 / 60, 1);
       const rendered = visuals.rocketPositions.get(rocket.id);
       const root = scene.getTransformNodeByName(`projectile-${rocket.id}`)!;
       expect(visuals.rocketPositions.size).toBe(1);
       expect(rendered).toBe(root.position);
-      expect(rendered?.x).toBe(15);
+      expect(root.position.asArray()).toEqual([missileRail.x, missileRail.y, missileRail.z]);
 
       rocket.position.x = 16.2;
       visuals.update(snapshot, 1 / 60, 1.1);
       expect(visuals.rocketPositions.get(rocket.id)).toBe(rendered);
-      expect(rendered?.x).toBeGreaterThan(15);
+      expect(rendered?.x).toBeGreaterThan(missileRail.x);
       expect(rendered?.x).toBeLessThan(rocket.position.x);
 
       snapshot.combat.projectiles = [];

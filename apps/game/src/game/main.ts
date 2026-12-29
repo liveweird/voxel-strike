@@ -42,6 +42,7 @@ import {
   updateFollowCamera,
 } from './flight-view';
 import { createHelicopter } from './helicopter';
+import { loadApacheAsset } from './models/apache-asset';
 import {
   cameraViewHeight,
   connectCameraFramingControl,
@@ -92,6 +93,10 @@ const engine = new Engine(canvas, true, {
 });
 const scene = new Scene(engine);
 configureDesertScene(scene);
+const apacheAssetReady = loadApacheAsset(scene).catch((error: unknown) => {
+  console.warn('Using the procedural Apache because its GLB could not load.', error);
+  return undefined;
+});
 
 const world = new VoxelWorld('prototype');
 const environment: FlightEnvironment = {
@@ -121,7 +126,8 @@ const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadowGenerator,
 });
 chunkRenderer.rebuildAll(world);
 
-const helicopter = createHelicopter(scene);
+const apacheAsset = await apacheAssetReady;
+const helicopter = createHelicopter(scene, apacheAsset);
 for (const mesh of helicopter.shadowMeshes) shadowGenerator.addShadowCaster(mesh, false);
 const pickupMarker = createPickupMarker(scene, pickupPosition.x, pickupSurface, pickupPosition.z);
 
@@ -474,6 +480,7 @@ function dispose(): void {
   controls.dispose();
   engine.stopRenderLoop();
   helicopter.dispose();
+  apacheAsset?.dispose();
   chunkRenderer.dispose();
   ambientOcclusion.dispose();
   scene.dispose();

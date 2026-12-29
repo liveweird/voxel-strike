@@ -14,12 +14,25 @@ for (const [seed, generator, title] of [
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
+      if (message.type() === 'error' || message.text().includes('Using the procedural Hind')) {
+        errors.push(message.text());
+      }
     });
+    const hindAsset =
+      seed === 42
+        ? page.waitForResponse((response) =>
+            /\/mi-24(?:-[^/]+)?\.glb$/.test(new URL(response.url()).pathname),
+          )
+        : undefined;
     await installMockGamepad(page);
     await page.clock.install();
     await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=${generator}&rules=1.5.0&perf=1`);
     await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
+    if (hindAsset) {
+      const response = await hindAsset;
+      expect(response.ok()).toBe(true);
+      expect((await response.body()).toString('ascii', 0, 4)).toBe('glTF');
+    }
     await expect(page.locator('#air-key')).toBeVisible();
     const missionPanel = await page.locator('.mission-panel').boundingBox();
     const tacticalMap = await page.locator('.tactical-map').boundingBox();

@@ -1,9 +1,11 @@
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { FlightSnapshot } from '@voxel-strike/contracts';
+import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 
 import { createApacheModel } from './models/apache.js';
+import type { ApacheAsset } from './models/apache-asset.js';
 
 const MAX_BANK_RADIANS = 0.3;
 const MAX_PITCH_RADIANS = 0.18;
@@ -16,6 +18,7 @@ export interface HelicopterView {
   shadowMeshes: readonly AbstractMesh[];
   reset(snapshot: FlightSnapshot): void;
   update(snapshot: FlightSnapshot, deltaSeconds: number): void;
+  weaponOriginAt(weapon: 'cannon' | 'missile', snapshot: Readonly<FlightSnapshot>): WorldVector3;
   dispose(): void;
 }
 
@@ -23,9 +26,11 @@ export interface HelicopterView {
  * Creates the player's miniature Apache. The model faces +Z at yaw zero;
  * its under-nose turret follows the snapshot's independent aim heading.
  */
-export function createHelicopter(scene: Scene): HelicopterView {
-  const model = createApacheModel(scene);
-  const { root, attitude, mainRotor, tailRotor, turret } = model;
+export function createHelicopter(scene: Scene, asset?: ApacheAsset): HelicopterView {
+  const model = asset?.instantiate() ?? createApacheModel(scene);
+  const { root, attitude, mainRotor, tailRotor, turret, cannonMuzzle, missileLaunch } = model;
+  const muzzleInTurret = positionInPivot(cannonMuzzle, turret);
+  const launchInAttitude = positionInPivot(missileLaunch, attitude);
   let rotorPhase = 0;
   let tailRotorPhase = 0;
   let visualBank = 0;
@@ -71,12 +76,40 @@ export function createHelicopter(scene: Scene): HelicopterView {
       mainRotor.rotation.y = rotorPhase;
       tailRotor.rotation.x = tailRotorPhase;
     },
+    weaponOriginAt(weapon, snapshot): WorldVector3 {
+      if (disposed) return { ...snapshot.position };
+      const launch =
+        weapon === 'cannon'
+          ? Vector3.TransformCoordinates(
+              muzzleInTurret,
+              Matrix.RotationY(normalizeAngle(snapshot.aimRadians - snapshot.yawRadians)),
+            ).addInPlace(turret.position)
+          : launchInAttitude;
+      const posedLaunch = Vector3.TransformCoordinates(
+        launch,
+        Matrix.RotationYawPitchRoll(0, visualPitch, visualBank),
+      ).addInPlace(attitude.position);
+      const worldOffset = Vector3.TransformCoordinates(posedLaunch, Matrix.RotationY(snapshot.yawRadians));
+      return {
+        x: snapshot.position.x + worldOffset.x,
+        y: snapshot.position.y + worldOffset.y,
+        z: snapshot.position.z + worldOffset.z,
+      };
+    },
     dispose(): void {
       if (disposed) return;
       disposed = true;
       model.dispose();
     },
   };
+}
+
+function positionInPivot(node: TransformNode, pivot: TransformNode): Vector3 {
+  node.computeWorldMatrix(true);
+  return Vector3.TransformCoordinates(
+    node.getAbsolutePosition(),
+    pivot.computeWorldMatrix(true).clone().invert(),
+  );
 }
 
 function targetAttitude(snapshot: FlightSnapshot): { bank: number; pitch: number } {

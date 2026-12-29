@@ -23,6 +23,7 @@ import { isMissileProjectile } from './missile-targeting';
 import { surfaceHeight } from '@voxel-strike/voxels';
 import { createScoutVehicle } from './models/scout-vehicles';
 import type { UazAsset } from './models/uaz-asset';
+import type { HindAsset } from './models/hind-asset';
 import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
 import { createGroundThreatView, type GroundThreatView } from './ground-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION, type EquipmentPresentation } from './equipment-presentation';
@@ -38,7 +39,10 @@ export interface SortieVisuals {
     crashFrameSeconds?: number,
     airfieldResponse?: AirfieldResponseSnapshot,
   ): void;
-  consumeEvents(events: readonly SortieEvent[]): readonly SortieEvent[];
+  consumeEvents(
+    events: readonly SortieEvent[],
+    playerWeaponOrigin?: (weapon: 'cannon' | 'missile') => Readonly<WorldVector3>,
+  ): readonly SortieEvent[];
   dispose(): void;
 }
 
@@ -136,6 +140,7 @@ export function createSortieVisuals(
   shadows: ShadowGenerator,
   generated: SortiePresentation,
   uazAsset?: UazAsset,
+  hindAsset?: HindAsset,
 ): SortieVisuals {
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
@@ -174,8 +179,13 @@ export function createSortieVisuals(
       continue;
     }
     if (threat.aerial) {
-      const view = createAerialThreatView(scene, materials, threat, generated.mission.seed, (x, z) =>
-        surfaceHeight(generated.world, x, z),
+      const view = createAerialThreatView(
+        scene,
+        materials,
+        threat,
+        generated.mission.seed,
+        (x, z) => surfaceHeight(generated.world, x, z),
+        hindAsset,
       );
       for (const mesh of view.shadowMeshes) registerShadow(mesh);
       aerialThreats.set(threat.id, view);
@@ -458,7 +468,7 @@ export function createSortieVisuals(
       pendingProjectileOrigins.clear();
     },
 
-    consumeEvents(events: readonly SortieEvent[]): readonly SortieEvent[] {
+    consumeEvents(events, playerWeaponOrigin): readonly SortieEvent[] {
       if (disposed || events.length === 0) return events;
       return events.map((event) => {
         switch (event.type) {
@@ -497,14 +507,13 @@ export function createSortieVisuals(
           case 'sortie-failed':
             break;
         }
-        if (
-          event.type !== 'weapon-fired' ||
-          event.weapon === 'cannon' ||
-          event.weapon === 'rocket' ||
-          !event.projectileId
-        ) {
-          return event;
+        if (event.type !== 'weapon-fired') return event;
+        if (event.shooterId === generated.combat.playerId && playerWeaponOrigin) {
+          const origin = playerWeaponOrigin(event.weapon === 'cannon' ? 'cannon' : 'missile');
+          if (event.projectileId) setBoundedOrigin(pendingProjectileOrigins, event.projectileId, origin);
+          return { ...event, origin };
         }
+        if (event.weapon === 'cannon' || event.weapon === 'rocket' || !event.projectileId) return event;
         const view = aerialThreats.get(event.shooterId) ?? authoredGroundThreats.get(event.shooterId);
         if (!view) return event;
         const origin = view.muzzlePointAt(event.origin);
@@ -1061,8 +1070,7 @@ function syncProjectiles(
     let view = views.get(projectile.id);
     let created = false;
     if (!view) {
-      const initialPosition =
-        projectile.kind === 'rocket' ? undefined : pendingProjectileOrigins.get(projectile.id);
+      const initialPosition = pendingProjectileOrigins.get(projectile.id);
       const equipment = equipmentByActor?.[projectile.ownerId];
       const style = equipment ? GROUND_EQUIPMENT_PRESENTATION[equipment].projectileStyle : 'round';
       view = createProjectile(scene, materials, projectile, initialPosition, style);

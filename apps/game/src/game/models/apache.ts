@@ -23,6 +23,8 @@ export interface ApacheModel {
   mainRotor: TransformNode;
   tailRotor: TransformNode;
   turret: TransformNode;
+  cannonMuzzle: TransformNode;
+  missileLaunch: TransformNode;
   shadowMeshes: readonly AbstractMesh[];
   dispose(): void;
 }
@@ -100,6 +102,8 @@ export function createApacheModel(scene: Scene): ApacheModel {
   canopyDivider.position.set(0, 0.58, 0.79);
   canopyDivider.rotation.x = -0.32;
 
+  const missileLaunch = new TransformNode('helicopter-missile-launch', scene);
+  const podLength = 1.18;
   for (const side of [-1, 1]) {
     const engine = solid(
       CreateCylinder(
@@ -134,11 +138,15 @@ export function createApacheModel(scene: Scene): ApacheModel {
     pylon.position.set(side * 1.46, -0.28, 0.03);
 
     const weaponPod = solid(
-      CreateCylinder(`weapon-pod-${side}`, { height: 1.18, diameter: 0.3, tessellation: 8 }, scene),
+      CreateCylinder(`weapon-pod-${side}`, { height: podLength, diameter: 0.3, tessellation: 8 }, scene),
       materials.dark,
     );
     weaponPod.position.set(side * 1.46, -0.42, 0.12);
     weaponPod.rotation.x = Math.PI / 2;
+    if (side === 1) {
+      missileLaunch.parent = weaponPod;
+      missileLaunch.position.y = podLength / 2;
+    }
 
     const mainStrut = solid(
       CreateCylinder(`landing-strut-${side}`, { height: 0.74, diameter: 0.09, tessellation: 6 }, scene),
@@ -295,13 +303,17 @@ export function createApacheModel(scene: Scene): ApacheModel {
     turret,
   );
   gunCradle.position.z = 0.18;
+  const barrelLength = 0.85;
   const turretBarrel = solid(
-    CreateCylinder('nose-turret-barrel', { height: 0.85, diameter: 0.075, tessellation: 8 }, scene),
+    CreateCylinder('nose-turret-barrel', { height: barrelLength, diameter: 0.075, tessellation: 8 }, scene),
     materials.dark,
     turret,
   );
   turretBarrel.position.z = 0.58;
   turretBarrel.rotation.x = Math.PI / 2;
+  const cannonMuzzle = new TransformNode('helicopter-cannon-muzzle', scene);
+  cannonMuzzle.parent = turretBarrel;
+  cannonMuzzle.position.y = barrelLength / 2;
 
   const accent = solid(
     CreateBox('fuselage-accent', { width: 0.48, height: 0.06, depth: 0.28 }, scene),
@@ -316,6 +328,8 @@ export function createApacheModel(scene: Scene): ApacheModel {
     mainRotor,
     tailRotor,
     turret,
+    cannonMuzzle,
+    missileLaunch,
     shadowMeshes: parts.opaqueShadowMeshes,
     dispose(): void {
       if (disposed) return;

@@ -98,8 +98,7 @@ export function createEnemyHelicopterModel(
   weaponAnchor.parent = body;
   weaponAnchor.position.set(...built.weaponPosition);
 
-  let mainPhase = 0;
-  let tailPhase = 0;
+  const animateRotors = createEnemyRotorAnimation(built.mainRotors, built.tailRotor);
   let disposed = false;
   return {
     variant,
@@ -111,16 +110,7 @@ export function createEnemyHelicopterModel(
     opaqueShadowMeshes: parts.opaqueShadowMeshes,
     rotorBlurMeshes,
     animateRotors(deltaSeconds: number): void {
-      if (disposed) return;
-      const delta = Number.isFinite(deltaSeconds) ? Math.min(Math.max(deltaSeconds, 0), 0.1) : 0;
-      mainPhase = (mainPhase + delta * 31) % (Math.PI * 2);
-      for (const [index, rotor] of built.mainRotors.entries()) {
-        rotor.rotation.y = index % 2 === 0 ? mainPhase : -mainPhase;
-      }
-      if (built.tailRotor) {
-        tailPhase = (tailPhase + delta * 66) % (Math.PI * 2);
-        built.tailRotor.rotation.x = tailPhase;
-      }
+      if (!disposed) animateRotors(deltaSeconds);
     },
     dispose(): void {
       if (disposed) return;
@@ -128,6 +118,26 @@ export function createEnemyHelicopterModel(
       root.dispose(false);
       for (const material of Object.values(materials)) material.dispose();
     },
+  };
+}
+
+/** Drives the rig's game-axis pivots for both authored GLBs and procedural models. */
+export function createEnemyRotorAnimation(
+  mainRotors: readonly TransformNode[],
+  tailRotor: TransformNode | null,
+): (deltaSeconds: number) => void {
+  let mainPhase = 0;
+  let tailPhase = 0;
+  return (deltaSeconds) => {
+    const delta = Number.isFinite(deltaSeconds) ? Math.min(Math.max(deltaSeconds, 0), 0.1) : 0;
+    mainPhase = (mainPhase + delta * 31) % (Math.PI * 2);
+    for (const [index, rotor] of mainRotors.entries()) {
+      rotor.rotation.y = index % 2 === 0 ? mainPhase : -mainPhase;
+    }
+    if (tailRotor) {
+      tailPhase = (tailPhase + delta * 66) % (Math.PI * 2);
+      tailRotor.rotation.x = tailPhase;
+    }
   };
 }
 

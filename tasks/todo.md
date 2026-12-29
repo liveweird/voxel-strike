@@ -414,6 +414,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Export the UAZ and Apache as reproducible GLBs. Load the UAZ in the sortie renderer and document the Blender workflow. [Asset sources and editing](../docs/assets.md#editing-models-in-blender).
   - Verified byte-identical exports, UAZ silhouette, material colors, weapon pivots, shadows and independent wreck presentation. Chromium in seed 43 loaded the GLB and rendered the scout. The production build reports a 221.52 kB gzip glTF 2.0 loader chunk.
 
+- [x] **6.61 Editable helicopter models**
+  - Load the Apache in sorties and training and the Mi-24 Hind in its seeded sorties. Verify the animated pivots, shadows, weapon effects and wreck lifecycle. Repaint and re-export the UAZ in Blender and verify the edited asset renders in-game.
+  - Verified byte-identical exports, right-handed rotor and turret poses, opaque shadow casters, both Apache launch anchors and independent Hind wreck materials. Chromium completed the Apache launch and guided-missile checks, training flight, and the Hind engagement and crash. Blender 4.0.2 re-exported a repainted UAZ while preserving its pivots and anchors. Chromium verified the repainted variant without using the fallback.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

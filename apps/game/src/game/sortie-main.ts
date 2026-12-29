@@ -119,6 +119,8 @@ import {
   type BattlefieldSize,
 } from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
+import { loadApacheAsset } from './models/apache-asset';
+import { loadHindAsset } from './models/hind-asset';
 import { loadUazAsset } from './models/uaz-asset';
 import { TacticalMap } from './tactical-map';
 import { TacticalMapOverview, isTacticalMapOverviewShortcut } from './tactical-map-overview';
@@ -206,10 +208,18 @@ const aimFadePanels = [
   getElement<HTMLElement>('tactical-map'),
 ].filter((panel): panel is HTMLElement => panel !== null);
 configureDesertScene(scene);
-const [havok, uazAsset] = await Promise.all([
+const [havok, uazAsset, apacheAsset, hindAsset] = await Promise.all([
   HavokPhysics(),
   loadUazAsset(scene).catch((error: unknown) => {
     console.warn('Using the procedural UAZ because its GLB could not load.', error);
+    return undefined;
+  }),
+  loadApacheAsset(scene).catch((error: unknown) => {
+    console.warn('Using the procedural Apache because its GLB could not load.', error);
+    return undefined;
+  }),
+  loadHindAsset(scene).catch((error: unknown) => {
+    console.warn('Using the procedural Hind because its GLB could not load.', error);
     return undefined;
   }),
 ]);
@@ -240,7 +250,7 @@ const chunkRenderer = new ChunkRenderer(scene, terrainMaterial, shadows, {
   shadeVoxelColors: true,
   terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
 });
-const helicopter = createHelicopter(scene);
+const helicopter = createHelicopter(scene, apacheAsset);
 for (const mesh of helicopter.shadowMeshes) shadows.addShadowCaster(mesh, false);
 function createDebrisEffects(voxelSize: number, biome: MissionDefinition['biome']): DebrisEffects {
   return new DebrisEffects(scene, shadows, {
@@ -446,7 +456,7 @@ function installRuntime(next: SortieRuntime): void {
   );
   syncTerrainResidency(true);
   waterView = createWaterView(scene, generated.waterBodies ?? [], generated.mission.biome);
-  visuals = createSortieVisuals(scene, shadows, generated, uazAsset);
+  visuals = createSortieVisuals(scene, shadows, generated, uazAsset, hindAsset);
   combatEffects = createCombatEffects(scene, (x, z) => terrain.surfaceHeight(x, z), aerialIds);
   combatEffects.consumeFrame(current, []);
   mapOverview.close();
@@ -744,7 +754,10 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
         for (const key of commit.dirtyChunks) destructionDirtyChunks.add(key);
       }
     }
-    const presentationEvents = visuals?.consumeEvents(frame.events) ?? frame.events;
+    const presentationEvents =
+      visuals?.consumeEvents(frame.events, (weapon) =>
+        helicopter.weaponOriginAt(weapon, frame.snapshot.combat.flight),
+      ) ?? frame.events;
     combatEffects?.consumeFrame(current, presentationEvents);
     damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);
     targetIndicators.consumeEvents(frame.events, presentationTimeSeconds);
@@ -1769,8 +1782,10 @@ function dispose(): void {
   debris.dispose();
   chunkRenderer.dispose();
   helicopter.dispose();
+  apacheAsset?.dispose();
   instrumentation?.dispose();
   ambientOcclusion.dispose();
+  hindAsset?.dispose();
   uazAsset?.dispose();
   scene.dispose();
   engine.dispose();

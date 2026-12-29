@@ -47,11 +47,19 @@ test('rocket effects follow combat, freeze on pause, expire and release on resta
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error' || message.text().includes('Using the procedural Apache')) {
+      errors.push(message.text());
+    }
   });
+  const airframe = page.waitForResponse((response) =>
+    /\/apache(?:-[^/]+)?\.glb$/.test(new URL(response.url()).pathname),
+  );
   await page.clock.install();
   await page.goto('/?seed=42&difficulty=relaxed&generator=1.6.0&rules=1.4.0&perf=1');
   await expect(page.locator('#loading')).toBeHidden({ timeout: 45_000 });
+  const airframeResponse = await airframe;
+  expect(airframeResponse.ok()).toBe(true);
+  expect((await airframeResponse.body()).toString('ascii', 0, 4)).toBe('glTF');
   await pauseFlightClock(page);
   const baseline = await pauseAndCapture(page);
   expect(baseline.combatEffects.supported).toBe(true);
