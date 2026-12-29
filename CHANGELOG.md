@@ -4,10 +4,12 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
 ### Added
 
-- Added Blender-compatible GLB assets for the UAZ-469, Apache, Mi-24 Hind, Mi-28 Havoc and Ka-50. The game loads the editable models and animates their named pivots. Apache cannon and missile effects originate at the modeled mounts.
 - New sorties equip the player with guided air-to-air missiles, guided air-to-ground missiles and unguided rockets. Guided weapons show lock progress and play a confirmation tone. Enemy helicopters warn the player before launching guided air-to-air missiles and can use guided missiles or rockets against the allied relay during defense.
+- Added Blender-compatible GLB assets for the UAZ-469, Apache, Mi-24 Hind, Mi-28 Havoc and Ka-50. The game loads the editable models and animates their named pivots. Apache cannon and missile effects originate at the modeled mounts.
 
 ### Changed
 
@@ -756,7 +758,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v1.0.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v1.1.0...master
+[1.1.0]: https://github.com/liveweird/voxel-strike/releases/tag/v1.1.0
 [1.0.0]: https://github.com/liveweird/voxel-strike/releases/tag/v1.0.0
 [0.63.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.63.0
 [0.60.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.60.0

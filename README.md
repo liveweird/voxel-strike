@@ -6,7 +6,7 @@ An isometric tactical helicopter game in a fully destructible voxel world. Fly s
 
 [v0.22.0 preview](https://github.com/liveweird/voxel-strike/releases/tag/v0.22.0), captured during its ordinary-control production Chromium air-combat scenario.
 
-Download the static archive and its SHA-256 checksum, extract it, and follow `RUN.md` to play with Docker Compose. [Stable release v1.0.0](https://github.com/liveweird/voxel-strike/releases/tag/v1.0.0)
+Download the static archive and its SHA-256 checksum, extract it, and follow `RUN.md` to play with Docker Compose. [Stable release v1.1.0](https://github.com/liveweird/voxel-strike/releases/tag/v1.1.0)
 
 ## Development
 
