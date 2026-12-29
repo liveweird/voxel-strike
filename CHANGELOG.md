@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-30
+
 ### Changed
 
 - The AH-64D Longbow now has a stepped cockpit, paired missile racks and rocket pods, a wider radar dome and painted rotor tips in sorties and flight training.
