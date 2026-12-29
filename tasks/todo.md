@@ -426,6 +426,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Load the Mi-28 GLB in Havoc sorties. Compare animated bounds, rotor pivots, shadows and muzzle alignment against the original. Verify on-demand loading when switching variants, combat damage and an exact wreck reload.
   - The 143,088-byte export is reproducible and passed rig and wreck parity tests. Chromium switched from Hind to Havoc and back with one download per variant. Seed 43 completed the Havoc engagement, crash and exact reload.
 
+- [x] **6.64 Editable Ka-50 model**
+  - Load the Ka-50 GLB in its seeded sorties. Verify the two counter-rotating pivots, both rotor blur meshes, muzzle alignment and damage presentation. Confirm combat, an exact wreck reload and isolation of the Ka-50 request.
+  - Two pinned exports reproduced all five tracked GLBs byte-for-byte, including the 89,436-byte Ka-50. Chromium verified that seed 8 requested only the Ka-50 and restored its destroyed aircraft at the exact saved position. Blender 4.0.2 repainted both the Havoc and Ka-50 while preserving their rig names, and the runtime rig tests passed against those edited files.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

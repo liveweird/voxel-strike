@@ -121,7 +121,8 @@ import {
 } from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { loadApacheAsset } from './models/apache-asset';
-import type { EnemyHelicopterAsset, EnemyHelicopterAssetVariant } from './models/enemy-helicopter-asset';
+import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
+import type { EnemyHelicopterVariant } from './models/enemy-helicopters';
 import { loadUazAsset } from './models/uaz-asset';
 import { TacticalMap } from './tactical-map';
 import { TacticalMapOverview, isTacticalMapOverviewShortcut } from './tactical-map-overview';
@@ -275,7 +276,7 @@ let visuals: SortieVisuals | undefined;
 let combatEffects: CombatEffects | undefined;
 type EnemyTemplate = EnemyHelicopterAsset | Promise<EnemyHelicopterAsset | undefined>;
 // Keep failed templates unavailable for the lifetime of the scene as well.
-const enemyTemplates = new Map<EnemyHelicopterAssetVariant, EnemyTemplate | null>();
+const enemyTemplates = new Map<EnemyHelicopterVariant, EnemyTemplate | null>();
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
 let paused = false;
@@ -387,7 +388,6 @@ function clearUnloadedLocalSave(): void {
 function prepareEnemyHelicopterAsset(sortie: SortiePresentation): EnemyTemplate | undefined {
   if (disposed || !sortie.combat.threats?.some(({ aerial }) => aerial !== undefined)) return undefined;
   const variant = enemyHelicopterVariant(sortie.mission.seed);
-  if (variant === 'ka-50') return undefined;
   const cached = enemyTemplates.get(variant);
   if (cached !== undefined) return cached ?? undefined;
 

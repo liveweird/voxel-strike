@@ -39,7 +39,7 @@ await exportModel(
   },
   aircraftOptions,
 );
-for (const variant of ['mi-24', 'mi-28'] as const) {
+for (const variant of ['mi-24', 'mi-28', 'ka-50'] as const) {
   await exportModel(
     variant,
     (scene) => {

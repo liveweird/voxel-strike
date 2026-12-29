@@ -21,7 +21,7 @@ interface EnemyHelicopterRig {
   loadUrl(): Promise<string>;
 }
 
-const rigs = {
+const rigs: Readonly<Record<EnemyHelicopterVariant, EnemyHelicopterRig>> = {
   'mi-24': {
     prefix: 'enemy-mi24-',
     mainRotors: ['mi24-main-rotor'],
@@ -34,12 +34,15 @@ const rigs = {
     tailRotor: 'mi28-tail-rotor',
     loadUrl: () => import('../../assets/models/mi-28.glb?url').then((module) => module.default),
   },
-} satisfies Partial<Record<EnemyHelicopterVariant, EnemyHelicopterRig>>;
-
-export type EnemyHelicopterAssetVariant = keyof typeof rigs;
+  'ka-50': {
+    prefix: 'enemy-ka50-',
+    mainRotors: ['ka50-main-rotor-lower', 'ka50-main-rotor-upper'],
+    loadUrl: () => import('../../assets/models/ka-50.glb?url').then((module) => module.default),
+  },
+};
 
 export interface EnemyHelicopterAsset {
-  readonly variant: EnemyHelicopterAssetVariant;
+  readonly variant: EnemyHelicopterVariant;
   instantiate(id: string): EnemyHelicopterModel;
   dispose(): void;
 }
@@ -47,10 +50,10 @@ export interface EnemyHelicopterAsset {
 /** Loads one scene-owned template for successive sorties and their separate aircraft. */
 export async function loadEnemyHelicopterAsset(
   scene: Scene,
-  variant: EnemyHelicopterAssetVariant,
+  variant: EnemyHelicopterVariant,
   source?: string | ArrayBufferView,
 ): Promise<EnemyHelicopterAsset> {
-  const rig: EnemyHelicopterRig = rigs[variant];
+  const rig = rigs[variant];
   const [assetSource] = await Promise.all([
     source ?? rig.loadUrl(),
     import('@babylonjs/loaders/glTF/glTFFileLoader.js'),
@@ -93,7 +96,7 @@ function instantiateEnemyHelicopter(
   container: AssetContainer,
   scene: Scene,
   id: string,
-  variant: EnemyHelicopterAssetVariant,
+  variant: EnemyHelicopterVariant,
   rig: EnemyHelicopterRig,
 ): EnemyHelicopterModel {
   const prefix = `enemy-${id}-`;

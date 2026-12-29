@@ -15,6 +15,7 @@ import { createEnemyHelicopterModel } from './enemy-helicopters.js';
 const cases = [
   { variant: 'mi-24', seed: 42, rotorBlurs: ['mi24-main-rotor-blur', 'mi24-tail-rotor-blur'] },
   { variant: 'mi-28', seed: 43, rotorBlurs: ['mi28-main-rotor-blur', 'mi28-tail-rotor-blur'] },
+  { variant: 'ka-50', seed: 8, rotorBlurs: ['ka50-main-rotor-lower-blur', 'ka50-main-rotor-upper-blur'] },
 ] as const;
 
 describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
@@ -63,6 +64,13 @@ describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
         const [importedMin, importedMax] = bounds(imported.opaqueShadowMeshes);
         expectVector(importedMin, min);
         expectVector(importedMax, max);
+      }
+
+      if (variant === 'ka-50') {
+        const [lower, upper] = imported.mainRotors;
+        expect(absolute(lower!).y).toBeLessThan(absolute(upper!).y);
+        expect(Math.abs(lower!.rotation.y)).toBeGreaterThan(0.1);
+        expect(lower!.rotation.y).toBeCloseTo(-upper!.rotation.y);
       }
 
       imported.dispose();

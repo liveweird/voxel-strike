@@ -6,7 +6,9 @@ import { installMockGamepad, setGamepad } from './gamepad-fixture';
 const hindGlb = /\/mi-24(?:-[^/]+)?\.glb$/;
 const enemyHelicopterGlb = /\/(mi-24|mi-28|ka-50)(?:-[^/]+)?\.glb$/;
 
-test('loads the Hind only for a sortie with a Hind and reuses it on restart', async ({ page }) => {
+test('loads only the deployed aircraft and reuses its template when returning to the variant', async ({
+  page,
+}) => {
   test.setTimeout(150_000);
   const requests = observeEnemyHelicopterRequests(page);
   await page.goto('/?seed=42&difficulty=relaxed&generator=1.6.0&rules=1.4.0');
@@ -85,7 +87,7 @@ test('keeps the sortie playable when the Hind GLB is invalid', async ({ page }) 
 for (const [seed, generator, title, asset] of [
   [42, '1.8.0', 'Mi-24 Hind', 'mi-24'],
   [43, '1.8.0', 'Mi-28 Havoc', 'mi-28'],
-  [8, '1.9.0', 'Ka-50', undefined],
+  [8, '1.9.0', 'Ka-50', 'ka-50'],
 ] as const) {
   test(`follows and destroys the airborne ${title} with pointer and gamepad aim in ${generator}`, async ({
     page,
@@ -99,21 +101,17 @@ for (const [seed, generator, title, asset] of [
         errors.push(message.text());
       }
     });
-    const modelResponse = asset
-      ? page.waitForResponse(
-          (response) => enemyHelicopterGlb.exec(new URL(response.url()).pathname)?.[1] === asset,
-        )
-      : undefined;
+    const modelResponse = page.waitForResponse(
+      (response) => enemyHelicopterGlb.exec(new URL(response.url()).pathname)?.[1] === asset,
+    );
     await installMockGamepad(page);
     await page.clock.install();
     await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=${generator}&rules=1.5.0&perf=1`);
     await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
-    if (modelResponse) {
-      const response = await modelResponse;
-      expect(response.ok()).toBe(true);
-      expect((await response.body()).toString('ascii', 0, 4)).toBe('glTF');
-    }
-    expect(requests).toEqual(asset ? [asset] : []);
+    const response = await modelResponse;
+    expect(response.ok()).toBe(true);
+    expect((await response.body()).toString('ascii', 0, 4)).toBe('glTF');
+    expect(requests).toEqual([asset]);
     await expect(page.locator('#air-key')).toBeVisible();
     const missionPanel = await page.locator('.mission-panel').boundingBox();
     const tacticalMap = await page.locator('.tactical-map').boundingBox();
@@ -216,7 +214,7 @@ for (const [seed, generator, title, asset] of [
     await expect(aircraft).toBeHidden();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     expect((await readPausedEffects(page)).activeWrecks).toBe(0);
-    expect(requests).toEqual(asset ? [asset, asset] : []);
+    expect(requests).toEqual([asset, asset]);
     expect(errors).toEqual([]);
   });
 }

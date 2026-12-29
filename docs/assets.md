@@ -7,7 +7,7 @@ Voxel Strike uses original model assets, procedural artwork and synthesized soun
 | AH-64D Longbow miniature and rotor/flight presentation                             | `apps/game/src/game/models/apache.ts`, `apps/game/src/game/helicopter.ts`, [Apache GLB](../apps/game/src/assets/models/apache.glb)               |
 | Structures, pads, tracks and desert terrain                                        | `packages/generation/src/sortie.ts`                                                                                                              |
 | Tileable ground and structure material grain                                       | `apps/game/src/game/terrain-material.ts`, `apps/game/src/chunk-geometry.ts`                                                                      |
-| Mi-24 Hind, Mi-28 Havoc and Ka-50 hostile helicopter miniatures                    | [Hind GLB](../apps/game/src/assets/models/mi-24.glb), [Havoc GLB](../apps/game/src/assets/models/mi-28.glb), `apps/game/src/game/models/enemy-helicopters.ts`, `apps/game/src/game/aerial-threat-view.ts` |
+| Mi-24 Hind, Mi-28 Havoc and Ka-50 hostile helicopter miniatures                    | [Hind GLB](../apps/game/src/assets/models/mi-24.glb), [Havoc GLB](../apps/game/src/assets/models/mi-28.glb), [Ka-50 GLB](../apps/game/src/assets/models/ka-50.glb), `apps/game/src/game/models/enemy-helicopters.ts` |
 | BMP-2, T-72, T-80, Shilka and Tunguska-M miniatures                                | `apps/game/src/game/models/ground-equipment.ts`, `apps/game/src/game/ground-threat-view.ts`                                                      |
 | 9K33 Osa, 9K37 Buk, S-300PS, Scud-B and BM-21 Grad miniatures                      | `apps/game/src/game/models/strategic-equipment.ts`, `apps/game/src/game/ground-threat-view.ts`                                                   |
 | UAZ-469, BTR-80, Igla and Strela miniatures                                        | [UAZ GLB](../apps/game/src/assets/models/uaz-469.glb), `apps/game/src/game/models/scout-vehicles.ts`, `apps/game/src/game/models/shoulder-fired-soldier.ts`, `apps/game/src/game/models/model-parts.ts` |
@@ -22,7 +22,7 @@ Most models and textures are created programmatically in the browser. Sound effe
 
 ## Editing models in Blender
 
-The [UAZ-469 GLB](../apps/game/src/assets/models/uaz-469.glb), [Apache GLB](../apps/game/src/assets/models/apache.glb), [Mi-24 Hind GLB](../apps/game/src/assets/models/mi-24.glb) and [Mi-28 Havoc GLB](../apps/game/src/assets/models/mi-28.glb) are editable runtime assets. The Apache is used in sorties and the flight range. The Hind and Havoc appear in sorties that select their variants.
+The UAZ-469, Apache, Mi-24 Hind, Mi-28 Havoc and Ka-50 files in the table are editable runtime assets. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.
 
 1. Import the file with **File → Import → glTF 2.0**. Save a local Blender project if you want to keep Blender-specific edits. [Blender glTF manual](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)
 2. Keep the model at its imported scale and orientation. Preserve the named nodes and their hierarchy so the runtime can animate the rig.
@@ -32,8 +32,11 @@ The [UAZ-469 GLB](../apps/game/src/assets/models/uaz-469.glb), [Apache GLB](../a
 - **Apache** — keep `helicopter-root` above `helicopter-attitude`. The two rotor pivots `main-rotor` and `tail-rotor`, and the turret `nose-turret`, are direct children of the attitude node. Keep `helicopter-cannon-muzzle` below the turret and `helicopter-missile-launch` below the attitude node.
 - **Hind** — keep `enemy-mi24-root` above `enemy-mi24-body`. The rotor pivots `enemy-mi24-mi24-main-rotor` and `enemy-mi24-mi24-tail-rotor` are direct children of the body. Keep `enemy-mi24-mi24-main-rotor-blur` and `enemy-mi24-mi24-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi24-weapon-anchor` below the body.
 - **Havoc** — keep `enemy-mi28-root` above `enemy-mi28-body`. The rotor pivots `enemy-mi28-mi28-main-rotor` and `enemy-mi28-mi28-tail-rotor` are direct children of the body. Keep `enemy-mi28-mi28-main-rotor-blur` and `enemy-mi28-mi28-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi28-weapon-anchor` below the body.
+- **Ka-50** — keep `enemy-ka50-root` above `enemy-ka50-body`. The coaxial pivots `enemy-ka50-ka50-main-rotor-lower` and `enemy-ka50-ka50-main-rotor-upper` are direct children of the body. Keep `enemy-ka50-ka50-main-rotor-lower-blur` and `enemy-ka50-ka50-main-rotor-upper-blur` below their corresponding pivots, and keep the muzzle `enemy-ka50-weapon-anchor` below the body.
 
-The renderer loads an enemy helicopter template only when a sortie contains that aircraft. Restarts and later sorties in the same scene reuse the template. The renderer uses procedural geometry if an asset fails to load or its rig is invalid. The named anchors position visible weapon effects. Collision, damage and replay use the simulation state. Blender 4.0.2 was used to repaint and re-export the UAZ, and Chromium displayed the modified scout through the same asset loader.
+The renderer loads an enemy helicopter template only when a sortie contains that aircraft. Restarts and later sorties in the same scene reuse the template. The renderer uses procedural geometry if an asset fails to load or its rig is invalid. The named anchors position visible weapon effects. Collision, damage and replay use the simulation state.
+
+Blender 4.0.2 was used to repaint and re-export the UAZ, Havoc and Ka-50. Chromium displayed the modified scout, and the enemy rig tests loaded the repainted aircraft and verified their animated pivots, muzzles, casters and wreck materials.
 
 To reproduce the starting exports from the original factories, run this from the repository root:
 
