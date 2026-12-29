@@ -418,6 +418,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Load the Apache in sorties and training and the Mi-24 Hind in its seeded sorties. Verify the animated pivots, shadows, weapon effects and wreck lifecycle. Repaint and re-export the UAZ in Blender and verify the edited asset renders in-game.
   - Verified byte-identical exports, right-handed rotor and turret poses, opaque shadow casters, both Apache launch anchors and independent Hind wreck materials. Chromium completed the Apache launch and guided-missile checks, training flight, and the Hind engagement and crash. Blender 4.0.2 re-exported a repainted UAZ while preserving its pivots and anchors. Chromium verified the repainted variant without using the fallback.
 
+- [x] **6.62 Load enemy helicopter models on demand**
+  - Request the Hind template only if the generated sortie includes a Hind. Verify that a legacy sortie makes no request and deployment and restart share one load. Exercise a failed load and a tab switch while deployment is waiting for the model.
+  - Chromium verified zero Hind requests in generator 1.6.0 with seed 42, then one request on deployment that was reused after restart. A hidden tab paused at the end of loading, and a corrupt file fell back to the procedural aircraft.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

@@ -49,6 +49,7 @@ import { connectControllerCalibration } from './controller-preferences';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
 import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
 import { selectAirAimTarget } from './air-targeting';
+import { enemyHelicopterVariant } from './aerial-threat-view';
 import {
   cycleMissileMode,
   missileLocked,
@@ -120,7 +121,7 @@ import {
 } from './sortie-selection';
 import { createSortieVisuals, type SortieVisuals } from './sortie-visuals';
 import { loadApacheAsset } from './models/apache-asset';
-import { loadHindAsset } from './models/hind-asset';
+import type { HindAsset } from './models/hind-asset';
 import { loadUazAsset } from './models/uaz-asset';
 import { TacticalMap } from './tactical-map';
 import { TacticalMapOverview, isTacticalMapOverviewShortcut } from './tactical-map-overview';
@@ -139,6 +140,7 @@ const AUTOSAVE_TICKS = 120;
 const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
 const PERF_REFRESH_MS = 1000;
 const PERF_RESOURCE_MS = 500;
+const AIRCRAFT_LOADING_MESSAGE = 'Loading helicopter model…';
 
 const canvas = getElement<HTMLCanvasElement>('game');
 const legacyCanvasLabel = canvas.getAttribute('aria-label') ?? '';
@@ -208,7 +210,7 @@ const aimFadePanels = [
   getElement<HTMLElement>('tactical-map'),
 ].filter((panel): panel is HTMLElement => panel !== null);
 configureDesertScene(scene);
-const [havok, uazAsset, apacheAsset, hindAsset] = await Promise.all([
+const [havok, uazAsset, apacheAsset] = await Promise.all([
   HavokPhysics(),
   loadUazAsset(scene).catch((error: unknown) => {
     console.warn('Using the procedural UAZ because its GLB could not load.', error);
@@ -216,10 +218,6 @@ const [havok, uazAsset, apacheAsset, hindAsset] = await Promise.all([
   }),
   loadApacheAsset(scene).catch((error: unknown) => {
     console.warn('Using the procedural Apache because its GLB could not load.', error);
-    return undefined;
-  }),
-  loadHindAsset(scene).catch((error: unknown) => {
-    console.warn('Using the procedural Hind because its GLB could not load.', error);
     return undefined;
   }),
 ]);
@@ -275,6 +273,8 @@ let aerialIds: ReadonlySet<string> = new Set();
 let lockedAirThreatId: string | undefined;
 let visuals: SortieVisuals | undefined;
 let combatEffects: CombatEffects | undefined;
+// Keep a failed template unavailable for the lifetime of the scene as well.
+let hindTemplate: HindAsset | Promise<HindAsset | undefined> | null | undefined;
 let current: SortieSnapshot;
 let previous: SortieSnapshot;
 let paused = false;
@@ -344,7 +344,7 @@ connectAudioControls(
 );
 
 function startSortie(seed: number): void {
-  deploySortie(currentSortieDescriptor(seed, selectedDifficulty(), selectedGeneratorVersion()));
+  void deploySortie(currentSortieDescriptor(seed, selectedDifficulty(), selectedGeneratorVersion()));
 }
 
 function selectedGeneratorVersion() {
@@ -383,17 +383,64 @@ function clearUnloadedLocalSave(): void {
   exportLocalRecord.hidden = true;
 }
 
-function deploySortie(descriptor: SortieRuntimeDescriptor): void {
-  if (restoring || disposed) return;
-  autosaveEnabled = true;
-  rejectedLinkIssue = undefined;
-  saveError.hidden = true;
-  clearUnloadedLocalSave();
-  installRuntime(createSortieRuntimeFromDescriptor(descriptor));
-  queueSave(true);
+function prepareHindAsset(
+  sortie: SortiePresentation,
+): HindAsset | Promise<HindAsset | undefined> | undefined {
+  if (
+    disposed ||
+    !sortie.combat.threats?.some(({ aerial }) => aerial !== undefined) ||
+    enemyHelicopterVariant(sortie.mission.seed) !== 'mi-24'
+  ) {
+    return undefined;
+  }
+  if (hindTemplate === undefined) {
+    loading.textContent = AIRCRAFT_LOADING_MESSAGE;
+    hindTemplate = import('./models/hind-asset')
+      .then(({ loadHindAsset }) => (disposed ? undefined : loadHindAsset(scene)))
+      .then((asset) => {
+        if (!asset) return undefined;
+        if (disposed) {
+          asset.dispose();
+          return undefined;
+        }
+        hindTemplate = asset;
+        return asset;
+      })
+      .catch((error: unknown) => {
+        if (!disposed) console.warn('Using the procedural Hind because its GLB could not load.', error);
+        hindTemplate = null;
+        return undefined;
+      });
+  }
+  return hindTemplate ?? undefined;
 }
 
-function installRuntime(next: SortieRuntime): void {
+async function deploySortie(descriptor: SortieRuntimeDescriptor, enableAutosave = true): Promise<void> {
+  if (restoring || disposed) return;
+  const next = createSortieRuntimeFromDescriptor(descriptor);
+  const template = prepareHindAsset(next.generated);
+  const waitingForAsset = template instanceof Promise;
+  if (waitingForAsset) {
+    beginRuntimeLoad(AIRCRAFT_LOADING_MESSAGE);
+    if (debriefDialog.open) debriefDialog.close();
+  }
+  try {
+    const asset = waitingForAsset ? await template : template;
+    if (disposed) return;
+    if (enableAutosave) {
+      autosaveEnabled = true;
+      rejectedLinkIssue = undefined;
+      saveError.hidden = true;
+      clearUnloadedLocalSave();
+    }
+    installRuntime(next, asset);
+  } finally {
+    if (waitingForAsset && !disposed) finishRuntimeLoad();
+  }
+  if (!paused) queueSave(true);
+}
+
+function installRuntime(next: SortieRuntime, hindAsset?: HindAsset): void {
   resetAimFeedback();
   controls.clear();
   controls.resetControllerActivity();
@@ -1270,10 +1317,27 @@ function setRestorePending(pending: boolean): void {
   getElement('save-tools').inert = pending;
   getElement('sortie-actions').inert = pending;
   performancePanel.inert = pending;
-  if (!pending && !paused && current.status === 'active') {
+  if (!pending && !paused && current.status === 'active' && document.visibilityState !== 'hidden') {
     audio.resume();
     canvas.focus({ preventScroll: true });
   }
+}
+
+function beginRuntimeLoad(message: string): void {
+  setRestorePending(true);
+  controls.clear();
+  scene.physicsEnabled = false;
+  loading.textContent = message;
+  loading.hidden = false;
+}
+
+function finishRuntimeLoad(): void {
+  loading.hidden = true;
+  previousFrameTime = performance.now();
+  accumulator = 0;
+  scene.physicsEnabled = !paused && current.status === 'active';
+  setRestorePending(false);
+  if (document.visibilityState === 'hidden') setPaused(true);
 }
 
 async function importSave(file: File): Promise<void> {
@@ -1282,34 +1346,24 @@ async function importSave(file: File): Promise<void> {
     showSaveError('Save file exceeds the 32 MiB import limit.');
     return;
   }
-  setRestorePending(true);
+  beginRuntimeLoad('Validating save…');
   saveError.hidden = true;
-  controls.clear();
-  scene.physicsEnabled = false;
-  loading.textContent = 'Validating save…';
-  loading.hidden = false;
   try {
     const value: unknown = JSON.parse(await file.text());
     const restored = await restoreSortieAsync(value, restoreProgress, abort.signal);
+    const asset = await prepareHindAsset(restored.generated);
     if (disposed) return;
     autosaveEnabled = true;
     rejectedLinkIssue = undefined;
     clearUnloadedLocalSave();
-    installRuntime(restored);
-    setRestorePending(false);
-    queueSave(true);
+    installRuntime(restored, asset);
   } catch (error) {
     if (!disposed) showSaveError(describeSaveError(error, 'Unable to import save.'));
+    return;
   } finally {
-    if (!disposed) {
-      setRestorePending(false);
-      loading.hidden = true;
-      previousFrameTime = performance.now();
-      accumulator = 0;
-      scene.physicsEnabled = !paused && current.status === 'active';
-      if (!paused && current.status === 'active') canvas.focus({ preventScroll: true });
-    }
+    if (!disposed) finishRuntimeLoad();
   }
+  if (!paused) queueSave(true);
 }
 
 function finishSortie(): void {
@@ -1424,14 +1478,13 @@ function handleControllerLost(): void {
 }
 function restart(): void {
   if (restoring || disposed) return;
-  if (autosaveEnabled) deploySortie(runtime.descriptor);
-  else installRuntime(createSortieRuntimeFromDescriptor(runtime.descriptor));
+  void deploySortie(runtime.descriptor, autosaveEnabled);
 }
 function randomSortie(): void {
   if (restoring || disposed) return;
   const randomSeed = crypto.getRandomValues(new Uint32Array(1))[0]!;
   const seed = randomSeed === generated.mission.seed ? (randomSeed + 1) >>> 0 : randomSeed;
-  deploySortie(
+  void deploySortie(
     currentSortieDescriptor(
       seed,
       debriefDialog.open ? runtime.descriptor.difficulty : selectedDifficulty(),
@@ -1596,6 +1649,7 @@ document.addEventListener(
   { signal: abort.signal },
 );
 window.addEventListener('beforeunload', dispose, { signal: abort.signal });
+if (import.meta.hot) import.meta.hot.dispose(dispose);
 
 const sortieLink = parseSortieLink(location.search);
 // Unsupported explicit links open a protected preview only when no local sortie can be restored.
@@ -1612,8 +1666,9 @@ try {
     const savedDescriptor = sortieDescriptorFromSave(saved);
     if (sortieLink.issue || matchesSortieLink(sortieLink, savedDescriptor)) {
       const restored = await restoreSortieAsync(saved, restoreProgress, abort.signal);
+      const asset = await prepareHindAsset(restored.generated);
       if (!disposed) {
-        installRuntime(restored);
+        installRuntime(restored, asset);
         loaded = true;
         lastSavedTick = restored.snapshot.combat.tick;
         lastRequestedSaveTick = lastSavedTick;
@@ -1638,8 +1693,6 @@ try {
       `${describeSaveError(error, 'Unable to restore local save.')} Choose Save or Deploy to start a new local record.`,
     );
   }
-} finally {
-  restoring = false;
 }
 if (!disposed && !loaded) {
   if (sortieLink.issue) {
@@ -1647,8 +1700,9 @@ if (!disposed && !loaded) {
     autosaveEnabled = false;
     showSaveStatus('error', 'Autosave paused');
   }
-  if (autosaveEnabled) deploySortie(requestedDescriptor);
-  else installRuntime(createSortieRuntimeFromDescriptor(requestedDescriptor));
+  const next = createSortieRuntimeFromDescriptor(requestedDescriptor);
+  const asset = await prepareHindAsset(next.generated);
+  if (!disposed) installRuntime(next, asset);
 }
 if (!disposed) {
   if (sortieLink.issue) {
@@ -1656,6 +1710,7 @@ if (!disposed) {
     seedError.hidden = false;
   }
   setRestorePending(false);
+  if (!loaded) queueSave(true);
   resize();
   loading.hidden = true;
   engine.runRenderLoop(() => {
@@ -1764,7 +1819,6 @@ if (!disposed) {
   });
 }
 
-if (import.meta.hot) import.meta.hot.dispose(dispose);
 function dispose(): void {
   if (disposed) return;
   disposed = true;
@@ -1785,7 +1839,7 @@ function dispose(): void {
   apacheAsset?.dispose();
   instrumentation?.dispose();
   ambientOcclusion.dispose();
-  hindAsset?.dispose();
+  if (hindTemplate && !(hindTemplate instanceof Promise)) hindTemplate.dispose();
   uazAsset?.dispose();
   scene.dispose();
   engine.dispose();

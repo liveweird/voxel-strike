@@ -32,7 +32,7 @@ The [UAZ-469 GLB](../apps/game/src/assets/models/uaz-469.glb), [Apache GLB](../a
 - **Apache** — keep `helicopter-root` above `helicopter-attitude`. The two rotor pivots `main-rotor` and `tail-rotor`, and the turret `nose-turret`, are direct children of the attitude node. Keep `helicopter-cannon-muzzle` below the turret and `helicopter-missile-launch` below the attitude node.
 - **Hind** — keep `enemy-mi24-root` above `enemy-mi24-body`. The rotor pivots `enemy-mi24-mi24-main-rotor` and `enemy-mi24-mi24-tail-rotor` are direct children of the body. Keep `enemy-mi24-mi24-main-rotor-blur` and `enemy-mi24-mi24-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi24-weapon-anchor` below the body.
 
-The renderer loads a template per asset and provides procedural fallback geometry if a file fails to load or its rig is invalid. The named anchors position visible weapon effects. Collision, damage and replay use the simulation state. Blender 4.0.2 was used to repaint and re-export the UAZ, and Chromium displayed the modified scout through the same asset loader.
+The renderer loads an enemy helicopter template only when a sortie contains that aircraft. Restarts and later sorties in the same scene reuse the template. The renderer uses procedural geometry if an asset fails to load or its rig is invalid. The named anchors position visible weapon effects. Collision, damage and replay use the simulation state. Blender 4.0.2 was used to repaint and re-export the UAZ, and Chromium displayed the modified scout through the same asset loader.
 
 To reproduce the starting exports from the original factories, run this from the repository root:
 

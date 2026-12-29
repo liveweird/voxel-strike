@@ -3,6 +3,72 @@ import { expect, test, type Page } from '@playwright/test';
 import { isCanvasPoint, movementKeys, parsePosition, pauseFlightClock, updateKeys } from './flight-driver';
 import { installMockGamepad, setGamepad } from './gamepad-fixture';
 
+const hindGlb = /\/mi-24(?:-[^/]+)?\.glb$/;
+
+test('loads the Hind only for a sortie with a Hind and reuses it on restart', async ({ page }) => {
+  test.setTimeout(150_000);
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (hindGlb.test(new URL(request.url()).pathname)) requests.push(request.url());
+  });
+  await page.goto('/?seed=42&difficulty=relaxed&generator=1.6.0&rules=1.4.0');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
+  await expect(page.locator('#air-key')).toBeHidden();
+  expect(requests).toEqual([]);
+
+  let releaseModel!: () => void;
+  const modelReady = new Promise<void>((resolve) => {
+    releaseModel = resolve;
+  });
+  await page.route(hindGlb, async (route) => {
+    await modelReady;
+    await route.continue();
+  });
+  try {
+    await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+    await expect(page.locator('#loading')).toHaveText('Loading helicopter model…');
+    await expect(page.locator('#seed-form')).toHaveJSProperty('inert', true);
+    await expect.poll(() => requests.length).toBe(1);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  } finally {
+    releaseModel();
+  }
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
+  const aircraft = page.locator('.target-indicator[title="Mi-24 Hind"]');
+  await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter');
+  await expect(page.locator('#pause-dialog')).toBeVisible();
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, 'visibilityState');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.keyboard.press('r');
+  await expect(page.locator('#pause-dialog')).toBeHidden();
+  await expect(page.locator('#game')).toBeFocused();
+  await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter');
+  expect(requests).toHaveLength(1);
+});
+
+test('keeps the sortie playable when the Hind GLB is invalid', async ({ page }) => {
+  test.setTimeout(90_000);
+  const fallback = page.waitForEvent('console', {
+    predicate: (message) => message.type() === 'warning' && message.text().includes('procedural Hind'),
+    timeout: 60_000,
+  });
+  await page.route(hindGlb, (route) => route.fulfill({ contentType: 'model/gltf-binary', body: 'invalid' }));
+  await page.goto('/?seed=42&difficulty=relaxed&generator=1.8.0&rules=1.5.0');
+  await fallback;
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
+  await expect(page.locator('.target-indicator[title="Mi-24 Hind"]')).toHaveAttribute(
+    'data-threat-kind',
+    'helicopter',
+  );
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.locator('#pause-dialog')).toBeVisible();
+});
+
 for (const [seed, generator, title] of [
   [42, '1.8.0', 'Mi-24 Hind'],
   [8, '1.9.0', 'Ka-50'],
@@ -12,6 +78,10 @@ for (const [seed, generator, title] of [
   }, testInfo) => {
     test.setTimeout(180_000);
     const errors: string[] = [];
+    const hindRequests: string[] = [];
+    page.on('request', (request) => {
+      if (hindGlb.test(new URL(request.url()).pathname)) hindRequests.push(request.url());
+    });
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
       if (message.type() === 'error' || message.text().includes('Using the procedural Hind')) {
@@ -20,9 +90,7 @@ for (const [seed, generator, title] of [
     });
     const hindAsset =
       seed === 42
-        ? page.waitForResponse((response) =>
-            /\/mi-24(?:-[^/]+)?\.glb$/.test(new URL(response.url()).pathname),
-          )
+        ? page.waitForResponse((response) => hindGlb.test(new URL(response.url()).pathname))
         : undefined;
     await installMockGamepad(page);
     await page.clock.install();
@@ -135,6 +203,7 @@ for (const [seed, generator, title] of [
     await expect(aircraft).toBeHidden();
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     expect((await readPausedEffects(page)).activeWrecks).toBe(0);
+    expect(hindRequests).toHaveLength(seed === 42 ? 2 : 0);
     expect(errors).toEqual([]);
   });
 }
