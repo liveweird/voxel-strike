@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-31
+
 ### Added
 
 - Open Model Viewer from the main navigation to inspect aircraft and ground equipment up close. Orbit, zoom, switch viewing angles and compare Original, Desert, Forest and Arctic paint.
