@@ -21,7 +21,7 @@ function fixture() {
   writeFileSync(join(root, 'CHANGELOG.md'), '## [1.2.3]\n');
   writeFileSync(join(root, 'LICENSE'), testLicense);
   writeFileSync(join(root, 'apps/game/dist/LICENSE'), testLicense);
-  for (const page of ['index.html', 'flight.html', 'benchmark.html']) {
+  for (const page of ['index.html', 'flight.html', 'benchmark.html', 'models.html']) {
     writeFileSync(join(root, 'apps/game/dist', page), `<!doctype html><title>${page}</title>\n`);
   }
   writeFileSync(join(root, 'apps/game/dist/assets/game-AbCd1234.js'), 'export const game = true;\n');
@@ -61,6 +61,7 @@ test('creates a deterministic versioned archive with expected release contents',
   assert.ok(listing.includes('voxel-strike-1.2.3/dist/index.html'));
   assert.ok(listing.includes('voxel-strike-1.2.3/dist/flight.html'));
   assert.ok(listing.includes('voxel-strike-1.2.3/dist/benchmark.html'));
+  assert.ok(listing.includes('voxel-strike-1.2.3/dist/models.html'));
   assert.ok(listing.includes('voxel-strike-1.2.3/dist/assets/HavokPhysics-AbCd1234.wasm'));
   assert.ok(listing.includes('voxel-strike-1.2.3/README.md'));
   assert.ok(listing.includes('voxel-strike-1.2.3/RUN.md'));
@@ -104,13 +105,13 @@ test('rejects version drift and incomplete builds', (t) => {
   assert.notEqual(mismatch.status, 0);
   assert.match(mismatch.stderr, /does not match/);
 
-  rmSync(join(root, 'apps/game/dist/flight.html'));
+  rmSync(join(root, 'apps/game/dist/models.html'));
   const incomplete = spawnSync('sh', [script, '1.2.3', join(root, 'out'), root], {
     encoding: 'utf8',
     env: { ...process.env, NGINX_IMAGE: testImage, SOURCE_REVISION: testRevision },
   });
   assert.notEqual(incomplete.status, 0);
-  assert.match(incomplete.stderr, /Missing production build entry/);
+  assert.match(incomplete.stderr, /Missing production build entry: apps\/game\/dist\/models\.html/);
 });
 
 test('rejects a production license that differs from the project license', (t) => {

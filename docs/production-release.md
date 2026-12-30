@@ -10,11 +10,12 @@ sh scripts/smoke-production.sh
 docker compose run --build --rm -e VOXEL_STRIKE_TEST_URL=http://production:8080 e2e pnpm exec playwright test
 ```
 
-Open the three built entry points:
+The server provides four entry points for sorties, training, benchmarks and model inspection.
 
 - `http://localhost:4173/`
 - `http://localhost:4173/flight.html`
 - `http://localhost:4173/benchmark.html`
+- `http://localhost:4173/models.html`
 
 The production browser suite verifies Havok initializes and the game operates under the CSP, including the ordinary sortie, training and benchmark entry points. The browser data for port 4173 is separate from the development origin on port 5173. Export and import a replay to move it.
 

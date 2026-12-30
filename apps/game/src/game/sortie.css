@@ -741,7 +741,16 @@ button:disabled {
   bottom: 35px;
   right: 28px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 5px;
+}
+.actions > nav {
+  display: flex;
+  gap: 5px;
+}
+.actions > nav[inert] {
+  display: none;
 }
 .controls-hint {
   position: fixed;
@@ -1104,10 +1113,14 @@ kbd {
     bottom: 10px;
     right: 10px;
     left: 10px;
-    justify-content: flex-end;
   }
   .controls-hint {
     display: none;
+  }
+}
+@media (max-width: 550px) {
+  .resources {
+    bottom: 98px;
   }
 }
 @media (max-height: 760px) and (min-width: 761px) {

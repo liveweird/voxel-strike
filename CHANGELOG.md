@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Open Model Viewer from the main navigation to inspect aircraft and ground equipment up close. Orbit, zoom, switch viewing angles and compare Original, Desert, Forest and Arctic paint.
+
 ### Changed
 
 - The UAZ-469 scout now has a driver and a rear gunner who turns with the mounted gun. The open cabin, split windscreen, rounded fenders and tailgate spare make it easier to recognize on patrol.

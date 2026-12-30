@@ -37,7 +37,7 @@ node -e '
 ' "$version" "$source_root/package.json"
 
 dist="$source_root/apps/game/dist"
-for entry in index.html flight.html benchmark.html assets; do
+for entry in index.html flight.html benchmark.html models.html assets; do
   [ -e "$dist/$entry" ] || {
     echo "Missing production build entry: apps/game/dist/$entry" >&2
     exit 1

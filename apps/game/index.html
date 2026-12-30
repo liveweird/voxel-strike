@@ -218,24 +218,6 @@
           <span id="explosive-key" class="key explosive" hidden>Explosive</span>
         </div>
       </section>
-      <nav id="sortie-actions" class="actions" aria-label="Sortie actions" inert>
-        <button id="pause-button" type="button">Pause</button>
-        <button
-          id="map-button"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="pause-dialog"
-          aria-keyshortcuts="M"
-        >
-          Map
-        </button>
-        <button id="restart-button" type="button">Restart</button>
-        <button id="sound-toggle" type="button" aria-label="Start sound" data-audio-status="locked">
-          Start sound
-        </button>
-        <a href="/flight.html">Flight range</a>
-        <a href="/benchmark.html">Benchmark</a>
-      </nav>
       <details id="performance-panel" class="performance-panel" aria-label="Gameplay performance" hidden open>
         <summary>Performance diagnostics</summary>
         <dl id="performance-metrics" data-observed-frames="0">
@@ -288,6 +270,29 @@
         ><span><kbd>P</kbd> pause</span>
       </p>
       <div id="loading" class="loading" role="status">Preparing tactical operation…</div>
+      <div class="actions">
+        <nav id="sortie-actions" aria-label="Sortie actions" inert>
+          <button id="pause-button" type="button">Pause</button>
+          <button
+            id="map-button"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="pause-dialog"
+            aria-keyshortcuts="M"
+          >
+            Map
+          </button>
+          <button id="restart-button" type="button">Restart</button>
+          <button id="sound-toggle" type="button" aria-label="Start sound" data-audio-status="locked">
+            Start sound
+          </button>
+        </nav>
+        <nav aria-label="Main navigation">
+          <a href="/flight.html">Flight range</a>
+          <a href="/benchmark.html">Benchmark</a>
+          <a href="/models.html">Model Viewer</a>
+        </nav>
+      </div>
       <dialog id="pause-dialog" class="overlay" aria-labelledby="pause-title">
         <div class="dialog-card pause-card">
           <p>Sortie suspended</p>

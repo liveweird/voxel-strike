@@ -1,0 +1,127 @@
+import { expect, test } from '@playwright/test';
+
+test('opens the viewer while the sortie is preparing and inspects a model', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  let allowWasm = () => {};
+  const waitForNavigation = new Promise<void>((resolve) => {
+    allowWasm = resolve;
+  });
+  await page.route('**/*.wasm', async (route) => {
+    await waitForNavigation;
+    await route.abort().catch(() => undefined);
+  });
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#loading')).toBeVisible();
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Model Viewer' })
+      .click();
+    await expect(page).toHaveURL(/\/models\.html$/);
+  } finally {
+    allowWasm();
+  }
+
+  await expect(page.getByRole('heading', { name: 'AH-64D Longbow', exact: true })).toBeVisible();
+  const canvas = page.locator('#viewer-canvas');
+  const zoom = page.getByRole('slider', { name: 'Zoom' });
+  await expect(zoom).toBeEnabled({ timeout: 45_000 });
+  await expect(zoom).toHaveValue('100');
+  await canvas.press('Equal');
+  await expect(zoom).toHaveValue('115');
+  await canvas.hover();
+  await page.mouse.wheel(0, -180);
+  await expect.poll(async () => Number(await zoom.inputValue())).toBeGreaterThan(115);
+
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect(zoom).toHaveValue('100');
+  const reset = await canvas.screenshot();
+  const bounds = (await canvas.boundingBox())!;
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX + 80, centerY + 25, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await canvas.screenshot()).equals(reset)).toBe(false);
+
+  await page.getByRole('button', { name: 'Front', exact: true }).click();
+  const front = await canvas.screenshot();
+  await page.getByRole('button', { name: 'Top', exact: true }).click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(front)).toBe(false);
+
+  const original = await canvas.screenshot();
+  await page.getByRole('radio', { name: 'Arctic' }).check();
+  await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(false);
+  await page.getByRole('radio', { name: 'Original' }).check();
+  await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(true);
+  await expect(page.getByRole('link', { name: 'Back to sorties' })).toHaveAttribute('href', '/');
+  expect(errors).toEqual([]);
+});
+
+test('loads roster assets on demand and retries a failed model on a narrow screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('.glb')) requests.push(path);
+  });
+  let failShilka = true;
+  await page.route('**/zsu-23-4-*.glb', async (route) => {
+    if (failShilka) {
+      failShilka = false;
+      await route.fulfill({ contentType: 'model/gltf-binary', body: 'Invalid GLB' });
+    } else {
+      await route.continue();
+    }
+  });
+
+  await page.goto('/models.html');
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled({ timeout: 45_000 });
+  expect(requests).toEqual([expect.stringMatching(/\/assets\/apache-[^/]+\.glb$/)]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+
+  await page.getByRole('combobox', { name: 'Model roster', exact: true }).selectOption('zsu-23-4');
+  await expect(page.getByRole('alert')).toHaveText('Could not load ZSU-23-4 Shilka.');
+  await page.getByRole('radio', { name: 'Desert' }).check();
+  await page.getByRole('button', { name: 'Retry model' }).click();
+  await expect(page.getByRole('heading', { name: 'ZSU-23-4 Shilka', exact: true })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled({ timeout: 45_000 });
+  await expect(page.getByRole('radio', { name: 'Desert' })).toBeChecked();
+  expect(requests.filter((request) => request.includes('/zsu-23-4-'))).toHaveLength(2);
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
+test.describe('mobile touch controls', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+  test('pinches to zoom and refits at reset', async ({ page }) => {
+    await page.goto('/models.html');
+    const zoom = page.getByRole('slider', { name: 'Zoom' });
+    await expect(zoom).toBeEnabled({ timeout: 25_000 });
+    const bounds = (await page.locator('#viewer-canvas').boundingBox())!;
+    const centerX = Math.round(bounds.x + bounds.width / 2);
+    const centerY = Math.round(bounds.y + bounds.height / 2);
+    const touchPoints = (radius: number) => [
+      { x: centerX - radius, y: centerY, id: 1 },
+      { x: centerX + radius, y: centerY, id: 2 },
+    ];
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoints(18) });
+    for (const radius of [25, 38, 55, 75]) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touchPoints(radius) });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(async () => Number(await zoom.inputValue())).toBeGreaterThan(100);
+    await page.getByRole('button', { name: 'Reset view' }).tap();
+    await expect(zoom).toHaveValue('100');
+  });
+});

@@ -9,6 +9,7 @@ This document maps the current implementation. The accepted decisions and detail
 | Browser sortie     | `apps/game/index.html` → `apps/game/src/game/sortie-main.ts` | Input sampling, fixed-step scheduling, save UI, Babylon scene, Havok, audio and presentation               |
 | Flight range       | `apps/game/flight.html` → `apps/game/src/game/main.ts`       | Focused flight and low-hover training                                                                      |
 | Technical range    | `apps/game/benchmark.html` → `apps/game/src/main.ts`         | Reproducible voxel, mesh, collider and debris workloads                                                    |
+| Model Viewer       | `apps/game/models.html` → `apps/game/src/model-viewer.ts`     | On-demand model inspection, camera controls and biome paint previews                                      |
 | Contracts          | `packages/contracts/src/index.ts`                            | Versioned commands, snapshots, events, missions and saves                                                  |
 | Simulation         | `packages/simulation/src/index.ts`                           | Engine-independent flight, combat and mission rules at 60 ticks per second                                 |
 | Voxels             | `packages/voxels/src/index.ts`                               | Authoritative sparse voxel occupancy, queries, blasts, support collapse and pure meshing                   |
@@ -18,7 +19,9 @@ This document maps the current implementation. The accepted decisions and detail
 | Engine adapter     | `apps/game/src/chunk-renderer.ts`                            | Replaces Babylon chunk meshes and matching static Havok colliders                                          |
 | Terrain residency  | `apps/game/src/game/chunk-residency.ts`                      | Admits, preloads, rebuilds and evicts derived chunk meshes and colliders independently of authority        |
 
-All three HTML entries load the small shared `apps/game/src/startup.ts` bootstrap, which checks graphics availability and dynamically imports the page-specific runtime. Failed initialization opens a modal recovery action while the game surface is inert. The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
+All HTML entries load the small shared `apps/game/src/startup.ts` bootstrap, which checks graphics availability and dynamically imports the page-specific runtime. Failed initialization opens a modal recovery action while the game surface is inert. The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
+
+The Model Viewer loads the selected aircraft or ground asset through the same GLB loaders as sorties. Its separate scene owns the loaded materials and previews biome palettes on named opaque paint slots under fixed lighting. Camera framing uses the selected model's visible geometry.
 
 ```mermaid
 flowchart TD

@@ -1,7 +1,7 @@
 import './startup.css';
 import { ModelLoadError } from './model-load-error';
 
-type StartupEntry = 'sortie' | 'flight' | 'benchmark';
+type StartupEntry = 'sortie' | 'flight' | 'benchmark' | 'models';
 
 const startupEntry = document.body.dataset.startupEntry as StartupEntry | undefined;
 
@@ -27,6 +27,8 @@ function loadEntry(entry: StartupEntry | undefined): Promise<unknown> {
       return import('./game/sortie-main');
     case 'flight':
       return import('./game/main');
+    case 'models':
+      return import('./model-viewer');
     case 'benchmark':
       return new URLSearchParams(location.search).get('workload') === 'generated'
         ? import('./generated-traversal-benchmark')

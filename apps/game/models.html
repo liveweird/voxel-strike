@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#20231a" />
+    <title>Voxel Strike — Model Viewer</title>
+  </head>
+  <body data-startup-entry="models">
+    <main class="model-viewer">
+      <header class="viewer-header">
+        <div>
+          <p class="viewer-wordmark">Voxel <span>Strike</span></p>
+          <h1>Model Viewer</h1>
+        </div>
+        <a class="viewer-back" href="/">Back to sorties</a>
+      </header>
+
+      <div class="viewer-layout">
+        <section class="viewer-inspection" aria-labelledby="viewer-model-name">
+          <div class="viewer-inspection-header">
+            <h2 id="viewer-model-name" tabindex="-1">AH-64D Longbow</h2>
+          </div>
+          <div class="viewer-picker">
+            <label for="viewer-model-select">Model roster</label>
+            <select id="viewer-model-select" disabled>
+              <optgroup id="viewer-aircraft-options" label="Aircraft"></optgroup>
+              <optgroup id="viewer-ground-options" label="Ground equipment"></optgroup>
+            </select>
+          </div>
+          <div class="viewer-viewport">
+            <canvas
+              id="viewer-canvas"
+              inert
+              tabindex="0"
+              aria-label="3D model viewport"
+              aria-describedby="viewer-camera-help"
+            ></canvas>
+            <div class="viewer-feedback" id="viewer-feedback">
+              <p id="viewer-status" role="status">Loading model…</p>
+              <p id="viewer-error" role="alert" hidden></p>
+              <button id="viewer-retry" type="button" hidden>Retry model</button>
+            </div>
+          </div>
+          <div class="viewer-controls">
+            <fieldset id="viewer-paint" disabled>
+              <legend>Paint</legend>
+              <div class="viewer-paints">
+                <label class="paint-original">
+                  <input type="radio" name="paint" value="original" checked /> <span>Original</span>
+                </label>
+                <label class="paint-desert">
+                  <input type="radio" name="paint" value="desert" /> <span>Desert</span>
+                </label>
+                <label class="paint-forest">
+                  <input type="radio" name="paint" value="forest" /> <span>Forest</span>
+                </label>
+                <label class="paint-arctic">
+                  <input type="radio" name="paint" value="arctic" /> <span>Arctic</span>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset id="viewer-camera" disabled>
+              <legend>Camera angle</legend>
+              <div class="viewer-angles">
+                <button type="button" data-view="front">Front</button>
+                <button type="button" data-view="side">Side</button>
+                <button type="button" data-view="top">Top</button>
+                <button type="button" data-view="reset">Reset view</button>
+              </div>
+              <div class="viewer-zoom">
+                <label for="viewer-zoom">Zoom</label>
+                <input id="viewer-zoom" type="range" min="60" max="320" step="1" value="100" />
+                <output id="viewer-zoom-value" for="viewer-zoom" aria-live="off">100%</output>
+              </div>
+            </fieldset>
+          </div>
+          <p class="viewer-help" id="viewer-camera-help">
+            Drag or use arrow keys to orbit. Scroll, pinch, or use + and − to zoom.
+          </p>
+        </section>
+
+        <aside class="viewer-roster" aria-labelledby="viewer-roster-heading">
+          <header class="viewer-roster-header">
+            <h2 id="viewer-roster-heading">Model roster</h2>
+            <label for="viewer-search">Find a model</label>
+            <input id="viewer-search" type="search" placeholder="Search roster" autocomplete="off" disabled />
+          </header>
+          <div class="viewer-roster-content">
+            <section
+              id="viewer-aircraft"
+              class="viewer-roster-group"
+              aria-labelledby="viewer-aircraft-heading"
+            >
+              <h3 id="viewer-aircraft-heading">Aircraft</h3>
+              <ul id="viewer-aircraft-list" class="viewer-model-list"></ul>
+            </section>
+            <section id="viewer-ground" class="viewer-roster-group" aria-labelledby="viewer-ground-heading">
+              <h3 id="viewer-ground-heading">Ground equipment</h3>
+              <ul id="viewer-ground-list" class="viewer-model-list"></ul>
+            </section>
+            <p id="viewer-no-matches" role="status" hidden>No models match your search.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="/src/startup.ts"></script>
+  </body>
+</html>
