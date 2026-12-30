@@ -97,6 +97,7 @@ import { connectAudioControls } from './sortie-audio-controls';
 import { descriptorForSortieLink, matchesSortieLink, parseSortieLink, writeSortieLink } from './sortie-link';
 import {
   createSortieRuntimeFromDescriptor,
+  createSortieRuntimeAsync,
   restoreSortieAsync,
   sortieDescriptorFromSave,
   type SortiePresentation,
@@ -139,6 +140,7 @@ const AUTOSAVE_TICKS = 120;
 const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
 const PERF_REFRESH_MS = 1000;
 const PERF_RESOURCE_MS = 500;
+const TERRAIN_LOADING_MESSAGE = 'Generating Large battlefield…';
 const MODEL_LOADING_MESSAGE = 'Loading sortie models…';
 const BIOME_BRIEFING = {
   desert: { label: 'Desert', title: 'Field operation' },
@@ -389,17 +391,32 @@ function clearUnloadedLocalSave(): void {
 
 async function deploySortie(descriptor: SortieRuntimeDescriptor, enableAutosave = true): Promise<void> {
   if (restoring || disposed) return;
-  const next = createSortieRuntimeFromDescriptor(descriptor);
-  const pendingModels = models.prepare(next.generated);
+  const large = battlefieldSizeForGenerator(descriptor.generatorVersion) === 'large';
   const returnToDebrief = debriefDialog.open;
   debriefModelError.hidden = true;
-  if (pendingModels) {
-    beginRuntimeLoad(MODEL_LOADING_MESSAGE);
-    if (returnToDebrief) debriefDialog.close();
+  let pending = false;
+  function showLoading(message: string): void {
+    if (!pending) {
+      beginRuntimeLoad(message);
+      if (returnToDebrief) debriefDialog.close();
+      pending = true;
+    } else {
+      loading.textContent = message;
+    }
   }
   try {
+    let next: SortieRuntime;
     try {
-      if (pendingModels) await pendingModels;
+      if (large) showLoading(TERRAIN_LOADING_MESSAGE);
+      next = large
+        ? await createSortieRuntimeAsync(descriptor, abort.signal)
+        : createSortieRuntimeFromDescriptor(descriptor);
+      if (disposed) return;
+      const pendingModels = models.prepare(next.generated);
+      if (pendingModels) {
+        showLoading(MODEL_LOADING_MESSAGE);
+        await pendingModels;
+      }
     } catch (error) {
       if (!disposed) {
         const message = describeSaveError(error, 'Unable to deploy sortie.');
@@ -422,7 +439,7 @@ async function deploySortie(descriptor: SortieRuntimeDescriptor, enableAutosave 
     }
     installRuntime(next);
   } finally {
-    if (pendingModels && !disposed) finishRuntimeLoad();
+    if (pending && !disposed) finishRuntimeLoad();
   }
   if (!paused) queueSave(true);
 }
@@ -454,6 +471,7 @@ function installRuntime(next: SortieRuntime): void {
     rotorWash.reset();
   }
   damageFeedback.reset();
+  terrain?.disposePrefetch?.();
   chunkRenderer.dispose();
   runtime = next;
   generated = next.generated;
@@ -849,7 +867,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
       work.colliderRebuildMs += timing.colliderRebuildMs;
     }
   }
-  if (dirtyChunks.size > 0) map.invalidateTerrain();
+  if (dirtyChunks.size > 0) map.invalidateTerrain(dirtyChunks);
   const debrisStartedAt = work ? performance.now() : 0;
   applyDestruction(commits);
   if (work && commits.length > 0) work.debrisSpawnMs = performance.now() - debrisStartedAt;
@@ -907,14 +925,7 @@ function updateHud(nowMs: number): void {
   );
   updateCountermeasureHud();
   updateMissileHud();
-  map.draw(
-    generated,
-    current,
-    nowMs,
-    resourceAdvisory,
-    terrain.waterSurfaceHeight,
-    runtime.getAirfieldResponse(),
-  );
+  map.draw(generated, current, nowMs, resourceAdvisory, terrain.waterLevel, runtime.getAirfieldResponse());
   mapOverview.update(generated, current);
   lastHudAt = nowMs;
 }
@@ -1199,6 +1210,7 @@ function exportPerformance(): void {
         voxelSize: generated.world.voxelSize,
         chunkSize: generated.world.chunkSize,
         ...generated.world.getStats(),
+        streaming: generated.world.getStreamingStats(),
         ...chunkRenderer.getGeometryStats(),
         geometryScope: 'resident',
         geometryMode: generated.world.voxelSize < 1 ? 'paired-greedy' : 'separate',
@@ -1697,7 +1709,10 @@ if (!disposed && !loaded) {
     autosaveEnabled = false;
     showSaveStatus('error', 'Autosave paused');
   }
-  const next = createSortieRuntimeFromDescriptor(requestedDescriptor);
+  if (battlefieldSizeForGenerator(requestedDescriptor.generatorVersion) === 'large') {
+    loading.textContent = TERRAIN_LOADING_MESSAGE;
+  }
+  const next = await createSortieRuntimeAsync(requestedDescriptor, abort.signal);
   const pendingModels = models.prepare(next.generated);
   if (pendingModels) {
     loading.textContent = MODEL_LOADING_MESSAGE;
@@ -1835,6 +1850,7 @@ function dispose(): void {
   waterView.dispose();
   damageFeedback.reset();
   debris.dispose();
+  terrain?.disposePrefetch?.();
   chunkRenderer.dispose();
   helicopter.dispose();
   apacheAsset.dispose();

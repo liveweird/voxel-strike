@@ -303,3 +303,7 @@ Define the supply lifecycle and replay boundary in `packages/contracts/schema/co
 ## 11. Arctic tundra
 
 Add a third biome for Compact 128×32×128 sorties. Use the existing camp missions and flight rules with snow over exposed rock, pale daylight and cold dust. Scatter small conifer groves between open snowfields, with varied sizes and shapes and snow on the crowns. Snow occupies the destructible voxel surface and supplies the same material information to rendering, collision and the tactical map. Support both terrain densities with generator versions 1.73.0 and 1.74.0. Preserve all earlier generator and rules combinations in links and replays.
+
+## 12. Background voxel streaming
+
+Use the existing 512-unit Desert Fine battlefield to validate [bounded decoded voxel storage](../docs/adr/0024-large-terrain-pages.md). Preserve published worlds and command replays. Build terrain off the main thread, prepare pages ahead of flight and retain exact distant collision, destruction and tactical-map queries. Compare the seed 8 traversal with the dense baseline. Before proposing a larger playable profile, measure the remaining whole-map planning cost, peak memory and ordinary flight with a real renderer.

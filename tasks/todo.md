@@ -443,6 +443,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Add a selectable compact biome with destructible snow, exposed rock, irregular snow-covered conifer groves, cold dust and a readable tactical map at both terrain densities.
   - Seed 8 generated 38 Fine and 37 Extra fine trees in at least four populated groves at each density. The tests verified crown variation, snow caps, root support, collapse and crater geometry. Reference pilots completed seeds 8 and 42 at both densities. Chromium deployed both profiles and restored an edited Extra fine sortie after reload. Desktop Chrome displayed seed 8 with snow-covered conifers and a readable tactical map.
 
+- [x] **6.68 Background voxel streaming for Large Desert (VS-031)**
+  - Build terrain in a worker, keep at most 192 decoded chunks, prepare terrain ahead of flight and retain exact damage, collision and replay across eviction.
+  - The seed 8 traversal retained 7.38 MiB of material buffers, down from 32 MiB. Historical Large fixtures passed. Production Chromium verified both workers, a live rocket crater and saved restoration. [Checks and measurements](../docs/performance-results/2026-12-30-large-streaming/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

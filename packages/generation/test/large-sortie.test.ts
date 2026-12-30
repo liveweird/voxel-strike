@@ -55,7 +55,11 @@ function assertLargeSortie(sortie: GeneratedSortie): void {
   expect(sortie.mission.worldSize).toEqual({ x: 512, y: 32, z: 512 });
   expect(sortie.world.dimensions).toEqual({ x: 1_024, y: 64, z: 1_024 });
   expect(sortie.world.voxelSize).toBe(0.5);
-  expect(sortie.world.getStats().allocatedVoxelBytes).toBe(33_554_432);
+  const streaming = sortie.world.getStreamingStats();
+  expect(streaming?.residentChunkLimit).toBe(192);
+  expect(streaming?.residentChunks).toBeLessThanOrEqual(192);
+  expect(streaming?.evictions).toBeGreaterThan(0);
+  expect(sortie.world.getStats().allocatedVoxelBytes).toBeLessThan(16 * 1024 ** 2);
   expect(sortie.waterBodies?.find(({ kind }) => kind === 'river')?.spans).toHaveLength(512);
   expect(sortie.installations).toHaveLength(2);
   const [first, second] = sortie.installations!;

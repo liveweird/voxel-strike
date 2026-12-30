@@ -320,6 +320,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
       workload: traversalWorkloadId(generated.mission.worldSize.x),
       worldSize: generated.mission.worldSize,
       allocatedVoxelBytes: generated.world.getStats().allocatedVoxelBytes,
+      streaming: generated.world.getStreamingStats(),
       mode,
       traversalStep,
       terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,

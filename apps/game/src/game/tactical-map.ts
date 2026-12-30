@@ -6,7 +6,7 @@ import {
 } from '@voxel-strike/contracts';
 import { isObjectiveAvailable, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation } from './sortie-replay';
-import { surfaceHeight } from '@voxel-strike/voxels';
+import { parseChunkKey } from '@voxel-strike/voxels';
 import {
   fieldObjectivePresentation,
   selectWaypoint,
@@ -104,6 +104,10 @@ export class TacticalMap {
   readonly #background: HTMLCanvasElement;
   readonly #backgroundContext: CanvasRenderingContext2D;
   #terrainDirty = true;
+  // The minimap samples up to 4,096 columns. A local crater must not pull the
+  // whole battlefield back through the dense page cache on every repaint.
+  readonly #terrainColors: string[] = [];
+  readonly #dirtyColumns = new Set<string>();
   #lastRebuild = 0;
   #viewport: ResolvedTacticalMapViewport;
 
@@ -141,8 +145,12 @@ export class TacticalMap {
     this.#lastRebuild = 0;
   }
 
-  invalidateTerrain(): void {
+  invalidateTerrain(dirtyChunks: ReadonlySet<string>): void {
     this.#terrainDirty = true;
+    for (const key of dirtyChunks) {
+      const column = parseChunkKey(key);
+      if (column) this.#dirtyColumns.add(`${column.x},${column.z}`);
+    }
   }
 
   draw(
@@ -150,11 +158,11 @@ export class TacticalMap {
     snapshot: SortieSnapshot,
     nowMs: number,
     resourceAdvisory: ResourceAdvisory | undefined,
-    waterSurfaceHeight?: (x: number, z: number) => number | undefined,
+    waterLevel?: (x: number, z: number) => number | undefined,
     airfieldResponse?: AirfieldResponseSnapshot,
   ): void {
     if (this.#terrainDirty && (this.#lastRebuild === 0 || nowMs - this.#lastRebuild > 500)) {
-      this.#drawTerrain(generated, waterSurfaceHeight);
+      this.#drawTerrain(generated, waterLevel);
       this.#terrainDirty = false;
       this.#lastRebuild = nowMs;
     }
@@ -418,6 +426,8 @@ export class TacticalMap {
   }
 
   reset(): void {
+    this.#terrainColors.length = 0;
+    this.#dirtyColumns.clear();
     this.#lastRebuild = 0;
     this.#terrainDirty = true;
   }
@@ -430,7 +440,7 @@ export class TacticalMap {
 
   #drawTerrain(
     generated: SortiePresentation,
-    waterSurfaceHeight?: (x: number, z: number) => number | undefined,
+    waterLevel?: (x: number, z: number) => number | undefined,
   ): void {
     const context = this.#backgroundContext;
     const gridWidth = Math.min(
@@ -444,35 +454,47 @@ export class TacticalMap {
     const width = this.#viewport.logicalWidth / gridWidth;
     const height = this.#viewport.logicalHeight / gridHeight;
     const { world } = generated;
+    const chunkWidth = world.voxelSize * world.chunkSize;
     for (let z = 0; z < gridHeight; z += 1) {
       for (let x = 0; x < gridWidth; x += 1) {
         const worldX = ((x + 0.5) * generated.mission.worldSize.x) / gridWidth;
         const worldZ = ((z + 0.5) * generated.mission.worldSize.z) / gridHeight;
-        const top = surfaceHeight(world, worldX, worldZ) ?? 0;
-        const water = waterSurfaceHeight?.(worldX, worldZ);
-        if (water !== undefined) {
-          const depthShade = Math.min(1, Math.max(0, water - top) / 3);
-          context.fillStyle = `rgb(${Math.round(43 - depthShade * 8)},${Math.round(
-            112 - depthShade * 12,
-          )},${Math.round(128 - depthShade * 9)})`;
-          context.fillRect(x * width, (gridHeight - z - 1) * height, width + 0.5, height + 0.5);
-          continue;
+        const index = x + z * gridWidth;
+        const column = `${Math.floor(worldX / chunkWidth)},${Math.floor(worldZ / chunkWidth)}`;
+        if (this.#terrainColors[index] === undefined || this.#dirtyColumns.has(column)) {
+          this.#terrainColors[index] = terrainColor(world, worldX, worldZ, waterLevel);
         }
-        const material = world.getMaterial(
-          world.getVoxel(
-            Math.floor(worldX / world.voxelSize),
-            top / world.voxelSize - 1,
-            Math.floor(worldZ / world.voxelSize),
-          ),
-        );
-        const color = material?.color ?? { r: 0.22, g: 0.23, b: 0.19 };
-        const shade = 0.47 + Math.min(top, 18) * 0.023;
-        const channel = (value: number) => Math.round(Math.min(1, value * shade + 0.1) * 255);
-        context.fillStyle = `rgb(${channel(color.r)},${channel(color.g)},${channel(color.b)})`;
+        context.fillStyle = this.#terrainColors[index];
         context.fillRect(x * width, (gridHeight - z - 1) * height, width + 0.5, height + 0.5);
       }
     }
+    this.#dirtyColumns.clear();
   }
+}
+
+function terrainColor(
+  world: SortiePresentation['world'],
+  worldX: number,
+  worldZ: number,
+  waterLevel?: (x: number, z: number) => number | undefined,
+): string {
+  const sample = world.sampleSurface(
+    Math.floor(worldX / world.voxelSize),
+    Math.floor(worldZ / world.voxelSize),
+  );
+  const top = (sample?.height ?? 0) * world.voxelSize;
+  const water = waterLevel?.(worldX, worldZ);
+  if (water !== undefined && top < water) {
+    const depthShade = Math.min(1, Math.max(0, water - top) / 3);
+    return `rgb(${Math.round(43 - depthShade * 8)},${Math.round(
+      112 - depthShade * 12,
+    )},${Math.round(128 - depthShade * 9)})`;
+  }
+  const material = world.getMaterial(sample?.materialId ?? 0);
+  const color = material?.color ?? { r: 0.22, g: 0.23, b: 0.19 };
+  const shade = 0.47 + Math.min(top, 18) * 0.023;
+  const channel = (value: number) => Math.round(Math.min(1, value * shade + 0.1) * 255);
+  return `rgb(${channel(color.r)},${channel(color.g)},${channel(color.b)})`;
 }
 
 function resolveViewport(viewport: TacticalMapViewport): ResolvedTacticalMapViewport {

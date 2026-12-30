@@ -35,6 +35,7 @@ import type {
   VoxelHit,
   VoxelWorld,
   VoxelWorldStats,
+  VoxelStreamingStats,
 } from '@voxel-strike/voxels';
 
 import {
@@ -49,6 +50,9 @@ import {
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
 import { applyMissileAmmunition, applySortieResourceBudget } from './sortie-resource-budget.js';
+import { battlefieldSizeForGenerator } from './sortie-selection.js';
+import { prepareLargeTerrain } from './large-terrain.js';
+import { TerrainPrefetch } from './terrain-prefetch.js';
 import { SortieTerrain } from './sortie-terrain.js';
 
 /** Compatibility alias for published legacy consumers. */
@@ -80,6 +84,8 @@ export interface SortieWorldView {
   getColumnSurfaceHeight(x: number, z: number): number | undefined;
   getSurfaceCacheBytes(): number;
   getStats(): VoxelWorldStats;
+  sampleSurface(x: number, z: number): ReturnType<VoxelWorld['sampleSurface']>;
+  getStreamingStats(): (VoxelStreamingStats & { generationThread?: 'worker' | 'main' }) | undefined;
 }
 
 /** Immutable generated metadata plus a narrow live view of authoritative voxels. */
@@ -102,7 +108,10 @@ export interface SortieTerrainView {
   readonly bounds: Readonly<SortieTerrain['bounds']>;
   surfaceHeight(x: number, z: number): number | undefined;
   waterSurfaceHeight?(x: number, z: number): number | undefined;
+  waterLevel?(x: number, z: number): number | undefined;
   traceTerrain(start: Readonly<WorldVector3>, end: Readonly<WorldVector3>): Readonly<VoxelHit> | undefined;
+  prefetchChunks?(keys: readonly string[]): void;
+  disposePrefetch?(): void;
   getChunks(): readonly string[];
   hasAllocatedChunk(key: string): boolean;
   meshChunk(key: string): ChunkMesh;
@@ -219,9 +228,9 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
   readonly #recorder: RuntimeSortieRecorder;
   #removedVoxels = 0;
 
-  constructor(descriptor: SortieRuntimeDescriptor) {
+  constructor(descriptor: SortieRuntimeDescriptor, prepared?: GeneratedSortie) {
     const rules = resolveSortieRules(descriptor);
-    const generated = generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
+    const generated = prepared ?? generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion);
     const baseCombat = applySortieResourceBudget(
       generated.combat,
       rules.resourceBudget,
@@ -268,7 +277,7 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
       descriptor: rules.descriptor,
     });
     this.descriptor = rules.descriptor;
-    this.generated = createPresentation(effectiveGenerated);
+    this.generated = createPresentation(effectiveGenerated, prepared ? 'worker' : 'main');
     this.terrain = createTerrainView(terrain);
     Object.freeze(this);
   }
@@ -323,9 +332,30 @@ export function createSortieRuntimeFromDescriptor(descriptor: SortieRuntimeDescr
   return new AuthoritativeSortieRuntime(descriptor);
 }
 
+/** Offload the Large battlefield planner and hand back a cold, compressed world. */
+export async function createSortieRuntimeAsync(
+  descriptor: SortieRuntimeDescriptor,
+  signal?: AbortSignal,
+): Promise<SortieRuntime> {
+  signal?.throwIfAborted();
+  const resolved = resolveSortieRules(descriptor).descriptor;
+  const prepared =
+    battlefieldSizeForGenerator(resolved.generatorVersion) === 'large'
+      ? await prepareLargeTerrain(resolved, signal)
+      : undefined;
+  signal?.throwIfAborted();
+  return new AuthoritativeSortieRuntime(resolved, prepared);
+}
+
+function validatedSave(value: unknown): SortieSave {
+  assertContract('SortieSave', value);
+  return structuredClone(value);
+}
+
 /** Validate untrusted persistence data, regenerate its world and replay every authoritative input. */
 export function restoreSortie(value: unknown): SortieRuntime {
-  const replay = replaySortie(value);
+  const save = validatedSave(value);
+  const replay = replaySortie(save, createSortieRuntimeFromDescriptor(sortieDescriptorFromSave(save)));
   let result = replay.next();
   while (!result.done) result = replay.next();
   return result.value;
@@ -338,7 +368,9 @@ export async function restoreSortieAsync(
   signal?: AbortSignal,
 ): Promise<SortieRuntime> {
   signal?.throwIfAborted();
-  const replay = replaySortie(value);
+  const save = validatedSave(value);
+  const runtime = await createSortieRuntimeAsync(sortieDescriptorFromSave(save), signal);
+  const replay = replaySortie(save, runtime);
   let result = replay.next();
   while (!result.done) {
     onProgress(result.value.completed, result.value.total);
@@ -351,11 +383,10 @@ export async function restoreSortieAsync(
   return result.value;
 }
 
-function* replaySortie(value: unknown): Generator<{ completed: number; total: number }, SortieRuntime, void> {
-  assertContract('SortieSave', value);
-  const save: SortieSave = structuredClone(value);
-  const descriptor = sortieDescriptorFromSave(save);
-  const runtime = new AuthoritativeSortieRuntime(descriptor);
+function* replaySortie(
+  save: SortieSave,
+  runtime: SortieRuntime,
+): Generator<{ completed: number; total: number }, SortieRuntime, void> {
   if (runtime.generated.mission.id !== save.missionId) {
     throw new RangeError(
       `Saved mission ${save.missionId} does not match generated mission ${runtime.generated.mission.id}.`,
@@ -393,10 +424,13 @@ function* replaySortie(value: unknown): Generator<{ completed: number; total: nu
   return runtime;
 }
 
-function createPresentation(generated: GeneratedSortie): SortiePresentation {
+function createPresentation(
+  generated: GeneratedSortie,
+  generationThread: 'worker' | 'main',
+): SortiePresentation {
   return Object.freeze({
     mission: deepFreeze(structuredClone(generated.mission)),
-    world: createWorldView(generated.world),
+    world: createWorldView(generated.world, generationThread),
     structures: deepFreeze(structuredClone(generated.structures)),
     combat: deepFreeze(structuredClone(generated.combat)),
     materials: deepFreeze(structuredClone(generated.materials)),
@@ -419,7 +453,7 @@ function createPresentation(generated: GeneratedSortie): SortiePresentation {
   });
 }
 
-function createWorldView(world: VoxelWorld): SortieWorldView {
+function createWorldView(world: VoxelWorld, generationThread: 'worker' | 'main'): SortieWorldView {
   return Object.freeze({
     dimensions: deepFreeze({ ...world.dimensions }),
     chunkSize: world.chunkSize,
@@ -432,6 +466,11 @@ function createWorldView(world: VoxelWorld): SortieWorldView {
     isSolidMaterial: (id: MaterialId) => world.isSolidMaterial(id),
     getColumnSurfaceHeight: (x: number, z: number) => world.getColumnSurfaceHeight(x, z),
     getSurfaceCacheBytes: () => world.getSurfaceCacheBytes(),
+    sampleSurface: (x: number, z: number) => world.sampleSurface(x, z),
+    getStreamingStats: () => {
+      const stats = world.getStreamingStats();
+      return stats && { ...stats, generationThread };
+    },
     getStats: () => {
       const stats = world.getStats();
       return { ...stats, dimensions: { ...stats.dimensions } };
@@ -440,12 +479,22 @@ function createWorldView(world: VoxelWorld): SortieWorldView {
 }
 
 function createTerrainView(terrain: SortieTerrain): SortieTerrainView {
+  const prefetch = terrain.world.getStreamingStats() ? new TerrainPrefetch(terrain.world) : undefined;
   return Object.freeze({
+    ...(prefetch
+      ? {
+          prefetchChunks: (keys: readonly string[]) => prefetch.prefetchChunks(keys),
+          disposePrefetch: () => prefetch.dispose(),
+        }
+      : {}),
     bounds: deepFreeze({ ...terrain.bounds }),
     surfaceHeight: (x: number, z: number) => terrain.surfaceHeight(x, z),
     ...(terrain.waterLevel === undefined
       ? {}
-      : { waterSurfaceHeight: (x: number, z: number) => terrain.waterSurfaceHeight(x, z) }),
+      : {
+          waterLevel: terrain.waterLevel,
+          waterSurfaceHeight: (x: number, z: number) => terrain.waterSurfaceHeight(x, z),
+        }),
     traceTerrain: (start: Readonly<WorldVector3>, end: Readonly<WorldVector3>) => {
       const hit = terrain.traceTerrain(start, end);
       return hit ? deepFreeze(structuredClone(hit)) : undefined;

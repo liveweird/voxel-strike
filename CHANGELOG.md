@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- Large Desert sorties now prepare terrain in the background and keep distant voxel chunks compressed. Craters and collapsed structures persist when you fly away and return.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

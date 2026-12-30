@@ -50,6 +50,8 @@ The sortie loop in `sortie-main.ts` clamps wall time, accumulates it and runs at
 
 This ordering keeps newly edited occupancy, gameplay queries, visible geometry and terrain collision aligned. [ADR 0017](adr/0017-bounded-terrain-residency.md) records bounded presentation and debris collider residency, preload policy, and historical geometry compatibility. A future worker mesher must preserve the world-generation and chunk-revision checks described in [ADR 0003](adr/0003-voxel-storage-and-revisions.md), plus an explicit collider-freshness policy before physics advances.
 
+[ADR 0024](adr/0024-large-terrain-pages.md) describes the separate voxel cache used by Large Desert. Deployment and replay generate the world in a worker. During flight the game prefetches terrain pages and reads cold chunks synchronously when needed. Mesh extraction and collision updates retain their existing timing.
+
 ## Grid resolution and physical world coordinates
 
 The voxel store, chunk keys, structure ownership and removed-cell coordinates use integer grid indices. `VoxelWorld.voxelSize` determines the physical edge length. `getColumnSurfaceHeight` returns grid height; `surfaceHeight`, segment hits, explosions, visible/collision positions, and mission coordinates use world units. The flight environment exposes terrain cell width for its conservative swept footprint. Tactical maps normalize by `mission.worldSize` and convert material samples back into grid coordinates. See [ADR 0008](adr/0008-versioned-voxel-resolution.md).

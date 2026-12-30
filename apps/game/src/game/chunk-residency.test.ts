@@ -155,6 +155,28 @@ describe('ChunkResidency', () => {
     expect(f.residency.getDiagnostics().lastSyncMs).toBe(6);
   });
 
+  it('prefetches a bounded outer ring ahead of travel and skips repeated stationary requests', () => {
+    const f = fixture(512, 16, 4);
+    const requests: (readonly string[])[] = [];
+    f.source.prefetchChunks = (keys) => requests.push(keys);
+    const initial = { minX: 100, maxX: 388, minZ: 100, maxZ: 106 };
+    const forward = { ...initial, minZ: 101, maxZ: 107 };
+
+    f.residency.sync(initial, [], true);
+    f.residency.sync(forward, []);
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toHaveLength(64);
+    expect(requests[1].every((key) => key.endsWith(',9'))).toBe(true);
+    expect(requests[1].some((key) => f.meshes.has(key))).toBe(false);
+
+    f.residency.sync(forward, []);
+    expect(requests).toHaveLength(2);
+    f.residency.sync(initial, []);
+    expect(requests).toHaveLength(3);
+    expect(requests[2]).toHaveLength(64);
+    expect(requests[2].every((key) => key.endsWith(',3'))).toBe(true);
+  });
+
   it.each([
     { motion: 1, leadingRow: 6 },
     { motion: -1, leadingRow: 1 },

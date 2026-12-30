@@ -2564,49 +2564,40 @@ function generateFineSortie(
       ? generatePatrolSortie(seed, RIDGE_GENERATOR_VERSION)
       : generateExpandedPatrolSortie(seed, context.worldSize ?? EXPANDED_WORLD_SIZE);
   const scale = 1 / voxelSize;
+  // Large terrain is built a chunk column at a time. The 192-page decoded cache
+  // holds 6 MiB of dense voxels, including room for camera, halos and lookahead.
+  const streaming = context?.worldSize === LARGE_WORLD_SIZE;
   const world = new VoxelWorld({
     dimensions: {
       x: coarse.world.dimensions.x * scale,
       y: coarse.world.dimensions.y * scale,
       z: coarse.world.dimensions.z * scale,
     },
+    ...(streaming ? { residentChunkLimit: 192 } : {}),
     chunkSize: 32,
     voxelSize,
     materials,
   });
   const naturalColumns = identifyNaturalColumns(coarse);
 
-  for (let fineZ = 0; fineZ < world.dimensions.z; fineZ += 1) {
+  world.initializeTerrain((fineX, fineZ, column) => {
+    const coarseX = Math.floor(fineX / scale);
     const coarseZ = Math.floor(fineZ / scale);
-    const edits: VoxelEdit[] = [];
-    for (let fineX = 0; fineX < world.dimensions.x; fineX += 1) {
-      const coarseX = Math.floor(fineX / scale);
-      const coarseTop = coarse.world.getColumnSurfaceHeight(coarseX, coarseZ) ?? 0;
-      const refineNaturalTerrain = naturalColumns[coarseX + coarse.world.dimensions.x * coarseZ] !== 0;
-      if (refineNaturalTerrain) {
-        const worldX = (fineX + 0.5) * voxelSize;
-        const worldZ = (fineZ + 0.5) * voxelSize;
-        const fineTop = Math.round(fineTerrainHeightValue(seed, worldX, worldZ) / voxelSize);
-        const rockyOutcrop = fineTop * voxelSize >= 8 && fineDetailNoise(seed, worldX, worldZ) > 0.63;
-        for (let fineY = 0; fineY < fineTop; fineY += 1) {
-          const cellTop = (fineY + 1) * voxelSize;
-          edits.push({
-            coordinate: { x: fineX, y: fineY, z: fineZ },
-            materialId: cellTop <= fineTop * voxelSize - 2 || rockyOutcrop ? ROCK : SAND,
-          });
-        }
-        continue;
-      }
-
-      for (let fineY = 0; fineY < coarseTop * scale; fineY += 1) {
-        const materialId = coarse.world.getVoxel(coarseX, Math.floor(fineY / scale), coarseZ);
-        if (materialId !== 0) {
-          edits.push({ coordinate: { x: fineX, y: fineY, z: fineZ }, materialId });
-        }
-      }
+    if (naturalColumns[coarseX + coarse.world.dimensions.x * coarseZ] !== 0) {
+      const worldX = (fineX + 0.5) * voxelSize;
+      const worldZ = (fineZ + 0.5) * voxelSize;
+      const fineTop = Math.round(fineTerrainHeightValue(seed, worldX, worldZ) / voxelSize);
+      const rockyOutcrop = fineTop * voxelSize >= 8 && fineDetailNoise(seed, worldX, worldZ) > 0.63;
+      const rockTop = rockyOutcrop ? fineTop : Math.max(0, fineTop - 2 * scale);
+      column.fill(ROCK, 0, rockTop);
+      column.fill(SAND, rockTop, fineTop);
+      return;
     }
-    world.applyEdits(edits);
-  }
+    const coarseTop = coarse.world.getColumnSurfaceHeight(coarseX, coarseZ) ?? 0;
+    for (let y = 0; y < coarseTop; y += 1) {
+      column.fill(coarse.world.getVoxel(coarseX, y, coarseZ), y * scale, (y + 1) * scale);
+    }
+  });
 
   const structures = coarse.structures.map((structure) => ({
     id: structure.id,
@@ -3185,7 +3176,12 @@ function createWorld(seed: number, worldSize = WORLD_SIZE): VoxelWorld {
     chunkSize: 16,
     materials: MATERIALS,
   });
-  generateTerrain(world, seed);
+  world.initializeTerrain((x, z, column) => {
+    const height = terrainHeight(seed, x, z);
+    const rockyOutcrop = height >= 8 && coordinateNoise(seed, x >> 2, z >> 2) > 0.63;
+    column.fill(ROCK, 0, height);
+    if (!rockyOutcrop) column.fill(SAND, Math.max(0, height - 2), height);
+  });
   return world;
 }
 
@@ -3431,23 +3427,6 @@ function assembleSortie({
     })),
   ];
   return { mission, world, structures, combat, materials: MATERIALS, landmarks };
-}
-
-function generateTerrain(world: VoxelWorld, seed: number): void {
-  for (let z = 0; z < world.dimensions.z; z += 1) {
-    const edits: VoxelEdit[] = [];
-    for (let x = 0; x < world.dimensions.x; x += 1) {
-      const height = terrainHeight(seed, x, z);
-      const rockyOutcrop = height >= 8 && coordinateNoise(seed, x >> 2, z >> 2) > 0.63;
-      for (let y = 0; y < height; y += 1) {
-        edits.push({
-          coordinate: { x, y, z },
-          materialId: y < height - 2 || rockyOutcrop ? ROCK : SAND,
-        });
-      }
-    }
-    world.applyEdits(edits);
-  }
 }
 
 /** Adds a low, stepped landmark with a wide fly-through gap while retaining voxel authority. */

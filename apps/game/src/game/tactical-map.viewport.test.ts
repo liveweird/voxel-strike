@@ -115,6 +115,30 @@ afterEach(() => {
 });
 
 describe('tactical map viewport', () => {
+  it('resamples only edited chunk columns across deferred map repaints and clears on reset', () => {
+    const map = new TacticalMap(new FakeCanvas() as unknown as HTMLCanvasElement);
+    const sortie = generated();
+    let samples = 0;
+    const sampleWater = () => {
+      samples += 1;
+      return undefined;
+    };
+    const draw = (time: number) => map.draw(sortie, snapshot(), time, undefined, sampleWater);
+    draw(1_000);
+    expect(samples).toBe(625);
+    map.invalidateTerrain(new Set(['0,0,0']));
+    draw(1_100);
+    map.invalidateTerrain(new Set(['0,1,0', '1,0,0']));
+    draw(1_600);
+    expect(samples).toBe(625 + 32);
+    map.setViewport(viewport(400, 400, 2, 'overview'));
+    draw(2_200);
+    expect(samples).toBe(625 + 32);
+    map.reset();
+    draw(2_300);
+    expect(samples).toBe(625 * 2 + 32);
+  });
+
   it('uses bounded logical CSS pixels and caps both backing stores at 2x', () => {
     const canvas = new FakeCanvas();
     const map = new TacticalMap(canvas as unknown as HTMLCanvasElement);
@@ -301,7 +325,8 @@ function generated(installations: readonly unknown[] = []): SortiePresentation {
     world: {
       dimensions: { x: 100, y: 1, z: 100 },
       voxelSize: 1,
-      getColumnSurfaceHeight: () => 0,
+      chunkSize: 16,
+      sampleSurface: () => undefined,
       getVoxel: () => 0,
       getMaterial: () => undefined,
     },

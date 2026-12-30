@@ -1,5 +1,6 @@
 import { chunkKey, parseChunkKey, type ChunkKey } from '@voxel-strike/voxels';
 import type { ChunkGeometrySource, ChunkRenderTiming } from '../chunk-renderer';
+import { MAX_TERRAIN_PREFETCH_KEYS } from './terrain-prefetch';
 
 export interface HorizontalBounds {
   readonly minX: number;
@@ -18,6 +19,7 @@ interface ResidencyGrid {
 
 export interface ResidencySource extends ChunkGeometrySource {
   hasAllocatedChunk(key: ChunkKey): boolean;
+  prefetchChunks?(keys: readonly ChunkKey[]): void;
 }
 
 interface ResidencyRenderer {
@@ -82,8 +84,16 @@ interface AdmissionResult {
   readonly timing: ResidencyConstructionTiming;
 }
 
+interface PrioritizedColumn {
+  readonly column: number;
+  readonly entry: number;
+  readonly distance: number;
+}
+
 const PRELOAD_CHUNKS = 1;
 const RETENTION_CHUNKS = 2;
+// Preloaded meshes can read one additional chunk of neighbors for face culling.
+const PREFETCH_CHUNKS = 3;
 const PRELOAD_PER_FRAME = 4;
 const PRELOAD_FRAME_BUDGET_MS = 4;
 
@@ -122,6 +132,8 @@ export class ChunkResidency {
   #peakSyncMs = 0;
   #totalSyncMs = 0;
   #previousCameraCenter: { x: number; z: number } | undefined;
+  #prefetchDirection: number | undefined;
+  #prefetchRegion: string | undefined;
 
   constructor(
     private readonly source: ResidencySource,
@@ -180,6 +192,7 @@ export class ChunkResidency {
     // Prioritize optional work in the direction the camera is traveling. Avoid
     // rescanning completed columns and bound both the count and elapsed time.
     const motion = { x: center.x - previous.x, z: center.z - previous.z };
+    this.#prefetchPages(camera, retention, center, motion);
     const pending = [...preload]
       .filter(
         (column) => !required.has(column) && this.#residentColumns.get(column)?.nextLayer !== this.#layers,
@@ -189,10 +202,7 @@ export class ChunkResidency {
         entry: this.#cameraEntryTime(column, camera, motion),
         distance: this.#distanceSquared(column, predicted),
       }));
-    pending.sort((a, b) => {
-      if (a.entry !== b.entry) return a.entry < b.entry ? -1 : 1;
-      return a.distance - b.distance || a.column - b.column;
-    });
+    pending.sort(comparePriority);
     let remainingPreload = initial ? Number.POSITIVE_INFINITY : PRELOAD_PER_FRAME;
     const deadline = initial ? Number.POSITIVE_INFINITY : startedAt + PRELOAD_FRAME_BUDGET_MS;
     for (const { column } of pending) {
@@ -320,6 +330,72 @@ export class ChunkResidency {
     addTiming(this.#totalPreloadAdmission, admission.timing);
   }
 
+  #prefetchPages(
+    camera: HorizontalBounds,
+    retention: ReadonlySet<number>,
+    center: { x: number; z: number },
+    motion: { x: number; z: number },
+  ): void {
+    if (!this.source.prefetchChunks) return;
+    if (Number.isFinite(motion.x) && Number.isFinite(motion.z) && (motion.x !== 0 || motion.z !== 0)) {
+      this.#prefetchDirection = Math.atan2(motion.z, motion.x);
+    }
+    // Retain the last heading while stationary and refresh when column coverage
+    // or the direction octant changes.
+    const octant =
+      this.#prefetchDirection === undefined
+        ? undefined
+        : (Math.round((this.#prefetchDirection * 4) / Math.PI) + 8) % 8;
+    const halo = this.#chunkRange(expand(camera, this.grid.chunkWidth * RETENTION_CHUNKS));
+    const outer = this.#chunkRange(expand(camera, this.grid.chunkWidth * PREFETCH_CHUNKS));
+    const region = outer
+      ? [
+          outer.minX,
+          outer.maxX,
+          outer.minZ,
+          outer.maxZ,
+          halo?.minX,
+          halo?.maxX,
+          halo?.minZ,
+          halo?.maxZ,
+          octant,
+        ].join(',')
+      : '';
+    if (region === this.#prefetchRegion) return;
+    this.#prefetchRegion = region;
+
+    const keys: ChunkKey[] = [];
+    if (outer) {
+      const angle = this.#prefetchDirection;
+      const direction = angle === undefined ? { x: 0, z: 0 } : { x: Math.cos(angle), z: Math.sin(angle) };
+      const lead = this.grid.chunkWidth * PREFETCH_CHUNKS;
+      const predicted = { x: center.x + direction.x * lead, z: center.z + direction.z * lead };
+      const pending: PrioritizedColumn[] = [];
+      for (let z = outer.minZ; z <= outer.maxZ; z += 1) {
+        for (let x = outer.minX; x <= outer.maxX; x += 1) {
+          const column = x + z * this.#columnsX;
+          if (retention.has(column)) continue;
+          pending.push({
+            column,
+            entry: this.#cameraEntryTime(column, camera, direction),
+            distance: this.#distanceSquared(column, predicted),
+          });
+        }
+      }
+      pending.sort(comparePriority);
+      for (const { column } of pending) {
+        const x = column % this.#columnsX;
+        const z = Math.floor(column / this.#columnsX);
+        for (let y = 0; y < this.#layers && keys.length < MAX_TERRAIN_PREFETCH_KEYS; y += 1) {
+          const key = chunkKey({ x, y, z });
+          if (this.source.hasAllocatedChunk(key)) keys.push(key);
+        }
+        if (keys.length === MAX_TERRAIN_PREFETCH_KEYS) break;
+      }
+    }
+    this.source.prefetchChunks(keys);
+  }
+
   #syncDebrisColliders(debris: readonly HorizontalBounds[]): void {
     const required = new Set<number>();
     const retained = new Set<number>();
@@ -405,6 +481,11 @@ export class ChunkResidency {
       maxZ: Math.max(0, Math.min(this.#columnsZ - 1, Math.floor(maxZ / edge))),
     };
   }
+}
+
+function comparePriority(a: PrioritizedColumn, b: PrioritizedColumn): number {
+  if (a.entry !== b.entry) return a.entry < b.entry ? -1 : 1;
+  return a.distance - b.distance || a.column - b.column;
 }
 
 function expand(bounds: HorizontalBounds, margin: number): HorizontalBounds {

@@ -5,6 +5,13 @@ import { movementKeys, parsePosition, pauseFlightClock, updateKeys, type Positio
 interface ResidencyReport {
   readonly terrain: {
     readonly chunkCount: number;
+    readonly allocatedVoxelBytes: number;
+    readonly streaming?: {
+      readonly generationThread: 'worker' | 'main';
+      readonly residentChunks: number;
+      readonly residentChunkLimit: number;
+      readonly prefetchHits: number;
+    };
     readonly occupiedVoxels: number;
     readonly renderTriangles: number;
     readonly geometryMode: string;
@@ -22,6 +29,39 @@ interface ResidencyReport {
     readonly collisionGeometryBytes: number;
   };
 }
+
+test('streams Large Desert with the planner and prefetch workers, then restores a crater', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?seed=8&difficulty=relaxed&generator=1.60.0&rules=1.21.0&perf=1');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 120_000 });
+  await page.locator('#performance-panel').evaluate((panel: HTMLDetailsElement) => {
+    panel.open = false;
+  });
+  await page.locator('#game').focus();
+  await page.mouse.move(605, 500);
+  await expect(page.locator('#aim-reticle')).toHaveAttribute('data-aim-target', 'terrain');
+  await page.mouse.click(605, 500, { button: 'right', delay: 250 });
+  await expect.poll(() => removedVoxels(page)).toBeGreaterThan(0);
+  const damaged = await capture(page);
+  expect(damaged.terrain.streaming?.generationThread).toBe('worker');
+  expect(damaged.terrain.streaming?.prefetchHits).toBeGreaterThan(0);
+  expect(damaged.terrain.streaming?.residentChunks).toBeLessThanOrEqual(192);
+  expect(damaged.terrain.allocatedVoxelBytes).toBeLessThan(16 * 1024 ** 2);
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
+  const removed = await removedVoxels(page);
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 120_000 });
+  await expect(page.locator('#terrain-edits')).toHaveAttribute('data-removed-voxels', String(removed));
+  const restored = await capture(page);
+  expect(restored.terrain.streaming?.generationThread).toBe('worker');
+  expect(restored.terrain.occupiedVoxels).toBe(damaged.terrain.occupiedVoxels);
+  expect(errors).toEqual([]);
+});
 
 test('loads and evicts woodland chunks during ordinary flight and restores committed damage', async ({
   page,
