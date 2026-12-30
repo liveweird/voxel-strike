@@ -16,9 +16,10 @@ export function createModelPaint(meshes: readonly AbstractMesh[]): (paint: Viewe
   for (const mesh of meshes) {
     const material = mesh.material;
     if (!(material instanceof PBRMaterial) || material.needAlphaBlendingForMesh(mesh)) continue;
-    const slot = /^(?:(?:helicopter|enemy-mi24|enemy-mi28|enemy-ka50)-)?(olive|sand)$/.exec(
-      material.name,
-    )?.[1];
+    const slot =
+      material.name === 'helicopter-trim'
+        ? 'sand'
+        : /^(?:(?:helicopter|enemy-mi24|enemy-mi28|enemy-ka50)-)?(olive|sand)$/.exec(material.name)?.[1];
     if (slot !== 'olive' && slot !== 'sand') continue;
     bodyPaint.set(material, { original: material.albedoColor.clone(), slot });
   }

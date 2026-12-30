@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
@@ -5,6 +6,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { expect, it } from 'vitest';
 
+import { loadApacheAsset } from './game/models/apache-asset';
 import { createModelPaint } from './model-viewer-paint';
 
 it('repaints named opaque body slots and restores the authored colors exactly', () => {
@@ -45,6 +47,46 @@ it('repaints named opaque body slots and restores the authored colors exactly', 
     applyPaint('original');
     for (const material of materials.slice(0, 3)) {
       expect(material.albedoColor.equals(authored), material.name).toBe(true);
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+it('repaints the Longbow trim in every biome and preserves the canopy color', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const bytes = await readFile(new URL('./assets/models/apache.glb', import.meta.url));
+    const asset = await loadApacheAsset(scene, bytes);
+    try {
+      const { root } = asset.instantiate();
+      const meshes = root.getChildMeshes();
+      const findMaterial = (name: string) => {
+        const material = meshes.find((mesh) => mesh.material?.name === name)?.material;
+        if (!(material instanceof PBRMaterial)) throw new Error(`Missing Longbow material ${name}.`);
+        return material;
+      };
+      const trim = findMaterial('helicopter-trim');
+      const sand = findMaterial('helicopter-sand');
+      const glass = findMaterial('helicopter-glass');
+      const originalTrim = trim.albedoColor.clone();
+      const originalGlass = glass.albedoColor.clone();
+      const applyPaint = createModelPaint(meshes);
+
+      for (const paint of ['desert', 'forest', 'arctic'] as const) {
+        applyPaint(paint);
+        expect(trim.albedoColor, paint).toEqual(sand.albedoColor);
+        expect(trim.albedoColor, paint).not.toEqual(originalTrim);
+        expect(glass.albedoColor, paint).toEqual(originalGlass);
+      }
+
+      applyPaint('original');
+      expect(trim.albedoColor).toEqual(originalTrim);
+    } finally {
+      asset.dispose();
     }
   } finally {
     scene.dispose();

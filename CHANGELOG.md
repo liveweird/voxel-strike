@@ -17,6 +17,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The T-80 now has a fan of wedge-shaped turret armor, a tiled bow, a slatted turbine deck and six solid-faced wheels per side.
 - The Shilka now has four parallel autocannons in a recessed mount, a raised concave radar dish and six road wheels inside each continuous track.
 
+### Fixed
+
+- The Longbow’s painted trim now changes with the Desert, Forest and Arctic presets in Model Viewer.
+
 ## [1.4.1] - 2026-12-30
 
 ### Changed
