@@ -1,3 +1,8 @@
+import {
+  materializeTerrainHeightfield,
+  readHeightfieldVoxel,
+  sampleHeightfieldSurface,
+} from './heightfield.js';
 import type { ChunkKey, ChunkPage, ChunkSize, MaterialId, VoxelStreamingStats } from './types.js';
 
 type EncodedChunk = Pick<ChunkPage, 'encoding' | 'data'>;
@@ -27,7 +32,9 @@ function encodeChunk(materials: Uint8Array): EncodedChunk {
   return { encoding: 'rle', data: runs.slice(0, write) };
 }
 
-function decodeChunk(page: EncodedChunk, length: number): Uint8Array {
+function decodeChunk(page: EncodedChunk, size: ChunkSize): Uint8Array {
+  if (page.encoding === 'heightfield') return materializeTerrainHeightfield(page.data, size);
+  const length = size ** 3;
   if (page.encoding === 'raw') {
     if (page.data.length !== length) throw new RangeError('Invalid raw voxel chunk length.');
     return page.data.slice();
@@ -46,7 +53,7 @@ function decodeChunk(page: EncodedChunk, length: number): Uint8Array {
 }
 
 export function decodeChunkPage(page: ChunkPage): Uint8Array {
-  return decodeChunk(page, page.chunkSize ** 3);
+  return decodeChunk(page, page.chunkSize);
 }
 
 export class VoxelChunkStore {
@@ -88,6 +95,20 @@ export class VoxelChunkStore {
     return this.#readChunk(key, chunk);
   }
 
+  readVoxel(key: ChunkKey, index: number): MaterialId {
+    const chunk = this.#chunks.get(key);
+    if (chunk === undefined) return 0;
+    if (chunk.materials === undefined && chunk.encoded?.encoding === 'heightfield') {
+      return readHeightfieldVoxel(chunk.encoded.data, this.chunkSize, index);
+    }
+    return this.#readChunk(key, chunk)[index];
+  }
+
+  isColdHeightfield(key: ChunkKey): boolean {
+    const chunk = this.#chunks.get(key);
+    return chunk?.materials === undefined && chunk?.encoded?.encoding === 'heightfield';
+  }
+
   readOccupied(key: ChunkKey): Uint8Array | undefined {
     const chunk = this.#chunks.get(key);
     if (chunk === undefined || chunk.occupiedVoxels === 0) return undefined;
@@ -115,7 +136,11 @@ export class VoxelChunkStore {
       return undefined;
     }
 
-    const runs = chunk.encoded!.data;
+    const encoded = chunk.encoded!;
+    if (encoded.encoding === 'heightfield') {
+      return sampleHeightfieldSurface(encoded.data, localX + size * localZ, maximumLocalY, solidMaterials);
+    }
+    const runs = encoded.data;
     let start = this.#chunkVolume;
     for (let run = runs.length - 3; run >= 0; run -= 3) {
       const end = start;
@@ -135,6 +160,11 @@ export class VoxelChunkStore {
     this.#chunks.set(key, chunk);
     this.#touch(key, chunk);
     return chunk;
+  }
+
+  addHeightfield(key: ChunkKey, data: Uint8Array, occupiedVoxels: number): void {
+    this.#chunks.set(key, { encoded: { encoding: 'heightfield', data }, occupiedVoxels });
+    this.#compressedBytes += data.byteLength;
   }
 
   write(key: ChunkKey, index: number, materialId: MaterialId): MaterialId {
@@ -217,7 +247,7 @@ export class VoxelChunkStore {
         chunk.materials = encoded.data;
         this.#forgetEncoding(chunk);
       } else {
-        chunk.materials = decodeChunk(encoded, this.#chunkVolume);
+        chunk.materials = decodeChunk(encoded, this.chunkSize);
       }
     }
     this.#touch(key, chunk);

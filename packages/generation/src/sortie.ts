@@ -15,7 +15,14 @@ import type {
   ThreatDefinition,
   ThreatProtectionClass,
 } from '@voxel-strike/simulation';
-import { VoxelWorld, surfaceHeight, type StructureDefinition, type VoxelEdit } from '@voxel-strike/voxels';
+import {
+  TERRAIN_HEIGHTFIELD_NO_CAP,
+  VoxelWorld,
+  surfaceHeight,
+  type StructureDefinition,
+  type TerrainHeightfield,
+  type VoxelEdit,
+} from '@voxel-strike/voxels';
 
 import { DESERT_DETAIL_MATERIALS, decorateDesert } from './desert-vegetation.js';
 import { FOREST_MATERIALS, decorateForest } from './forest-vegetation.js';
@@ -2600,25 +2607,49 @@ function generateFineSortie(
     materials,
   });
   const naturalColumns = identifyNaturalColumns(coarse);
+  const { x: coarseWidth, z: coarseDepth } = coarse.world.dimensions;
+  const naturalHeightfield = (originX: number, originZ: number): TerrainHeightfield | undefined => {
+    const size = world.chunkSize;
+    const coarseOriginX = originX / scale;
+    const coarseOriginZ = originZ / scale;
+    const coarseEndX = coarseOriginX + size / scale;
+    const coarseEndZ = coarseOriginZ + size / scale;
+    if (coarseEndX > coarseWidth || coarseEndZ > coarseDepth) return undefined;
+    for (let z = coarseOriginZ; z < coarseEndZ; z += 1) {
+      for (let x = coarseOriginX; x < coarseEndX; x += 1) {
+        if (naturalColumns[x + coarseWidth * z] === 0) return undefined;
+      }
+    }
 
-  world.initializeTerrain((fineX, fineZ, column) => {
-    const coarseX = Math.floor(fineX / scale);
-    const coarseZ = Math.floor(fineZ / scale);
-    if (naturalColumns[coarseX + coarse.world.dimensions.x * coarseZ] !== 0) {
-      const worldX = (fineX + 0.5) * voxelSize;
-      const worldZ = (fineZ + 0.5) * voxelSize;
-      const fineTop = Math.round(fineTerrainHeightValue(seed, worldX, worldZ) / voxelSize);
-      const rockyOutcrop = fineTop * voxelSize >= 8 && fineDetailNoise(seed, worldX, worldZ) > 0.63;
-      const rockTop = rockyOutcrop ? fineTop : Math.max(0, fineTop - 2 * scale);
-      column.fill(ROCK, 0, rockTop);
-      column.fill(SAND, rockTop, fineTop);
-      return;
+    const columns = new Uint8Array(size ** 2);
+    for (let z = 0; z < size; z += 1) {
+      for (let x = 0; x < size; x += 1) {
+        columns[x + size * z] = fineTerrainColumn(seed, originX + x, originZ + z, voxelSize);
+      }
     }
-    const coarseTop = coarse.world.getColumnSurfaceHeight(coarseX, coarseZ) ?? 0;
-    for (let y = 0; y < coarseTop; y += 1) {
-      column.fill(coarse.world.getVoxel(coarseX, y, coarseZ), y * scale, (y + 1) * scale);
-    }
-  });
+    return { baseMaterialId: ROCK, capMaterialId: SAND, capDepth: 2 * scale, columns };
+  };
+
+  world.initializeTerrain(
+    (fineX, fineZ, column) => {
+      const coarseX = Math.floor(fineX / scale);
+      const coarseZ = Math.floor(fineZ / scale);
+      if (naturalColumns[coarseX + coarseWidth * coarseZ] !== 0) {
+        const sampled = fineTerrainColumn(seed, fineX, fineZ, voxelSize);
+        const fineTop = sampled & ~TERRAIN_HEIGHTFIELD_NO_CAP;
+        const rockyOutcrop = sampled !== fineTop;
+        const rockTop = rockyOutcrop ? fineTop : Math.max(0, fineTop - 2 * scale);
+        column.fill(ROCK, 0, rockTop);
+        column.fill(SAND, rockTop, fineTop);
+        return;
+      }
+      const coarseTop = coarse.world.getColumnSurfaceHeight(coarseX, coarseZ) ?? 0;
+      for (let y = 0; y < coarseTop; y += 1) {
+        column.fill(coarse.world.getVoxel(coarseX, y, coarseZ), y * scale, (y + 1) * scale);
+      }
+    },
+    streaming && voxelSize === 0.5 ? naturalHeightfield : undefined,
+  );
 
   const structures = coarse.structures.map((structure) => ({
     id: structure.id,
@@ -3641,8 +3672,12 @@ function terrainHeight(seed: number, x: number, z: number): number {
   return Math.round(terrainHeightValue(seed, x, z, detail));
 }
 
-function fineTerrainHeightValue(seed: number, x: number, z: number): number {
-  return terrainHeightValue(seed, x, z, fineDetailNoise(seed, x, z));
+function fineTerrainColumn(seed: number, fineX: number, fineZ: number, voxelSize: 0.5 | 0.25): number {
+  const x = (fineX + 0.5) * voxelSize;
+  const z = (fineZ + 0.5) * voxelSize;
+  const detail = fineDetailNoise(seed, x, z);
+  const height = Math.round(terrainHeightValue(seed, x, z, detail) / voxelSize);
+  return height * voxelSize >= 8 && detail > 0.63 ? height | TERRAIN_HEIGHTFIELD_NO_CAP : height;
 }
 
 function fineDetailNoise(seed: number, x: number, z: number): number {

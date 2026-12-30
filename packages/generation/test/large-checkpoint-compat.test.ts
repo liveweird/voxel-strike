@@ -52,9 +52,11 @@ describe('published Large generator compatibility', () => {
     'preserves all authoritative data for $version seed 42',
     ({ version, metadataSha256, voxelSha256, occupiedVoxels }) => {
       const { world, ...metadata } = generateSortie(42, version);
+      const keys = world.getChunks();
+      expect(keys.some((key) => world.getChunkPage(key)?.encoding === 'heightfield')).toBe(true);
       const hash = createHash('sha256');
       const buffer = Buffer.allocUnsafe(world.chunkSize ** 3 * 16);
-      for (const key of world.getChunks()) {
+      for (const key of keys) {
         let offset = 0;
         world.visitOccupiedVoxelsInChunk(key, { x: 0, y: 0, z: 0 }, world.dimensions, (x, y, z, material) => {
           buffer.writeUInt32LE(x, offset);

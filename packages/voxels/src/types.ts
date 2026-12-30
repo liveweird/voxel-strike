@@ -26,11 +26,23 @@ export interface VoxelWorldOptions {
   materials: readonly MaterialDefinition[];
 }
 
+/** Fully occupied-from-ground columns in the lowest layer of a streamed chunk tile. */
+export interface TerrainHeightfield {
+  readonly baseMaterialId: MaterialId;
+  readonly capMaterialId: MaterialId;
+  readonly capDepth: number;
+  /**
+   * One byte per column in local x + chunkSize * z order. Heights are in [1, chunkSize).
+   * Set TERRAIN_HEIGHTFIELD_NO_CAP to use the base material through the top of a column.
+   */
+  readonly columns: Uint8Array;
+}
+
 export interface ChunkPage {
   readonly key: ChunkKey;
   readonly revision: number;
   readonly chunkSize: ChunkSize;
-  readonly encoding: 'rle' | 'raw';
+  readonly encoding: 'rle' | 'raw' | 'heightfield';
   readonly data: Uint8Array;
 }
 

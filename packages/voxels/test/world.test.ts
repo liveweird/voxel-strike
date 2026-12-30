@@ -2,6 +2,7 @@ import type { MaterialDefinition } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { decodeChunkPage } from '../src/chunk-store.js';
+import { TERRAIN_HEIGHTFIELD_NO_CAP } from '../src/heightfield.js';
 import { VoxelWorld } from '../src/world.js';
 
 const stone: MaterialDefinition = {
@@ -217,6 +218,120 @@ describe('streaming VoxelWorld', () => {
     expect(restored.applyEdits([]).revision).toBe(2);
     expect(restored.applyEdits([{ coordinate: { x: 15, y: 3, z: 0 }, materialId: 0 }]).revision).toBe(3);
     expect(world.getVoxel(15, 3, 0)).toBe(stone.id);
+  });
+});
+
+describe('streaming terrain heightfields', () => {
+  const size = 16;
+  const dimensions = { x: 33, y: 17, z: 18 };
+  const key = '0,0,0';
+  const height = (x: number, z: number) => 4 + ((x + 2 * z) % 8);
+  const uncapped = (x: number) => x % 3 === 0;
+  const capDepth = 2;
+  const makeTile = (originX: number) => ({
+    baseMaterialId: stone.id,
+    capMaterialId: smoke.id,
+    capDepth,
+    columns: Uint8Array.from({ length: size ** 2 }, (_, index) => {
+      const x = originX + (index % size);
+      return height(x, Math.floor(index / size)) | (uncapped(x) ? TERRAIN_HEIGHTFIELD_NO_CAP : 0);
+    }),
+  });
+  const fill = (x: number, z: number, column: Uint8Array) => {
+    if (x >= 2 * size || z >= size) return;
+    const top = height(x, z);
+    const baseTop = uncapped(x) ? top : top - capDepth;
+    column.fill(stone.id, 0, baseTop);
+    column.fill(smoke.id, baseTop, top);
+  };
+  const createStreamingWorld = () =>
+    new VoxelWorld({ dimensions, chunkSize: size, materials: [stone, smoke], residentChunkLimit: 1 });
+
+  it('keeps point reads and solid surface queries cold with exact occupancy and halo revisions', () => {
+    const world = createStreamingWorld();
+    const eager = createWorld(dimensions, size);
+    const tiles = [makeTile(0), makeTile(size)];
+    world.initializeTerrain(fill, (x) => tiles[x / size]);
+    eager.initializeTerrain(fill);
+    tiles[0].columns.fill(0);
+
+    expect(world.getStreamingStats()).toMatchObject({
+      residentChunks: 0,
+      evictions: 0,
+      compressedBytes: 2 * (size ** 2 + 3),
+    });
+    expect(world.getStats().occupiedVoxels).toBe(eager.getStats().occupiedVoxels);
+    expect(world.occupiedHeightUpperBound).toBe(11);
+    expect(world.getChunkRevision('0,0,1')).toBe(1);
+    expect(world.getChunkRevision('0,1,0')).toBe(0);
+    expect(world.getChunkRevision('2,0,0')).toBe(1);
+
+    expect(world.getVoxel(1, 4, 0)).toBe(smoke.id);
+    expect(world.getVoxel(1, 5, 0)).toBe(0);
+    expect(world.sampleSurface(1, 0)).toEqual({ height: 3, materialId: stone.id });
+    expect(world.sampleSurface(3, 0)).toEqual({ height: 7, materialId: stone.id });
+    expect(world.getColumnSurfaceHeight(1, 0)).toBe(3);
+    expect(world.getChunkPage(key)?.encoding).toBe('heightfield');
+    expect(world.getStreamingStats()?.residentChunks).toBe(0);
+    expect(world.captureMeshSnapshot(key)).toEqual(eager.captureMeshSnapshot(key));
+    expect(world.captureMeshSnapshot('0,0,1')).toEqual(eager.captureMeshSnapshot('0,0,1'));
+    expect(world.getStreamingStats()?.residentChunks).toBe(1);
+  });
+
+  it('keeps transferred and evicted tiles compact until a real change, then preserves the crater', () => {
+    const source = createStreamingWorld();
+    source.initializeTerrain(fill, (x) => makeTile(x));
+    const snapshot = source.exportPages();
+    const world = VoxelWorld.fromPages(snapshot);
+    const eager = createWorld(dimensions, size);
+    eager.initializeTerrain(fill);
+    const erase = [{ coordinate: { x: 15, y: 2, z: 0 }, materialId: 0 }];
+    snapshot.chunks[0].data.fill(0);
+    const cold = world.getChunkPage(key)!;
+
+    expect(world.applyEdits([{ ...erase[0], materialId: stone.id }]).changedVoxelCount).toBe(0);
+    expect(world.getChunkPage(key)).toEqual(cold);
+    expect(world.acceptChunkPage(key, cold.revision, decodeChunkPage(cold))).toBe(true);
+    expect(world.getChunkPage(key)).toBeUndefined();
+    world.captureMeshSnapshot('2,0,0');
+    expect(world.getChunkPage(key)).toEqual(cold);
+
+    expect(world.applyEdits(erase)).toEqual(eager.applyEdits(erase));
+    world.captureMeshSnapshot('2,0,0');
+    const edited = world.getChunkPage(key)!;
+    expect(edited.encoding).toBe('rle');
+    expect(world.acceptChunkPage(key, cold.revision, decodeChunkPage(cold))).toBe(false);
+    expect(world.getChunkPage('1,0,0')).toBeUndefined();
+    expect(world.exportPages().chunks.find((page) => page.key === '1,0,0')?.encoding).toBe('heightfield');
+    const restored = VoxelWorld.fromPages(world.exportPages());
+    expect(restored.captureMeshSnapshot('1,0,0')).toEqual(eager.captureMeshSnapshot('1,0,0'));
+    expect(restored.getVoxel(15, 2, 0)).toBe(0);
+    expect(restored.getStats().occupiedVoxels).toBe(eager.getStats().occupiedVoxels);
+  });
+
+  it('validates descriptors before publishing any terrain and treats an entirely non-solid column as empty', () => {
+    const world = createStreamingWorld();
+    expect(() =>
+      world.initializeTerrain(fill, (x) => {
+        const tile = makeTile(x);
+        if (x === size) tile.columns[0] = 0xff;
+        return tile;
+      }),
+    ).toThrow(/Invalid voxel heightfield column/);
+    expect(world.getChunks()).toEqual([]);
+    expect(world.getChunkRevision(key)).toBe(0);
+    expect(world.getStats().allocatedVoxelBytes).toBe(0);
+
+    world.initializeTerrain(fill, (x) => ({
+      ...makeTile(x),
+      baseMaterialId: smoke.id,
+      capMaterialId: stone.id,
+    }));
+    expect(world.sampleSurface(0, 0)).toBeUndefined();
+    expect(world.getColumnSurfaceHeight(0, 0)).toBeUndefined();
+    expect(world.sampleSurface(1, 0)).toEqual({ height: 5, materialId: stone.id });
+    expect(world.getColumnSurfaceHeight(1, 0)).toBe(5);
+    expect(world.getStreamingStats()?.residentChunks).toBe(0);
   });
 });
 

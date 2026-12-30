@@ -2,12 +2,14 @@ import type { MaterialDefinition, VoxelCoordinate } from '@voxel-strike/contract
 
 import { VoxelChunkStore } from './chunk-store.js';
 import { chunkKey, compareChunkKeys, parseChunkKey } from './coordinates.js';
+import { encodeTerrainHeightfield } from './heightfield.js';
 import type {
   ChunkKey,
   ChunkMeshSnapshot,
   ChunkPage,
   ChunkSize,
   MaterialId,
+  TerrainHeightfield,
   VoxelEdit,
   VoxelEditResult,
   VoxelReadView,
@@ -120,11 +122,10 @@ export class VoxelWorld implements VoxelReadView {
     }
 
     const size = this.chunkSize;
-    const chunk = this.#chunks.read(
+    return this.#chunks.readVoxel(
       `${Math.floor(x / size)},${Math.floor(y / size)},${Math.floor(z / size)}`,
+      (x % size) + size * ((y % size) + size * (z % size)),
     );
-    if (chunk === undefined) return 0;
-    return chunk[(x % size) + size * ((y % size) + size * (z % size))];
   }
 
   getMaterial(id: MaterialId): Readonly<MaterialDefinition> | undefined {
@@ -199,10 +200,18 @@ export class VoxelWorld implements VoxelReadView {
   /**
    * Builds terrain in horizontal chunk tiles. Each column starts as air and is reused
    * after the callback returns. The new terrain becomes visible on successful completion.
+   * In a streaming world the optional heightfield callback can replace the column
+   * callback for a complete horizontal tile. Heights are measured from world y=0.
    */
-  initializeTerrain(fill: (x: number, z: number, column: Uint8Array) => void): void {
+  initializeTerrain(
+    fill: (x: number, z: number, column: Uint8Array) => void,
+    heightfield?: (originX: number, originZ: number) => TerrainHeightfield | undefined,
+  ): void {
     if (this.#chunks.size !== 0 || this.#initializingTerrain) {
       throw new Error('Voxel terrain initialization requires an empty world.');
+    }
+    if (heightfield !== undefined && this.#chunks.residentChunkLimit === undefined) {
+      throw new Error('Voxel heightfield initialization requires a streaming world.');
     }
 
     const chunks = new VoxelChunkStore(this.chunkSize, this.#chunks.residentChunkLimit);
@@ -219,9 +228,22 @@ export class VoxelWorld implements VoxelReadView {
     try {
       for (let originZ = 0; originZ < this.dimensions.z; originZ += size) {
         for (let originX = 0; originX < this.dimensions.x; originX += size) {
-          const layers: ({ materials: Uint8Array; occupiedVoxels: number } | undefined)[] = [];
           const endX = Math.min(originX + size, this.dimensions.x);
           const endZ = Math.min(originZ + size, this.dimensions.z);
+          const tile =
+            endX - originX === size && endZ - originZ === size ? heightfield?.(originX, originZ) : undefined;
+          if (tile !== undefined) {
+            const page = encodeTerrainHeightfield(tile, size, this.dimensions.y, validMaterials);
+            const coordinate = { x: originX / size, y: 0, z: originZ / size };
+            const key = chunkKey(coordinate);
+            chunks.addHeightfield(key, page.data, page.occupiedVoxels);
+            occupiedVoxels += page.occupiedVoxels;
+            occupiedHeight = Math.max(occupiedHeight, page.maximumHeight);
+            revisions.set(key, revision);
+            this.#markHeightfieldNeighbors(coordinate, revisions, revision);
+            continue;
+          }
+          const layers: ({ materials: Uint8Array; occupiedVoxels: number } | undefined)[] = [];
           for (let z = originZ; z < endZ; z += 1) {
             for (let x = originX; x < endX; x += 1) {
               column.fill(0);
@@ -309,9 +331,15 @@ export class VoxelWorld implements VoxelReadView {
 
     if (pendingByChunk !== undefined) {
       for (const [key, chunkEdits] of pendingByChunk) {
-        const materials = this.#chunks.read(key);
-        for (const edit of chunkEdits) {
-          if ((materials?.[edit.localIndex] ?? 0) !== edit.materialId) changed.push(edit);
+        if (this.#chunks.isColdHeightfield(key)) {
+          for (const edit of chunkEdits) {
+            if (this.#chunks.readVoxel(key, edit.localIndex) !== edit.materialId) changed.push(edit);
+          }
+        } else {
+          const materials = this.#chunks.read(key);
+          for (const edit of chunkEdits) {
+            if ((materials?.[edit.localIndex] ?? 0) !== edit.materialId) changed.push(edit);
+          }
         }
       }
     }
@@ -599,11 +627,24 @@ export class VoxelWorld implements VoxelReadView {
     const localX = voxelX % size;
     const localZ = voxelZ % size;
     const maximumChunkY = Math.floor((this.dimensions.y - 1) / size);
+    const streaming = this.#chunks.residentChunkLimit !== undefined;
 
     for (let chunkY = maximumChunkY; chunkY >= 0; chunkY -= 1) {
-      const chunk = this.#chunkAt(chunkX, chunkY, chunkZ);
-      if (chunk === undefined) continue;
+      const key = `${chunkX},${chunkY},${chunkZ}`;
       const maximumLocalY = Math.min(size - 1, this.dimensions.y - chunkY * size - 1);
+      if (streaming && this.#chunks.isColdHeightfield(key)) {
+        const surface = this.#chunks.sampleSurface(
+          key,
+          localX,
+          localZ,
+          maximumLocalY,
+          this.#solidMaterialById,
+        );
+        if (surface !== undefined) return chunkY * size + surface.height;
+        continue;
+      }
+      const chunk = this.#chunks.readOccupied(key);
+      if (chunk === undefined) continue;
       for (let localY = maximumLocalY; localY >= 0; localY -= 1) {
         const materialId = chunk[localX + size * (localY + size * localZ)];
         if (this.#solidMaterialById[materialId] === 1) return chunkY * size + localY + 1;
@@ -699,6 +740,22 @@ export class VoxelWorld implements VoxelReadView {
         if (index < 0 || index * size >= this.dimensions[axis]) continue;
         const offset = sign < 0 ? 0 : (size - 1) * stride;
         if (this.#isOccupiedFace(materials, offset, innerStride, outerStride)) {
+          revisions.set(chunkKey({ ...coordinate, [axis]: index }), revision);
+        }
+      }
+    }
+  }
+
+  #markHeightfieldNeighbors(
+    coordinate: Readonly<VoxelCoordinate>,
+    revisions: Map<ChunkKey, number>,
+    revision: number,
+  ): void {
+    // Every horizontal edge has occupied columns. The tile is below the upper face and rests on y=0.
+    for (const axis of ['x', 'z'] as const) {
+      for (const sign of [-1, 1]) {
+        const index = coordinate[axis] + sign;
+        if (index >= 0 && index * this.chunkSize < this.dimensions[axis]) {
           revisions.set(chunkKey({ ...coordinate, [axis]: index }), revision);
         }
       }

@@ -1,6 +1,7 @@
 export * from './blast.js';
 export { decodeChunkPage } from './chunk-store.js';
 export * from './coordinates.js';
+export { TERRAIN_HEIGHTFIELD_NO_CAP } from './heightfield.js';
 export * from './merged-surface.js';
 export * from './meshing.js';
 export * from './queries.js';

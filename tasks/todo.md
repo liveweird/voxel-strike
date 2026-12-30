@@ -467,6 +467,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the single-seat cockpit, centered boom and paired engines, wings, stores and main gear from the supplied model’s proportions. Keep the two rotors independently animated and preserve the side cannon’s muzzle position.
   - Two exports matched byte for byte. GLB tests check symmetry, rotor spacing, tail clearance and the cannon position. Desktop Chrome displayed the comparison and production Chromium verified pointer targeting, gamepad lock and the crash on seed 8. See the [model comparisons and provenance](../docs/assets.md#black-shark-miniature).
 
+- [x] **6.74 Materialize natural Large Fine terrain on demand (VS-031)**
+  - Store natural tiles as compact heightfields. Support cold point and surface reads, regular worker prefetch, and promotion to edited material pages after destruction.
+  - Complete decoded terrain, metadata and revisions match the baseline at 512 and 1,024 units for seeds 8 and 42. The 1,024-unit native traversal ended with 10.47 MiB of retained voxel buffers, down from 11.07 MiB. See the [deployment and traversal results](../docs/performance-results/2026-12-30-demand-terrain/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
