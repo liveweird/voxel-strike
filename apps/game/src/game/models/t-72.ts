@@ -1,11 +1,12 @@
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 import { airframe as loft, airframeDetails } from './airframe.js';
 import type { BuildContext } from './ground-equipment.js';
-import { type Assembly, trackedAssembly, trackBelt } from './tracked-parts.js';
+import { addTankGun, addTankRunningGear, tankGunTrim } from './tank-parts.js';
+import { type Assembly, trackedAssembly } from './tracked-parts.js';
 
 export function buildT72(context: BuildContext): readonly TransformNode[] {
   const { scene, materials } = context;
@@ -112,83 +113,12 @@ export function buildT72(context: BuildContext): readonly TransformNode[] {
   assemble('hardware', steel, fittings);
   assemble('headlights', lamp, lamps);
   assemble('markers', amber, markers);
-  addRunningGear(context, assemble);
+  addTankRunningGear(context, assemble, 'spoked');
   return [addTurret(context, assemble)];
 }
 
-// The lower run spans six wheel stations. The smaller idler is at the bow and the teeth are aft.
-const climb = [
-  [0.867, 0],
-  [0.966, 0.023],
-  [1.248, 0.145],
-  [1.325, 0.216],
-  [1.358, 0.313],
-  [1.341, 0.411],
-  [1.283, 0.487],
-  [1.177, 0.533],
-] as const;
-
-function addRunningGear({ scene, materials }: BuildContext, assemble: Assembly): void {
-  const { box, round } = airframeDetails(scene);
-  const rims: Mesh[] = [];
-  const runningGear: Mesh[] = [];
-  const axleHeight = 0.334;
-  for (const side of [-1, 1]) {
-    const x = side * 0.664;
-    assemble(`track-${side}`, materials.steel ?? materials.dark, trackBelt(scene, x, 0.296, climb));
-    runningGear.push(box(0.096, 0.194, 2.38, side * 0.531, 0.305, 0));
-    for (let i = 0; i < 6; i++) {
-      const z = (i - 2.5) * 0.343;
-      const y = 0.213;
-      assemble(`road-wheel-${side}-${i + 1}`, materials.dark, [round(0.332, 0.216, x, y, z, 'x')]);
-      rims.push(round(0.276, 0.039, side * 0.77, y, z, 'x'), round(0.093, 0.069, side * 0.794, y, z, 'x'));
-      // Recess the dark wheel face between the olive rim and the raised radial ribs.
-      runningGear.push(round(0.231, 0.011, side * 0.791, y, z, 'x'));
-      for (let j = 0; j < 4; j++) {
-        const spoke = box(0.022, 0.032, 0.253, side * 0.797, y, z);
-        spoke.rotation.x = (j * Math.PI) / 4;
-        rims.push(spoke);
-      }
-    }
-    for (const z of [-1.156, 1.156]) {
-      runningGear.push(round(0.304, 0.215, x, axleHeight, z, 'x'));
-      rims.push(
-        round(z > 0 ? 0.245 : 0.26, 0.049, side * 0.772, axleHeight, z, 'x'),
-        round(0.108, 0.058, side * 0.795, axleHeight, z, 'x'),
-      );
-      for (let j = 0; j < 8; j++) {
-        const angle = (j * Math.PI) / 4;
-        runningGear.push(
-          box(
-            0.023,
-            0.023,
-            0.023,
-            side * 0.799,
-            axleHeight + 0.084 * Math.cos(angle),
-            z + 0.084 * Math.sin(angle),
-          ),
-        );
-      }
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      const tooth = box(
-        0.049,
-        0.047,
-        0.044,
-        side * 0.772,
-        axleHeight + 0.138 * Math.cos(a),
-        -1.156 + 0.138 * Math.sin(a),
-      );
-      tooth.rotation.x = a;
-      rims.push(tooth);
-    }
-  }
-  assemble('wheel-hubs', materials.olive, rims);
-  assemble('running-gear', materials.dark, runningGear);
-}
-
-function addTurret({ scene, prefix, swivel, materials }: BuildContext, assemble: Assembly): TransformNode {
+function addTurret(context: BuildContext, assemble: Assembly): TransformNode {
+  const { scene, swivel, materials } = context;
   const { box, round } = airframeDetails(scene);
   const { olive, dark, steel = dark, glass = dark } = materials;
   swivel.position.set(0, 0.8, -0.08);
@@ -257,21 +187,13 @@ function addTurret({ scene, prefix, swivel, materials }: BuildContext, assemble:
   );
   recesses.push(round(0.032, 0.013, -0.209, 0.598, 0.397));
   const bore = 0.16;
-  const start = 0.474;
-  const reach = 1.995;
   assemble('round-mantlet', olive, [round(0.287, 0.225, 0, bore, 0.548)], swivel);
   for (const z of [0.571, 0.615, 0.656]) armor.push(round(0.297 - (z - 0.571) * 0.82, 0.034, 0, bore, z));
-  // Retaining bands and the fume extractor follow the same straight axis as the muzzle.
-  for (const z of [0.715, 0.977, 1.283, 1.689]) armor.push(round(0.116, 0.038, 0, bore, z));
-  armor.push(round(0.16, 0.244, 0, bore, 1.49), round(0.121, 0.11, 0, bore, reach - 0.06));
-  recesses.push(round(0.073, 0.011, 0, bore, reach - 0.004));
+  const reach = 1.995;
+  tankGunTrim(context, armor, recesses, bore, reach);
   assemble('turret-trim', olive, armor, swivel);
   assemble('optics', glass, optics, swivel);
   assemble('fittings', steel, metal, swivel);
   assemble('bores', dark, recesses, swivel);
-  assemble('main-gun-barrel', olive, [round(0.095, reach - start, 0, bore, (start + reach) / 2)], swivel);
-  const anchor = new TransformNode(`${prefix}-main-gun-muzzle`, scene);
-  anchor.parent = swivel;
-  anchor.position.set(0, bore, reach);
-  return anchor;
+  return addTankGun(context, assemble, bore, reach);
 }

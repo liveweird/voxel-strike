@@ -8,6 +8,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import { buildBmp2 } from './bmp-2.js';
 import { createModelPartRegistry } from './model-parts.js';
 import { buildT72 } from './t-72.js';
+import { buildT80 } from './t-80.js';
 
 export type GroundEquipmentVariant = 'bmp-2' | 't-72' | 't-80' | 'zsu-23-4' | '2k22-tunguska-m';
 
@@ -76,7 +77,7 @@ export function createGroundEquipment(
     },
   };
 
-  if (variant !== 'bmp-2' && variant !== 't-72') createTrackedChassis(context, 0.94, 2.65);
+  if (variant === 'zsu-23-4' || variant === '2k22-tunguska-m') createTrackedChassis(context, 0.94, 2.65);
   const weaponAnchors =
     variant === 'bmp-2'
       ? buildBmp2(context)
@@ -148,33 +149,6 @@ function createTrackedChassis(context: BuildContext, width: number, length: numb
   }
 }
 
-function buildT80(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  swivel.position.set(0, 0.81, -0.1);
-  addT80EngineDeck(context);
-  addSideSkirts(context, materials.sand, 0.24);
-  const turret = part(
-    CreateCylinder(
-      `${prefix}-angular-turret`,
-      { height: 0.36, diameterTop: 0.92, diameterBottom: 1.18, tessellation: 8 },
-      scene,
-    ),
-    materials.olive,
-    swivel,
-  );
-  turret.position.y = 0.17;
-  for (const side of [-1, 1] as const) {
-    const cheek = part(
-      CreateBox(`${prefix}-front-armor-${side}`, { width: 0.45, height: 0.26, depth: 0.36 }, scene),
-      materials.sand,
-      swivel,
-    );
-    cheek.position.set(side * 0.27, 0.16, 0.47);
-    cheek.rotation.y = side * -0.18;
-  }
-  return [addForwardBarrel(context, 'main-gun', 0, 0.17, 1.12, 1.7, 0.09)];
-}
-
 function buildShilka(context: BuildContext): readonly TransformNode[] {
   const { scene, prefix, swivel, materials, part } = context;
   swivel.position.set(0, 0.8, -0.04);
@@ -230,36 +204,6 @@ function buildTunguska(context: BuildContext): readonly TransformNode[] {
   }
   addRadar(context, 'search-radar', 0, 0.79, -0.18, 0.68);
   return anchors;
-}
-
-function addT80EngineDeck(context: BuildContext): void {
-  const height = 0.28;
-  const deck = context.part(
-    CreateBox(`${context.prefix}-t80-engine-deck`, { width: 1.22, height, depth: 0.72 }, context.scene),
-    context.materials.olive,
-  );
-  deck.position.set(0, 0.78 + height / 2, -0.76);
-  for (const side of [-1, 0, 1]) {
-    const grille = context.part(
-      CreateBox(
-        `${context.prefix}-t80-engine-grille-${side}`,
-        { width: 0.27, height: 0.03, depth: 0.48 },
-        context.scene,
-      ),
-      context.materials.dark,
-    );
-    grille.position.set(side * 0.36, 0.8 + height, -0.76);
-  }
-}
-
-function addSideSkirts(context: BuildContext, material: Material, height: number): void {
-  for (const side of [-1, 1]) {
-    const skirt = context.part(
-      CreateBox(`${context.prefix}-side-skirt-${side}`, { width: 0.12, height, depth: 2.45 }, context.scene),
-      material,
-    );
-    skirt.position.set(side * 0.79, 0.49, 0);
-  }
 }
 
 function addForwardBarrel(

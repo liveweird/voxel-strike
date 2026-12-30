@@ -140,6 +140,7 @@ it.each([
     turretName: 'turret',
     fittingName: 'launcher',
     pivotHeight: 0.82,
+    pivotDepth: -0.08,
     muzzleHeight: 1.05,
     muzzleReach: 1.25,
   },
@@ -150,12 +151,34 @@ it.each([
     turretName: 'cast-turret',
     fittingName: 'round-mantlet',
     pivotHeight: 0.8,
+    pivotDepth: -0.08,
     muzzleHeight: 0.96,
     muzzleReach: 1.915,
   },
+  {
+    variant: 't-80',
+    id: 't80',
+    barrelName: 'main-gun-barrel',
+    turretName: 'angular-turret',
+    fittingName: 'front-armor-1',
+    pivotHeight: 0.81,
+    pivotDepth: -0.1,
+    muzzleHeight: 0.98,
+    muzzleReach: 1.87,
+  },
 ] as const)(
   'grounds the shipped $variant tracks and aims its turret independently of its chassis',
-  async ({ variant, id, barrelName, turretName, fittingName, pivotHeight, muzzleHeight, muzzleReach }) => {
+  async ({
+    variant,
+    id,
+    barrelName,
+    turretName,
+    fittingName,
+    pivotHeight,
+    pivotDepth,
+    muzzleHeight,
+    muzzleReach,
+  }) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
@@ -221,7 +244,7 @@ it.each([
         expect(pivot.asArray()).toEqual([
           expect.closeTo(0, 4),
           expect.closeTo(pivotHeight, 4),
-          expect.closeTo(-0.08, 4),
+          expect.closeTo(pivotDepth, 4),
         ]);
         const muzzleAtRest = muzzle(model).clone();
         expect(muzzleAtRest.asArray()).toEqual([
@@ -234,6 +257,7 @@ it.each([
         expect(barrelAtRest.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
         expect(barrelAtRest.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
         const fittingAtRest = bounds(fitting).centerWorld.clone();
+        if (variant === 't-80') expect(fittingAtRest.z).toBeGreaterThan(pivot.z);
 
         model.swivel.rotation.y = Math.PI / 2;
         const aimedMuzzle = muzzle(model);

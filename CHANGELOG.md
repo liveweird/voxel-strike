@@ -10,6 +10,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The BTR-80 scout now has a sloped armored hull, eight treaded wheels in matched pairs, split windscreens and a more detailed rotating turret.
 - The BMP-2 now has six road wheels per side inside continuous tracks, a ribbed wedge-shaped bow and a roof launcher that turns with the autocannon.
 - The T-72 now has a rounded cast turret, a straight banded gun, curved fenders and six spoked road wheels inside each track.
+- The T-80 now has a fan of wedge-shaped turret armor, a tiled bow, a slatted turbine deck and six solid-faced wheels per side.
 
 ## [1.4.1] - 2026-12-30
 

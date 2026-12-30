@@ -487,6 +487,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the hull with six spoked road wheels per side and a rounded turret. Keep the barrel straight and turn the sights, stowage and machine gun with the turret on the original pivot.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check mirrored tracks, six evenly spaced wheel pairs and muzzle alignment through turret rotation. Desktop Chrome displayed the comparison. Chromium identified the T-72 patrol on desert seed 43, completed the mission and restored the debrief. See the [model comparisons and provenance](../docs/assets.md#t-72-miniature).
 
+- [x] **6.79 T-80 miniature refinement**
+  - Align the tracks and six road wheels per side. Add a tiled bow, slatted turbine deck and paired fans of wedge armor that turn with the gun on the original pivot.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check ground contact, mirrored wheel pairs, cheek armor rotation and muzzle alignment. Desktop Chrome displayed the comparison. Chromium verified targeting, destruction and wreck restoration on seed 1 with generator 1.11.0 and rules 1.6.0 in the production build. See the [model comparisons and provenance](../docs/assets.md#t-80-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

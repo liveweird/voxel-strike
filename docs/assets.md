@@ -69,6 +69,12 @@ The [T-72A concept](gameplay/concept-art/t-72.png) and leveled views of the supp
 
 The [three-quarter comparison](gameplay/concept-art/t-72-before-after.png) and [side view](gameplay/concept-art/t-72-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 91,744 bytes and 1,072 triangles to 667,832 bytes and 12,304 triangles. It uses 31 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## T-80 miniature
+
+The [T-80U concept](gameplay/concept-art/t-80.png) and overhead, side and end views of the supplied ComfyUI model `t80.glb` guided the [T-80 factory](../apps/game/src/game/models/t-80.ts). The supplied model has a single 699,920-triangle mesh. Its tracks diverge toward the rear and the gun points off the hull centerline. The [runtime GLB](../apps/game/src/assets/models/t-80.glb) has parallel tracks, six evenly spaced solid-faced wheels per side and a straight gun. Five armor wedges and short rubber flaps on each cheek turn with the turret. The original pivot and muzzle positions are unchanged.
+
+The [three-quarter comparison](gameplay/concept-art/t-80-before-after.png) and [side view](gameplay/concept-art/t-80-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 54,528 bytes and 700 triangles to 772,136 bytes and 13,900 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.
