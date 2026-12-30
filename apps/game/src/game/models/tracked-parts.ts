@@ -1,6 +1,7 @@
 import type { Material } from '@babylonjs/core/Materials/material.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
-import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
 import { airframeDetails } from './airframe.js';
@@ -57,4 +58,30 @@ export function trackBelt(
   }
 
   return track;
+}
+
+export function addForwardBarrel(
+  context: BuildContext,
+  label: string,
+  x: number,
+  y: number,
+  centerZ: number,
+  length: number,
+  diameter: number,
+): TransformNode {
+  const barrel = context.part(
+    CreateCylinder(
+      `${context.prefix}-${label}-barrel`,
+      { height: length, diameter, tessellation: 8 },
+      context.scene,
+    ),
+    context.materials.dark,
+    context.swivel,
+  );
+  barrel.position.set(x, y, centerZ);
+  barrel.rotation.x = Math.PI / 2;
+  const anchor = new TransformNode(`${context.prefix}-${label}-muzzle`, context.scene);
+  anchor.parent = context.swivel;
+  anchor.position.set(x, y, centerZ + length / 2);
+  return anchor;
 }

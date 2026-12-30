@@ -136,49 +136,51 @@ it.each([
   {
     variant: 'bmp-2',
     id: 'bmp',
-    barrelName: 'autocannon-barrel',
+    barrels: [{ name: 'autocannon-barrel', x: 0, y: 1.05 }],
     turretName: 'turret',
     fittingName: 'launcher',
     pivotHeight: 0.82,
     pivotDepth: -0.08,
-    muzzleHeight: 1.05,
     muzzleReach: 1.25,
   },
   {
     variant: 't-72',
     id: 't72',
-    barrelName: 'main-gun-barrel',
+    barrels: [{ name: 'main-gun-barrel', x: 0, y: 0.96 }],
     turretName: 'cast-turret',
     fittingName: 'round-mantlet',
     pivotHeight: 0.8,
     pivotDepth: -0.08,
-    muzzleHeight: 0.96,
     muzzleReach: 1.915,
   },
   {
     variant: 't-80',
     id: 't80',
-    barrelName: 'main-gun-barrel',
+    barrels: [{ name: 'main-gun-barrel', x: 0, y: 0.98 }],
     turretName: 'angular-turret',
     fittingName: 'front-armor-1',
     pivotHeight: 0.81,
     pivotDepth: -0.1,
-    muzzleHeight: 0.98,
     muzzleReach: 1.87,
+  },
+  {
+    variant: 'zsu-23-4',
+    id: 'shilka',
+    barrels: [
+      { name: 'autocannon--0.16-0.2-barrel', x: -0.16, y: 1 },
+      { name: 'autocannon--0.16-0.34-barrel', x: -0.16, y: 1.14 },
+      { name: 'autocannon-0.16-0.2-barrel', x: 0.16, y: 1 },
+      { name: 'autocannon-0.16-0.34-barrel', x: 0.16, y: 1.14 },
+    ],
+    turretName: 'box-turret',
+    fittingName: 'folding-radar-dish',
+    pivotHeight: 0.8,
+    pivotDepth: -0.04,
+    muzzleReach: 1.22,
   },
 ] as const)(
   'grounds the shipped $variant tracks and aims its turret independently of its chassis',
-  async ({
-    variant,
-    id,
-    barrelName,
-    turretName,
-    fittingName,
-    pivotHeight,
-    pivotDepth,
-    muzzleHeight,
-    muzzleReach,
-  }) => {
+  async ({ variant, id, barrels, turretName, fittingName, pivotHeight, pivotDepth, muzzleReach }) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
@@ -231,10 +233,8 @@ it.each([
           }
         }
 
-        const barrel = part(model, prefix + barrelName);
         const turret = part(model, prefix + turretName);
         const fitting = part(model, prefix + fittingName);
-        expect(barrel.isDescendantOf(model.swivel)).toBe(true);
         expect(turret.isDescendantOf(model.swivel)).toBe(true);
         expect(fitting.isDescendantOf(model.swivel)).toBe(true);
         const turretAtRest = turret.computeWorldMatrix(true).clone();
@@ -247,15 +247,33 @@ it.each([
           expect.closeTo(pivotDepth, 4),
         ]);
         const muzzleAtRest = muzzle(model).clone();
+        const [primary] = barrels;
         expect(muzzleAtRest.asArray()).toEqual([
-          expect.closeTo(0, 4),
-          expect.closeTo(muzzleHeight, 4),
+          expect.closeTo(primary.x, 4),
+          expect.closeTo(primary.y, 4),
           expect.closeTo(muzzleReach, 4),
         ]);
-        const barrelAtRest = bounds(barrel);
-        expect(barrelAtRest.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
-        expect(barrelAtRest.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
-        expect(barrelAtRest.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
+        if (variant === 'zsu-23-4') {
+          expect(
+            model.recolorableParts.filter(
+              ({ name }) => name.startsWith(`${prefix}autocannon-`) && name.endsWith('-barrel'),
+            ),
+          ).toHaveLength(4);
+        }
+        const barrelPoses = barrels.map(({ name, x, y }, index) => {
+          const mesh = part(model, prefix + name);
+          expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
+          const atRest = bounds(mesh);
+          expect(atRest.centerWorld.x, mesh.name).toBeCloseTo(index === 0 ? muzzleAtRest.x : x, 4);
+          expect(atRest.centerWorld.y, mesh.name).toBeCloseTo(index === 0 ? muzzleAtRest.y : y, 4);
+          expect(atRest.maximumWorld.z, mesh.name).toBeCloseTo(muzzleAtRest.z, 4);
+          if (variant === 'zsu-23-4') {
+            expect(atRest.minimumWorld.z, mesh.name).toBeCloseTo(0.2, 4);
+            expect(atRest.maximumWorld.x - atRest.minimumWorld.x, mesh.name).toBeCloseTo(0.055, 4);
+            expect(atRest.maximumWorld.y - atRest.minimumWorld.y, mesh.name).toBeCloseTo(0.055, 4);
+          }
+          return { mesh, x, y, rear: atRest.minimumWorld.z };
+        });
         const fittingAtRest = bounds(fitting).centerWorld.clone();
         if (variant === 't-80') expect(fittingAtRest.z).toBeGreaterThan(pivot.z);
 
@@ -266,10 +284,16 @@ it.each([
           expect.closeTo(muzzleAtRest.y, 4),
           expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
         ]);
-        const aimedBarrel = bounds(barrel);
-        expect(aimedBarrel.maximumWorld.x).toBeCloseTo(aimedMuzzle.x, 4);
-        expect(aimedBarrel.centerWorld.y).toBeCloseTo(aimedMuzzle.y, 4);
-        expect(aimedBarrel.centerWorld.z).toBeCloseTo(aimedMuzzle.z, 4);
+        for (const [index, { mesh, x, y, rear }] of barrelPoses.entries()) {
+          const aimedBarrel = bounds(mesh);
+          expect(aimedBarrel.maximumWorld.x, mesh.name).toBeCloseTo(aimedMuzzle.x, 4);
+          expect(aimedBarrel.minimumWorld.x, mesh.name).toBeCloseTo(pivot.x + rear - pivot.z, 4);
+          expect(aimedBarrel.centerWorld.y, mesh.name).toBeCloseTo(index === 0 ? aimedMuzzle.y : y, 4);
+          expect(aimedBarrel.centerWorld.z, mesh.name).toBeCloseTo(
+            index === 0 ? aimedMuzzle.z : pivot.z - x + pivot.x,
+            4,
+          );
+        }
         expect(turret.computeWorldMatrix(true).equals(turretAtRest)).toBe(false);
         expect(bounds(fitting).centerWorld.asArray()).toEqual([
           expect.closeTo(pivot.x + fittingAtRest.z - pivot.z, 4),

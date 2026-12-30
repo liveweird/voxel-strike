@@ -491,6 +491,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Align the tracks and six road wheels per side. Add a tiled bow, slatted turbine deck and paired fans of wedge armor that turn with the gun on the original pivot.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check ground contact, mirrored wheel pairs, cheek armor rotation and muzzle alignment. Desktop Chrome displayed the comparison. Chromium verified targeting, destruction and wreck restoration on seed 1 with generator 1.11.0 and rules 1.6.0 in the production build. See the [model comparisons and provenance](../docs/assets.md#t-80-miniature).
 
+- [x] **6.80 ZSU-23-4 Shilka miniature refinement**
+  - Align the tracks and six road wheels per side. Turn the concave radar dish and four parallel autocannons with the turret, retaining the original pivot and muzzle positions.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check the tracks, wheel pairs, radar and all four barrels through turret rotation. Desktop Chrome displayed the comparison. Chromium verified targeting, destruction and wreck restoration on seed 1 with generator 1.11.0 and rules 1.6.0 in the production build. See the [model comparisons and provenance](../docs/assets.md#zsu-23-4-shilka-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

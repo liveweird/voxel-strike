@@ -75,6 +75,12 @@ The [T-80U concept](gameplay/concept-art/t-80.png) and overhead, side and end vi
 
 The [three-quarter comparison](gameplay/concept-art/t-80-before-after.png) and [side view](gameplay/concept-art/t-80-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 54,528 bytes and 700 triangles to 772,136 bytes and 13,900 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## ZSU-23-4 Shilka miniature
+
+The [Shilka concept](gameplay/concept-art/zsu-23-4-shilka.png) and overhead, side and end views of the supplied ComfyUI model `shilka.glb` guided the [Shilka factory](../apps/game/src/game/models/zsu-23-4.ts). The supplied model joins the entire vehicle in one 699,970-triangle mesh. Its tracks diverge and the gun cluster points off the hull centerline. The [runtime GLB](../apps/game/src/assets/models/zsu-23-4.glb) has parallel tracks and six evenly spaced wheels per side. The four barrels stay level at their original firing positions. The roof hatch and raised dish sit on opposite sides of the turret and turn with it.
+
+The [three-quarter comparison](gameplay/concept-art/zsu-23-4-before-after.png) and [side view](gameplay/concept-art/zsu-23-4-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 53,080 bytes and 756 triangles to 685,800 bytes and 12,144 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

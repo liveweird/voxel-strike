@@ -9,6 +9,8 @@ import { buildBmp2 } from './bmp-2.js';
 import { createModelPartRegistry } from './model-parts.js';
 import { buildT72 } from './t-72.js';
 import { buildT80 } from './t-80.js';
+import { addForwardBarrel } from './tracked-parts.js';
+import { buildShilka } from './zsu-23-4.js';
 
 export type GroundEquipmentVariant = 'bmp-2' | 't-72' | 't-80' | 'zsu-23-4' | '2k22-tunguska-m';
 
@@ -77,7 +79,6 @@ export function createGroundEquipment(
     },
   };
 
-  if (variant === 'zsu-23-4' || variant === '2k22-tunguska-m') createTrackedChassis(context, 0.94, 2.65);
   const weaponAnchors =
     variant === 'bmp-2'
       ? buildBmp2(context)
@@ -149,26 +150,8 @@ function createTrackedChassis(context: BuildContext, width: number, length: numb
   }
 }
 
-function buildShilka(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  swivel.position.set(0, 0.8, -0.04);
-  const turret = part(
-    CreateBox(`${prefix}-box-turret`, { width: 1.1, height: 0.52, depth: 0.9 }, scene),
-    materials.olive,
-    swivel,
-  );
-  turret.position.y = 0.25;
-  const anchors: TransformNode[] = [];
-  for (const x of [-0.16, 0.16]) {
-    for (const y of [0.2, 0.34]) {
-      anchors.push(addForwardBarrel(context, `autocannon-${x}-${y}`, x, y, 0.75, 1.02, 0.055));
-    }
-  }
-  addRadar(context, 'folding-radar', 0, 0.72, -0.31, 0.62);
-  return anchors;
-}
-
 function buildTunguska(context: BuildContext): readonly TransformNode[] {
+  createTrackedChassis(context, 0.94, 2.65);
   const { scene, prefix, swivel, materials, part } = context;
   swivel.position.set(0, 0.82, -0.04);
   const turret = part(
@@ -204,32 +187,6 @@ function buildTunguska(context: BuildContext): readonly TransformNode[] {
   }
   addRadar(context, 'search-radar', 0, 0.79, -0.18, 0.68);
   return anchors;
-}
-
-function addForwardBarrel(
-  context: BuildContext,
-  label: string,
-  x: number,
-  y: number,
-  centerZ: number,
-  length: number,
-  diameter: number,
-): TransformNode {
-  const barrel = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-barrel`,
-      { height: length, diameter, tessellation: 8 },
-      context.scene,
-    ),
-    context.materials.dark,
-    context.swivel,
-  );
-  barrel.position.set(x, y, centerZ);
-  barrel.rotation.x = Math.PI / 2;
-  const anchor = new TransformNode(`${context.prefix}-${label}-muzzle`, context.scene);
-  anchor.parent = context.swivel;
-  anchor.position.set(x, y, centerZ + length / 2);
-  return anchor;
 }
 
 function addRadar(
