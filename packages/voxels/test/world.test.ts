@@ -1,6 +1,7 @@
 import type { MaterialDefinition } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { decodeChunkPage } from '../src/chunk-store.js';
 import { VoxelWorld } from '../src/world.js';
 
 const stone: MaterialDefinition = {
@@ -23,6 +24,201 @@ const smoke: MaterialDefinition = {
 
 const createWorld = (dimensions = { x: 33, y: 17, z: 18 }, chunkSize: 16 | 32 = 16) =>
   new VoxelWorld({ dimensions, chunkSize, materials: [stone, smoke] });
+
+describe('streaming VoxelWorld', () => {
+  const dimensions = { x: 34, y: 17, z: 3 };
+  const createStreamingWorld = (residentChunkLimit = 1) =>
+    new VoxelWorld({ dimensions, materials: [stone, smoke], residentChunkLimit });
+
+  it('evicts the least recently read page when the dense limit is reached', () => {
+    const world = createStreamingWorld(2);
+    world.applyEdits([0, 16, 32].map((x) => ({ coordinate: { x, y: 0, z: 0 }, materialId: stone.id })));
+    expect(world.getChunkPage('0,0,0')).toBeDefined();
+    expect(world.getVoxel(16, 0, 0)).toBe(stone.id);
+    expect(world.getVoxel(0, 0, 0)).toBe(stone.id);
+    expect(world.getChunkPage('1,0,0')).toBeUndefined();
+    expect(world.getChunkPage('2,0,0')).toBeDefined();
+    expect(world.getStreamingStats()).toMatchObject({ residentChunks: 2, evictions: 2 });
+  });
+
+  it('preserves cold materials, surface heights, occupancy and mesh halos across edits and eviction', () => {
+    const world = createStreamingWorld();
+    const eager = createWorld(dimensions);
+    const edits = [
+      { coordinate: { x: 15, y: 0, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 16, y: 0, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 15, y: 16, z: 0 }, materialId: smoke.id },
+      { coordinate: { x: 33, y: 15, z: 2 }, materialId: stone.id },
+    ];
+    expect(world.applyEdits(edits)).toEqual(eager.applyEdits(edits));
+    const initialStats = world.getStreamingStats()!;
+    expect(initialStats).toMatchObject({ residentChunks: 1, residentChunkLimit: 1, evictions: 3 });
+    expect(initialStats.compressedBytes).toBeGreaterThan(0);
+    expect(world.getStats().allocatedVoxelBytes).toBe(16 ** 3 + initialStats.compressedBytes);
+    expect(world.getStats().allocatedVoxelBytes).toBeLessThan(eager.getStats().allocatedVoxelBytes);
+
+    expect(world.getColumnSurfaceHeight(15, 0)).toBe(1);
+    expect(world.getColumnSurfaceHeight(33, 2)).toBe(16);
+    expect(world.getColumnSurfaceHeight(15, 0)).toBe(1);
+    expect(world.getSurfaceCacheBytes()).toBe(16 ** 2 * 2);
+    expect(world.captureMeshSnapshot('0,0,0')).toEqual(eager.captureMeshSnapshot('0,0,0'));
+    expect(world.captureMeshSnapshot('1,0,0')).toEqual(eager.captureMeshSnapshot('1,0,0'));
+    expect(world.getVoxel(15, 16, 0)).toBe(smoke.id);
+    expect(world.occupiedHeightUpperBound).toBe(17);
+
+    const removal = [{ coordinate: edits[0].coordinate, materialId: 0 }];
+    expect(world.applyEdits(removal)).toEqual(eager.applyEdits(removal));
+    expect(world.getColumnSurfaceHeight(15, 0)).toBeUndefined();
+    expect(world.getColumnSurfaceHeight(33, 2)).toBe(16);
+    expect(world.getChunks()).toEqual(eager.getChunks());
+    expect(world.hasAllocatedChunk('0,0,0')).toBe(true);
+    expect(world.getStats().occupiedVoxels).toBe(3);
+    expect(world.captureMeshSnapshot('1,0,0')).toEqual(eager.captureMeshSnapshot('1,0,0'));
+    const visited: number[][] = [];
+    world.visitOccupiedVoxelsInChunk('0,1,0', { x: 14, y: 16, z: 0 }, dimensions, (...cell) => {
+      world.getVoxel(33, 15, 2);
+      visited.push(cell);
+    });
+    expect(visited).toEqual([[15, 16, 0, smoke.id]]);
+    expect(world.getStreamingStats()?.residentChunks).toBe(1);
+  });
+
+  it('uses independent buffers for cold pages and rejects late pages after neighbor edits or synchronous reads', () => {
+    const world = createStreamingWorld();
+    world.applyEdits([
+      { coordinate: { x: 15, y: 0, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 16, y: 0, z: 0 }, materialId: stone.id },
+    ]);
+    const key = '0,0,0';
+    const stale = world.getChunkPage(key)!;
+    expect(stale.encoding).toBe('rle');
+    const staleMaterials = decodeChunkPage(stale);
+    stale.data.fill(0);
+    expect(decodeChunkPage(world.getChunkPage(key)!)).toEqual(staleMaterials);
+    world.applyEdits([{ coordinate: { x: 16, y: 0, z: 0 }, materialId: smoke.id }]);
+    expect(world.acceptChunkPage(key, stale.revision, staleMaterials)).toBe(false);
+
+    const current = world.getChunkPage(key)!;
+    expect(world.acceptChunkPage(key, current.revision, new Uint8Array(1))).toBe(false);
+    expect(world.acceptChunkPage(key, current.revision, staleMaterials)).toBe(true);
+    staleMaterials.fill(0);
+    expect(world.getVoxel(15, 0, 0)).toBe(stone.id);
+    expect(world.getChunkPage(key)).toBeUndefined();
+    expect(world.acceptChunkPage(key, current.revision, decodeChunkPage(current))).toBe(false);
+    expect(world.getStreamingStats()?.prefetchHits).toBe(1);
+
+    world.getVoxel(16, 0, 0);
+    const late = world.getChunkPage(key)!;
+    expect(world.getVoxel(15, 0, 0)).toBe(stone.id);
+    expect(world.acceptChunkPage(key, late.revision, decodeChunkPage(late))).toBe(false);
+  });
+
+  it('uses raw pages when runs would expand the original chunk', () => {
+    const world = new VoxelWorld({
+      dimensions: { x: 17, y: 16, z: 16 },
+      materials: [stone, smoke],
+      residentChunkLimit: 1,
+    });
+    world.initializeTerrain((x, _z, column) => column.fill(x % 2 === 0 ? stone.id : smoke.id));
+    const page = world.getChunkPage('0,0,0')!;
+    expect(page.encoding).toBe('raw');
+    expect(page.data.byteLength).toBe(16 ** 3);
+    const materials = decodeChunkPage(page);
+    expect(materials.slice(0, 4)).toEqual(Uint8Array.of(stone.id, smoke.id, stone.id, smoke.id));
+    materials.fill(0);
+    expect(page.data[0]).toBe(stone.id);
+    expect(world.sampleSurface(0, 15)).toEqual({ height: 16, materialId: stone.id });
+    expect(world.sampleSurface(1, 15)).toBeUndefined();
+    expect(world.getChunkPage('0,0,0')).toBeDefined();
+    expect(world.getVoxel(0, 15, 15)).toBe(stone.id);
+    expect(world.getVoxel(1, 15, 15)).toBe(smoke.id);
+    expect(world.getStats().allocatedVoxelBytes).toBe(16 ** 3 + world.getStreamingStats()!.compressedBytes);
+  });
+
+  it('samples the highest solid cell in a cold column without promoting chunks or caching heights', () => {
+    const world = createStreamingWorld();
+    world.applyEdits([
+      { coordinate: { x: 1, y: 1, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 1, y: 8, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 0, y: 15, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 1, y: 16, z: 0 }, materialId: smoke.id },
+      { coordinate: { x: 33, y: 14, z: 2 }, materialId: stone.id },
+    ]);
+    const stats = world.getStreamingStats();
+    expect(world.sampleSurface(0, 0)).toEqual({ height: 16, materialId: stone.id });
+    expect(world.sampleSurface(1, 0)).toEqual({ height: 9, materialId: stone.id });
+    expect(world.sampleSurface(2, 0)).toBeUndefined();
+    expect(world.sampleSurface(33, 2)).toEqual({ height: 15, materialId: stone.id });
+    expect(world.sampleSurface(34, 2)).toBeUndefined();
+    expect(world.getStreamingStats()).toEqual(stats);
+    expect(world.getChunkPage('0,0,0')).toBeDefined();
+    expect(world.getChunkPage('0,1,0')).toBeDefined();
+    expect(world.getChunkPage('2,0,0')).toBeUndefined();
+    expect(world.getSurfaceCacheBytes()).toBe(0);
+  });
+
+  it('initializes chunk-aligned terrain atomically, retaining holes and exact occupied-neighbor revisions', () => {
+    const world = createStreamingWorld();
+    const eager = createWorld(dimensions);
+    const edits = [
+      { coordinate: { x: 15, y: 15, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 17, y: 1, z: 1 }, materialId: smoke.id },
+      { coordinate: { x: 33, y: 16, z: 2 }, materialId: stone.id },
+    ];
+    expect(() =>
+      world.initializeTerrain((x, _z, column) => {
+        column[0] = x < 16 ? stone.id : 255;
+      }),
+    ).toThrow(/unknown material/);
+    expect(world.getChunks()).toEqual([]);
+    expect(world.occupiedHeightUpperBound).toBe(0);
+    const callbackCoordinates = new Set<number>();
+    world.initializeTerrain((x, z, column) => {
+      callbackCoordinates.add(x + dimensions.x * z);
+      for (const edit of edits) {
+        const coordinate = edit.coordinate;
+        if (coordinate.x === x && coordinate.z === z) column[coordinate.y] = edit.materialId;
+      }
+    });
+    eager.applyEdits(edits);
+    expect(callbackCoordinates.size).toBe(dimensions.x * dimensions.z);
+    expect(world.getChunks()).toEqual(eager.getChunks());
+    expect(world.getStats().occupiedVoxels).toBe(edits.length);
+    expect(world.occupiedHeightUpperBound).toBe(17);
+    for (let x = 0; x < 3; x += 1) {
+      for (let y = 0; y < 2; y += 1) {
+        const key = `${x},${y},0`;
+        expect(world.captureMeshSnapshot(key)).toEqual(eager.captureMeshSnapshot(key));
+      }
+    }
+    expect(world.getColumnSurfaceHeight(17, 1)).toBeUndefined();
+    expect(() => world.initializeTerrain(() => {})).toThrow(/empty world/);
+  });
+
+  it('restores an owned, cold world from a page export, including cleared chunks and empty halo revisions', () => {
+    const world = createStreamingWorld();
+    world.applyEdits([
+      { coordinate: { x: 15, y: 3, z: 0 }, materialId: stone.id },
+      { coordinate: { x: 33, y: 16, z: 2 }, materialId: smoke.id },
+    ]);
+    world.applyEdits([{ coordinate: { x: 33, y: 16, z: 2 }, materialId: 0 }]);
+    const pages = world.exportPages();
+    expect(world.getStreamingStats()?.residentChunks).toBe(1);
+    const restored = VoxelWorld.fromPages(pages);
+    for (const page of pages.chunks) page.data.fill(0);
+    expect(restored.getStreamingStats()?.residentChunks).toBe(0);
+    expect(restored.getChunks()).toEqual(world.getChunks());
+    expect(restored.getStats().occupiedVoxels).toBe(1);
+    expect(restored.occupiedHeightUpperBound).toBe(17);
+    expect(restored.getChunkRevision('1,0,0')).toBe(1);
+    expect(restored.getChunkRevision('2,0,0')).toBe(2);
+    expect(restored.getVoxel(15, 3, 0)).toBe(stone.id);
+    expect(world.getVoxel(15, 3, 0)).toBe(stone.id);
+    expect(restored.applyEdits([]).revision).toBe(2);
+    expect(restored.applyEdits([{ coordinate: { x: 15, y: 3, z: 0 }, materialId: 0 }]).revision).toBe(3);
+    expect(world.getVoxel(15, 3, 0)).toBe(stone.id);
+  });
+});
 
 describe('VoxelWorld construction', () => {
   it('validates finite mission-sized dimensions and supported chunk sizes', () => {

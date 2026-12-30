@@ -21,7 +21,35 @@ export interface VoxelWorldOptions {
   dimensions: Readonly<VoxelCoordinate>;
   chunkSize?: ChunkSize;
   voxelSize?: VoxelSize;
+  /** Maximum retained dense chunks and horizontal surface-cache tiles. */
+  residentChunkLimit?: number;
   materials: readonly MaterialDefinition[];
+}
+
+export interface ChunkPage {
+  readonly key: ChunkKey;
+  readonly revision: number;
+  readonly chunkSize: ChunkSize;
+  readonly encoding: 'rle' | 'raw';
+  readonly data: Uint8Array;
+}
+
+export interface VoxelWorldPages {
+  readonly options: VoxelWorldOptions & { readonly residentChunkLimit: number };
+  readonly chunks: readonly (ChunkPage & { readonly occupiedVoxels: number })[];
+  readonly chunkRevisions: readonly (readonly [ChunkKey, number])[];
+  readonly revision: number;
+  readonly occupiedHeightUpperBoundInVoxels: number;
+  readonly evictions: number;
+  readonly prefetchHits: number;
+}
+
+export interface VoxelStreamingStats {
+  residentChunks: number;
+  residentChunkLimit: number;
+  compressedBytes: number;
+  evictions: number;
+  prefetchHits: number;
 }
 
 export interface VoxelEdit {

@@ -1,4 +1,5 @@
 export * from './blast.js';
+export { decodeChunkPage } from './chunk-store.js';
 export * from './coordinates.js';
 export * from './merged-surface.js';
 export * from './meshing.js';

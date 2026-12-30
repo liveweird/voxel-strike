@@ -12,6 +12,25 @@ write, and a batch that produces no net change does not advance the world revisi
 and affected face neighbors receive the same revision so mesh consumers can rebuild shared faces.
 Allocated chunks remain allocated after being cleared, making memory accounting and reuse explicit.
 
+`initializeTerrain(fill)` builds an empty world in horizontal chunk tiles. The callback receives
+one zeroed column per horizontal coordinate and writes material IDs into the reusable column
+buffer. Air gaps are preserved, and a successful build commits the occupied cells together.
+
+Set `residentChunkLimit` to opt into bounded dense residency. Least recently used chunks retain
+their voxel data in run-length or raw pages, and synchronous reads restore a dense chunk as needed.
+`getStats().allocatedVoxelBytes` counts retained dense and encoded voxel buffers, and
+`getStreamingStats()` reports residency, encoded bytes, evictions and accepted worker results.
+The same tile limit bounds the derived surface cache.
+
+`getChunkPage(key)` supplies an independent cold page for `decodeChunkPage(page)` in a worker.
+`acceptChunkPage` takes a trusted decoder result if the page is still cold and the revision still
+matches. `exportPages()` and `VoxelWorld.fromPages()` support a trusted off-thread handoff of the
+entire streaming world, including edits and chunk revisions. The receiving world starts cold and
+owns its buffers.
+
+`sampleSurface(x, z)` returns the highest solid cell's height and material for a voxel column
+without promoting a chunk or filling the surface cache.
+
 ## Meshing boundary
 
 Grid coordinates remain integer storage and structure-ownership coordinates. `voxelSize` defines the
@@ -27,7 +46,7 @@ edges/corners remain air. The snapshot can be transferred to a worker without mu
 `surfaceHeight` and `traceSegment` query the `VoxelReadView` abstraction. `VoxelWorld` accelerates
 repeated surface reads with a sparse, lazy cache per horizontal chunk; committed edits invalidate
 only affected columns. `getSurfaceCacheBytes()` reports this derived allocation separately, so
-authoritative `getStats()` values and revisions remain unchanged by reads. Other `VoxelReadView`
+surface cache bytes stay independent of voxel buffer accounting. Other `VoxelReadView`
 implementations continue to use the generic top-down scan. `meshChunk` consumes only a snapshot,
 keeping query and geometry work independent of storage and engine adapters. `hasAllocatedChunk`
 provides constant-time storage membership for bounded residency planning. `meshGreedyChunkPair`
