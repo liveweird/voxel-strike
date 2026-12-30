@@ -10,7 +10,7 @@ import { surfaceHeight } from '@voxel-strike/voxels';
 
 import { expandedRoadRoutes, type InfrastructurePoint } from './battlefield-infrastructure.js';
 import { SeededRandom, coordinateNoise } from './random.js';
-import type { GeneratedSortie, GroundEquipmentId, WaterBody } from './types.js';
+import type { GeneratedSortie, GroundEquipmentId, WaterBody, WaterSpan } from './types.js';
 
 export type CapturedRoadNetwork = readonly (readonly InfrastructurePoint[])[];
 
@@ -40,6 +40,8 @@ interface RouteCandidate {
   readonly crossesRiver: boolean;
   readonly tieBreak: number;
 }
+
+type WaterLookup = (x: number, z: number) => WaterBody | undefined;
 
 interface ReservationIndex {
   readonly actors: readonly Readonly<{ position: Readonly<WorldVector3>; radius: number }>[];
@@ -123,8 +125,9 @@ export function captureRoadNetwork(sortie: GeneratedSortie): CapturedRoadNetwork
 
 /** Adds an optional encounter which never changes mission targets or player resources. */
 export function addRoadConvoy(sortie: GeneratedSortie, roads: CapturedRoadNetwork): GeneratedSortie {
-  const environment = createEnvironment(sortie);
-  const route = selectRoute(sortie, roads, environment);
+  const waterAt = indexConvoyWater(sortie.waterBodies ?? []);
+  const environment = createEnvironment(sortie, waterAt);
+  const route = selectRoute(sortie, roads, environment, waterAt);
   if (!route) return sortie;
   const prepared = prepareRoadConvoyRoute(route, environment);
   const random = new SeededRandom((sortie.mission.seed ^ CONVOY_SALT) >>> 0);
@@ -173,6 +176,7 @@ function selectRoute(
   sortie: GeneratedSortie,
   roads: CapturedRoadNetwork,
   environment: FlightEnvironment,
+  waterAt: WaterLookup,
 ): RoadConvoyRouteDefinition | undefined {
   const candidates: RouteCandidate[] = [];
   const reservations = createReservationIndex(sortie);
@@ -181,10 +185,16 @@ function selectRoute(
     let runStart = 0;
     for (let index = 0; index < samples.length - 1; index += 1) {
       if (safeSegment(sortie, samples[index]!, samples[index + 1]!, environment, reservations)) continue;
-      collectRunCandidates(sortie, samples.slice(runStart, index + 1), roadIndex, candidates);
+      collectRunCandidates(
+        sortie.mission.seed,
+        samples.slice(runStart, index + 1),
+        roadIndex,
+        candidates,
+        waterAt,
+      );
       runStart = index + 1;
     }
-    collectRunCandidates(sortie, samples.slice(runStart), roadIndex, candidates);
+    collectRunCandidates(sortie.mission.seed, samples.slice(runStart), roadIndex, candidates, waterAt);
   }
   candidates.sort(
     (left, right) =>
@@ -204,10 +214,11 @@ function selectRoute(
 }
 
 function collectRunCandidates(
-  sortie: GeneratedSortie,
+  seed: number,
   run: readonly InfrastructurePoint[],
   roadIndex: number,
   candidates: RouteCandidate[],
+  waterAt: WaterLookup,
 ): void {
   const total = pathLength(run);
   if (total < MINIMUM_AUTHORED_ROUTE_LENGTH) return;
@@ -231,8 +242,8 @@ function collectRunCandidates(
       candidates.push({
         route,
         length,
-        crossesRiver: crossesRiver(sortie.waterBodies ?? [], waypoints),
-        tieBreak: coordinateNoise(sortie.mission.seed ^ CONVOY_SALT, roadIndex, offset),
+        crossesRiver: crossesRiver(waterAt, waypoints),
+        tieBreak: coordinateNoise(seed ^ CONVOY_SALT, roadIndex, offset),
       });
     }
   }
@@ -247,8 +258,11 @@ function safeSegment(
 ): boolean {
   if (!clearOfReservations(sortie, start, end, reservations)) return false;
   for (const point of segmentSamples(start, end, 1)) {
-    const water = waterAt(sortie.waterBodies ?? [], point.x, point.z);
-    if (water && (environment.surfaceHeight(point.x, point.z) ?? Number.NEGATIVE_INFINITY) <= water.level) {
+    const water = environment.waterLevel?.(point.x, point.z);
+    if (
+      water !== undefined &&
+      (environment.surfaceHeight(point.x, point.z) ?? Number.NEGATIVE_INFINITY) <= water
+    ) {
       return false;
     }
   }
@@ -311,27 +325,41 @@ function createReservationIndex(sortie: GeneratedSortie): ReservationIndex {
   return { actors, occupiedColumns };
 }
 
-function createEnvironment(sortie: GeneratedSortie): FlightEnvironment {
+function createEnvironment(sortie: GeneratedSortie, waterAt: WaterLookup): FlightEnvironment {
   return {
     bounds: { minX: 0, maxX: sortie.mission.worldSize.x, minZ: 0, maxZ: sortie.mission.worldSize.z },
     terrainCellSize: sortie.world.voxelSize as 1 | 0.5 | 0.25,
     surfaceHeight: (x, z) => surfaceHeight(sortie.world, x, z),
-    waterLevel: (x, z) => waterAt(sortie.waterBodies ?? [], x, z)?.level,
+    waterLevel: (x, z) => waterAt(x, z)?.level,
   };
 }
 
-function crossesRiver(bodies: readonly WaterBody[], waypoints: readonly InfrastructurePoint[]): boolean {
+function crossesRiver(waterAt: WaterLookup, waypoints: readonly InfrastructurePoint[]): boolean {
   return waypoints
     .slice(1)
     .some((end, index) =>
-      segmentSamples(waypoints[index]!, end, 1).some(({ x, z }) => waterAt(bodies, x, z)?.kind === 'river'),
+      segmentSamples(waypoints[index]!, end, 1).some(({ x, z }) => waterAt(x, z)?.kind === 'river'),
     );
 }
 
-function waterAt(bodies: readonly WaterBody[], x: number, z: number): WaterBody | undefined {
-  return bodies.find((body) =>
-    body.spans.some((span) => z >= span.z && z < span.z + 1 && x >= span.minX && x < span.maxX),
-  );
+/** Index only present water rows and retain the original first-body precedence. */
+export function indexConvoyWater(bodies: readonly WaterBody[]): WaterLookup {
+  const rows = new Map<number, { readonly body: WaterBody; readonly span: WaterSpan }[]>();
+  for (const body of bodies) {
+    for (const span of body.spans) {
+      const entries = rows.get(span.z);
+      if (entries) entries.push({ body, span });
+      else rows.set(span.z, [{ body, span }]);
+    }
+  }
+  return (x, z) => {
+    const entries = rows.get(Math.floor(z));
+    if (!entries) return undefined;
+    for (const { body, span } of entries) {
+      if (x >= span.minX && x < span.maxX) return body;
+    }
+    return undefined;
+  };
 }
 
 function densify(points: readonly InfrastructurePoint[], spacing: number): readonly InfrastructurePoint[] {

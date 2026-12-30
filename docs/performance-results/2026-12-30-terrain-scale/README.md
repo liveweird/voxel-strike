@@ -56,3 +56,34 @@ Both runs confirmed planner-worker generation, accepted prefetch results and the
 ## Deployment profile
 
 A separate 1,024-unit Node CPU profile at an 8-unit camera step sampled 36.62 seconds under the Large generator. Convoy placement accounted for 36.8%, with 35.3% in water lookup. Hydrology accounted for 29.7%, including 8.1% in bridge water membership and repeated road proximity work inside river routing. Fine terrain generation accounted for 29.5%, including the coarse terrain plus natural-column classification. Chunk encoding used 1.3% of the samples directly. These findings prioritize indexed water lookups and repeated river-routing work before changing the voxel storage model.
+
+## Indexed water planning
+
+Convoy planning now indexes water spans by row and preserves the original body precedence and half-open edges. Bridge capture uses the river's ordered rows directly and river routing reuses each candidate cell's road proximity across predecessor checks. Complete material-page and generated metadata digests matched the baseline at both sizes. Occupied voxel counts were 11,453,216 at 512 units and 45,931,201 at 1,024 units.
+
+One fresh native Chrome run per optimized size used the same profile settings as the baseline, in reverse size order.
+
+| Measurement | 512 baseline → optimized | 1,024 baseline → optimized |
+| --- | ---: | ---: |
+| Worker generation, transfer and terrain adapter, s | 3.84 → 1.98 | 12.07 → 5.04 |
+| Deployment through initial chunk admission, s | 3.95 → 2.09 | 12.21 → 5.15 |
+| Peak sampled Chrome RSS during deployment, MiB | 1,150.8 → 1,167.4 | 1,267.5 → 1,279.5 |
+| Peak sampled Chrome RSS across the run, MiB | 1,274.5 → 1,269.6 | 1,336.0 → 1,357.9 |
+| Diagonal frame p95 / p99, ms | 9.2 / 10.3 → 9.0 / 10.1 | 9.2 / 9.6 → 9.0 / 9.3 |
+
+Optimized runs ended with the same decoded chunk counts, retained voxel buffers and blast results as their native baselines. This optimization reduces deployment time. The sampled browser RSS and traversal frame intervals vary between runs.
+
+Two fresh NullEngine pairs at each size reversed baseline and optimized run order within each size. Both runs in each pair used the same route, blast positions, retained voxel buffer sizes and decoded chunk count. The baseline and optimized versions ran in separate checkouts during the same measurement session.
+
+| Size | Pair | Generation, baseline → optimized | Deployment, baseline → optimized |
+| --- | ---: | ---: | ---: |
+| 512 | 1 | 5.94 → 3.20 s | 6.18 → 3.43 s |
+| 512 | 2 | 5.73 → 3.15 s | 5.89 → 3.36 s |
+| 1,024 | 1 | 18.97 → 7.58 s | 19.35 → 7.81 s |
+| 1,024 | 2 | 24.90 → 11.34 s | 25.26 → 11.88 s |
+
+At 1,024 units, the paired whole-process peaks ranged from 577.8 to 594.6 MiB before the optimization and from 580.0 to 592.3 MiB after it. In the follow-up CPU profile, convoy planning fell from 36.8% to 1.6% of generation samples, and bridge capture fell from 9.8% to 1.6%. Fine terrain generation became the largest remaining cost at 62.3% of optimized generation samples. This includes coarse terrain construction, column classification and Fine voxel materialization. A procedural base with sparse overrides is a candidate for reducing materialization and encoded backing. Its effect on coarse terrain and classification still needs measurement.
+
+## Compatibility checks
+
+The Compose check passed 30 tooling tests and 1,906 workspace tests, including the published Large generator digests and water-row boundary coverage. Chromium deployed the published 1.60.0 Large Desert seed 8 with both workers, fired a rocket, and restored the crater after reload.

@@ -64,17 +64,19 @@ function routeRiver(sortie: GeneratedSortie, segments: readonly Segment[]): Wate
         next[index] = Math.abs(x - target) * 0.1;
         continue;
       }
+      let roadPenalty: number | undefined;
       for (let delta = -1; delta <= 1; delta += 1) {
         const prior = index + delta;
         if (prior < 0 || prior >= width || !Number.isFinite(costs[prior]!)) continue;
-        const roadProximity = Math.min(
-          ...segments.map((segment) => distanceToSegment({ x, z: z + 0.5 }, segment.start, segment.end)),
-        );
-        const cost =
-          costs[prior]! +
-          Math.abs(x - target) * 0.1 +
-          Math.abs(delta) * 0.05 +
-          Math.max(0, 10 - roadProximity) * 2;
+        if (roadPenalty === undefined) {
+          const point = { x, z: z + 0.5 };
+          let roadProximity = Number.POSITIVE_INFINITY;
+          for (const { start, end } of segments) {
+            roadProximity = Math.min(roadProximity, distanceToSegment(point, start, end));
+          }
+          roadPenalty = Math.max(0, 10 - roadProximity) * 2;
+        }
+        const cost = costs[prior]! + Math.abs(x - target) * 0.1 + Math.abs(delta) * 0.05 + roadPenalty;
         if (cost < next[index]!) {
           next[index] = cost;
           previous[index] = prior;
@@ -286,7 +288,7 @@ interface BridgeDeck {
 function captureBridgeDecks(
   sortie: GeneratedSortie,
   segments: readonly Segment[],
-  spans: readonly WaterSpan[],
+  riverSpans: readonly WaterSpan[],
 ): readonly BridgeDeck[] {
   const scale = 1 / sortie.world.voxelSize;
   const allColumns = new Map<string, BridgeColumn>();
@@ -313,7 +315,12 @@ function captureBridgeDecks(
             : ((point.x - segment.start.x) * dx + (point.z - segment.start.z) * dz) /
               Math.sqrt(lengthSquared);
         const top = sortie.world.getColumnSurfaceHeight(x, z);
-        if (top !== undefined) candidates.push({ x, z, top, along, wet: containsWater(spans, point) });
+        if (top !== undefined) {
+          // routeRiver emits one span per row in ascending order from zero.
+          const span = riverSpans[Math.floor(point.z)];
+          const wet = span !== undefined && point.x >= span.minX && point.x < span.maxX;
+          candidates.push({ x, z, top, along, wet });
+        }
       }
     }
     const wet = candidates.filter(({ wet }) => wet);
@@ -439,11 +446,6 @@ function collectTravelSegments(sortie: GeneratedSortie): readonly Segment[] {
       end: waypoints[(index + 1) % waypoints.length]!,
     })) ?? [];
   return [...roads, ...patrolSegments];
-}
-
-function containsWater(spans: readonly WaterSpan[], point: InfrastructurePoint): boolean {
-  const span = spans.find(({ z }) => point.z >= z && point.z < z + 1);
-  return span !== undefined && point.x >= span.minX && point.x < span.maxX;
 }
 
 function minimumLandmarkDistance(sortie: GeneratedSortie, point: InfrastructurePoint): number {

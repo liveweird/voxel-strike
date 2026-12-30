@@ -459,6 +459,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Compare 512- and 1,024-unit Desert Fine terrain in the traversal range with the same seed, view and blast parameters. Measure deployment, decoded residency, encoded backing, CPU and real-GPU traversals.
   - Three CPU samples per size and two native Chrome workloads completed. The 1,024-unit worker deployment took 12.21 s and ended with 11.07 MiB of voxel buffers. The CPU profile attributes two-thirds of sampled generation to convoy planning and hydrology. [Scale results](../docs/performance-results/2026-12-30-terrain-scale/README.md).
 
+- [x] **6.72 Index water lookups during generation (VS-031)**
+  - Reuse convoy water-row indexes, bridge river spans and river road proximity. Preserve published terrain, convoy routes, and generated metadata.
+  - Complete seed 8 material-page and metadata signatures matched at both fixture sizes. Native Chrome deployment improved from 3.95 to 2.09 s at 512 units and from 12.21 to 5.15 s at 1,024 units. [Before and after](../docs/performance-results/2026-12-30-terrain-scale/README.md#indexed-water-planning).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
