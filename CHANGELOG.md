@@ -4,11 +4,16 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+### Added
+
+- The terrain traversal benchmark can compare 512- and 1,024-unit Desert Fine worlds with the same worker pipeline, camera pattern and blast settings.
+
 ### Changed
 
 - Large Desert sorties now prepare terrain in the background and keep distant voxel chunks compressed. Craters and collapsed structures persist when you fly away and return.
 - Larger sorties reuse water lookups for convoy routes, bridges, and rivers to reduce deployment time.
-- The terrain traversal benchmark can compare 512- and 1,024-unit Desert Fine worlds with the same worker pipeline, camera pattern and blast settings.
 - The Mi-24 Hind now has a slimmer cabin, framed tandem canopies, paired engine intakes, and a three-bladed tail rotor. Its wings and rocket pods line up on both sides.
 - The Mi-28 Havoc now has stepped armored cockpits, a projecting nose with an optical sight, and matching rocket pods and missile racks. Its main rotor and landing gear now visibly connect to the airframe.
 
