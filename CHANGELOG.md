@@ -8,6 +8,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - Large Desert sorties now prepare terrain in the background and keep distant voxel chunks compressed. Craters and collapsed structures persist when you fly away and return.
 - The Mi-24 Hind now has a slimmer cabin, framed tandem canopies, paired engine intakes, and a three-bladed tail rotor. Its wings and rocket pods line up on both sides.
+- The Mi-28 Havoc now has stepped armored cockpits, a projecting nose with an optical sight, and matching rocket pods and missile racks. Its main rotor and landing gear now visibly connect to the airframe.
 
 ## [1.3.0] - 2026-12-30
 

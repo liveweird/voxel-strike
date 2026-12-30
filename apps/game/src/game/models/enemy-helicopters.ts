@@ -8,6 +8,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { addHavocAirframe } from './havoc.js';
 import { addHindAirframe } from './hind.js';
 import { createModelPartRegistry } from './model-parts.js';
 
@@ -152,65 +153,10 @@ function buildMi24(context: BuildContext): BuiltVariant {
 }
 
 function buildMi28(context: BuildContext): BuiltVariant {
-  const { scene, prefix, body, materials, solid, transparent } = context;
-  addFuselage(context, 'mi28', 0.56, 0.5, 1.2);
-  addCockpit(transparent, scene, materials.glass, `${prefix}-mi28-cockpit-front`, 0.8, 0.44, 0.6, 0.14, 1.04);
-  addCockpit(
-    transparent,
-    scene,
-    materials.glass,
-    `${prefix}-mi28-cockpit-rear`,
-    0.72,
-    0.58,
-    0.67,
-    0.47,
-    0.42,
-  );
-  const radome = solid(
-    CreateSphere(`${prefix}-mi28-nose-radome`, { diameter: 0.46, segments: 8 }, scene),
-    materials.dark,
-  );
-  radome.position.set(0, -0.2, 1.28);
-  radome.scaling.set(0.82, 0.7, 1);
-  addTwinEngines(context, 'mi28', 0.53, 0.36, -0.36);
-  addStubWings(context, 'mi28', 1.02, -0.15, -0.1);
-  for (const side of [-1, 1] as const) {
-    const strut = solid(
-      CreateCylinder(
-        `${prefix}-mi28-landing-strut-${side}`,
-        { height: 0.32, diameter: 0.08, tessellation: 6 },
-        scene,
-      ),
-      materials.dark,
-    );
-    strut.position.set(side * 0.46, -0.47, -0.08);
-    strut.rotation.z = side * -0.3;
-    const wheel = solid(
-      CreateCylinder(
-        `${prefix}-mi28-landing-wheel-${side}`,
-        { height: 0.13, diameter: 0.26, tessellation: 10 },
-        scene,
-      ),
-      materials.dark,
-    );
-    wheel.position.set(side * 0.55, -0.64, -0.08);
-    wheel.rotation.z = Math.PI / 2;
-  }
-  const tailWheel = solid(
-    CreateCylinder(`${prefix}-mi28-tail-wheel`, { height: 0.11, diameter: 0.22, tessellation: 10 }, scene),
-    materials.dark,
-  );
-  tailWheel.position.set(0, -0.43, -1.62);
-  tailWheel.rotation.z = Math.PI / 2;
-  addTail(context, 'mi28', true);
-  const tailPlane = solid(
-    CreateBox(`${prefix}-mi28-tail-plane`, { width: 1.05, height: 0.08, depth: 0.38 }, scene),
-    materials.sand,
-  );
-  tailPlane.position.set(0, 0.25, -1.82);
-  const weaponPosition = addChinGun(context, 'mi28', -0.5, 1.02);
-  const mainRotor = addMainRotor(context, 'mi28-main-rotor', body, 5, 2.05, 1.04, -0.16);
-  const tailRotor = addTailRotor(context, 'mi28-tail-rotor', 0.13, 0.44, -1.82, 0.42, 4);
+  const mainRotor = addMainRotor(context, 'mi28-main-rotor', context.body, 5, 2.05, 1.14, -0.035);
+  const tailRotor = addTailRotor(context, 'mi28-tail-rotor', 0.17, 0.64, -1.835, 0.39, 4);
+  addHavocAirframe(context, mainRotor, tailRotor);
+  const weaponPosition = addChinGun(context, 'mi28', -0.5, 1.16, 0.58);
   return { mainRotors: [mainRotor], tailRotor, weaponPosition };
 }
 
@@ -486,7 +432,7 @@ function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterV
     material.specularColor = Color3.FromHexString(specular);
     return material;
   };
-  const glass = create('glass', variant === 'mi-24' ? '#28465e' : '#263a3c', '#849796');
+  const glass = create('glass', variant === 'ka-50' ? '#263a3c' : '#28465e', '#849796');
   glass.alpha = 0.9;
   const rotorBlur = create('rotor-blur', '#767b70', '#000000');
   rotorBlur.alpha = 0.07;
@@ -495,10 +441,10 @@ function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterV
   return {
     olive: create(
       'olive',
-      { 'mi-24': '#67724a', 'mi-28': '#414a3e', 'ka-50': '#505a40' }[variant],
+      { 'mi-24': '#67724a', 'mi-28': '#6b6d42', 'ka-50': '#505a40' }[variant],
       '#252b1f',
     ),
-    sand: create('sand', variant === 'mi-24' ? '#dea644' : '#9d8b63', '#3b3527'),
+    sand: create('sand', variant === 'ka-50' ? '#9d8b63' : '#dea644', '#3b3527'),
     dark: create('dark', '#282c29', '#4b514c'),
     glass,
     rotor: create('rotor', '#343831', '#11130f'),

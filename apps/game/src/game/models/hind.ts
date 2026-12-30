@@ -1,12 +1,12 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
-import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder.js';
-import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
-import { airframe, airframeDetails } from './airframe.js';
+import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
+import { milDetails } from './mil-details.js';
 
 /** Rebuild the Hind around one centerline, with the tail rotor offset on its fin. */
 export function addHindAirframe(
@@ -14,20 +14,12 @@ export function addHindAirframe(
   mainRotor: TransformNode,
   tailRotor: TransformNode,
 ): void {
-  const { scene, body, materials, solid, transparent } = context;
+  const { scene, materials, solid, transparent } = context;
   const prefix = `${context.prefix}-mi24`;
-  const { box, round } = airframeDetails(scene);
+  const { box, round, batch, rotorTips } = milDetails(context, prefix);
   const olive: Mesh[] = [];
   const dark: Mesh[] = [];
   const accents: Mesh[] = [];
-
-  // Small fittings share a draw call per finish and pivot.
-  function batch(name: string, parts: Mesh[], material: StandardMaterial, parent = body): void {
-    const mesh = Mesh.MergeMeshes(parts, true);
-    if (!mesh) throw new Error(`Could not assemble Hind ${name}`);
-    mesh.name = `${prefix}-${name}`;
-    solid(mesh, material, parent);
-  }
 
   solid(
     airframe(
@@ -222,18 +214,5 @@ export function addHindAirframe(
   batch('fittings', dark, materials.dark);
   batch('markings', accents, materials.sand);
 
-  const mainTips = Array.from({ length: 5 }, (_, index) => {
-    const angle = (index * 2 * Math.PI) / 5;
-    const tip = box(0.106, 0.047, 0.187, 2.003 * Math.cos(angle), 0, -2.003 * Math.sin(angle));
-    tip.rotation.y = angle;
-    return tip;
-  });
-  const tailTips = Array.from({ length: 3 }, (_, index) => {
-    const angle = (index * 2 * Math.PI) / 3;
-    const tip = box(0.076, 0.064, 0.076, 0, 0.364 * Math.cos(angle), 0.364 * Math.sin(angle));
-    tip.rotation.x = angle;
-    return tip;
-  });
-  batch('main-tips', mainTips, materials.sand, mainRotor);
-  batch('tail-tips', tailTips, materials.sand, tailRotor);
+  rotorTips(mainRotor, tailRotor, 3);
 }

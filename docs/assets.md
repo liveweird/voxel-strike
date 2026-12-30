@@ -33,6 +33,12 @@ The [Hind concept](gameplay/concept-art/mi-24-hind.png) and orthographic views o
 
 The [three-quarter comparison](gameplay/concept-art/mi-24-before-after.png) and [front view](gameplay/concept-art/mi-24-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. Including rotor effects, the GLB grew from 204,000 bytes and 2,052 triangles to 338,040 bytes and 7,076 triangles. The model uses 40 meshes and six materials.
 
+## Havoc miniature
+
+The [Mi-28A concept](gameplay/concept-art/mi-28-havoc.png) and leveled views of the supplied ComfyUI model `mi28havoc.glb` guided the [Havoc airframe](../apps/game/src/game/models/havoc.ts). The supplied mesh joins the rotors to the body and includes a bent tail, uneven wing mounts and extra wheels. The rebuilt miniature places the two stepped cockpits, nose radome, optic and tail boom on one centerline. Both sides use the same dimensions for the nacelles, wings, stores and main gear. The five main blades and four tail blades turn on separate pivots. The gun muzzle retains its gameplay position.
+
+The [three-quarter comparison](gameplay/concept-art/mi-28-before-after.png) and [front view](gameplay/concept-art/mi-28-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. Including rotor effects, the GLB grew from 143,088 bytes and 1,792 triangles to 351,844 bytes and 6,648 triangles. It uses 40 meshes and six materials. Export requires only the repository sources.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

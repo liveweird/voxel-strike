@@ -451,6 +451,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the Hind from the supplied model’s proportions with a straight tail boom and mirrored engines, wings, stores and landing gear. Keep both rotor pivots animated and preserve the gun muzzle position.
   - Repeat exports matched byte for byte. The GLB tests check symmetry, rotor attachment, gun clearance and muzzle position. Production Chromium verified pointer and gamepad targeting through the crash. See the [model comparisons and provenance](../docs/assets.md#hind-miniature).
 
+- [x] **6.70 Mi-28 Havoc miniature refinement**
+  - Rebuild the stepped cockpits, paired nacelles, stores and landing gear around a centered airframe using the supplied high-detail reference. Preserve the gun muzzle position and independent rotor pivots.
+  - Two exports matched byte for byte. The GLB tests check symmetry, rotor attachments and muzzle position. Desktop Chrome displayed the comparison and production Chromium verified pointer targeting, gamepad lock and the crash on seed 43. See the [model comparisons and provenance](../docs/assets.md#havoc-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

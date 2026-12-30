@@ -16,7 +16,7 @@ describe('enemy helicopter miniatures', () => {
         const bounds = model.body.getHierarchyBoundingVectors(true);
         const meshes = model.root.getChildMeshes() as Mesh[];
         const expectedCasters = meshes.filter(
-          ({ name }) => !name.includes('cockpit') && !name.endsWith('-blur'),
+          ({ name }) => !name.includes('cockpit') && !name.endsWith('-optic-lens') && !name.endsWith('-blur'),
         );
 
         expect(model.root.position.asArray()).toEqual([0, 0, 0]);
@@ -75,7 +75,10 @@ describe('enemy helicopter miniatures', () => {
       expect(
         model.root.getChildMeshes().filter(({ name }) => name.includes('mi28-landing-wheel')),
       ).toHaveLength(2);
-      expect(scene.getMeshByName('enemy-havoc-mi28-fuselage')?.scaling.x).toBeCloseTo(0.56);
+      const fuselage = scene.getMeshByName('enemy-havoc-mi28-fuselage')!;
+      fuselage.computeWorldMatrix(true);
+      const { minimumWorld, maximumWorld } = fuselage.getBoundingInfo().boundingBox;
+      expect(maximumWorld.x - minimumWorld.x).toBeLessThan(maximumWorld.z - minimumWorld.z);
       expect(mainBlades(model)).toHaveLength(5);
       expect(tailBlades(model)).toHaveLength(4);
     } finally {
