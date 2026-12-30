@@ -6,6 +6,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { buildBmp2 } from './bmp-2.js';
 import { createModelPartRegistry } from './model-parts.js';
 
 export type GroundEquipmentVariant = 'bmp-2' | 't-72' | 't-80' | 'zsu-23-4' | '2k22-tunguska-m';
@@ -14,6 +15,10 @@ export interface GroundEquipmentMaterials {
   readonly olive: Material;
   readonly sand: Material;
   readonly dark: Material;
+  readonly glass?: Material;
+  readonly steel?: Material;
+  readonly lamp?: Material;
+  readonly amber?: Material;
 }
 
 export interface GroundEquipmentModel<Variant extends string = GroundEquipmentVariant> {
@@ -32,7 +37,7 @@ export interface GroundEquipmentModel<Variant extends string = GroundEquipmentVa
   dispose(): void;
 }
 
-interface BuildContext {
+export interface BuildContext {
   scene: Scene;
   prefix: string;
   root: TransformNode;
@@ -71,7 +76,7 @@ export function createGroundEquipment(
     },
   };
 
-  createTrackedChassis(context, variant === 'bmp-2' ? 0.88 : 0.94, variant === 'bmp-2' ? 2.45 : 2.65);
+  if (variant !== 'bmp-2') createTrackedChassis(context, 0.94, 2.65);
   const weaponAnchors =
     variant === 'bmp-2'
       ? buildBmp2(context)
@@ -141,46 +146,6 @@ function createTrackedChassis(context: BuildContext, width: number, length: numb
       wheel.rotation.z = Math.PI / 2;
     }
   }
-}
-
-function buildBmp2(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  swivel.position.set(0, 0.82, -0.08);
-  const slopedUpper = part(
-    CreateBox(`${prefix}-sloped-upper-hull`, { width: 1.2, height: 0.25, depth: 1.05 }, scene),
-    materials.olive,
-  );
-  slopedUpper.position.set(0, 0.77, 0.27);
-  slopedUpper.rotation.x = -0.1;
-  const troopDeck = part(
-    CreateBox(`${prefix}-troop-deck`, { width: 1.18, height: 0.24, depth: 0.9 }, scene),
-    materials.olive,
-  );
-  troopDeck.position.set(0, 0.79, -0.43);
-  const rearHatch = part(
-    CreateBox(`${prefix}-rear-hatch`, { width: 0.6, height: 0.22, depth: 0.05 }, scene),
-    materials.dark,
-  );
-  rearHatch.position.set(0, 0.74, -1.25);
-
-  const turret = part(
-    CreateCylinder(
-      `${prefix}-turret`,
-      { height: 0.3, diameterTop: 0.64, diameterBottom: 0.78, tessellation: 8 },
-      scene,
-    ),
-    materials.olive,
-    swivel,
-  );
-  turret.position.y = 0.16;
-  const barrel = addForwardBarrel(context, 'autocannon', 0, 0.23, 0.78, 1.1, 0.07);
-  const mantlet = part(
-    CreateBox(`${prefix}-mantlet`, { width: 0.32, height: 0.2, depth: 0.16 }, scene),
-    materials.sand,
-    swivel,
-  );
-  mantlet.position.set(0, 0.22, 0.38);
-  return [barrel];
 }
 
 function buildT72(context: BuildContext): readonly TransformNode[] {

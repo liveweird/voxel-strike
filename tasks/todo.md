@@ -479,6 +479,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the scout with sloped armor and eight grounded wheels. Mirror the wheel arches and leave space for the troop doors between the inner axles. Preserve the turret pivot, muzzle and windup positions.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check wheel symmetry, ground contact, axle spacing and muzzle alignment as the turret turns. Desktop Chrome displayed the comparison. Chromium verified patrol movement, combat and wreck restoration in the production build on seed 42. See the [model comparisons and provenance](../docs/assets.md#btr-80-miniature).
 
+- [x] **6.77 BMP-2 miniature refinement**
+  - Rebuild the tracked hull with six low road wheels per side, raised sprockets and idlers, a ribbed bow and twin rear doors. Turn the roof launcher with the turret and preserve the autocannon muzzle.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check ground contact, mirrored running gear, wheel spacing and turret rotation. Desktop Chrome displayed the comparison. Chromium verified gamepad damage and pointer targeting through destruction on seed 0 in the production build. See the [model comparisons and provenance](../docs/assets.md#bmp-2-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

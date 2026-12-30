@@ -2,7 +2,7 @@
 
 Use the [transparent PNG](bmp-2.png) as a single-view reference for image-to-3D generation. The built-in image generator used the [BTR-80](btr-80.png) as a style reference.
 
-Check for six low road wheels on each side inside a continuous track, with the drive sprocket raised at the front and the idler raised at the rear. The [game’s current tracked chassis](../../../apps/game/src/game/models/ground-equipment.ts) simplifies this to five road wheels. Keep the turret separate from the hull so the autocannon and launcher can turn together.
+The [game’s BMP-2](../../../apps/game/src/game/models/bmp-2.ts) has six low road wheels on each side inside a continuous track, with the drive sprocket raised at the front and the idler raised at the rear. Keep the turret separate from the hull so the autocannon and launcher can turn together.
 
 ## Generation prompt
 

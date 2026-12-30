@@ -27,7 +27,7 @@ const aircraftOptions = { removeNoopRootNodes: false };
 await exportModel('uaz-469', (scene) => {
   const scout = createScoutVehicle(
     scene,
-    { ...groundPaint(scene), ...scoutTrim(scene) },
+    { ...groundPaint(scene), ...vehicleTrim(scene) },
     'uaz-469',
     'uaz-469',
   );
@@ -57,7 +57,7 @@ for (const variant of ['mi-24', 'mi-28', 'ka-50'] as const) {
 }
 
 await exportGroundModel('btr-80', (scene, materials) => {
-  const scout = createScoutVehicle(scene, { ...materials, ...scoutTrim(scene) }, 'model', 'btr-80');
+  const scout = createScoutVehicle(scene, { ...materials, ...vehicleTrim(scene) }, 'model', 'btr-80');
   const windup = new TransformNode('ground-windup', scene);
   windup.parent = scout.swivel;
   windup.position.copyFrom(scout.windupPosition);
@@ -90,7 +90,12 @@ await exportGroundModel('mortar-team', (scene, materials) => {
 });
 for (const variant of ['bmp-2', 't-72', 't-80', 'zsu-23-4', '2k22-tunguska-m'] as const) {
   await exportGroundModel(variant, (scene, materials) =>
-    createGroundEquipment(scene, materials, 'model', variant),
+    createGroundEquipment(
+      scene,
+      variant === 'bmp-2' ? { ...materials, ...vehicleTrim(scene) } : materials,
+      'model',
+      variant,
+    ),
   );
 }
 for (const variant of ['9k33-osa', '9k37-buk', 's-300ps', 'scud-b', 'bm-21-grad'] as const) {
@@ -123,7 +128,7 @@ async function exportGroundModel(
   );
 }
 
-function scoutTrim(scene: Scene) {
+function vehicleTrim(scene: Scene) {
   return {
     glass: paint(scene, 'windscreen', Color3.FromHexString('#354f62')),
     steel: paint(scene, 'steel', Color3.FromHexString('#565757')),

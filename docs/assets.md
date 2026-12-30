@@ -57,6 +57,12 @@ The [BTR-80 concept](gameplay/concept-art/btr-80.png) and leveled views of the s
 
 The [three-quarter comparison](gameplay/concept-art/btr-80-before-after.png) and [side view](gameplay/concept-art/btr-80-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 40,608 bytes and 580 triangles to 543,108 bytes and 8,728 triangles. It uses 24 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## BMP-2 miniature
+
+The [BMP-2 concept](gameplay/concept-art/bmp-2.png) and leveled views of the supplied ComfyUI model `bmp2.glb` guided the [BMP-2 factory](../apps/game/src/game/models/bmp-2.ts). The supplied model combines the turret and hull in a single 699,876-triangle mesh. Its wheel diameters and axle heights vary along the tracks. The rebuilt [runtime GLB](../apps/game/src/assets/models/bmp-2.glb) uses mirrored tracks, six evenly spaced road wheels per side, raised front sprockets and rear idlers. The driver’s hatch and engine grille occupy opposite sides of the sloped bow. The roof launcher turns with the autocannon on the original pivot. Only the autocannon has a gameplay muzzle.
+
+The [three-quarter comparison](gameplay/concept-art/bmp-2-before-after.png) and [side view](gameplay/concept-art/bmp-2-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 48,068 bytes and 652 triangles to 561,372 bytes and 9,896 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.
