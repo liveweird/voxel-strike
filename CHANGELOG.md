@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
 ### Added
 
 - Choose Arctic Tundra for compact Fine and Extra fine sorties over destructible snowfields, exposed rock, and scattered groves of snow-covered conifers. The terrain, sky, and tactical map use a cold-weather palette.
