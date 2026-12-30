@@ -8,6 +8,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { addHindAirframe } from './hind.js';
 import { createModelPartRegistry } from './model-parts.js';
 
 export type EnemyHelicopterVariant = 'mi-24' | 'mi-28' | 'ka-50';
@@ -40,7 +41,7 @@ interface ModelMaterials {
   rotorBlur: StandardMaterial;
 }
 
-interface BuildContext {
+export interface BuildContext {
   scene: Scene;
   prefix: string;
   body: TransformNode;
@@ -142,44 +143,11 @@ export function createEnemyRotorAnimation(
 }
 
 function buildMi24(context: BuildContext): BuiltVariant {
-  const { scene, prefix, body, materials, solid, transparent } = context;
-  addFuselage(context, 'mi24', 0.82, 0.58, 1.24);
-  const cabin = solid(
-    CreateBox(`${prefix}-mi24-cabin`, { width: 1.42, height: 0.76, depth: 1.38 }, scene),
-    materials.olive,
-  );
-  cabin.position.set(0, -0.06, -0.34);
-  for (const [station, y, z, width, length] of [
-    ['front', 0.22, 1.03, 0.42, 0.46],
-    ['rear', 0.51, 0.43, 0.4, 0.43],
-  ] as const) {
-    const canopy = transparent(
-      CreateSphere(`${prefix}-mi24-cockpit-${station}`, { diameter: 2, segments: 8 }, scene),
-      materials.glass,
-    );
-    canopy.scaling.set(width, 0.31, length);
-    canopy.position.set(0, y, z);
-    canopy.convertToFlatShadedMesh();
-  }
-  for (const side of [-1, 1] as const) {
-    for (const [index, z] of [-0.32, -0.68].entries()) {
-      const window = solid(
-        CreateBox(
-          `${prefix}-mi24-cabin-window-${side}-${index}`,
-          { width: 0.035, height: 0.16, depth: 0.21 },
-          scene,
-        ),
-        materials.dark,
-      );
-      window.position.set(side * 0.715, 0.18, z);
-    }
-  }
-  addTwinEngines(context, 'mi24', 0.62, 0.45, -0.39);
-  addStubWings(context, 'mi24', 1.56, -0.1, -0.15, 0.22);
-  addTail(context, 'mi24', true);
-  const weaponPosition = addChinGun(context, 'mi24', -0.52, 1.08);
-  const mainRotor = addMainRotor(context, 'mi24-main-rotor', body, 5, 2.05, 1.06, -0.16);
-  const tailRotor = addTailRotor(context, 'mi24-tail-rotor', 0.12, 0.42, -1.82, 0.42, 5);
+  const mainRotor = addMainRotor(context, 'mi24-main-rotor', context.body, 5, 2.05, 1.06, 0.06);
+  const tailRotor = addTailRotor(context, 'mi24-tail-rotor', 0.17, 0.61, -1.83, 0.39, 3);
+  addHindAirframe(context, mainRotor, tailRotor);
+  // Keep the muzzle at +1.90 while making room for the twin nose wheels aft of the turret.
+  const weaponPosition = addChinGun(context, 'mi24', -0.52, 1.4, 0.4);
   return { mainRotors: [mainRotor], tailRotor, weaponPosition };
 }
 
@@ -488,6 +456,7 @@ function addChinGun(
   label: string,
   y: number,
   z: number,
+  barrelLength = 0.72,
 ): readonly [number, number, number] {
   const pod = context.solid(
     CreateSphere(`${context.prefix}-${label}-chin-gun`, { diameter: 0.35, segments: 6 }, context.scene),
@@ -498,16 +467,16 @@ function addChinGun(
   const barrel = context.solid(
     CreateCylinder(
       `${context.prefix}-${label}-gun-barrel`,
-      { height: 0.72, diameter: 0.065, tessellation: 8 },
+      { height: barrelLength, diameter: 0.065, tessellation: 8 },
       context.scene,
     ),
     context.materials.dark,
   );
   const barrelCenterY = y - 0.02;
-  const barrelCenterZ = z + 0.46;
+  const barrelCenterZ = z + (0.1 + barrelLength / 2);
   barrel.position.set(0, barrelCenterY, barrelCenterZ);
   barrel.rotation.x = Math.PI / 2;
-  return [0, barrelCenterY, barrelCenterZ + 0.36];
+  return [0, barrelCenterY, barrelCenterZ + barrelLength / 2];
 }
 
 function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterVariant): ModelMaterials {
@@ -517,7 +486,7 @@ function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterV
     material.specularColor = Color3.FromHexString(specular);
     return material;
   };
-  const glass = create('glass', '#263a3c', '#849796');
+  const glass = create('glass', variant === 'mi-24' ? '#28465e' : '#263a3c', '#849796');
   glass.alpha = 0.9;
   const rotorBlur = create('rotor-blur', '#767b70', '#000000');
   rotorBlur.alpha = 0.07;
@@ -529,7 +498,7 @@ function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterV
       { 'mi-24': '#67724a', 'mi-28': '#414a3e', 'ka-50': '#505a40' }[variant],
       '#252b1f',
     ),
-    sand: create('sand', variant === 'mi-24' ? '#b29b68' : '#9d8b63', '#3b3527'),
+    sand: create('sand', variant === 'mi-24' ? '#dea644' : '#9d8b63', '#3b3527'),
     dark: create('dark', '#282c29', '#4b514c'),
     glass,
     rotor: create('rotor', '#343831', '#11130f'),

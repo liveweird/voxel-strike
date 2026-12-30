@@ -23,9 +23,15 @@ Aircraft, ground actors and standalone mission props load from 26 editable GLBs.
 
 ## Apache miniature
 
-The [Longbow concept](gameplay/concept-art/ah-64d-longbow.png) and the supplied ComfyUI model `ah64longbow.glb` informed the proportions of the cockpit, engines, radar and weapon stations. Viewed along the leveled rotor axes, the reference's tail veers off center and the wing stores sit at different longitudinal positions. The [Apache factory](../apps/game/src/game/models/apache.ts) builds the body from [chamfered cross sections](../apps/game/src/game/models/apache-shapes.ts) and uses the same dimensions for both sides. The tail rotor remains offset on the fin. The downloaded mesh and textures are not bundled or required for export.
+The [Longbow concept](gameplay/concept-art/ah-64d-longbow.png) and the supplied ComfyUI model `ah64longbow.glb` informed the proportions of the cockpit, engines, radar and weapon stations. Viewed along the leveled rotor axes, the reference's tail veers off center and the wing stores sit at different longitudinal positions. The [Apache factory](../apps/game/src/game/models/apache.ts) builds the body from [chamfered cross sections](../apps/game/src/game/models/airframe.ts) and uses the same dimensions for both sides. The tail rotor remains offset on the fin. The downloaded mesh and textures are not bundled or required for export.
 
 The [three-quarter comparison](gameplay/concept-art/ah-64d-before-after.png) and [front view](gameplay/concept-art/ah-64d-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. The exported asset grew from 322,532 to 445,624 bytes and from 6,970 to 10,490 triangles including rotor effects. Small fixed details share meshes by material. The cannon and missile anchors retain their original positions.
+
+## Hind miniature
+
+The [Hind concept](gameplay/concept-art/mi-24-hind.png) and orthographic views of the supplied ComfyUI model `mi24hind.glb` guided the [Mi-24 airframe](../apps/game/src/game/models/hind.ts). The supplied mesh combines the rotors and body, with a bend behind the cabin and uneven wing mounts. The rebuilt model uses a centered boom and mirrors the engines, wings, stores and main gear. The three-bladed tail rotor sits to one side of the fin. The five main blades rotate on a separate pivot. The original gun muzzle position is unchanged. Export requires only the repository sources.
+
+The [three-quarter comparison](gameplay/concept-art/mi-24-before-after.png) and [front view](gameplay/concept-art/mi-24-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. Including rotor effects, the GLB grew from 204,000 bytes and 2,052 triangles to 338,040 bytes and 7,076 triangles. The model uses 40 meshes and six materials.
 
 ## Editing models in Blender
 

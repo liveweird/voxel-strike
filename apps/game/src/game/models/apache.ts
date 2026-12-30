@@ -10,7 +10,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
-import { airframe } from './apache-shapes.js';
+import { airframe, airframeDetails } from './airframe.js';
 import { createModelPartRegistry } from './model-parts.js';
 
 const MAIN_ROTOR_RADIUS = 2.48;
@@ -91,25 +91,7 @@ export function createApacheModel(scene: Scene): ApacheModel {
   const graphite: Mesh[] = [];
   const amber: Mesh[] = [];
   const metal: Mesh[] = [];
-  function box(width: number, height: number, depth: number, x: number, y: number, z: number): Mesh {
-    const part = CreateBox('panel', { width, height, depth }, scene);
-    part.position.set(x, y, z);
-    return part;
-  }
-  function round(
-    diameter: number,
-    length: number,
-    x: number,
-    y: number,
-    z: number,
-    axis: 'x' | 'y' | 'z' = 'z',
-  ): Mesh {
-    const part = CreateCylinder('fitting', { diameter, height: length, tessellation: 12 }, scene);
-    if (axis === 'z') part.rotation.x = Math.PI / 2;
-    if (axis === 'x') part.rotation.z = Math.PI / 2;
-    part.position.set(x, y, z);
-    return part;
-  }
+  const { box, round } = airframeDetails(scene);
   function batch(name: string, parts: Mesh[], material: StandardMaterial, parent = attitude): void {
     const mesh = Mesh.MergeMeshes(parts, true);
     if (!mesh) throw new Error(`Could not assemble ${name}`);

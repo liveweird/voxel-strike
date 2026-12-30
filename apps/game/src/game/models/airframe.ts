@@ -1,3 +1,5 @@
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import type { Scene } from '@babylonjs/core/scene.js';
@@ -37,4 +39,28 @@ export function airframe(name: string, scene: Scene, sections: Section[], bevel 
   VertexData.ComputeNormals(data.positions, data.indices, data.normals);
   data.applyToMesh(mesh);
   return mesh;
+}
+
+export function airframeDetails(scene: Scene) {
+  function box(width: number, height: number, depth: number, x: number, y: number, z: number): Mesh {
+    const part = CreateBox('panel', { width, height, depth }, scene);
+    part.position.set(x, y, z);
+    return part;
+  }
+  function round(
+    diameter: number,
+    length: number,
+    x: number,
+    y: number,
+    z: number,
+    axis: 'x' | 'y' | 'z' = 'z',
+  ): Mesh {
+    const part = CreateCylinder('fitting', { diameter, height: length, tessellation: 12 }, scene);
+    if (axis === 'z') part.rotation.x = Math.PI / 2;
+    if (axis === 'x') part.rotation.z = Math.PI / 2;
+    part.position.set(x, y, z);
+    return part;
+  }
+
+  return { box, round };
 }

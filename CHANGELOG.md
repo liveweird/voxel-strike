@@ -7,6 +7,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Changed
 
 - Large Desert sorties now prepare terrain in the background and keep distant voxel chunks compressed. Craters and collapsed structures persist when you fly away and return.
+- The Mi-24 Hind now has a slimmer cabin, framed tandem canopies, paired engine intakes, and a three-bladed tail rotor. Its wings and rocket pods line up on both sides.
 
 ## [1.3.0] - 2026-12-30
 

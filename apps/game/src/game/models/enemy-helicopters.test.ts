@@ -41,7 +41,7 @@ describe('enemy helicopter miniatures', () => {
     },
   );
 
-  it('gives the Hind a bulky cabin, tandem glazing and five-blade rotors', () => {
+  it('gives the Hind a bulky cabin, tandem glazing, five main blades and three tail blades', () => {
     const { engine, scene } = createFixture();
     const model = createEnemyHelicopterModel(scene, 'hind', 'mi-24');
 
@@ -55,7 +55,7 @@ describe('enemy helicopter miniatures', () => {
       ).toHaveLength(4);
       expect(scene.getMeshByName('enemy-hind-mi24-stub-wing-1')?.rotation.z).toBeCloseTo(-0.22);
       expect(mainBlades(model)).toHaveLength(5);
-      expect(tailBlades(model)).toHaveLength(5);
+      expect(tailBlades(model)).toHaveLength(3);
     } finally {
       model.dispose();
       scene.dispose();

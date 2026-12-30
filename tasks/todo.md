@@ -447,6 +447,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Build terrain in a worker, keep at most 192 decoded chunks, prepare terrain ahead of flight and retain exact damage, collision and replay across eviction.
   - The seed 8 traversal retained 7.38 MiB of material buffers, down from 32 MiB. Historical Large fixtures passed. Production Chromium verified both workers, a live rocket crater and saved restoration. [Checks and measurements](../docs/performance-results/2026-12-30-large-streaming/README.md).
 
+- [x] **6.69 Mi-24 Hind miniature refinement**
+  - Rebuild the Hind from the supplied model’s proportions with a straight tail boom and mirrored engines, wings, stores and landing gear. Keep both rotor pivots animated and preserve the gun muzzle position.
+  - Repeat exports matched byte for byte. The GLB tests check symmetry, rotor attachment, gun clearance and muzzle position. Production Chromium verified pointer and gamepad targeting through the crash. See the [model comparisons and provenance](../docs/assets.md#hind-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

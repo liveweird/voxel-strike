@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import type { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
@@ -155,6 +156,68 @@ describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
     }
   });
 });
+
+it('keeps the shipped Mi-24 airframe symmetric and its blades attached to their rotors', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const bytes = await readFile(new URL('../../assets/models/mi-24.glb', import.meta.url));
+    const asset = await loadEnemyHelicopterAsset(scene, 'mi-24', bytes);
+    const model = asset.instantiate('hind');
+
+    for (const part of ['engine', 'stub-wing', 'weapon-pod', 'landing-wheel']) {
+      const negative = hindBounds(scene, `${part}--1`);
+      const positive = hindBounds(scene, `${part}-1`);
+      expect(positive.centerWorld.x, part).toBeGreaterThan(0);
+      expect(negative.minimumWorld.asArray(), part).toEqual([
+        expect.closeTo(-positive.maximumWorld.x, 4),
+        expect.closeTo(positive.minimumWorld.y, 4),
+        expect.closeTo(positive.minimumWorld.z, 4),
+      ]);
+      expect(negative.maximumWorld.asArray(), part).toEqual([
+        expect.closeTo(-positive.minimumWorld.x, 4),
+        expect.closeTo(positive.maximumWorld.y, 4),
+        expect.closeTo(positive.maximumWorld.z, 4),
+      ]);
+    }
+    expect(hindBounds(scene, 'tail-boom').centerWorld.x).toBeCloseTo(0, 4);
+    const gear = hindBounds(scene, 'nose-gear');
+    expect(gear.maximumWorld.z).toBeLessThan(hindBounds(scene, 'chin-gun').minimumWorld.z);
+    expect(gear.maximumWorld.z).toBeLessThan(hindBounds(scene, 'gun-barrel').minimumWorld.z);
+    expectVector(absolute(model.weaponAnchor), new Vector3(0, -0.54, 1.9));
+
+    const [mainRotor] = model.mainRotors;
+    expect(model.mainRotors).toHaveLength(1);
+    for (const [label, pivot, count] of [
+      ['main', mainRotor, 5],
+      ['tail', model.tailRotor, 3],
+    ] as const) {
+      if (!pivot) throw new Error(`The Mi-24 ${label} rotor pivot is missing.`);
+      const blades = model.root
+        .getChildMeshes()
+        .filter((mesh) => mesh.name.startsWith(`enemy-hind-mi24-${label}-rotor-blade-`));
+      expect(blades, label).toHaveLength(count);
+      expect(
+        blades.every((blade) => blade.isDescendantOf(pivot)),
+        label,
+      ).toBe(true);
+    }
+
+    model.dispose();
+    asset.dispose();
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+function hindBounds(scene: Scene, part: string): BoundingBox {
+  const mesh = scene.getMeshByName(`enemy-hind-mi24-${part}`);
+  if (!mesh || mesh.getTotalVertices() === 0) throw new Error(`The Mi-24 ${part} mesh is missing.`);
+  mesh.computeWorldMatrix(true);
+  return mesh.getBoundingInfo().boundingBox;
+}
 
 function absolute(node: TransformNode): Vector3 {
   node.computeWorldMatrix(true);
