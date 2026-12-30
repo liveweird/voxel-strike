@@ -123,7 +123,6 @@ describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
         {
           variant,
           instantiate: (id) => createEnemyHelicopterModel(scene, id, variant),
-          dispose: () => undefined,
         },
       );
       expect(scene.getNodeByName('enemy-imported-root-asset')).not.toBeNull();

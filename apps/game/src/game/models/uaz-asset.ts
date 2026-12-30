@@ -5,6 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { type Scene } from '@babylonjs/core/scene.js';
 
 import uazAssetUrl from '../../assets/models/uaz-469.glb?url';
+import { createModelPaint, type ModelPaint } from './model-paint.js';
 import { type ScoutVehicleModel } from './scout-vehicles.js';
 
 const ASSET_ID = 'uaz-469';
@@ -15,6 +16,7 @@ const WINDUP = `scout-windup-anchor-${ASSET_ID}`;
 
 export interface UazAsset {
   instantiate(id: string): ScoutVehicleModel;
+  applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
 
@@ -46,6 +48,7 @@ export async function loadUazAsset(
     }
     return {
       instantiate: (id) => instantiateUaz(container, scene, id),
+      applyPaint: createModelPaint(container.meshes),
       dispose: () => container.dispose(),
     };
   } catch (error) {

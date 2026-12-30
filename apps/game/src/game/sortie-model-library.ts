@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene.js';
+import type { MissionDefinition } from '@voxel-strike/contracts';
 import type { GroundEquipmentId } from '@voxel-strike/generation';
 
 import { ModelLoadError } from '../model-load-error';
@@ -94,6 +95,13 @@ export class SortieModelLibrary {
     return this.props.get(id);
   }
 
+  /** Paints the loaded templates when a sortie is installed. */
+  applyPaint(biome: MissionDefinition['biome']): void {
+    this.ground.applyPaint(biome);
+    this.aircraft.applyPaint(biome);
+    this.props.applyPaint(biome);
+  }
+
   dispose(): void {
     this.ground.dispose();
     this.aircraft.dispose();
@@ -101,7 +109,10 @@ export class SortieModelLibrary {
   }
 }
 
-class TemplateCache<Id extends string, Asset extends { dispose(): void }> {
+class TemplateCache<
+  Id extends string,
+  Asset extends { applyPaint(biome: MissionDefinition['biome']): void; dispose(): void },
+> {
   private readonly loaded = new Map<Id, Asset>();
   private readonly pending = new Map<Id, Promise<void>>();
   private disposed = false;
@@ -128,6 +139,10 @@ class TemplateCache<Id extends string, Asset extends { dispose(): void }> {
     const asset = this.loaded.get(id);
     if (!asset) throw new Error(`The ${id} model was not prepared for this sortie.`);
     return asset;
+  }
+
+  applyPaint(biome: MissionDefinition['biome']): void {
+    for (const asset of this.loaded.values()) asset.applyPaint(biome);
   }
 
   dispose(): void {

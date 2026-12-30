@@ -139,6 +139,7 @@ export function createSortieVisuals(
   generated: SortiePresentation,
   models: SortieModelLibrary,
 ): SortieVisuals {
+  models.applyPaint(generated.mission.biome);
   const materials = createMaterials(scene);
   const shadowMeshes = new Set<AbstractMesh>();
   const threats = new Map<string, ThreatView>();

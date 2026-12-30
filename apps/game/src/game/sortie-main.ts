@@ -452,6 +452,7 @@ function installRuntime(next: SortieRuntime): void {
   combatEffects?.dispose();
   waterView.dispose();
   const nextBiome = next.generated.mission.biome;
+  apacheAsset.applyPaint(nextBiome);
   const biomeChanged = nextBiome !== presentationBiome;
   if (debrisVoxelSize === next.generated.world.voxelSize && !biomeChanged) {
     debris.reset();

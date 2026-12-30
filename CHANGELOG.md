@@ -10,6 +10,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ### Changed
 
+- Aircraft, ground units and painted mission equipment automatically use the Desert, Forest or Arctic paint from the Model Viewer in each sortie.
 - The UAZ-469 scout now has a driver and a rear gunner who turns with the mounted gun. The open cabin, split windscreen, rounded fenders and tailgate spare make it easier to recognize on patrol.
 - The BTR-80 scout now has a sloped armored hull, eight treaded wheels in matched pairs, split windscreens and a more detailed rotating turret.
 - The BMP-2 now has six road wheels per side inside continuous tracks, a ribbed wedge-shaped bow and a roof launcher that turns with the autocannon.

@@ -21,6 +21,7 @@ import s300Url from '../../assets/models/s-300ps.glb?url&no-inline';
 import scudUrl from '../../assets/models/scud-b.glb?url&no-inline';
 import gradUrl from '../../assets/models/bm-21-grad.glb?url&no-inline';
 import { wrapAssetPivot } from './glb-pivot';
+import { createModelPaint, type ModelPaint } from './model-paint';
 import { loadUazAsset } from './uaz-asset';
 
 const urls: Readonly<Record<Exclude<GroundEquipmentId, 'uaz-469'>, string>> = {
@@ -51,6 +52,7 @@ export interface GroundModel {
 
 export interface GroundModelAsset {
   instantiate(id: string): GroundModel;
+  applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
 
@@ -67,6 +69,7 @@ export async function loadGroundModelAsset(
         const model = asset.instantiate(id);
         return { ...model, recolorableParts: model.armoredParts };
       },
+      applyPaint: asset.applyPaint,
       dispose: asset.dispose,
     };
   }
@@ -102,6 +105,7 @@ export async function loadGroundModelAsset(
 
     return {
       instantiate: (id) => instantiateGroundModel(container, scene, id, aimsAtRoot),
+      applyPaint: createModelPaint(container.meshes),
       dispose: () => container.dispose(),
     };
   } catch (error) {

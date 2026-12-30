@@ -52,7 +52,7 @@ export function createAerialThreatView(
   threat: ThreatDefinition,
   seed: number,
   surfaceHeight: (x: number, z: number) => number | undefined,
-  asset: EnemyHelicopterAsset,
+  asset: Pick<EnemyHelicopterAsset, 'variant' | 'instantiate'>,
 ): AerialThreatView {
   const variant = enemyHelicopterVariant(seed);
   if (asset.variant !== variant) {

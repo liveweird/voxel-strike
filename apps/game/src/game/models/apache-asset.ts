@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import apacheAssetUrl from '../../assets/models/apache.glb?url';
 import type { ApacheModel } from './apache.js';
 import { wrapAssetPivot } from './glb-pivot.js';
+import { createModelPaint, type ModelPaint } from './model-paint.js';
 
 const ROOT = 'helicopter-root';
 const ATTITUDE = 'helicopter-attitude';
@@ -25,7 +26,7 @@ export interface ApacheAsset {
 export async function loadApacheAsset(
   scene: Scene,
   source: string | ArrayBufferView = apacheAssetUrl,
-): Promise<ApacheAsset> {
+): Promise<ApacheAsset & { applyPaint(paint: ModelPaint): void }> {
   await Promise.all([
     import('@babylonjs/loaders/glTF/glTFFileLoader.js'),
     import('@babylonjs/loaders/glTF/2.0/index.js'),
@@ -51,6 +52,7 @@ export async function loadApacheAsset(
     }
     return {
       instantiate: () => instantiateApache(container, scene),
+      applyPaint: createModelPaint(container.meshes),
       dispose: () => container.dispose(),
     };
   } catch (error) {

@@ -4,6 +4,7 @@ import type { GroundEquipmentId } from '@voxel-strike/generation';
 
 import { GROUND_EQUIPMENT_PRESENTATION } from './game/equipment-presentation';
 import type { EnemyHelicopterVariant } from './game/models/enemy-helicopters';
+import type { ModelPaint } from './game/models/model-paint';
 
 export type ViewerModelId = 'apache' | EnemyHelicopterVariant | GroundEquipmentId;
 
@@ -30,6 +31,7 @@ export const VIEWER_MODELS: readonly ViewerModelEntry[] = [
 
 export interface ViewerAsset {
   instantiate(): TransformNode;
+  applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
 
@@ -49,6 +51,7 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
           }
           return root;
         },
+        applyPaint: asset.applyPaint,
         dispose: asset.dispose,
       };
     }
@@ -63,13 +66,18 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
           for (const mesh of rotorBlurMeshes) mesh.setEnabled(false);
           return root;
         },
+        applyPaint: asset.applyPaint,
         dispose: asset.dispose,
       };
     }
     default: {
       const { loadGroundModelAsset } = await import('./game/models/ground-model-asset');
       const asset = await loadGroundModelAsset(scene, id);
-      return { instantiate: () => asset.instantiate('viewer').root, dispose: asset.dispose };
+      return {
+        instantiate: () => asset.instantiate('viewer').root,
+        applyPaint: asset.applyPaint,
+        dispose: asset.dispose,
+      };
     }
   }
 }

@@ -113,6 +113,7 @@ describe('ammo drop pooled world view', () => {
     const generated = {
       mission: {
         seed: 42,
+        biome: 'desert',
         worldSize: { x: 100, y: 20, z: 100 },
         extractionPosition: { x: 10, y: 2, z: 10 },
         objectives: [],

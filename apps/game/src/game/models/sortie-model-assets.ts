@@ -12,6 +12,7 @@ import supplyCrateUrl from '../../assets/models/supply-crate.glb?url&no-inline';
 import supplyParachuteUrl from '../../assets/models/supply-parachute.glb?url&no-inline';
 import waveRaiderUrl from '../../assets/models/wave-raider.glb?url&no-inline';
 import { wrapAssetPivot } from './glb-pivot.js';
+import { createModelPaint, type ModelPaint } from './model-paint.js';
 
 const assetUrls = {
   'allied-relay': alliedRelayUrl,
@@ -34,6 +35,7 @@ export interface SortieModelInstance {
 
 export interface SortieModelAsset {
   instantiate(id: string): SortieModelInstance;
+  applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
 
@@ -81,6 +83,7 @@ export async function loadSortieModelAsset(
     if (model === 'allied-relay') namedNode(parts, RELAY_PANEL, model);
     return {
       instantiate: (id) => instantiate(container, scene, model, id),
+      applyPaint: createModelPaint(parts),
       dispose: () => container.dispose(),
     };
   } catch (error) {

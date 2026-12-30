@@ -9,11 +9,11 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Scene } from '@babylonjs/core/scene.js';
 
+import type { ModelPaint } from './game/models/model-paint';
 import { loadViewerAsset, type ViewerAsset, type ViewerModelId } from './model-viewer-models';
-import { createModelPaint, type ViewerPaint } from './model-viewer-paint';
 
 export { VIEWER_MODELS, type ViewerModelId } from './model-viewer-models';
-export type { ViewerPaint } from './model-viewer-paint';
+export type { ModelPaint as ViewerPaint } from './game/models/model-paint';
 export type ViewerView = 'front' | 'side' | 'top' | 'reset';
 
 const ZOOM_MIN = 60;
@@ -29,7 +29,7 @@ const VIEW_ANGLES: Readonly<Record<ViewerView, readonly [alpha: number, beta: nu
 
 interface ModelViewer {
   selectModel(id: ViewerModelId): Promise<boolean>;
-  setPaint(paint: ViewerPaint): void;
+  setPaint(paint: ModelPaint): void;
   setView(view: ViewerView): void;
   setZoom(percent: number): void;
   dispose(): void;
@@ -38,7 +38,6 @@ interface ModelViewer {
 interface DisplayedModel {
   asset: ViewerAsset;
   root: TransformNode;
-  paint: (paint: ViewerPaint) => void;
   corners: readonly Vector3[];
 }
 
@@ -70,7 +69,7 @@ export function createModelViewer(
   let active: DisplayedModel | undefined;
   let currentRequest = 0;
   let disposed = false;
-  let paint: ViewerPaint = 'original';
+  let paint: ModelPaint = 'original';
   let fittedRadius = camera.radius;
   let fittedView: ViewerView = 'reset';
   let reportedZoom = 100;
@@ -184,11 +183,10 @@ export function createModelViewer(
           .getChildMeshes()
           .filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0);
         const { target, corners } = measureModel(meshes);
-        const applyPaint = createModelPaint(meshes);
-        applyPaint(paint);
+        asset.applyPaint(paint);
 
         disposeModel(active);
-        active = { asset, root, paint: applyPaint, corners };
+        active = { asset, root, corners };
         camera.setTarget(target);
         setView('reset');
         return true;
@@ -201,7 +199,7 @@ export function createModelViewer(
     },
     setPaint(selection) {
       paint = selection;
-      active?.paint(paint);
+      active?.asset.applyPaint(paint);
     },
     setView,
     setZoom,

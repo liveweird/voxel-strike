@@ -10,6 +10,7 @@ import {
   type EnemyHelicopterVariant,
 } from './enemy-helicopters.js';
 import { wrapAssetPivot } from './glb-pivot.js';
+import { createModelPaint, type ModelPaint } from './model-paint.js';
 
 const BODY = 'body';
 const WEAPON = 'weapon-anchor';
@@ -44,6 +45,7 @@ const rigs: Readonly<Record<EnemyHelicopterVariant, EnemyHelicopterRig>> = {
 export interface EnemyHelicopterAsset {
   readonly variant: EnemyHelicopterVariant;
   instantiate(id: string): EnemyHelicopterModel;
+  applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
 
@@ -84,6 +86,7 @@ export async function loadEnemyHelicopterAsset(
     return {
       variant,
       instantiate: (id) => instantiateEnemyHelicopter(container, scene, id, variant, rig),
+      applyPaint: createModelPaint(geometry),
       dispose: () => container.dispose(),
     };
   } catch (error) {

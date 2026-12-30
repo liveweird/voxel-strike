@@ -45,7 +45,7 @@ New Desert and Forest deployments select rules 1.11, with the calibrated resourc
 
 ## Model Viewer
 
-Open **Model Viewer** from the main navigation to inspect the aircraft and ground equipment used in sorties. Drag to orbit and scroll or pinch to zoom. With the viewport focused, use the arrow keys to orbit and **+** or **−** to zoom. Choose a front, side or top view for a closer look. Switch between the original paint and Desert, Forest or Arctic palettes under the same lighting.
+Open **Model Viewer** from the main navigation to inspect the aircraft and ground equipment used in sorties. Drag to orbit and scroll or pinch to zoom. With the viewport focused, use the arrow keys to orbit and **+** or **−** to zoom. Choose a front, side or top view for a closer look. Switch between the original paint and Desert, Forest or Arctic palettes under the same lighting. Each sortie applies its biome’s palette automatically, including when you restart or load a save.
 
 ## Gameplay diagnostics
 

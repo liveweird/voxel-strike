@@ -499,6 +499,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Open the viewer from the main navigation and inspect the shipped aircraft and ground models with orbit, zoom and front, side and top framing. Compare original paint and the Desert, Forest and Arctic palettes.
   - Chromium loaded all 19 models and verified navigation during sortie startup, pointer and keyboard camera controls, paint restoration, mobile pinch and a failed model retry. Desktop Chrome displayed the Arctic Shilka. The static package checks include the viewer entry.
 
+- [x] **6.82 Biome paint in sorties**
+  - Apply the Model Viewer palette for the loaded mission’s biome on deployment, restart and restore. Keep authored skin colors and markings intact.
+  - GLB and sortie presentation tests cover all three palettes, paint restoration in the viewer, and repainting cached models across biome changes without fetching them again.
+  - Desktop Chrome displayed the Longbow in the Desert, Forest and Arctic Tundra sorties with the matching paint in flight.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
