@@ -3,6 +3,7 @@ import {
   createGeneratedTraversalPhases,
   GENERATED_TRAVERSAL_MINIMUM_STEP,
   GENERATED_TRAVERSAL_STEP,
+  summarizeGeneratedTraversalPath,
   traversalWorkloadId,
 } from './generated-traversal-workload';
 
@@ -18,7 +19,19 @@ describe('generated terrain traversal workload', () => {
     expect(far[1]?.positions.length).toBe(1160);
     expect(traversalWorkloadId(256)).toBe('expanded-terrain-traversal-v1');
     expect(traversalWorkloadId(512)).toBe('large-terrain-traversal-v1');
-    expect(() => traversalWorkloadId(1024)).toThrow(RangeError);
+    expect(traversalWorkloadId(1024)).toBe('desert-scale-1024-terrain-traversal-v1');
+    expect(() => traversalWorkloadId(2048)).toThrow(RangeError);
+  });
+
+  it('measures the full 512- and 1024-unit paths at the same physical sample spacing', () => {
+    const near = summarizeGeneratedTraversalPath(createGeneratedTraversalPhases(airfield, base, 512));
+    const far = summarizeGeneratedTraversalPath(createGeneratedTraversalPhases(airfield, base, 1024));
+    expect(near[0]?.distance).toBe(0);
+    expect(near[1]?.distance).toBeCloseTo(464 * Math.SQRT2);
+    expect(far[1]).toMatchObject({ frameCount: 2440, to: { x: 1000, y: 17, z: 1000 } });
+    expect(far[1]?.distance).toBeCloseTo(976 * Math.SQRT2);
+    expect(far[3]).toMatchObject({ blast: airfield, distance: 0 });
+    expect(far[5]).toMatchObject({ blast: base, distance: 0 });
   });
 
   it('pins repeatable ordered camera samples, paths and blast centers', () => {

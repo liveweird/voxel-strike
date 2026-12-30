@@ -212,6 +212,9 @@ export type SortieGeneratorVersion = (typeof SUPPORTED_GENERATOR_VERSIONS)[numbe
 const WORLD_SIZE = 128;
 const EXPANDED_WORLD_SIZE = 256;
 const LARGE_WORLD_SIZE = 512;
+const TERRAIN_SCALE_FIXTURE_SIZE = 1024;
+type TerrainScaleSize = typeof LARGE_WORLD_SIZE | typeof TERRAIN_SCALE_FIXTURE_SIZE;
+type ExpandedWorldSize = typeof EXPANDED_WORLD_SIZE | TerrainScaleSize;
 const WORLD_HEIGHT = 32;
 const SAND = 1;
 const ROCK = 2;
@@ -334,7 +337,7 @@ interface SortieAssembly {
 
 interface GenerationContext {
   readonly expanded: true;
-  readonly worldSize?: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE;
+  readonly worldSize?: ExpandedWorldSize;
 }
 
 interface PatrolRoad {
@@ -2327,14 +2330,32 @@ function generateSceneryFireForestFineSortie(
   };
 }
 
-/** Builds the explicit 512-unit Fine battlefield through the existing authoritative feature pipeline. */
+/** Runs the same Large terrain pipeline at both sizes without registering a generator identity. */
+export function generateScaledLargeDesertFixture(seed: number, worldSize: TerrainScaleSize): GeneratedSortie {
+  if (worldSize === LARGE_WORLD_SIZE) return generateSortie(seed, LARGE_DESERT_FINE_GENERATOR_VERSION);
+  if (worldSize !== TERRAIN_SCALE_FIXTURE_SIZE)
+    throw new RangeError(`Unsupported fixture size ${worldSize}.`);
+  const { sortie } = buildLargeDesertSortie(seed, EXPLOSIVE_DESERT_PALETTE, worldSize);
+  const contentId = 'desert-scale-1024';
+  return {
+    ...sortie,
+    mission: {
+      ...sortie.mission,
+      id: `${contentId}-${seed.toString(16).padStart(8, '0')}`,
+      source: { type: 'authored', contentId, contentVersion: '1.0.0' },
+    },
+  };
+}
+
+/** Builds Large Fine terrain through the authoritative feature pipeline. */
 function buildLargeDesertSortie(
   seed: number,
   materials: readonly MaterialDefinition[],
+  worldSize: TerrainScaleSize = LARGE_WORLD_SIZE,
 ): { readonly sortie: GeneratedSortie; readonly roads: CapturedRoadNetwork } {
   const camp = generateSortieInternal(seed, CAMP_FINE_GENERATOR_VERSION, materials, {
     expanded: true,
-    worldSize: LARGE_WORLD_SIZE,
+    worldSize,
   });
   const base = decorateDesert(addMilitaryInstallations(addExpandedHydrology(camp)));
   const roads = captureRoadNetwork(base);
@@ -2566,7 +2587,7 @@ function generateFineSortie(
   const scale = 1 / voxelSize;
   // Large terrain is built a chunk column at a time. The 192-page decoded cache
   // holds 6 MiB of dense voxels, including room for camera, halos and lookahead.
-  const streaming = context?.worldSize === LARGE_WORLD_SIZE;
+  const streaming = (context?.worldSize ?? 0) >= LARGE_WORLD_SIZE;
   const world = new VoxelWorld({
     dimensions: {
       x: coarse.world.dimensions.x * scale,
@@ -3100,7 +3121,7 @@ function generatePatrolSortie(
 
 function generateExpandedPatrolSortie(
   seed: number,
-  worldSize: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE = EXPANDED_WORLD_SIZE,
+  worldSize: ExpandedWorldSize = EXPANDED_WORLD_SIZE,
 ): GeneratedSortie {
   assertSeed(seed);
   const layoutRandom = new SeededRandom((seed ^ 0x7f4a_7c15) >>> 0);
@@ -3144,11 +3165,9 @@ function generateExpandedPatrolSortie(
   });
 }
 
-function expandPoint(point: Point2, worldSize: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE): Point2 {
-  if (worldSize === EXPANDED_WORLD_SIZE) {
-    return { x: Math.round(16 + point.x * 1.75), z: Math.round(16 + point.z * 1.75) };
-  }
-  return { x: Math.round(32 + point.x * 3.5), z: Math.round(32 + point.z * 3.5) };
+function expandPoint(point: Point2, worldSize: ExpandedWorldSize): Point2 {
+  const scale = worldSize / EXPANDED_WORLD_SIZE;
+  return { x: Math.round(scale * (16 + point.x * 1.75)), z: Math.round(scale * (16 + point.z * 1.75)) };
 }
 
 function createConnectedRoads(
@@ -3450,10 +3469,7 @@ function paintRockRidge(world: VoxelWorld): void {
   world.applyEdits(edits);
 }
 
-function paintExpandedRockRidge(
-  world: VoxelWorld,
-  worldSize: typeof EXPANDED_WORLD_SIZE | typeof LARGE_WORLD_SIZE,
-): void {
+function paintExpandedRockRidge(world: VoxelWorld, worldSize: ExpandedWorldSize): void {
   const landscapeScale = worldSize / EXPANDED_WORLD_SIZE;
   const edits: VoxelEdit[] = [];
   for (const [minimumX, maximumX, rising] of [

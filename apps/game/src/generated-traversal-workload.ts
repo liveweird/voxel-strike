@@ -2,15 +2,17 @@ import type { WorldVector3 } from '@voxel-strike/contracts';
 
 export const GENERATED_TRAVERSAL_WORKLOAD = 'expanded-terrain-traversal-v1';
 export const GENERATED_LARGE_TRAVERSAL_WORKLOAD = 'large-terrain-traversal-v1';
+export const GENERATED_1024_TRAVERSAL_WORKLOAD = 'desert-scale-1024-terrain-traversal-v1';
 
 export function traversalWorkloadId(physicalSize: number): string {
   if (physicalSize === 256) return GENERATED_TRAVERSAL_WORKLOAD;
   if (physicalSize === 512) return GENERATED_LARGE_TRAVERSAL_WORKLOAD;
+  if (physicalSize === 1024) return GENERATED_1024_TRAVERSAL_WORKLOAD;
   throw new RangeError(`Unsupported generated traversal extent ${physicalSize}.`);
 }
 export const GENERATED_TRAVERSAL_SEED = 8;
 export const GENERATED_TRAVERSAL_STEP = 0.4;
-/** Keeps the longest supported 512-unit path below 10,000 camera samples. */
+/** Limits the camera sample count in the stress runs. */
 export const GENERATED_TRAVERSAL_MINIMUM_STEP = 0.05;
 export const GENERATED_TRAVERSAL_VIEW_HEIGHT = 44;
 export const GENERATED_TRAVERSAL_BLAST_RADIUS = 5.5;
@@ -20,6 +22,20 @@ export interface TraversalPhase {
   readonly id: string;
   readonly positions: readonly Readonly<WorldVector3>[];
   readonly blast?: Readonly<WorldVector3>;
+}
+
+/** Includes movement from the preceding phase's endpoint to the first recorded sample. */
+export function summarizeGeneratedTraversalPath(phases: readonly TraversalPhase[]) {
+  let previous: Readonly<WorldVector3> | undefined;
+  return phases.map(({ id, positions, blast }) => {
+    let distance = 0;
+    for (const position of positions) {
+      if (previous)
+        distance += Math.hypot(position.x - previous.x, position.y - previous.y, position.z - previous.z);
+      previous = position;
+    }
+    return { id, frameCount: positions.length, from: positions[0], to: positions.at(-1), blast, distance };
+  });
 }
 
 /** Fixed camera samples isolate construction cost from display refresh rate. */

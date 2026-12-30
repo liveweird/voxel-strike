@@ -1,10 +1,9 @@
 import type { GeneratedSortie, SortieGeneratorVersion } from '@voxel-strike/generation';
 import { VoxelWorld, type VoxelWorldPages } from '@voxel-strike/voxels';
 
-export interface LargeTerrainRequest {
-  readonly seed: number;
-  readonly generatorVersion: SortieGeneratorVersion;
-}
+export type LargeTerrainRequest = { readonly seed: number } & (
+  { readonly generatorVersion: SortieGeneratorVersion } | { readonly benchmarkWorldSize: 512 | 1024 }
+);
 
 export type LargeTerrainResult = Omit<GeneratedSortie, 'world'> & { readonly pages: VoxelWorldPages };
 
@@ -37,7 +36,12 @@ export async function prepareLargeTerrain(
         resolve(undefined);
       };
       worker.onmessageerror = () => resolve(undefined);
-      worker.postMessage({ seed: request.seed, generatorVersion: request.generatorVersion });
+      const { seed } = request;
+      worker.postMessage(
+        'generatorVersion' in request
+          ? { seed, generatorVersion: request.generatorVersion }
+          : { seed, benchmarkWorldSize: request.benchmarkWorldSize },
+      );
     });
     signal?.throwIfAborted();
     if (!result) return undefined;

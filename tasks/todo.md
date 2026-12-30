@@ -455,6 +455,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the stepped cockpits, paired nacelles, stores and landing gear around a centered airframe using the supplied high-detail reference. Preserve the gun muzzle position and independent rotor pivots.
   - Two exports matched byte for byte. The GLB tests check symmetry, rotor attachments and muzzle position. Desktop Chrome displayed the comparison and production Chromium verified pointer targeting, gamepad lock and the crash on seed 43. See the [model comparisons and provenance](../docs/assets.md#havoc-miniature).
 
+- [x] **6.71 Large Desert scale benchmark (VS-031)**
+  - Compare 512- and 1,024-unit Desert Fine terrain in the traversal range with the same seed, view and blast parameters. Measure deployment, decoded residency, encoded backing, CPU and real-GPU traversals.
+  - Three CPU samples per size and two native Chrome workloads completed. The 1,024-unit worker deployment took 12.21 s and ended with 11.07 MiB of voxel buffers. The CPU profile attributes two-thirds of sampled generation to convoy planning and hydrology. [Scale results](../docs/performance-results/2026-12-30-terrain-scale/README.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

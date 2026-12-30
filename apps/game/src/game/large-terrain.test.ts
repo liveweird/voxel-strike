@@ -32,7 +32,8 @@ describe('Large battlefield planner lifecycle', () => {
       },
     );
     const abort = new AbortController();
-    const pending = prepareLargeTerrain(request, abort.signal);
+    const descriptor = { ...request, benchmarkWorldSize: 1024, runtimeOnlyCallback: () => undefined };
+    const pending = prepareLargeTerrain(descriptor, abort.signal);
     expect(postMessage).toHaveBeenCalledWith(request);
     abort.abort();
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
@@ -53,5 +54,22 @@ describe('Large battlefield planner lifecycle', () => {
     await vi.runAllTimersAsync();
     expect(await pending).toBeUndefined();
     expect(terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends an isolated benchmark request without a published generator identity', async () => {
+    const postMessage = vi.fn();
+    vi.stubGlobal(
+      'Worker',
+      class {
+        postMessage = postMessage;
+        terminate() {}
+      },
+    );
+    const abort = new AbortController();
+    const fixture = { seed: 8, benchmarkWorldSize: 1024 } as const;
+    const pending = prepareLargeTerrain(fixture, abort.signal);
+    expect(postMessage).toHaveBeenCalledWith(fixture);
+    abort.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

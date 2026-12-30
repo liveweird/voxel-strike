@@ -80,6 +80,7 @@ export {
   SUPPORTED_GENERATOR_VERSIONS,
   VARIED_GENERATOR_VERSION,
   generateSortie,
+  generateScaledLargeDesertFixture,
   isExpandedGenerator,
   isAirfieldResponseGenerator,
   isCargoGenerator,

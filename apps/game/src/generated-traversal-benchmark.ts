@@ -40,6 +40,8 @@ import {
 import { SortieTerrain } from './game/sortie-terrain';
 import { TERRAIN_TEXTURE_WORLD_SCALE } from './game/terrain-material';
 import { createWaterView } from './game/water-view';
+import { prepareLargeTerrain } from './game/large-terrain';
+import { TerrainPrefetch } from './game/terrain-prefetch';
 import {
   createGeneratedTraversalPhases,
   GENERATED_TRAVERSAL_BLAST_RADIUS,
@@ -47,6 +49,7 @@ import {
   GENERATED_TRAVERSAL_SEED,
   GENERATED_TRAVERSAL_STEP,
   GENERATED_TRAVERSAL_VIEW_HEIGHT,
+  summarizeGeneratedTraversalPath,
   traversalWorkloadId,
 } from './generated-traversal-workload';
 import { getRuntimeMetadata } from './runtime-metadata';
@@ -120,7 +123,7 @@ const panel = document.querySelector<HTMLElement>('.benchmark');
 if (!panel) throw new Error('Missing benchmark panel.');
 panel.innerHTML = `
   <div class="panel-heading"><div><p class="eyebrow">Generated terrain</p><h2 id="benchmark-title">Traversal range</h2><p id="generated-runtime" class="runtime"></p></div><span id="status" class="status">Ready</span></div>
-  <p class="instruction">Fixed camera path and real voxel blasts on generated 256- or 512-unit battlefields, with live Havok debris.</p>
+  <p class="instruction">Fixed camera path and real voxel blasts on generated battlefields, with live Havok debris.</p>
   <div class="profiles"><label for="generated-fixture">Terrain</label><select id="generated-fixture"></select></div>
   <div class="profiles"><label for="generated-mode">Terrain colliders</label><select id="generated-mode"><option value="eager">Eager</option><option value="manual">Debris regions</option></select></div>
   <dl class="metrics"><div><dt>Phase</dt><dd id="generated-phase">Ready</dd></div><div><dt>Frame p95</dt><dd id="generated-p95">—</dd></div><div><dt>Active colliders</dt><dd id="generated-colliders">—</dd></div><div><dt>Progress</dt><dd id="generated-progress">—</dd></div></dl>
@@ -146,8 +149,15 @@ for (const fixture of FIXTURES) {
 const modeSelect = element<HTMLSelectElement>('generated-mode');
 const parameters = new URLSearchParams(location.search);
 const requestedVersion = FIXTURES.find(({ version }) => version === parameters.get('generator'))?.version;
+const requestedSize = parameters.get('large-size');
+const benchmarkWorldSize = requestedSize === '512' ? 512 : requestedSize === '1024' ? 1024 : undefined;
 if (requestedVersion) fixtureSelect.value = requestedVersion;
 if (parameters.get('colliders') === 'manual') modeSelect.value = 'manual';
+if (benchmarkWorldSize) {
+  fixtureSelect.value = LARGE_DESERT_FINE_GENERATOR_VERSION;
+  fixtureSelect.selectedOptions[0]!.textContent = `Desert · Fine (${benchmarkWorldSize}-unit scale fixture)`;
+  modeSelect.value = 'manual';
+}
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
 engine.setSize(BENCHMARK_WIDTH, BENCHMARK_HEIGHT, true);
 const status = element('status');
@@ -177,12 +187,12 @@ runButton.addEventListener('click', () => {
   fixtureSelect.disabled = true;
   modeSelect.disabled = true;
   status.textContent = 'Generating';
-  // Allow the browser to paint the status before synchronous procedural generation.
+  // Allow the browser to paint the status before generation begins.
   requestAnimationFrame(() => {
     runWorkload(fixture.version, mode)
       .then((report) => {
         completedReport = report;
-        completedFilename = `voxel-strike-traversal-${fixture.version}-${mode}.json`;
+        completedFilename = `voxel-strike-traversal-${benchmarkWorldSize ?? fixture.version}-${mode}.json`;
         status.textContent = 'Complete';
         exportButton.disabled = false;
       })
@@ -193,11 +203,12 @@ runButton.addEventListener('click', () => {
       .finally(() => {
         busy = false;
         runButton.disabled = false;
-        fixtureSelect.disabled = false;
+        fixtureSelect.disabled = benchmarkWorldSize !== undefined;
         modeSelect.disabled = false;
       });
   });
 });
+fixtureSelect.disabled = benchmarkWorldSize !== undefined;
 exportButton.addEventListener('click', () => {
   if (!completedReport) return;
   const url = URL.createObjectURL(
@@ -214,7 +225,10 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
   if (cancelled || document.hidden) throw new Error('Traversal interrupted.');
   const runtime = getRuntimeMetadata(engine);
   const generationStarted = performance.now();
-  const generated = generateSortie(GENERATED_TRAVERSAL_SEED, version);
+  const generated = benchmarkWorldSize
+    ? await prepareLargeTerrain({ seed: GENERATED_TRAVERSAL_SEED, benchmarkWorldSize })
+    : generateSortie(GENERATED_TRAVERSAL_SEED, version);
+  if (!generated) throw new Error('Scale fixture requires a successful terrain worker deployment.');
   const terrain = new SortieTerrain(
     generated.world,
     generated.structures,
@@ -237,6 +251,8 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
   const cleanupErrors: unknown[] = [];
   let report;
   try {
+    const prefetch = benchmarkWorldSize && new TerrainPrefetch(generated.world);
+    if (prefetch) cleanup.push(() => prefetch.dispose());
     configureFlightScene(scene, generated.mission.biome);
     scene.enablePhysics(new Vector3(0, -18, 0), new HavokPlugin(true, havok));
     const instrumentation = new SceneInstrumentation(scene);
@@ -271,8 +287,18 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
     const water = createWaterView(scene, generated.waterBodies, generated.mission.biome);
     cleanup.push(() => water.dispose());
     const world = generated.mission.worldSize;
+    const source = prefetch
+      ? {
+          getChunks: terrain.getChunks.bind(terrain),
+          hasAllocatedChunk: terrain.hasAllocatedChunk.bind(terrain),
+          meshChunk: terrain.meshChunk.bind(terrain),
+          meshCollisionChunk: terrain.meshCollisionChunk.bind(terrain),
+          meshChunkPair: terrain.meshChunkPair.bind(terrain),
+          prefetchChunks: prefetch.prefetchChunks.bind(prefetch),
+        }
+      : terrain;
     const residency = new ChunkResidency(
-      terrain,
+      source,
       renderer,
       {
         width: world.x,
@@ -295,10 +321,13 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
       activeCollisionBytes: renderer.trackedActiveCollisionGeometryBytes,
       renderBytes: renderer.trackedGeometryBytes,
       allocatedDebris: debris.allocatedBodies,
+      allocatedVoxelBytes: generated.world.getStats().allocatedVoxelBytes,
+      streaming: generated.world.getStreamingStats(),
     });
     const start = performance.now();
     sync(true);
     const initialAdmissionMs = performance.now() - start;
+    const deploymentMs = performance.now() - generationStarted;
     const initial = resources();
     const evidence: PhaseEvidence[] = [];
     let phaseIndex = 0;
@@ -432,18 +461,14 @@ async function runWorkload(version: SortieGeneratorVersion, mode: Mode) {
         blastRadius: GENERATED_TRAVERSAL_BLAST_RADIUS,
         blastStrength: GENERATED_TRAVERSAL_BLAST_STRENGTH,
         maxDebris: GAME_DEBRIS_BODY_LIMIT,
-        phases: phases.map(({ id, positions, blast }) => ({
-          id,
-          frameCount: positions.length,
-          from: positions[0],
-          to: positions.at(-1),
-          blast,
-        })),
+        phases: summarizeGeneratedTraversalPath(phases),
         totalFrames,
       },
       runtime,
       generationMs,
+      generationThread: benchmarkWorldSize ? 'worker' : 'main',
       initialAdmissionMs,
+      deploymentMs,
       elapsedMs,
       initial,
       final,

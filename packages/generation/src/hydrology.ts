@@ -9,7 +9,6 @@ const WATER_LEVEL = 2.5;
 const RIVER_HALF_WIDTH = 4;
 const LAKE_RADIUS = 10;
 const LEGACY_BATTLEFIELD_SIZE = 256;
-const LARGE_BATTLEFIELD_SIZE = 512;
 
 interface Segment {
   readonly start: InfrastructurePoint;
@@ -19,8 +18,8 @@ interface Segment {
 /** Carves bounded fixed-level water and restores real, destructible road crossings. */
 export function addExpandedHydrology(sortie: GeneratedSortie): GeneratedSortie {
   const size = battlefieldSize(sortie);
-  if (size !== LEGACY_BATTLEFIELD_SIZE && size !== LARGE_BATTLEFIELD_SIZE) {
-    throw new RangeError('Expanded hydrology requires a 256- or 512-unit square battlefield.');
+  if (size !== LEGACY_BATTLEFIELD_SIZE && size !== 512 && size !== 1024) {
+    throw new RangeError('Expanded hydrology requires a 256-, 512- or 1,024-unit square battlefield.');
   }
   const segments = collectTravelSegments(sortie);
   const river = createRiver(sortie, segments);

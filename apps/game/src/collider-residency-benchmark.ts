@@ -16,8 +16,10 @@ import '@babylonjs/core/Physics/v2/physicsEngineComponent.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import HavokPhysics from '@babylonjs/havok';
 import {
+  generateScaledLargeDesertFixture,
   generateSortie,
   isSortieGeneratorVersion,
+  LARGE_DESERT_FINE_GENERATOR_VERSION,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 
@@ -40,6 +42,7 @@ import {
   GENERATED_TRAVERSAL_SEED,
   GENERATED_TRAVERSAL_STEP,
   GENERATED_TRAVERSAL_VIEW_HEIGHT,
+  summarizeGeneratedTraversalPath,
   traversalWorkloadId,
 } from './generated-traversal-workload.js';
 
@@ -47,17 +50,26 @@ const options = parseArgs({
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
   options: {
     output: { type: 'string' },
-    generators: { type: 'string', default: '1.36.0,1.37.0,1.38.0,1.39.0' },
+    generators: { type: 'string' },
+    'large-size': { type: 'string' },
     runs: { type: 'string', default: '3' },
     mode: { type: 'string', default: 'both' },
     step: { type: 'string', default: String(GENERATED_TRAVERSAL_STEP) },
   },
 }).values;
 const output = options.output ?? '/output/collider-residency.json';
-const versions = options.generators.split(',').map((value) => {
-  if (!isSortieGeneratorVersion(value)) throw new Error(`Unknown generator ${value}`);
-  return value;
-});
+const largeSize = parseLargeSize(options['large-size']);
+if (largeSize !== undefined && options.generators !== undefined) {
+  throw new RangeError('Choose either --large-size or --generators.');
+}
+const generators = options.generators ?? '1.36.0,1.37.0,1.38.0,1.39.0';
+const versions: readonly SortieGeneratorVersion[] =
+  largeSize === undefined
+    ? generators.split(',').map((value) => {
+        if (!isSortieGeneratorVersion(value)) throw new Error(`Unknown generator ${value}`);
+        return value;
+      })
+    : [LARGE_DESERT_FINE_GENERATOR_VERSION];
 const runs = Number(options.runs);
 if (!Number.isInteger(runs) || runs < 1 || runs > 5) throw new RangeError('Runs must be between 1 and 5.');
 const traversalStep = Number(options.step);
@@ -73,6 +85,13 @@ const require = createRequire(import.meta.url);
 const wasmBinary = new Uint8Array(
   await readFile(require.resolve('@babylonjs/havok/lib/esm/HavokPhysics.wasm')),
 ).buffer;
+
+function parseLargeSize(value: string | undefined): 512 | 1024 | undefined {
+  if (value === undefined) return undefined;
+  if (value === '512') return 512;
+  if (value === '1024') return 1024;
+  throw new RangeError('Large size must be 512 or 1024.');
+}
 
 interface FrameProfile {
   readonly frame: number;
@@ -168,7 +187,12 @@ function profileSummary(samples: readonly FrameProfile[]) {
 
 async function run(version: SortieGeneratorVersion, mode: Mode) {
   const generationStarted = performance.now();
-  const generated = generateSortie(GENERATED_TRAVERSAL_SEED, version);
+  const generated =
+    largeSize === undefined
+      ? generateSortie(GENERATED_TRAVERSAL_SEED, version)
+      : generateScaledLargeDesertFixture(GENERATED_TRAVERSAL_SEED, largeSize);
+  const generationFinished = performance.now();
+  const generationProcessMaxRssKiB = process.resourceUsage().maxRSS;
   const terrain = new SortieTerrain(
     generated.world,
     generated.structures,
@@ -176,6 +200,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
     generated.combat.explosives?.map(({ id }) => id),
   );
   const generationMs = performance.now() - generationStarted;
+  const initialVoxelBytes = generated.world.getStats().allocatedVoxelBytes;
   const props = generated.combat.explosives ?? [];
   const fuel = props.find(({ kind }) => kind === 'fuel-tank');
   const ammunition = props.find(({ kind }) => kind === 'ammunition-store');
@@ -187,6 +212,7 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
     generated.mission.worldSize.x,
     traversalStep,
   );
+  const path = summarizeGeneratedTraversalPath(phases);
   const engine = new NullEngine({
     renderWidth: 1920,
     renderHeight: 1080,
@@ -242,7 +268,8 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
   try {
     const initialAt = performance.now();
     sync(true);
-    const initialMs = performance.now() - initialAt;
+    const deploymentFinished = performance.now();
+    const initialMs = deploymentFinished - initialAt;
     const initial = snapshot();
     const results = [];
     for (const phase of phases) {
@@ -319,14 +346,20 @@ async function run(version: SortieGeneratorVersion, mode: Mode) {
       version,
       workload: traversalWorkloadId(generated.mission.worldSize.x),
       worldSize: generated.mission.worldSize,
+      initialVoxelBytes,
       allocatedVoxelBytes: generated.world.getStats().allocatedVoxelBytes,
       streaming: generated.world.getStreamingStats(),
       mode,
       traversalStep,
       terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
       generationMs,
+      sortieGenerationMs: generationFinished - generationStarted,
+      generationProcessMaxRssKiB,
+      deploymentMs: deploymentFinished - generationStarted,
       initialMs,
       initial,
+      path,
+      totalTravelDistance: path.reduce((total, { distance }) => total + distance, 0),
       phases: results,
       final,
       afterDebrisReset,
@@ -353,13 +386,31 @@ for (const version of versions) {
       const result = await run(version, mode);
       results.push({ repeat: index + 1, ...result });
       console.log(
-        `${version} ${mode} run ${index + 1}/${runs}: ${result.initialMs.toFixed(1)} ms initial, ${result.initial.activeColliders} initial colliders`,
+        `${version} ${result.worldSize.x} ${mode} run ${index + 1}/${runs}: ${result.deploymentMs.toFixed(1)} ms deployment, ${result.initialMs.toFixed(1)} ms first admission, ${result.initial.activeColliders} initial colliders`,
       );
     }
   }
 }
 await mkdir(dirname(output), { recursive: true });
-await writeFile(
-  output,
-  `${JSON.stringify({ recordedAt: new Date().toISOString(), node: process.version, platform: process.platform, arch: process.arch, workload: results.every((result) => result.workload === results[0]?.workload) ? results[0]?.workload : 'generated-terrain-traversal-comparison-v1', seed: GENERATED_TRAVERSAL_SEED, runs, mode: selectedMode, traversalStep, terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE, caveat: 'NullEngine measures production-equivalent CPU terrain construction and real Havok shape installation, including world-space UV projection. Two fixed 24-unit debris regions exercise residency without simulating dynamic bodies; native traversal measures individual live debris.', results }, null, 2)}\n`,
-);
+const report = {
+  recordedAt: new Date().toISOString(),
+  node: process.version,
+  platform: process.platform,
+  arch: process.arch,
+  workload: results.every((result) => result.workload === results[0]?.workload)
+    ? results[0]?.workload
+    : 'generated-terrain-traversal-comparison-v1',
+  seed: GENERATED_TRAVERSAL_SEED,
+  largeSize,
+  runs,
+  mode: selectedMode,
+  traversalStep,
+  terrainTextureWorldScale: TERRAIN_TEXTURE_WORLD_SCALE,
+  processMaxRssKiB: process.resourceUsage().maxRSS,
+  caveat:
+    'NullEngine measures production-equivalent CPU terrain construction and real Havok shape installation, including world-space UV projection. ' +
+    'Two fixed 24-unit debris regions exercise residency without simulating dynamic bodies. ' +
+    'RSS is the high-water mark for the whole Node process, including any previous runs in that process.',
+  results,
+};
+await writeFile(output, `${JSON.stringify(report, null, 2)}\n`);

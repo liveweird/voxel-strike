@@ -112,7 +112,6 @@ const COMPACT_BASE: SiteTemplate = {
 };
 
 const LEGACY_BATTLEFIELD_SIZE = 256;
-const LARGE_BATTLEFIELD_SIZE = 512;
 const MARGIN = 4;
 const CONCRETE = 3;
 const GROUND = 1;
@@ -138,7 +137,7 @@ interface PlacementSector {
 /** Adds two dry, connected military sites to the hydrology world before vegetation. */
 export function addMilitaryInstallations(sortie: GeneratedSortie): GeneratedSortie {
   const size = battlefieldSize(sortie);
-  if ((size !== LEGACY_BATTLEFIELD_SIZE && size !== LARGE_BATTLEFIELD_SIZE) || !sortie.waterBodies) {
+  if ((size !== LEGACY_BATTLEFIELD_SIZE && size !== 512 && size !== 1024) || !sortie.waterBodies) {
     throw new RangeError('Military installations require an expanded hydrology battlefield.');
   }
   const blocked = protectedColumns(sortie, size);
