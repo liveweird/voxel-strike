@@ -132,107 +132,138 @@ it('keeps the shipped BTR-80 wheels grounded and its muzzle aligned through turr
   }
 });
 
-it('grounds the shipped BMP-2 tracks and aims both weapons independently of its chassis', async () => {
-  const engine = new NullEngine();
-  const scene = new Scene(engine);
-  scene.useRightHandedSystem = true;
-  try {
-    const asset = await loadGroundModelAsset(scene, 'bmp-2', await glbBytes('bmp-2'));
+it.each([
+  {
+    variant: 'bmp-2',
+    id: 'bmp',
+    barrelName: 'autocannon-barrel',
+    turretName: 'turret',
+    fittingName: 'launcher',
+    pivotHeight: 0.82,
+    muzzleHeight: 1.05,
+    muzzleReach: 1.25,
+  },
+  {
+    variant: 't-72',
+    id: 't72',
+    barrelName: 'main-gun-barrel',
+    turretName: 'cast-turret',
+    fittingName: 'round-mantlet',
+    pivotHeight: 0.8,
+    muzzleHeight: 0.96,
+    muzzleReach: 1.915,
+  },
+] as const)(
+  'grounds the shipped $variant tracks and aims its turret independently of its chassis',
+  async ({ variant, id, barrelName, turretName, fittingName, pivotHeight, muzzleHeight, muzzleReach }) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
     try {
-      const model = asset.instantiate('bmp');
-      const prefix = 'ground-bmp-bmp-2-';
-      const roadWheels = model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}road-wheel-`));
-      expect(roadWheels).toHaveLength(12);
-      const tracks = [-1, 1].map((side) => part(model, `${prefix}track-${side}`));
-      const wheelPairs = Array.from({ length: 6 }, (_, index) =>
-        [-1, 1].map((side) => part(model, `${prefix}road-wheel-${side}-${index + 1}`)),
-      );
-      for (const [left, right] of [tracks, ...wheelPairs]) {
-        const leftBounds = bounds(left!);
-        const rightBounds = bounds(right!);
-        expect(leftBounds.maximumWorld.x).toBeLessThan(0);
-        expect(leftBounds.minimumWorld.asArray()).toEqual([
-          expect.closeTo(-rightBounds.maximumWorld.x, 4),
-          expect.closeTo(rightBounds.minimumWorld.y, 4),
-          expect.closeTo(rightBounds.minimumWorld.z, 4),
-        ]);
-        expect(leftBounds.maximumWorld.asArray()).toEqual([
-          expect.closeTo(-rightBounds.minimumWorld.x, 4),
-          expect.closeTo(rightBounds.maximumWorld.y, 4),
-          expect.closeTo(rightBounds.maximumWorld.z, 4),
-        ]);
-      }
-
-      const track = bounds(tracks[1]!);
-      expect(track.minimumWorld.y).toBeCloseTo(0, 4);
-      const wheels = wheelPairs.map((pair) => bounds(pair[1]!));
-      const spacing = wheels[1]!.centerWorld.z - wheels[0]!.centerWorld.z;
-      for (const [index, wheel] of wheels.entries()) {
-        expect(wheel.centerWorld.y).toBeCloseTo(wheels[0]!.centerWorld.y, 4);
-        expect(wheel.extendSizeWorld.asArray()).toEqual(
-          wheels[0]!.extendSizeWorld.asArray().map((extent) => expect.closeTo(extent, 4)),
+      const asset = await loadGroundModelAsset(scene, variant, await glbBytes(variant));
+      try {
+        const model = asset.instantiate(id);
+        const prefix = `ground-${id}-${variant}-`;
+        const roadWheels = model.recolorableParts.filter(({ name }) =>
+          name.startsWith(`${prefix}road-wheel-`),
         );
-        expect(wheel.minimumWorld.y).toBeGreaterThan(0);
-        expect(wheel.maximumWorld.y).toBeLessThan(track.maximumWorld.y);
-        expect(wheel.minimumWorld.z).toBeGreaterThan(track.minimumWorld.z);
-        expect(wheel.maximumWorld.z).toBeLessThan(track.maximumWorld.z);
-        if (index > 0) {
-          const previous = wheels[index - 1]!;
-          expect(wheel.centerWorld.z - previous.centerWorld.z).toBeCloseTo(spacing, 4);
-          expect(wheel.minimumWorld.z).toBeGreaterThan(previous.maximumWorld.z);
+        expect(roadWheels).toHaveLength(12);
+        const tracks = [-1, 1].map((side) => part(model, `${prefix}track-${side}`));
+        const wheelPairs = Array.from({ length: 6 }, (_, index) =>
+          [-1, 1].map((side) => part(model, `${prefix}road-wheel-${side}-${index + 1}`)),
+        );
+        for (const [left, right] of [tracks, ...wheelPairs]) {
+          const leftBounds = bounds(left!);
+          const rightBounds = bounds(right!);
+          expect(leftBounds.maximumWorld.x).toBeLessThan(0);
+          expect(leftBounds.minimumWorld.asArray()).toEqual([
+            expect.closeTo(-rightBounds.maximumWorld.x, 4),
+            expect.closeTo(rightBounds.minimumWorld.y, 4),
+            expect.closeTo(rightBounds.minimumWorld.z, 4),
+          ]);
+          expect(leftBounds.maximumWorld.asArray()).toEqual([
+            expect.closeTo(-rightBounds.minimumWorld.x, 4),
+            expect.closeTo(rightBounds.maximumWorld.y, 4),
+            expect.closeTo(rightBounds.maximumWorld.z, 4),
+          ]);
         }
-      }
 
-      const barrel = part(model, `${prefix}autocannon-barrel`);
-      const launcher = part(model, `${prefix}launcher`);
-      const fixedParts = [part(model, `${prefix}hull`), ...tracks, ...wheelPairs.flat()];
-      const fixedPoses = fixedParts.map((mesh) => mesh.computeWorldMatrix(true).clone());
-      const pivot = model.swivel.getAbsolutePosition().clone();
-      expect(pivot.asArray()).toEqual([
-        expect.closeTo(0, 4),
-        expect.closeTo(0.82, 4),
-        expect.closeTo(-0.08, 4),
-      ]);
-      const muzzleAtRest = muzzle(model).clone();
-      expect(muzzleAtRest.asArray()).toEqual([
-        expect.closeTo(0, 4),
-        expect.closeTo(1.05, 4),
-        expect.closeTo(1.25, 4),
-      ]);
-      const barrelAtRest = bounds(barrel);
-      expect(barrelAtRest.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
-      expect(barrelAtRest.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
-      expect(barrelAtRest.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
-      const launcherAtRest = bounds(launcher).centerWorld.clone();
+        const track = bounds(tracks[1]!);
+        expect(track.minimumWorld.y).toBeCloseTo(0, 4);
+        const wheels = wheelPairs.map((pair) => bounds(pair[1]!));
+        const spacing = wheels[1]!.centerWorld.z - wheels[0]!.centerWorld.z;
+        for (const [index, wheel] of wheels.entries()) {
+          expect(wheel.centerWorld.y).toBeCloseTo(wheels[0]!.centerWorld.y, 4);
+          expect(wheel.extendSizeWorld.asArray()).toEqual(
+            wheels[0]!.extendSizeWorld.asArray().map((extent) => expect.closeTo(extent, 4)),
+          );
+          expect(wheel.minimumWorld.y).toBeGreaterThan(0);
+          expect(wheel.maximumWorld.y).toBeLessThan(track.maximumWorld.y);
+          expect(wheel.minimumWorld.z).toBeGreaterThan(track.minimumWorld.z);
+          expect(wheel.maximumWorld.z).toBeLessThan(track.maximumWorld.z);
+          if (index > 0) {
+            const previous = wheels[index - 1]!;
+            expect(wheel.centerWorld.z - previous.centerWorld.z).toBeCloseTo(spacing, 4);
+            expect(wheel.minimumWorld.z).toBeGreaterThan(previous.maximumWorld.z);
+          }
+        }
 
-      model.swivel.rotation.y = Math.PI / 2;
-      const aimedMuzzle = muzzle(model);
-      expect(aimedMuzzle.asArray()).toEqual([
-        expect.closeTo(pivot.x + muzzleAtRest.z - pivot.z, 4),
-        expect.closeTo(muzzleAtRest.y, 4),
-        expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
-      ]);
-      const aimedBarrel = bounds(barrel);
-      expect(aimedBarrel.maximumWorld.x).toBeCloseTo(aimedMuzzle.x, 4);
-      expect(aimedBarrel.centerWorld.y).toBeCloseTo(aimedMuzzle.y, 4);
-      expect(aimedBarrel.centerWorld.z).toBeCloseTo(aimedMuzzle.z, 4);
-      expect(launcher.isDescendantOf(model.swivel)).toBe(true);
-      expect(bounds(launcher).centerWorld.asArray()).toEqual([
-        expect.closeTo(pivot.x + launcherAtRest.z - pivot.z, 4),
-        expect.closeTo(launcherAtRest.y, 4),
-        expect.closeTo(pivot.z - launcherAtRest.x + pivot.x, 4),
-      ]);
-      for (const [index, mesh] of fixedParts.entries()) {
-        expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
+        const barrel = part(model, prefix + barrelName);
+        const turret = part(model, prefix + turretName);
+        const fitting = part(model, prefix + fittingName);
+        expect(barrel.isDescendantOf(model.swivel)).toBe(true);
+        expect(turret.isDescendantOf(model.swivel)).toBe(true);
+        expect(fitting.isDescendantOf(model.swivel)).toBe(true);
+        const turretAtRest = turret.computeWorldMatrix(true).clone();
+        const fixedParts = [part(model, `${prefix}hull`), ...tracks, ...wheelPairs.flat()];
+        const fixedPoses = fixedParts.map((mesh) => mesh.computeWorldMatrix(true).clone());
+        const pivot = model.swivel.getAbsolutePosition().clone();
+        expect(pivot.asArray()).toEqual([
+          expect.closeTo(0, 4),
+          expect.closeTo(pivotHeight, 4),
+          expect.closeTo(-0.08, 4),
+        ]);
+        const muzzleAtRest = muzzle(model).clone();
+        expect(muzzleAtRest.asArray()).toEqual([
+          expect.closeTo(0, 4),
+          expect.closeTo(muzzleHeight, 4),
+          expect.closeTo(muzzleReach, 4),
+        ]);
+        const barrelAtRest = bounds(barrel);
+        expect(barrelAtRest.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
+        expect(barrelAtRest.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
+        expect(barrelAtRest.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
+        const fittingAtRest = bounds(fitting).centerWorld.clone();
+
+        model.swivel.rotation.y = Math.PI / 2;
+        const aimedMuzzle = muzzle(model);
+        expect(aimedMuzzle.asArray()).toEqual([
+          expect.closeTo(pivot.x + muzzleAtRest.z - pivot.z, 4),
+          expect.closeTo(muzzleAtRest.y, 4),
+          expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
+        ]);
+        const aimedBarrel = bounds(barrel);
+        expect(aimedBarrel.maximumWorld.x).toBeCloseTo(aimedMuzzle.x, 4);
+        expect(aimedBarrel.centerWorld.y).toBeCloseTo(aimedMuzzle.y, 4);
+        expect(aimedBarrel.centerWorld.z).toBeCloseTo(aimedMuzzle.z, 4);
+        expect(turret.computeWorldMatrix(true).equals(turretAtRest)).toBe(false);
+        expect(bounds(fitting).centerWorld.asArray()).toEqual([
+          expect.closeTo(pivot.x + fittingAtRest.z - pivot.z, 4),
+          expect.closeTo(fittingAtRest.y, 4),
+          expect.closeTo(pivot.z - fittingAtRest.x + pivot.x, 4),
+        ]);
+        for (const [index, mesh] of fixedParts.entries()) {
+          expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
+        }
+      } finally {
+        asset.dispose();
       }
     } finally {
-      asset.dispose();
+      scene.dispose();
+      engine.dispose();
     }
-  } finally {
-    scene.dispose();
-    engine.dispose();
-  }
-});
+  },
+);
 
 function part(model: GroundModel, name: string) {
   const mesh = model.recolorableParts.find((mesh) => mesh.name === name);

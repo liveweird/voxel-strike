@@ -63,6 +63,12 @@ The [BMP-2 concept](gameplay/concept-art/bmp-2.png) and leveled views of the sup
 
 The [three-quarter comparison](gameplay/concept-art/bmp-2-before-after.png) and [side view](gameplay/concept-art/bmp-2-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 48,068 bytes and 652 triangles to 561,372 bytes and 9,896 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## T-72 miniature
+
+The [T-72A concept](gameplay/concept-art/t-72.png) and leveled views of the supplied ComfyUI model `t72.glb` guided the [T-72 factory](../apps/game/src/game/models/t-72.ts). The supplied model joins the hull and turret in a single 699,922-triangle mesh. Its gun points off the hull centerline, and its wheel sizes vary along the tracks. The rebuilt [runtime GLB](../apps/game/src/assets/models/t-72.glb) pairs six equal spoked wheels on each side between raised front idlers and toothed rear sprockets. The straight main gun retains the original muzzle position. The searchlight, roof machine gun and rear stowage turn with the rounded turret.
+
+The [three-quarter comparison](gameplay/concept-art/t-72-before-after.png) and [side view](gameplay/concept-art/t-72-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 91,744 bytes and 1,072 triangles to 667,832 bytes and 12,304 triangles. It uses 31 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

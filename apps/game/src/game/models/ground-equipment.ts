@@ -1,13 +1,13 @@
 import type { Material } from '@babylonjs/core/Materials/material.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
 import { buildBmp2 } from './bmp-2.js';
 import { createModelPartRegistry } from './model-parts.js';
+import { buildT72 } from './t-72.js';
 
 export type GroundEquipmentVariant = 'bmp-2' | 't-72' | 't-80' | 'zsu-23-4' | '2k22-tunguska-m';
 
@@ -76,7 +76,7 @@ export function createGroundEquipment(
     },
   };
 
-  if (variant !== 'bmp-2') createTrackedChassis(context, 0.94, 2.65);
+  if (variant !== 'bmp-2' && variant !== 't-72') createTrackedChassis(context, 0.94, 2.65);
   const weaponAnchors =
     variant === 'bmp-2'
       ? buildBmp2(context)
@@ -148,33 +148,10 @@ function createTrackedChassis(context: BuildContext, width: number, length: numb
   }
 }
 
-function buildT72(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  swivel.position.set(0, 0.8, -0.08);
-  addEngineDeck(context, 't72', 0.12);
-  addSideSkirts(context, materials.olive, 0.15);
-  const turret = part(
-    CreateSphere(`${prefix}-cast-turret`, { diameter: 1, segments: 8 }, scene),
-    materials.olive,
-    swivel,
-  );
-  turret.position.y = 0.15;
-  turret.scaling.set(1.05, 0.48, 1.06);
-  turret.convertToFlatShadedMesh();
-  const mantlet = part(
-    CreateCylinder(`${prefix}-round-mantlet`, { height: 0.22, diameter: 0.34, tessellation: 10 }, scene),
-    materials.sand,
-    swivel,
-  );
-  mantlet.position.set(0, 0.16, 0.62);
-  mantlet.rotation.x = Math.PI / 2;
-  return [addForwardBarrel(context, 'main-gun', 0, 0.16, 1.17, 1.65, 0.085)];
-}
-
 function buildT80(context: BuildContext): readonly TransformNode[] {
   const { scene, prefix, swivel, materials, part } = context;
   swivel.position.set(0, 0.81, -0.1);
-  addEngineDeck(context, 't80', 0.28);
+  addT80EngineDeck(context);
   addSideSkirts(context, materials.sand, 0.24);
   const turret = part(
     CreateCylinder(
@@ -255,24 +232,23 @@ function buildTunguska(context: BuildContext): readonly TransformNode[] {
   return anchors;
 }
 
-function addEngineDeck(context: BuildContext, label: string, height: number): void {
+function addT80EngineDeck(context: BuildContext): void {
+  const height = 0.28;
   const deck = context.part(
-    CreateBox(`${context.prefix}-${label}-engine-deck`, { width: 1.22, height, depth: 0.72 }, context.scene),
+    CreateBox(`${context.prefix}-t80-engine-deck`, { width: 1.22, height, depth: 0.72 }, context.scene),
     context.materials.olive,
   );
   deck.position.set(0, 0.78 + height / 2, -0.76);
-  const grilles = label === 't72' ? [-1, 1] : [-1, 0, 1];
-  for (const side of grilles) {
+  for (const side of [-1, 0, 1]) {
     const grille = context.part(
       CreateBox(
-        `${context.prefix}-${label}-engine-grille-${side}`,
-        { width: label === 't72' ? 0.38 : 0.27, height: 0.03, depth: 0.48 },
+        `${context.prefix}-t80-engine-grille-${side}`,
+        { width: 0.27, height: 0.03, depth: 0.48 },
         context.scene,
       ),
       context.materials.dark,
     );
     grille.position.set(side * 0.36, 0.8 + height, -0.76);
-    if (label === 't72') grille.rotation.y = Math.PI / 2;
   }
 }
 

@@ -1,25 +1,17 @@
-import type { Material } from '@babylonjs/core/Materials/material.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
-import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 import { airframe as loft, airframeDetails } from './airframe.js';
 import type { BuildContext } from './ground-equipment.js';
-
-type Assembly = (name: string, material: Material, pieces: Mesh[], parent?: TransformNode) => void;
+import { type Assembly, trackedAssembly, trackBelt } from './tracked-parts.js';
 
 export function buildBmp2(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, part, materials } = context;
+  const { scene, materials } = context;
   const { olive, dark, sand, steel = dark, lamp = sand, amber = sand, glass = dark } = materials;
   const { box, round } = airframeDetails(scene);
-  // Merge fittings in hull or turret space before attaching them to the rig.
-  const assemble: Assembly = (name, material, pieces, parent) => {
-    const mesh = pieces.length === 1 ? pieces[0] : Mesh.MergeMeshes(pieces, true);
-    if (!mesh) throw new Error(`Could not assemble BMP-2 ${name}`);
-    mesh.name = `${prefix}-${name}`;
-    part(mesh, material, parent);
-  };
+  const assemble = trackedAssembly(context);
   assemble('hull', olive, [
     loft(
       'keel',
@@ -143,43 +135,14 @@ const climb = [
   [1.177, 0.475],
   [1.09, 0.5],
 ] as const;
-const belt = [...climb, ...climb.map(([z, y]) => [-z, y] as const).reverse()];
 
 function addRunningGear({ scene, materials }: BuildContext, assemble: Assembly): void {
   const { box, round } = airframeDetails(scene);
   const rims: Mesh[] = [];
   const runningGear: Mesh[] = [];
-  // An exact binary fraction keeps the merged tread vertices at Y = 0 in Float32.
-  const linkThickness = 3 / 128;
   for (const side of [-1, 1]) {
     const x = side * 0.51;
-    const track: Mesh[] = [];
-    for (const [index, [z, y]] of belt.entries()) {
-      const [endZ, endY] = belt[(index + 1) % belt.length]!;
-      const dz = endZ - z,
-        dy = endY - y;
-      const length = Math.hypot(dz, dy);
-      // The local Y axis points into the loop. Overlap the band at each joint.
-      function segment(t: number, inset: number, width: number, thickness: number, depth: number): Mesh {
-        const mesh = box(
-          width,
-          thickness,
-          depth,
-          x,
-          y + dy * t + (dz / length) * inset,
-          z + dz * t - (dy / length) * inset,
-        );
-        mesh.rotation.x = -Math.atan2(dy, dz);
-        return mesh;
-      }
-      track.push(segment(0.5, 0.031, 0.197, 0.038, length + 0.014));
-      const count = Math.max(1, Math.round(length / 0.083));
-      for (let j = 0; j < count; j++) {
-        track.push(
-          segment((j + 0.5) / count, linkThickness / 2, 0.217, linkThickness, (length / count) * 0.76),
-        );
-      }
-    }
+    const track = trackBelt(scene, x, 0.217, climb);
     for (let i = 0; i < 6; i++) {
       const z = (i - 2.5) * 0.315;
       const y = 0.193;

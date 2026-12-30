@@ -483,6 +483,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the tracked hull with six low road wheels per side, raised sprockets and idlers, a ribbed bow and twin rear doors. Turn the roof launcher with the turret and preserve the autocannon muzzle.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check ground contact, mirrored running gear, wheel spacing and turret rotation. Desktop Chrome displayed the comparison. Chromium verified gamepad damage and pointer targeting through destruction on seed 0 in the production build. See the [model comparisons and provenance](../docs/assets.md#bmp-2-miniature).
 
+- [x] **6.78 T-72 miniature refinement**
+  - Rebuild the hull with six spoked road wheels per side and a rounded turret. Keep the barrel straight and turn the sights, stowage and machine gun with the turret on the original pivot.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check mirrored tracks, six evenly spaced wheel pairs and muzzle alignment through turret rotation. Desktop Chrome displayed the comparison. Chromium identified the T-72 patrol on desert seed 43, completed the mission and restored the debrief. See the [model comparisons and provenance](../docs/assets.md#t-72-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

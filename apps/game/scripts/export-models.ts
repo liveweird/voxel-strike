@@ -92,7 +92,7 @@ for (const variant of ['bmp-2', 't-72', 't-80', 'zsu-23-4', '2k22-tunguska-m'] a
   await exportGroundModel(variant, (scene, materials) =>
     createGroundEquipment(
       scene,
-      variant === 'bmp-2' ? { ...materials, ...vehicleTrim(scene) } : materials,
+      variant === 'bmp-2' || variant === 't-72' ? { ...materials, ...vehicleTrim(scene) } : materials,
       'model',
       variant,
     ),
