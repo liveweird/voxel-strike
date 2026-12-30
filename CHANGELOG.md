@@ -4,6 +4,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-30
+
 ### Changed
 
 - The Ka-50 Black Shark now has a single framed cockpit, a straight tail and matching wing stores. Two three-bladed rotors spin in opposite directions on a shared mast.
