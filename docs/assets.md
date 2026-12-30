@@ -45,6 +45,12 @@ The [Ka-50 concept](gameplay/concept-art/ka-50-black-shark.png) and leveled view
 
 The [three-quarter comparison](gameplay/concept-art/ka-50-before-after.png) and [front view](gameplay/concept-art/ka-50-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. Including rotor effects, the GLB grew from 89,436 bytes and 940 triangles to 335,296 bytes and 6,028 triangles. It uses 38 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## UAZ-469 miniature
+
+The [crewed UAZ concept](gameplay/concept-art/uaz-469-armed.png) and leveled views of the supplied ComfyUI model `uaz469.glb` guided the [UAZ factory](../apps/game/src/game/models/uaz-469.ts). The supplied model has a single 699,986-triangle mesh. Its sides flare unevenly toward the rear, and the gun sits off center. The new [runtime GLB](../apps/game/src/assets/models/uaz-469.glb) uses mirrored wheel positions and fenders, a centered pintle and an upright spare mounted flat against the tailgate. The driver stays at the wheel while the gunner turns with the weapon. The muzzle and windup anchors retain their original positions.
+
+The [three-quarter comparison](gameplay/concept-art/uaz-469-before-after.png) and [rear view](gameplay/concept-art/uaz-469-rear.png) show the previous model on the left and the revised model on the right. The GLB grew from 73,492 bytes and 1,800 triangles to 400,728 bytes and 7,658 triangles. It uses 25 meshes and seven materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.
@@ -53,7 +59,7 @@ The game reads the tracked files in `apps/game/src/assets/models/`. The Apache a
 2. Keep the model at its imported scale and orientation. Preserve the named nodes and their hierarchy so the runtime can animate the rig.
 3. Export **glTF Binary (.glb)** with the meshes, materials and empty nodes. Embed any images and leave animations, skins and compression off for these rigid models. Replace the corresponding file in `apps/game/src/assets/models/` and reload the game.
 
-- **UAZ** — keep the ground-level root `scout-uaz-469` and its swivel `scout-swivel-uaz-469`. Put `scout-weapon-anchor-uaz-469` and `scout-windup-anchor-uaz-469` under the swivel.
+- **UAZ** — keep the ground-level root `scout-uaz-469` and its swivel `scout-swivel-uaz-469`. Put `scout-weapon-anchor-uaz-469`, `scout-windup-anchor-uaz-469` and all gunner meshes under the swivel. Keep the driver under the vehicle root.
 - **Apache** — keep `helicopter-root` above `helicopter-attitude`. The two rotor pivots `main-rotor` and `tail-rotor`, and the turret `nose-turret`, are direct children of the attitude node. Keep `helicopter-cannon-muzzle` below the turret and `helicopter-missile-launch` below the attitude node.
 - **Hind** — keep `enemy-mi24-root` above `enemy-mi24-body`. The rotor pivots `enemy-mi24-mi24-main-rotor` and `enemy-mi24-mi24-tail-rotor` are direct children of the body. Keep `enemy-mi24-mi24-main-rotor-blur` and `enemy-mi24-mi24-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi24-weapon-anchor` below the body.
 - **Havoc** — keep `enemy-mi28-root` above `enemy-mi28-body`. The rotor pivots `enemy-mi28-mi28-main-rotor` and `enemy-mi28-mi28-tail-rotor` are direct children of the body. Keep `enemy-mi28-mi28-main-rotor-blur` and `enemy-mi28-mi28-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi28-weapon-anchor` below the body.

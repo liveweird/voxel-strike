@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- The UAZ-469 scout now has a driver and a rear gunner who turns with the mounted gun. The open cabin, split windscreen, rounded fenders and tailgate spare make it easier to recognize on patrol.
+
 ## [1.4.1] - 2026-12-30
 
 ### Changed

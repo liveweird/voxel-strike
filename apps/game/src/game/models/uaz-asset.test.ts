@@ -65,6 +65,95 @@ describe('UAZ GLB', () => {
     }
   });
 
+  it('keeps four mirrored road wheels grounded and the spare flat against the tailgate', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadUazAsset(scene, await bytes());
+      const model = asset.instantiate('glb');
+      expect(model.armoredParts.filter(({ name }) => name.startsWith('scout-wheel-glb-'))).toHaveLength(4);
+      for (const longitudinal of [-1, 1]) {
+        const left = partBounds(model, `scout-wheel-glb--1-${longitudinal}`);
+        const right = partBounds(model, `scout-wheel-glb-1-${longitudinal}`);
+        expect(left.centerWorld.x * right.centerWorld.x).toBeLessThan(0);
+        expect(left.centerWorld.z * longitudinal).toBeGreaterThan(0);
+        expect(left.minimumWorld.asArray()).toEqual([
+          expect.closeTo(-right.maximumWorld.x, 4),
+          expect.closeTo(0, 2),
+          expect.closeTo(right.minimumWorld.z, 4),
+        ]);
+        expect(right.minimumWorld.y).toBeCloseTo(0, 2);
+        expect(left.maximumWorld.asArray()).toEqual([
+          expect.closeTo(-right.minimumWorld.x, 4),
+          expect.closeTo(right.maximumWorld.y, 4),
+          expect.closeTo(right.maximumWorld.z, 4),
+        ]);
+        const size = right.maximumWorld.subtract(right.minimumWorld);
+        expect(size.x).toBeLessThan(Math.min(size.y, size.z));
+      }
+
+      const spare = partBounds(model, 'scout-spare-glb');
+      const tailgate = partBounds(model, 'scout-tailgate-glb');
+      expect(spare.centerWorld.x).toBeCloseTo(0, 4);
+      expect(tailgate.minimumWorld.z).toBeLessThan(0);
+      expect(spare.centerWorld.z).toBeLessThan(tailgate.minimumWorld.z);
+      expect(spare.centerWorld.y).toBeGreaterThan(tailgate.minimumWorld.y);
+      expect(spare.centerWorld.y).toBeLessThan(tailgate.maximumWorld.y);
+      expect(Math.abs(spare.maximumWorld.z - tailgate.minimumWorld.z)).toBeLessThan(0.04);
+      const size = spare.maximumWorld.subtract(spare.minimumWorld);
+      expect(size.z).toBeLessThan(Math.min(size.x, size.y));
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
+  it('keeps the driver on the chassis and turns the gunner with the muzzle when aiming', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadUazAsset(scene, await bytes());
+      const model = asset.instantiate('glb');
+      const barrel = partBounds(model, 'scout-barrel-glb');
+      const muzzleAtRest = muzzle(model).clone();
+      expect(muzzleAtRest.asArray()).toEqual([
+        expect.closeTo(0, 4),
+        expect.closeTo(1.33, 4),
+        expect.closeTo(0.62, 4),
+      ]);
+      expect(barrel.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
+      expect(barrel.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
+      expect(barrel.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
+
+      const driver = part(model, 'scout-driver-glb');
+      const gunner = part(model, 'scout-gunner-glb');
+      for (const suffix of ['', '-face', '-gear']) {
+        expect(part(model, `scout-driver${suffix}-glb`).isDescendantOf(model.swivel)).toBe(false);
+        expect(part(model, `scout-gunner${suffix}-glb`).isDescendantOf(model.swivel)).toBe(true);
+      }
+      const driverAtRest = driver.computeWorldMatrix(true).clone();
+      const gunnerAtRest = gunner.computeWorldMatrix(true).clone();
+      const swivelAtRest = model.swivel.computeWorldMatrix(true).clone();
+      model.swivel.rotation.y = Math.PI / 2;
+      const aim = swivelAtRest.invert().multiply(model.swivel.computeWorldMatrix(true));
+      expect(driver.computeWorldMatrix(true).equals(driverAtRest)).toBe(true);
+      expect(gunner.computeWorldMatrix(true).equals(gunnerAtRest)).toBe(false);
+      expect(Array.from(gunner.getWorldMatrix().m)).toEqual(
+        Array.from(gunnerAtRest.multiply(aim).m, (entry) => expect.closeTo(entry, 4)),
+      );
+      expect(muzzle(model).equalsWithEpsilon(Vector3.TransformCoordinates(muzzleAtRest, aim), 1e-4)).toBe(
+        true,
+      );
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('lets the ground view aim and recolor an imported wreck independently of another scout', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
@@ -146,6 +235,18 @@ function paint(scene: Scene, name: string, color = '#000000'): StandardMaterial 
   const material = new StandardMaterial(name, scene);
   material.diffuseColor = Color3.FromHexString(color);
   return material;
+}
+
+function part(model: ScoutVehicleModel, name: string) {
+  const mesh = model.armoredParts.find((mesh) => mesh.name === name);
+  if (!mesh) throw new Error(`The UAZ GLB mesh ${name} is missing.`);
+  return mesh;
+}
+
+function partBounds(model: ScoutVehicleModel, name: string) {
+  const mesh = part(model, name);
+  mesh.computeWorldMatrix(true);
+  return mesh.getBoundingInfo().boundingBox;
 }
 
 function modelBounds(model: ScoutVehicleModel): readonly Vector3[] {

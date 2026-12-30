@@ -25,7 +25,18 @@ await mkdir(outputDirectory, { recursive: true });
 const aircraftOptions = { removeNoopRootNodes: false };
 
 await exportModel('uaz-469', (scene) => {
-  const scout = createScoutVehicle(scene, groundPaint(scene), 'uaz-469', 'uaz-469');
+  const scout = createScoutVehicle(
+    scene,
+    {
+      ...groundPaint(scene),
+      glass: paint(scene, 'windscreen', Color3.FromHexString('#354f62')),
+      steel: paint(scene, 'steel', Color3.FromHexString('#565757')),
+      lamp: paint(scene, 'headlamp', Color3.FromHexString('#e5dfc7')),
+      amber: paint(scene, 'marker', Color3.FromHexString('#ed912d')),
+    },
+    'uaz-469',
+    'uaz-469',
+  );
   const windupAnchor = new TransformNode('scout-windup-anchor-uaz-469', scene);
   windupAnchor.parent = scout.swivel;
   windupAnchor.position.copyFrom(scout.windupPosition);

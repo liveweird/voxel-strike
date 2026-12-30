@@ -471,6 +471,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Store natural tiles as compact heightfields. Support cold point and surface reads, regular worker prefetch, and promotion to edited material pages after destruction.
   - Complete decoded terrain, metadata and revisions match the baseline at 512 and 1,024 units for seeds 8 and 42. The 1,024-unit native traversal ended with 10.47 MiB of retained voxel buffers, down from 11.07 MiB. See the [deployment and traversal results](../docs/performance-results/2026-12-30-demand-terrain/README.md).
 
+- [x] **6.75 Armed UAZ-469 miniature refinement**
+  - Rebuild the open scout with four grounded wheels, matching fenders and a spare against the tailgate. Keep the driver at the wheel and turn the gunner with the pintle while preserving both weapon anchors.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check wheel symmetry, spare orientation, crew movement, muzzle alignment and independent wrecks. Desktop Chrome displayed the comparison and Chromium rendered the production GLB on seed 43. See the [model comparisons and provenance](../docs/assets.md#uaz-469-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
