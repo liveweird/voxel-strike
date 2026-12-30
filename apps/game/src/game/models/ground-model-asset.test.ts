@@ -7,6 +7,7 @@ import { expect, it } from 'vitest';
 import { GROUND_EQUIPMENT_PRESENTATION } from '../equipment-presentation';
 import { glbBytes } from '../sortie-model-test-helpers';
 import { loadGroundModelAsset } from './ground-model-asset';
+import type { GroundModel } from './ground-model-asset';
 
 it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
   'loads %s from the shipped GLB and clones its rigid geometry independently',
@@ -45,3 +46,104 @@ it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
     }
   },
 );
+
+it('keeps the shipped BTR-80 wheels grounded and its muzzle aligned through turret rotation', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const asset = await loadGroundModelAsset(scene, 'btr-80', await glbBytes('btr-80'));
+    try {
+      const model = asset.instantiate('btr');
+      expect(model.recolorableParts.filter(({ name }) => name.startsWith('scout-wheel-btr-'))).toHaveLength(
+        8,
+      );
+      const pairs = [1, 2, 3, 4].map((axle) => ({
+        left: part(model, `scout-wheel-btr--1-${axle}`),
+        right: part(model, `scout-wheel-btr-1-${axle}`),
+      }));
+      const rightBounds = pairs.map(({ left, right }) => {
+        const leftBounds = bounds(left);
+        const rightBounds = bounds(right);
+        expect(leftBounds.maximumWorld.x).toBeLessThan(0);
+        expect(leftBounds.minimumWorld.asArray()).toEqual([
+          expect.closeTo(-rightBounds.maximumWorld.x, 4),
+          expect.closeTo(0, 4),
+          expect.closeTo(rightBounds.minimumWorld.z, 4),
+        ]);
+        expect(leftBounds.maximumWorld.asArray()).toEqual([
+          expect.closeTo(-rightBounds.minimumWorld.x, 4),
+          expect.closeTo(rightBounds.maximumWorld.y, 4),
+          expect.closeTo(rightBounds.maximumWorld.z, 4),
+        ]);
+        expect(rightBounds.minimumWorld.y).toBeCloseTo(0, 4);
+        return rightBounds;
+      });
+      const gaps = rightBounds
+        .slice(1)
+        .map((front, index) => front.minimumWorld.z - rightBounds[index]!.maximumWorld.z);
+      expect(gaps[0]).toBeGreaterThan(0);
+      expect(gaps[2]).toBeGreaterThan(0);
+      expect(gaps[1]).toBeGreaterThan(Math.max(gaps[0]!, gaps[2]!));
+
+      const barrel = part(model, 'scout-barrel-btr');
+      const fixedParts = [
+        part(model, 'scout-hull-btr'),
+        ...pairs.flatMap(({ left, right }) => [left, right]),
+      ];
+      const fixedPoses = fixedParts.map((mesh) => mesh.computeWorldMatrix(true).clone());
+      const muzzleAtRest = muzzle(model).clone();
+      expect(muzzleAtRest.asArray()).toEqual([
+        expect.closeTo(0, 4),
+        expect.closeTo(1.13, 4),
+        expect.closeTo(1.05, 4),
+      ]);
+      expect(model.windupPosition?.asArray()).toEqual([
+        expect.closeTo(0, 4),
+        expect.closeTo(0.22, 4),
+        expect.closeTo(0.39, 4),
+      ]);
+      const barrelAtRest = bounds(barrel);
+      expect(barrelAtRest.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
+      expect(barrelAtRest.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
+      expect(barrelAtRest.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
+
+      const pivot = model.swivel.getAbsolutePosition().clone();
+      model.swivel.rotation.y = Math.PI / 2;
+      const aimedMuzzle = muzzle(model);
+      expect(aimedMuzzle.asArray()).toEqual([
+        expect.closeTo(pivot.x + muzzleAtRest.z - pivot.z, 4),
+        expect.closeTo(muzzleAtRest.y, 4),
+        expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
+      ]);
+      const aimedBarrel = bounds(barrel);
+      expect(aimedBarrel.maximumWorld.x).toBeCloseTo(aimedMuzzle.x, 4);
+      expect(aimedBarrel.centerWorld.y).toBeCloseTo(aimedMuzzle.y, 4);
+      expect(aimedBarrel.centerWorld.z).toBeCloseTo(aimedMuzzle.z, 4);
+      for (const [index, mesh] of fixedParts.entries()) {
+        expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
+      }
+    } finally {
+      asset.dispose();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+function part(model: GroundModel, name: string) {
+  const mesh = model.recolorableParts.find((mesh) => mesh.name === name);
+  if (!mesh) throw new Error(`The BTR-80 GLB mesh ${name} is missing.`);
+  return mesh;
+}
+
+function bounds(mesh: GroundModel['recolorableParts'][number]) {
+  mesh.computeWorldMatrix(true);
+  return mesh.getBoundingInfo().boundingBox;
+}
+
+function muzzle(model: GroundModel) {
+  model.weaponAnchor.computeWorldMatrix(true);
+  return model.weaponAnchor.getAbsolutePosition();
+}

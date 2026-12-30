@@ -4,21 +4,23 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
-type Section = [z: number, halfWidth: number, bottom: number, top: number];
+type Section = [z: number, halfWidth: number, bottom: number, top: number, shoulder?: number];
 
 /** Join chamfered sections from tail to nose. Flat faces keep the miniature readable at range. */
 export function airframe(name: string, scene: Scene, sections: Section[], bevel = 0.22): Mesh {
   const positions: number[] = [];
   const indices: number[] = [];
   const corners = 8;
-  for (const [z, width, bottom, top] of sections) {
+  for (const [z, width, bottom, top, shoulder] of sections) {
     const start = positions.length / 3;
     const inset = width * (1 - bevel);
     const rise = (top - bottom) * bevel * 0.5;
     positions.push(-inset, bottom, z, inset, bottom, z);
-    positions.push(width, bottom + rise, z, width, top - rise, z);
+    // A lower shoulder gives sloped armor above the wheel wells a wider bevel.
+    const sideTop = shoulder ?? top - rise;
+    positions.push(width, bottom + rise, z, width, sideTop, z);
     positions.push(inset, top, z, -inset, top, z);
-    positions.push(-width, top - rise, z, -width, bottom + rise, z);
+    positions.push(-width, sideTop, z, -width, bottom + rise, z);
     if (start === 0) continue;
     for (let i = 0; i < corners; i++) {
       const current = start + i;

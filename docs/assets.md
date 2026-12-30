@@ -51,6 +51,12 @@ The [crewed UAZ concept](gameplay/concept-art/uaz-469-armed.png) and leveled vie
 
 The [three-quarter comparison](gameplay/concept-art/uaz-469-before-after.png) and [rear view](gameplay/concept-art/uaz-469-rear.png) show the previous model on the left and the revised model on the right. The GLB grew from 73,492 bytes and 1,800 triangles to 400,728 bytes and 7,658 triangles. It uses 25 meshes and seven materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## BTR-80 miniature
+
+The [BTR-80 concept](gameplay/concept-art/btr-80.png) and leveled views of the supplied ComfyUI model `btr80.glb` guided the [BTR-80 factory](../apps/game/src/game/models/btr-80.ts). The supplied model combines the hull and turret in a single 699,860-triangle mesh. Its wheels vary in size and alignment. The [runtime GLB](../apps/game/src/assets/models/btr-80.glb) pairs eight equal wheels across four axles, with a wider gap for the two-part side doors. The hull slopes inward above the wheel arches and rises to a pointed bow. The turret turns independently and retains the original muzzle and windup positions.
+
+The [three-quarter comparison](gameplay/concept-art/btr-80-before-after.png) and [side view](gameplay/concept-art/btr-80-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 40,608 bytes and 580 triangles to 543,108 bytes and 8,728 triangles. It uses 24 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

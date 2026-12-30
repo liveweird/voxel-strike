@@ -27,13 +27,7 @@ const aircraftOptions = { removeNoopRootNodes: false };
 await exportModel('uaz-469', (scene) => {
   const scout = createScoutVehicle(
     scene,
-    {
-      ...groundPaint(scene),
-      glass: paint(scene, 'windscreen', Color3.FromHexString('#354f62')),
-      steel: paint(scene, 'steel', Color3.FromHexString('#565757')),
-      lamp: paint(scene, 'headlamp', Color3.FromHexString('#e5dfc7')),
-      amber: paint(scene, 'marker', Color3.FromHexString('#ed912d')),
-    },
+    { ...groundPaint(scene), ...scoutTrim(scene) },
     'uaz-469',
     'uaz-469',
   );
@@ -63,7 +57,7 @@ for (const variant of ['mi-24', 'mi-28', 'ka-50'] as const) {
 }
 
 await exportGroundModel('btr-80', (scene, materials) => {
-  const scout = createScoutVehicle(scene, materials, 'model', 'btr-80');
+  const scout = createScoutVehicle(scene, { ...materials, ...scoutTrim(scene) }, 'model', 'btr-80');
   const windup = new TransformNode('ground-windup', scene);
   windup.parent = scout.swivel;
   windup.position.copyFrom(scout.windupPosition);
@@ -127,6 +121,15 @@ async function exportGroundModel(
     },
     { removeNoopRootNodes: false },
   );
+}
+
+function scoutTrim(scene: Scene) {
+  return {
+    glass: paint(scene, 'windscreen', Color3.FromHexString('#354f62')),
+    steel: paint(scene, 'steel', Color3.FromHexString('#565757')),
+    lamp: paint(scene, 'headlamp', Color3.FromHexString('#e5dfc7')),
+    amber: paint(scene, 'marker', Color3.FromHexString('#ed912d')),
+  };
 }
 
 function groundPaint(scene: Scene) {

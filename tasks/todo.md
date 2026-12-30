@@ -475,6 +475,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the open scout with four grounded wheels, matching fenders and a spare against the tailgate. Keep the driver at the wheel and turn the gunner with the pintle while preserving both weapon anchors.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check wheel symmetry, spare orientation, crew movement, muzzle alignment and independent wrecks. Desktop Chrome displayed the comparison and Chromium rendered the production GLB on seed 43. See the [model comparisons and provenance](../docs/assets.md#uaz-469-miniature).
 
+- [x] **6.76 BTR-80 miniature refinement**
+  - Rebuild the scout with sloped armor and eight grounded wheels. Mirror the wheel arches and leave space for the troop doors between the inner axles. Preserve the turret pivot, muzzle and windup positions.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check wheel symmetry, ground contact, axle spacing and muzzle alignment as the turret turns. Desktop Chrome displayed the comparison. Chromium verified patrol movement, combat and wreck restoration in the production build on seed 42. See the [model comparisons and provenance](../docs/assets.md#btr-80-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

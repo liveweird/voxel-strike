@@ -1,38 +1,19 @@
-import type { Material } from '@babylonjs/core/Materials/material.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
-import type { Scene } from '@babylonjs/core/scene.js';
 
 import { airframe as loft, airframeDetails } from './airframe.js';
-import type { ScoutVehicleMaterials, ScoutVehicleModel } from './scout-vehicles.js';
+import type { ScoutBuild, ScoutWeapon } from './scout-vehicles.js';
 
 /** Measurements are in the scout's local frame, with the ground at Y = 0 and the grille facing +Z. */
-export function createUaz469(
-  scene: Scene,
-  materials: ScoutVehicleMaterials,
-  id: string,
-  root: TransformNode,
-  armoredParts: Mesh[],
-  opaqueShadowMeshes: readonly Mesh[],
-  part: <T extends Mesh>(mesh: T, parent?: TransformNode) => T,
-): ScoutVehicleModel {
+export function createUaz469({ scene, materials, id, root, assemble }: ScoutBuild): ScoutWeapon {
   const { olive, dark, sand, glass = dark, steel = dark, lamp = sand, amber = sand } = materials;
   const { box, round } = airframeDetails(scene);
   const swivel = new TransformNode(`scout-swivel-${id}`, scene);
   swivel.parent = root;
   swivel.position.set(0, 1.02, -0.34);
-
-  // Merge fittings in their parent's local frame before registering casters and wreck parts.
-  function assemble(name: string, finish: Material, pieces: Mesh[], parent = root): void {
-    const mesh = pieces.length === 1 ? pieces[0] : Mesh.MergeMeshes(pieces, true);
-    if (!mesh) throw new Error(`Could not assemble scout ${name}`);
-    mesh.name = `scout-${name}`;
-    mesh.material = finish;
-    part(mesh, parent);
-  }
 
   const body = [
     box(0.73, 0.125, 1.75, 0, 0.382, 0),
@@ -286,11 +267,8 @@ export function createUaz469(
   weaponAnchor.parent = swivel;
   weaponAnchor.position.set(0, bore, reach);
   return {
-    root,
     swivel,
     weaponAnchor,
-    armoredParts,
-    opaqueShadowMeshes,
     weaponHeight: swivel.position.y + bore,
     windupPosition: new Vector3(0, bore, 0.38),
   };
