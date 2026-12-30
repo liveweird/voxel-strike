@@ -1,10 +1,9 @@
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
-import { milDetails } from './mil-details.js';
+import { helicopterDetails } from './helicopter-details.js';
 
 /** The two armored stations sit on a narrow spine between the engine pods. */
 export function addHavocAirframe(
@@ -14,11 +13,10 @@ export function addHavocAirframe(
 ): void {
   const { scene, materials, solid, transparent } = context;
   const prefix = `${context.prefix}-mi28`;
-  const { box, round, batch, rotorTips } = milDetails(context, prefix);
-  const olive: Mesh[] = [];
-  const dark: Mesh[] = [];
-  const metal: Mesh[] = [];
-  const accents: Mesh[] = [];
+  const { box, round, batch, rotorTips, olive, dark, accents, metal, wingStores } = helicopterDetails(
+    context,
+    prefix,
+  );
 
   solid(
     airframe(
@@ -153,26 +151,7 @@ export function addHavocAirframe(
     olive.push(box(0.158, 0.159, 0.411, side * 1.478, 0.093, -0.128));
     accents.push(box(0.098, 0.063, 0.034, side * 1.478, 0.102, 0.086));
 
-    const podX = side * 0.971;
-    olive.push(box(0.158, 0.17, 0.313, podX, -0.014, -0.149));
-    const pod = solid(round(0.32, 0.827, podX, -0.233, -0.146), materials.rotor);
-    pod.name = `${prefix}-weapon-pod-${side}`;
-    olive.push(round(0.333, 0.047, podX, -0.233, 0.26), round(0.333, 0.043, podX, -0.233, -0.527));
-    dark.push(round(0.067, 0.022, podX, -0.233, 0.291));
-    for (let tube = 0; tube < 8; tube++) {
-      const angle = (Math.PI * tube) / 4;
-      dark.push(round(0.057, 0.022, podX + Math.cos(angle) * 0.103, -0.233 + Math.sin(angle) * 0.103, 0.291));
-    }
-    olive.push(box(0.204, 0.141, 0.297, side * 1.371, -0.035, -0.165));
-    // Each saddle wraps both rows of tubes and connects them to the pylon.
-    for (const z of [-0.268, -0.04]) metal.push(box(0.246, 0.218, 0.044, side * 1.374, -0.202, z));
-    for (const offset of [1.307, 1.44]) {
-      for (const y of [-0.156, -0.278]) {
-        dark.push(round(0.117, 0.82, side * offset, y, -0.115));
-        olive.push(round(0.119, 0.055, side * offset, y, 0.241));
-        accents.push(round(0.082, 0.047, side * offset, y, 0.304));
-      }
-    }
+    wingStores(side);
 
     const strut = round(0.091, 0.535, side * 0.431, -0.432, 0.484, 'y');
     strut.rotation.z = side * 0.716;

@@ -1,12 +1,11 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder.js';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
-import { milDetails } from './mil-details.js';
+import { helicopterDetails } from './helicopter-details.js';
 
 /** Rebuild the Hind around one centerline, with the tail rotor offset on its fin. */
 export function addHindAirframe(
@@ -16,10 +15,7 @@ export function addHindAirframe(
 ): void {
   const { scene, materials, solid, transparent } = context;
   const prefix = `${context.prefix}-mi24`;
-  const { box, round, batch, rotorTips } = milDetails(context, prefix);
-  const olive: Mesh[] = [];
-  const dark: Mesh[] = [];
-  const accents: Mesh[] = [];
+  const { box, round, batch, rotorTips, olive, dark, accents } = helicopterDetails(context, prefix);
 
   solid(
     airframe(

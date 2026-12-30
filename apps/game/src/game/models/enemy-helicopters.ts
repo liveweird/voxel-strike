@@ -8,6 +8,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { addBlackSharkAirframe } from './black-shark.js';
 import { addHavocAirframe } from './havoc.js';
 import { addHindAirframe } from './hind.js';
 import { createModelPartRegistry } from './model-parts.js';
@@ -144,7 +145,7 @@ export function createEnemyRotorAnimation(
 }
 
 function buildMi24(context: BuildContext): BuiltVariant {
-  const mainRotor = addMainRotor(context, 'mi24-main-rotor', context.body, 5, 2.05, 1.06, 0.06);
+  const mainRotor = addMainRotor(context, 'mi24-main-rotor', 5, 2.05, 1.06, 0.06);
   const tailRotor = addTailRotor(context, 'mi24-tail-rotor', 0.17, 0.61, -1.83, 0.39, 3);
   addHindAirframe(context, mainRotor, tailRotor);
   // Keep the muzzle at +1.90 while making room for the twin nose wheels aft of the turret.
@@ -153,7 +154,7 @@ function buildMi24(context: BuildContext): BuiltVariant {
 }
 
 function buildMi28(context: BuildContext): BuiltVariant {
-  const mainRotor = addMainRotor(context, 'mi28-main-rotor', context.body, 5, 2.05, 1.14, -0.035);
+  const mainRotor = addMainRotor(context, 'mi28-main-rotor', 5, 2.05, 1.14, -0.035);
   const tailRotor = addTailRotor(context, 'mi28-tail-rotor', 0.17, 0.64, -1.835, 0.39, 4);
   addHavocAirframe(context, mainRotor, tailRotor);
   const weaponPosition = addChinGun(context, 'mi28', -0.5, 1.16, 0.58);
@@ -161,164 +162,25 @@ function buildMi28(context: BuildContext): BuiltVariant {
 }
 
 function buildKa50(context: BuildContext): BuiltVariant {
-  const { scene, prefix, body, materials, solid, transparent } = context;
-  addFuselage(context, 'ka50', 0.68, 0.48, 1.2);
-  addCockpit(
-    transparent,
-    scene,
-    materials.glass,
-    `${prefix}-ka50-cockpit-single`,
-    0.86,
-    0.48,
-    0.74,
-    0.08,
-    1.02,
-  );
-  addTwinEngines(context, 'ka50', 0.57, 0.34, -0.42);
-  addStubWings(context, 'ka50', 1.32, -0.13, -0.14);
-  addTail(context, 'ka50', false);
-  for (const side of [-1, 1] as const) {
-    const fin = solid(
-      CreateBox(`${prefix}-ka50-tail-fin-${side}`, { width: 0.1, height: 0.62, depth: 0.4 }, scene),
-      materials.sand,
-    );
-    fin.position.set(side * 0.36, 0.38, -1.92);
-    fin.rotation.x = -0.18;
-  }
-  const cannon = solid(
-    CreateCylinder(`${prefix}-ka50-side-cannon`, { height: 0.86, diameter: 0.085, tessellation: 8 }, scene),
-    materials.dark,
-  );
-  cannon.position.set(0.54, -0.25, 0.52);
-  cannon.rotation.x = Math.PI / 2;
-  const lower = addMainRotor(context, 'ka50-main-rotor-lower', body, 3, 2, 1.0, -0.14);
-  const upper = addMainRotor(context, 'ka50-main-rotor-upper', body, 3, 2, 1.28, -0.14);
-  return { mainRotors: [lower, upper], tailRotor: null, weaponPosition: [0.54, -0.25, 0.95] };
-}
-
-function addFuselage(context: BuildContext, label: string, x: number, y: number, z: number): void {
-  const fuselage = context.solid(
-    CreateSphere(`${context.prefix}-${label}-fuselage`, { diameter: 2, segments: 8 }, context.scene),
-    context.materials.olive,
-  );
-  fuselage.scaling.set(x, y, z);
-  fuselage.convertToFlatShadedMesh();
-}
-
-function addCockpit(
-  transparent: BuildContext['transparent'],
-  scene: Scene,
-  material: StandardMaterial,
-  name: string,
-  length: number,
-  top: number,
-  bottom: number,
-  y: number,
-  z: number,
-): void {
-  const cockpit = transparent(
-    CreateCylinder(
-      name,
-      { height: length, diameterTop: top, diameterBottom: bottom, tessellation: 4 },
-      scene,
-    ),
-    material,
-  );
-  cockpit.position.set(0, y, z);
-  cockpit.rotation.x = Math.PI / 2 - 0.09;
-}
-
-function addTwinEngines(context: BuildContext, label: string, x: number, y: number, z: number): void {
-  for (const side of [-1, 1] as const) {
-    const engine = context.solid(
-      CreateCylinder(
-        `${context.prefix}-${label}-engine-${side}`,
-        { height: 1.12, diameterTop: 0.48, diameterBottom: 0.57, tessellation: 8 },
-        context.scene,
-      ),
-      context.materials.olive,
-    );
-    engine.position.set(side * x, y, z);
-    engine.rotation.x = Math.PI / 2;
-    const intake = context.solid(
-      CreateCylinder(
-        `${context.prefix}-${label}-intake-${side}`,
-        { height: 0.12, diameter: 0.42, tessellation: 8 },
-        context.scene,
-      ),
-      context.materials.dark,
-    );
-    intake.position.set(side * x, y, z + 0.59);
-    intake.rotation.x = Math.PI / 2;
-  }
-}
-
-function addStubWings(
-  context: BuildContext,
-  label: string,
-  span: number,
-  y: number,
-  z: number,
-  dihedral = 0.08,
-): void {
-  for (const side of [-1, 1] as const) {
-    const wing = context.solid(
-      CreateBox(
-        `${context.prefix}-${label}-stub-wing-${side}`,
-        { width: span, height: 0.11, depth: 0.52 },
-        context.scene,
-      ),
-      context.materials.olive,
-    );
-    wing.position.set(side * (0.3 + span / 2), y, z);
-    wing.rotation.z = side * -dihedral;
-    const pod = context.solid(
-      CreateCylinder(
-        `${context.prefix}-${label}-weapon-pod-${side}`,
-        { height: 0.96, diameter: 0.24, tessellation: 8 },
-        context.scene,
-      ),
-      context.materials.dark,
-    );
-    pod.position.set(side * (0.3 + span - 0.16), y - 0.18 - (Math.sin(dihedral) * span) / 2, z + 0.06);
-    pod.rotation.x = Math.PI / 2;
-  }
-}
-
-function addTail(context: BuildContext, label: string, conventional: boolean): void {
-  const boom = context.solid(
-    CreateCylinder(
-      `${context.prefix}-${label}-tail-boom`,
-      { height: 2, diameterTop: 0.46, diameterBottom: 0.19, tessellation: 6 },
-      context.scene,
-    ),
-    context.materials.olive,
-  );
-  boom.position.set(0, 0.04, -1.05);
-  boom.rotation.x = Math.PI / 2;
-  const fin = context.solid(
-    CreateBox(
-      `${context.prefix}-${label}-tail-fin`,
-      { width: conventional ? 0.13 : 0.2, height: conventional ? 0.86 : 0.7, depth: 0.4 },
-      context.scene,
-    ),
-    context.materials.sand,
-  );
-  fin.position.set(0, conventional ? 0.43 : 0.36, -1.94);
-  fin.rotation.x = -0.2;
+  const hub = context.materials.rotor;
+  const lower = addMainRotor(context, 'ka50-main-rotor-lower', 3, 2, 0.965, 0.055, hub);
+  const upper = addMainRotor(context, 'ka50-main-rotor-upper', 3, 2, 1.375, 0.055, hub, Math.PI / 3);
+  const weaponPosition = addBlackSharkAirframe(context, lower, upper);
+  return { mainRotors: [lower, upper], tailRotor: null, weaponPosition };
 }
 
 function addMainRotor(
   context: BuildContext,
   label: string,
-  parent: TransformNode,
   bladeCount: number,
   radius: number,
   y: number,
   z: number,
+  hubMaterial = context.materials.sand,
+  phase = 0,
 ): TransformNode {
   const rotor = new TransformNode(`${context.prefix}-${label}`, context.scene);
-  rotor.parent = parent;
+  rotor.parent = context.body;
   rotor.position.set(0, y, z);
   context.solid(
     CreateCylinder(
@@ -326,7 +188,7 @@ function addMainRotor(
       { height: 0.13, diameter: 0.34, tessellation: 8 },
       context.scene,
     ),
-    context.materials.sand,
+    hubMaterial,
     rotor,
   );
   const blur = context.effect(
@@ -336,7 +198,7 @@ function addMainRotor(
   );
   blur.rotation.x = Math.PI / 2;
   for (let index = 0; index < bladeCount; index += 1) {
-    const angle = (index * Math.PI * 2) / bladeCount;
+    const angle = phase + (index * Math.PI * 2) / bladeCount;
     const blade = context.solid(
       CreateBox(
         `${context.prefix}-${label}-blade-${index}`,
@@ -432,7 +294,7 @@ function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterV
     material.specularColor = Color3.FromHexString(specular);
     return material;
   };
-  const glass = create('glass', variant === 'ka-50' ? '#263a3c' : '#28465e', '#849796');
+  const glass = create('glass', '#28465e', '#849796');
   glass.alpha = 0.9;
   const rotorBlur = create('rotor-blur', '#767b70', '#000000');
   rotorBlur.alpha = 0.07;
@@ -441,10 +303,10 @@ function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterV
   return {
     olive: create(
       'olive',
-      { 'mi-24': '#67724a', 'mi-28': '#6b6d42', 'ka-50': '#505a40' }[variant],
+      { 'mi-24': '#67724a', 'mi-28': '#6b6d42', 'ka-50': '#636642' }[variant],
       '#252b1f',
     ),
-    sand: create('sand', variant === 'ka-50' ? '#9d8b63' : '#dea644', '#3b3527'),
+    sand: create('sand', '#dea644', '#3b3527'),
     dark: create('dark', '#282c29', '#4b514c'),
     glass,
     rotor: create('rotor', '#343831', '#11130f'),

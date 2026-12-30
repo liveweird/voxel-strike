@@ -174,19 +174,7 @@ it.each([
       const partBounds = (part: string) => meshBounds(scene, prefix + part);
 
       for (const part of ['engine', 'stub-wing', 'weapon-pod', 'landing-wheel']) {
-        const negative = partBounds(`${part}--1`);
-        const positive = partBounds(`${part}-1`);
-        expect(positive.centerWorld.x, part).toBeGreaterThan(0);
-        expect(negative.minimumWorld.asArray(), part).toEqual([
-          expect.closeTo(-positive.maximumWorld.x, 4),
-          expect.closeTo(positive.minimumWorld.y, 4),
-          expect.closeTo(positive.minimumWorld.z, 4),
-        ]);
-        expect(negative.maximumWorld.asArray(), part).toEqual([
-          expect.closeTo(-positive.minimumWorld.x, 4),
-          expect.closeTo(positive.maximumWorld.y, 4),
-          expect.closeTo(positive.maximumWorld.z, 4),
-        ]);
+        expectMirrorBounds(part, partBounds(`${part}--1`), partBounds(`${part}-1`));
       }
       expect(partBounds('tail-boom').centerWorld.x).toBeCloseTo(0, 4);
       if (variant === 'mi-24') {
@@ -222,6 +210,83 @@ it.each([
     }
   },
 );
+
+it('keeps the shipped Ka-50 airframe symmetric with two coaxial rotors and an aligned cannon', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const bytes = await readFile(new URL('../../assets/models/ka-50.glb', import.meta.url));
+    const asset = await loadEnemyHelicopterAsset(scene, 'ka-50', bytes);
+    const model = asset.instantiate('shark');
+    const prefix = 'enemy-shark-ka50-';
+    const partBounds = (part: string) => meshBounds(scene, prefix + part);
+
+    for (const part of ['engine', 'stub-wing', 'weapon-pod', 'landing-wheel', 'tail-fin']) {
+      expectMirrorBounds(part, partBounds(`${part}--1`), partBounds(`${part}-1`));
+    }
+    for (const part of ['tail-boom', 'cockpit-single']) {
+      expect(partBounds(part).centerWorld.x, part).toBeCloseTo(0, 4);
+    }
+    const muzzle = absolute(model.weaponAnchor);
+    expectVector(muzzle, new Vector3(0.54, -0.25, 0.95));
+    const cannon = partBounds('side-cannon');
+    expectVector(muzzle, new Vector3(cannon.centerWorld.x, cannon.centerWorld.y, cannon.maximumWorld.z));
+
+    expect(model.mainRotors).toHaveLength(2);
+    const [lower, upper] = model.mainRotors;
+    if (!lower || !upper) throw new Error('The Ka-50 rotor pivots are missing.');
+    const lowerPosition = absolute(lower);
+    const upperPosition = absolute(upper);
+    expect(lowerPosition.y).toBeLessThan(upperPosition.y);
+    expect(lowerPosition.x).toBeCloseTo(0, 5);
+    expect(upperPosition.x).toBeCloseTo(lowerPosition.x, 5);
+    expect(upperPosition.z).toBeCloseTo(lowerPosition.z, 5);
+    const lowerTips = partBounds('main-rotor-lower-tips');
+    expect(lowerTips.minimumWorld.y).toBeGreaterThan(partBounds('tail-fin').maximumWorld.y);
+    expect(lowerTips.minimumWorld.y).toBeGreaterThan(partBounds('markings').maximumWorld.y);
+    expect(lowerTips.maximumWorld.y).toBeLessThan(partBounds('main-rotor-upper-tips').minimumWorld.y);
+    expect(model.tailRotor).toBeNull();
+
+    const meshes = model.root.getChildMeshes();
+    expect(meshes.some((mesh) => mesh.name.startsWith(`${prefix}tail-rotor`))).toBe(false);
+    for (const [layer, pivot] of [
+      ['lower', lower],
+      ['upper', upper],
+    ] as const) {
+      const rotor = `${prefix}main-rotor-${layer}`;
+      const blades = meshes.filter((mesh) => mesh.name.startsWith(`${rotor}-blade-`));
+      expect(blades.map((blade) => blade.name).sort()).toEqual(
+        [0, 1, 2].map((index) => `${rotor}-blade-${index}`),
+      );
+      expect(
+        blades.every((blade) => blade.isDescendantOf(pivot)),
+        layer,
+      ).toBe(true);
+      expect(scene.getMeshByName(`${rotor}-tips`)?.isDescendantOf(pivot), layer).toBe(true);
+    }
+
+    model.dispose();
+    asset.dispose();
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+function expectMirrorBounds(part: string, negative: BoundingBox, positive: BoundingBox): void {
+  expect(positive.centerWorld.x, part).toBeGreaterThan(0);
+  expect(negative.minimumWorld.asArray(), part).toEqual([
+    expect.closeTo(-positive.maximumWorld.x, 4),
+    expect.closeTo(positive.minimumWorld.y, 4),
+    expect.closeTo(positive.minimumWorld.z, 4),
+  ]);
+  expect(negative.maximumWorld.asArray(), part).toEqual([
+    expect.closeTo(-positive.minimumWorld.x, 4),
+    expect.closeTo(positive.maximumWorld.y, 4),
+    expect.closeTo(positive.maximumWorld.z, 4),
+  ]);
+}
 
 function meshBounds(scene: Scene, name: string): BoundingBox {
   const mesh = scene.getMeshByName(name);

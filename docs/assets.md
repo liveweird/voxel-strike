@@ -39,6 +39,12 @@ The [Mi-28A concept](gameplay/concept-art/mi-28-havoc.png) and leveled views of 
 
 The [three-quarter comparison](gameplay/concept-art/mi-28-before-after.png) and [front view](gameplay/concept-art/mi-28-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. Including rotor effects, the GLB grew from 143,088 bytes and 1,792 triangles to 351,844 bytes and 6,648 triangles. It uses 40 meshes and six materials. Export requires only the repository sources.
 
+## Black Shark miniature
+
+The [Ka-50 concept](gameplay/concept-art/ka-50-black-shark.png) and leveled views of the supplied ComfyUI model `ka50blackshark.glb` guided the [Black Shark airframe](../apps/game/src/game/models/black-shark.ts). The supplied 699,808-triangle mesh joins both rotors to the body and has a bent tail, staggered wing stores and extra undercarriage beneath the boom. The rebuilt miniature aligns the cockpit, mast and tail on one centerline and mirrors the engines, wings, stores, main gear and stabilizer tips. Two three-bladed rotors turn in opposite directions on separate pivots along the same shaft. The Ka-50 has no tail rotor. The side cannon retains its gameplay muzzle position.
+
+The [three-quarter comparison](gameplay/concept-art/ka-50-before-after.png) and [front view](gameplay/concept-art/ka-50-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. Including rotor effects, the GLB grew from 89,436 bytes and 940 triangles to 335,296 bytes and 6,028 triangles. It uses 38 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

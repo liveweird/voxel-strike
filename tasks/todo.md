@@ -463,6 +463,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Reuse convoy water-row indexes, bridge river spans and river road proximity. Preserve published terrain, convoy routes, and generated metadata.
   - Complete seed 8 material-page and metadata signatures matched at both fixture sizes. Native Chrome deployment improved from 3.95 to 2.09 s at 512 units and from 12.21 to 5.15 s at 1,024 units. [Before and after](../docs/performance-results/2026-12-30-terrain-scale/README.md#indexed-water-planning).
 
+- [x] **6.73 Ka-50 Black Shark miniature refinement**
+  - Rebuild the single-seat cockpit, centered boom and paired engines, wings, stores and main gear from the supplied model’s proportions. Keep the two rotors independently animated and preserve the side cannon’s muzzle position.
+  - Two exports matched byte for byte. GLB tests check symmetry, rotor spacing, tail clearance and the cannon position. Desktop Chrome displayed the comparison and production Chromium verified pointer targeting, gamepad lock and the crash on seed 8. See the [model comparisons and provenance](../docs/assets.md#black-shark-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release
