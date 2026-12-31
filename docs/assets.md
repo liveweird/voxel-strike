@@ -89,9 +89,15 @@ The [three-quarter comparison](gameplay/concept-art/2k22-tunguska-m-before-after
 
 ## Igla infantryman
 
-The [Igla concept](gameplay/concept-art/igla.png) and projections of the supplied ComfyUI model `igla.glb` guided the [Igla factory](../apps/game/src/game/models/igla.ts). The supplied mesh combines the figure and launcher in 699,766 triangles. The [runtime GLB](../apps/game/src/assets/models/igla.glb) keeps the staggered stance and two-handed grip, levels both soles and places the straight tube on the soldier’s left shoulder to preserve the game’s original muzzle position. The whole figure turns to aim. The skin, gloves and webbing keep their colors as the uniform changes with the biome.
+The [Igla concept](gameplay/concept-art/igla.png) and projections of the supplied ComfyUI model `igla.glb` guided the [infantry figure](../apps/game/src/game/models/infantry-figure.ts) and [launcher factory](../apps/game/src/game/models/shoulder-fired-soldier.ts). The supplied mesh combines the figure and launcher in 699,766 triangles. The [runtime GLB](../apps/game/src/assets/models/igla.glb) keeps the staggered stance and two-handed grip, levels both soles and places the straight tube on the soldier’s left shoulder to preserve the game’s original muzzle position. The whole figure turns to aim. The skin, gloves and webbing keep their colors as the uniform changes with the biome.
 
 The [three-quarter comparison](gameplay/concept-art/igla-before-after.png) and [launcher profile](gameplay/concept-art/igla-profile.png) show the previous model on the left and the revised model on the right. The GLB grew from 42,428 bytes and 1,056 triangles to 305,204 bytes and 10,142 triangles. It uses 19 meshes and seven materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
+## Strela infantryman
+
+The supplied ComfyUI model `strela.glb` combines the soldier and launcher in one 699,854-triangle mesh. Its side profile and the [Strela concept](gameplay/concept-art/strela.png) guided the proportions of the khaki tube, open sights and flared bell. The [launcher factory](../apps/game/src/game/models/shoulder-fired-soldier.ts) aligns the tube and bell on a single axis. The [shared infantry figure](../apps/game/src/game/models/infantry-figure.ts) brings both hands closer to the shoulder for the shorter launcher and plants both boots flat. The launcher sits on the left shoulder to keep the original muzzle position as the figure turns. The uniform changes with the biome while the skin and launcher retain their colors.
+
+The [three-quarter comparison](gameplay/concept-art/strela-before-after.png) and [launcher profile](gameplay/concept-art/strela-profile.png) show the previous model on the left and the revised model on the right. The [runtime GLB](../apps/game/src/assets/models/strela.glb) grew from 42,496 bytes and 1,056 triangles to 313,200 bytes and 10,406 triangles. It uses 20 meshes and six materials. The export needs only repository sources and includes none of the downloaded geometry or textures.
 
 ## Editing models in Blender
 

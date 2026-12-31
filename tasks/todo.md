@@ -512,6 +512,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the figure from the concept and supplied GLB reference. Ground both boots and straighten the launcher while keeping the original muzzle and whole-body aiming.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check the stance, launcher alignment, rotation and skin color across biomes. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified targeting and disabling the infantryman in the production build on seed 0 with generator 1.11.0 and rules 1.6.0. See the [model comparisons and provenance](../docs/assets.md#igla-infantryman).
 
+- [x] **6.85 Strela infantryman refinement**
+  - Rebuild the figure from the concept and supplied GLB reference. Fit both hands to the shorter launcher, align its flared rear bell and preserve the original muzzle and whole-body aiming.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check both soles, the bell taper, muzzle alignment through rotation and biome paint. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified targeting and disabling the Strela infantryman in the production build on seed 1 with generator 1.11.0 and rules 1.6.0. See the [model comparisons and provenance](../docs/assets.md#strela-infantryman).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

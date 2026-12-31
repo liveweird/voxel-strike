@@ -1,13 +1,12 @@
 import type { Material } from '@babylonjs/core/Materials/material.js';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
 import { airframeDetails } from './airframe';
-import type { ShoulderFiredSoldierMaterials } from './shoulder-fired-soldier';
+import type { ShoulderFiredSoldierMaterials, ShoulderFiredSoldierVariant } from './shoulder-fired-soldier';
 
 type Point = [x: number, y: number, z: number];
 type Ring = [height: number, halfWidth: number, halfDepth: number, x?: number, z?: number];
@@ -75,30 +74,23 @@ function figureParts(scene: Scene) {
   return { ...airframeDetails(scene), oval, link };
 }
 
-type Group = (label: string, material: Material, pieces: Mesh[], suffix?: string) => void;
+export type FigureGroup = (label: string, material: Material, pieces: Mesh[], suffix?: string) => void;
 
-export function buildIgla(
+export function addInfantryFigure(
   scene: Scene,
   materials: ShoulderFiredSoldierMaterials,
-  id: string,
-  part: (mesh: Mesh) => Mesh,
-): Vector3 {
-  const group: Group = (label, material, pieces, suffix = '') => {
-    const mesh = pieces.length === 1 ? pieces[0] : Mesh.MergeMeshes(pieces, true);
-    if (!mesh) throw new Error(`Could not assemble Igla ${label}`);
-    mesh.name = `missile-soldier-${label}-${id}${suffix}`;
-    part(mesh).material = material;
-  };
+  group: FigureGroup,
+  variant: ShoulderFiredSoldierVariant,
+): void {
   addUniform(scene, materials, group);
-  addHead(scene, materials, group);
-  addArms(scene, materials, group);
-  return addLauncher(scene, materials, group);
+  addHead(scene, materials, group, variant);
+  addArms(scene, materials, group, variant);
 }
 
 function addUniform(
   scene: Scene,
   { olive, dark, webbing = dark, steel = dark }: ShoulderFiredSoldierMaterials,
-  group: Group,
+  group: FigureGroup,
 ): void {
   const { box, link } = figureParts(scene);
   const body = [
@@ -224,7 +216,8 @@ function addUniform(
 function addHead(
   scene: Scene,
   { olive, sand, dark, skin = sand, webbing = dark }: ShoulderFiredSoldierMaterials,
-  group: Group,
+  group: FigureGroup,
+  variant: ShoulderFiredSoldierVariant,
 ): void {
   const { oval, link } = figureParts(scene);
   const face = [
@@ -259,6 +252,11 @@ function addHead(
     const brow = oval(0.045, 0.009, 0.014, side * 0.037, 1.153, 0.101);
     brow.rotation.z = side * 0.15;
     features.push(brow);
+    if (variant === 'strela') {
+      const moustache = oval(0.048, 0.016, 0.018, side * 0.018, 1.103, 0.108);
+      moustache.rotation.z = -side * 0.24;
+      features.push(moustache);
+    }
     strap.push(
       link([side * 0.092, 1.164, 0.036], [side * 0.08, 1.093, 0.04], 0.009),
       link([side * 0.08, 1.093, 0.04], [side * 0.036, 1.059, 0.077], 0.01),
@@ -291,15 +289,23 @@ function addHead(
 function addArms(
   scene: Scene,
   { olive, dark, webbing = dark }: ShoulderFiredSoldierMaterials,
-  group: Group,
+  group: FigureGroup,
+  variant: ShoulderFiredSoldierVariant,
 ): void {
   const { oval, link } = figureParts(scene);
   const sleeves: Mesh[] = [],
     gloves: Mesh[] = [],
     cuffs: Mesh[] = [];
+  // Match each wrist and glove to the grip and forward rest of its launcher.
+  const grip = variant === 'strela' ? 0.199 : 0.257;
+  const restOffset = variant === 'strela' ? -0.033 : 0;
   const poses: { shoulder: Point; elbow: Point; wrist: Point }[] = [
-    { shoulder: [0.165, 0.984, -0.085], elbow: [0.294, 0.763, 0.116], wrist: [0.211, 0.907, 0.244] },
-    { shoulder: [-0.155, 0.95, 0.092], elbow: [-0.123, 0.765, 0.286], wrist: [0.092, 0.924, 0.424] },
+    { shoulder: [0.165, 0.984, -0.085], elbow: [0.294, 0.763, 0.116], wrist: [0.211, 0.907, grip - 0.013] },
+    {
+      shoulder: [-0.155, 0.95, 0.092],
+      elbow: [-0.123, 0.765, 0.286],
+      wrist: [0.092, 0.924, 0.424 + restOffset],
+    },
   ];
   for (const { shoulder, elbow, wrist } of poses) {
     const cuff = Vector3.Lerp(new Vector3(...elbow), new Vector3(...wrist), 0.86);
@@ -312,51 +318,29 @@ function addArms(
     );
     cuffs.push(link(seam, wrist, 0.058, 0.05));
   }
-  gloves.push(oval(0.104, 0.104, 0.1, 0.187, 0.944, 0.257), oval(0.137, 0.069, 0.101, 0.161, 0.944, 0.42));
+  if (variant === 'strela') {
+    const { box } = airframeDetails(scene);
+    const pocket = box(0.032, 0.109, 0.094, -0.211, 0.877, 0.168);
+    const flap = box(0.039, 0.037, 0.099, -0.218, 0.903, 0.141);
+    pocket.rotation.x = flap.rotation.x = -0.81;
+    pocket.rotation.z = flap.rotation.z = 0.13;
+    sleeves.push(pocket, flap);
+  }
+  gloves.push(
+    oval(0.104, 0.104, 0.1, 0.187, 0.944, grip),
+    oval(0.137, 0.069, 0.101, 0.161, 0.944, 0.42 + restOffset),
+  );
   for (let i = 0; i < 4; i++) {
     gloves.push(
-      oval(0.071, 0.021, 0.036, 0.171, 0.915 + i * 0.02, 0.292),
-      oval(0.033, 0.06, 0.02, 0.219, 0.965, 0.388 + i * 0.022),
+      oval(0.071, 0.021, 0.036, 0.171, 0.915 + i * 0.02, grip + 0.035),
+      oval(0.033, 0.06, 0.02, 0.219, 0.965, 0.388 + restOffset + i * 0.022),
     );
   }
   gloves.push(
-    oval(0.035, 0.036, 0.077, 0.219, 0.971, 0.26),
-    link([0.122, 0.95, 0.398], [0.139, 0.995, 0.43], 0.018),
+    oval(0.035, 0.036, 0.077, 0.219, 0.971, grip + 0.003),
+    link([0.122, 0.95, 0.398 + restOffset], [0.139, 0.995, 0.43 + restOffset], 0.018),
   );
   group('sleeves', olive, sleeves);
   group('cuffs', webbing, cuffs);
   group('gloves', dark, gloves);
-}
-
-function addLauncher(
-  scene: Scene,
-  { olive, dark, steel = dark, glass = dark, tube = dark }: ShoulderFiredSoldierMaterials,
-  group: Group,
-): Vector3 {
-  const { box, round } = airframeDetails(scene);
-  const tip = new Vector3(0.18, 1.1, 0.62);
-  const { x, y, z } = tip;
-  group('launcher', tube, [round(0.091, 1.089, x, y, 0.0225)]);
-  const rim = CreateTorus('rim', { diameter: 0.129, thickness: 0.016, tessellation: 16 }, scene);
-  rim.position.set(x, y, z - 0.008);
-  rim.rotation.x = Math.PI / 2;
-  group('igla-front', olive, [rim, round(0.145, 0.036, x, y, z - 0.026), round(0.123, 0.078, x, y, 0.544)]);
-  group('igla-sight', dark, [
-    box(0.046, 0.036, 0.052, x, 1.157, 0.217),
-    box(0.074, 0.057, 0.106, x, 1.194, 0.216),
-  ]);
-  group('sight-glass', glass, [box(0.052, 0.036, 0.011, x, 1.194, 0.27)]);
-  const bands = [round(0.116, 0.032, x, y, -0.519), round(0.11, 0.022, x, y, 0.489)];
-  for (const at of [-0.451, -0.238, 0.142, 0.451]) bands.push(round(0.103, 0.026, x, y, at));
-  group('collars', steel, bands);
-  group('fittings', olive, [
-    box(0.062, 0.066, 0.209, x, 1.04, 0.302),
-    box(0.061, 0.155, 0.069, x, 0.961, 0.254),
-    box(0.052, 0.081, 0.064, x, 1.027, 0.417),
-    round(0.078, 0.173, x, 0.999, 0.416),
-    round(0.069, 0.025, x, 0.999, 0.51),
-    round(0.105, 0.108, x, y, 0.342),
-  ]);
-  group('end-caps', dark, [round(0.115, 0.006, x, y, z - 0.009), round(0.091, 0.009, x, y, -0.536)]);
-  return tip;
 }

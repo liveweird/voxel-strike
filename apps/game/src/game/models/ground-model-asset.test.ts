@@ -1,5 +1,7 @@
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import type { GroundEquipmentId } from '@voxel-strike/generation';
 import { expect, it } from 'vitest';
@@ -46,63 +48,97 @@ it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
   },
 );
 
-it('turns the whole shipped Igla figure with grounded boots and an aligned muzzle', async () => {
-  const engine = new NullEngine();
-  const scene = new Scene(engine);
-  scene.useRightHandedSystem = true;
-  try {
-    const asset = await loadGroundModelAsset(scene, 'igla', await glbBytes('igla'));
+it.each([
+  { variant: 'igla', muzzleReach: 0.62 },
+  { variant: 'strela', muzzleReach: 0.51 },
+] as const)(
+  'turns the whole shipped $variant figure with grounded boots and an aligned muzzle',
+  async ({ variant, muzzleReach }) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
     try {
-      const model = asset.instantiate('igla');
-      expect(model.swivel).toBe(model.root);
-      const left = part(model, 'missile-soldier-boot-igla--1');
-      const right = part(model, 'missile-soldier-boot-igla-1');
-      expect(bounds(left).minimumWorld.y).toBeCloseTo(0, 4);
-      expect(bounds(right).minimumWorld.y).toBeCloseTo(0, 4);
-      expect(bounds(left).maximumWorld.x).toBeLessThan(bounds(right).minimumWorld.x);
+      const asset = await loadGroundModelAsset(scene, variant, await glbBytes(variant));
+      try {
+        const model = asset.instantiate(variant);
+        expect(model.swivel).toBe(model.root);
+        const left = part(model, `missile-soldier-boot-${variant}--1`);
+        const right = part(model, `missile-soldier-boot-${variant}-1`);
+        expect(bounds(left).minimumWorld.y).toBeCloseTo(0, 4);
+        expect(bounds(right).minimumWorld.y).toBeCloseTo(0, 4);
+        expect(bounds(left).maximumWorld.x).toBeLessThan(bounds(right).minimumWorld.x);
 
-      const muzzleAtRest = muzzle(model).clone();
-      expect(muzzleAtRest.asArray()).toEqual([
-        expect.closeTo(0.18, 4),
-        expect.closeTo(1.1, 4),
-        expect.closeTo(0.62, 4),
-      ]);
-      const launcher = part(model, 'missile-soldier-launcher-igla');
-      const frontCap = part(model, 'missile-soldier-igla-front-igla');
-      for (const mesh of [launcher, frontCap]) {
-        const box = bounds(mesh);
-        expect(box.centerWorld.x, mesh.name).toBeCloseTo(muzzleAtRest.x, 4);
-        expect(box.centerWorld.y, mesh.name).toBeCloseTo(muzzleAtRest.y, 4);
-        if (mesh === frontCap) expect(box.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
-        else expect(box.maximumWorld.z).toBeGreaterThan(bounds(frontCap).minimumWorld.z);
-      }
-
-      const centersAtRest = model.opaqueShadowMeshes.map((mesh) => bounds(mesh).centerWorld.clone());
-      model.swivel.rotation.y = Math.PI / 2;
-      for (const [index, mesh] of model.opaqueShadowMeshes.entries()) {
-        expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
-        const atRest = centersAtRest[index]!;
-        expect(bounds(mesh).centerWorld.asArray(), mesh.name).toEqual([
-          expect.closeTo(atRest.z, 4),
-          expect.closeTo(atRest.y, 4),
-          expect.closeTo(-atRest.x, 4),
+        const muzzleAtRest = muzzle(model).clone();
+        expect(muzzleAtRest.asArray()).toEqual([
+          expect.closeTo(0.18, 4),
+          expect.closeTo(1.1, 4),
+          expect.closeTo(muzzleReach, 4),
         ]);
-      }
-      const aimedMuzzle = muzzle(model);
-      for (const mesh of [launcher, frontCap]) {
-        const box = bounds(mesh);
-        if (mesh === frontCap) expect(box.maximumWorld.x).toBeCloseTo(aimedMuzzle.x, 4);
-        expect(box.centerWorld.y, mesh.name).toBeCloseTo(aimedMuzzle.y, 4);
-        expect(box.centerWorld.z, mesh.name).toBeCloseTo(aimedMuzzle.z, 4);
+        const launcher = part(model, `missile-soldier-launcher-${variant}`);
+        const frontCap = part(model, `missile-soldier-${variant}-front-${variant}`);
+        for (const mesh of [launcher, frontCap]) {
+          const box = bounds(mesh);
+          expect(box.centerWorld.x, mesh.name).toBeCloseTo(muzzleAtRest.x, 4);
+          expect(box.centerWorld.y, mesh.name).toBeCloseTo(muzzleAtRest.y, 4);
+          if (mesh === frontCap) expect(box.maximumWorld.z).toBeCloseTo(muzzleAtRest.z, 4);
+          else expect(box.maximumWorld.z).toBeGreaterThan(bounds(frontCap).minimumWorld.z);
+        }
+
+        if (variant === 'strela') {
+          const rearBell = part(model, 'missile-soldier-strela-rear-strela');
+          const bellBounds = bounds(rearBell);
+          expect(bellBounds.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
+          expect(bellBounds.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
+          expect(bellBounds.minimumWorld.z).toBeLessThan(bounds(launcher).minimumWorld.z);
+
+          const positions = rearBell.getVerticesData(VertexBuffer.PositionKind) ?? [];
+          const world = rearBell.getWorldMatrix();
+          let frontRadius = 0;
+          let rearRadius = 0;
+          for (let index = 0; index < positions.length; index += 3) {
+            const vertex = Vector3.TransformCoordinates(
+              new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!),
+              world,
+            );
+            const radius = Math.hypot(vertex.x - muzzleAtRest.x, vertex.y - muzzleAtRest.y);
+            if (Math.abs(vertex.z - bellBounds.maximumWorld.z) < 0.0001) {
+              frontRadius = Math.max(frontRadius, radius);
+            }
+            if (Math.abs(vertex.z - bellBounds.minimumWorld.z) < 0.0001) {
+              rearRadius = Math.max(rearRadius, radius);
+            }
+          }
+          expect(frontRadius).toBeGreaterThan(0);
+          expect(rearRadius).toBeGreaterThan(frontRadius);
+        }
+
+        const centersAtRest = model.opaqueShadowMeshes.map((mesh) => bounds(mesh).centerWorld.clone());
+        model.swivel.rotation.y = Math.PI / 2;
+        for (const [index, mesh] of model.opaqueShadowMeshes.entries()) {
+          expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
+          const atRest = centersAtRest[index]!;
+          expect(bounds(mesh).centerWorld.asArray(), mesh.name).toEqual([
+            expect.closeTo(atRest.z, 4),
+            expect.closeTo(atRest.y, 4),
+            expect.closeTo(-atRest.x, 4),
+          ]);
+        }
+        const aimedMuzzle = muzzle(model);
+        for (const mesh of [launcher, frontCap]) {
+          const box = bounds(mesh);
+          if (mesh === frontCap) expect(box.maximumWorld.x).toBeCloseTo(aimedMuzzle.x, 4);
+          expect(box.centerWorld.y, mesh.name).toBeCloseTo(aimedMuzzle.y, 4);
+          expect(box.centerWorld.z, mesh.name).toBeCloseTo(aimedMuzzle.z, 4);
+        }
+      } finally {
+        asset.dispose();
       }
     } finally {
-      asset.dispose();
+      scene.dispose();
+      engine.dispose();
     }
-  } finally {
-    scene.dispose();
-    engine.dispose();
-  }
-});
+  },
+);
 
 it('keeps the shipped BTR-80 wheels grounded and its muzzle aligned through turret rotation', async () => {
   const engine = new NullEngine();

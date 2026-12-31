@@ -8,6 +8,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 - The Tunguska-M now has two matched banks of four missile tubes, twin guns on each side of the tracking dome, a curved search radar and six road wheels per track.
 - The Igla infantryman now holds a straight, banded launcher with both hands. The helmet, face, webbing, cargo pockets and boots are visible up close in Model Viewer.
+- The Strela infantryman now stands on both boots and holds a shorter khaki launcher with two open sights and a flared rear bell. A moustache and sleeve pocket distinguish him from the Igla soldier up close.
 
 ## [1.5.0] - 2026-12-31
 
