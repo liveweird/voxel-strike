@@ -563,6 +563,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Recursive subdivision confirmed coverage of all 10,660 GLB triangles. Tests cover yaw, clear shots between the boots and under the launcher, distinct launcher ends, firing after skipped frames and restored aim.
   - All 386 version checks and the combined checks passed. Chromium confirmed a clear cannon cue and disabled the Igla on desert seed 0 and the Strela on seed 1 using pointer aim from hover.
 
+- [x] **6.97 Model Viewer hit volumes**
+  - Add an optional [Hit volumes overlay](../README.md#model-viewer) using the same neutral geometry as current sorties. Keep the camera steady when toggling and remember the setting across model changes. Explain the mortar team's mission-specific sphere separately.
+  - The combined checks passed. The geometry test counted 148 boxes, checked the raised Scud-B missile and verified that switching models releases the line meshes and materials. Chromium confirmed all 18 overlays fit the default, front, side and top views at 100% zoom.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

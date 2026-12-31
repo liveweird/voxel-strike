@@ -14,6 +14,8 @@ const status = document.querySelector<HTMLParagraphElement>('#viewer-status')!;
 const error = document.querySelector<HTMLParagraphElement>('#viewer-error')!;
 const retry = document.querySelector<HTMLButtonElement>('#viewer-retry')!;
 const paints = document.querySelector<HTMLFieldSetElement>('#viewer-paint')!;
+const hitVolumes = document.querySelector<HTMLInputElement>('#viewer-hit-volumes')!;
+const hitNote = document.querySelector<HTMLElement>('#viewer-hit-note')!;
 const camera = document.querySelector<HTMLFieldSetElement>('#viewer-camera')!;
 const zoom = document.querySelector<HTMLInputElement>('#viewer-zoom')!;
 const zoomValue = document.querySelector<HTMLOutputElement>('#viewer-zoom-value')!;
@@ -64,6 +66,8 @@ async function selectModel(model: (typeof VIEWER_MODELS)[number]): Promise<void>
   selected = model;
   picker.value = model.id;
   heading.textContent = model.name;
+  hitNote.hidden = model.id !== 'mortar-team';
+  hitVolumes.closest('label')!.hidden = !hitNote.hidden;
   for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === model.id));
   canvas.inert = true;
   camera.disabled = true;
@@ -75,6 +79,7 @@ async function selectModel(model: (typeof VIEWER_MODELS)[number]): Promise<void>
 
   try {
     if (!(await viewer.selectModel(model.id)) || currentRequest !== request) return;
+    viewer.setHitVolumes(hitVolumes.checked);
     canvas.inert = false;
     camera.disabled = false;
     feedback.hidden = true;
@@ -114,6 +119,7 @@ camera.addEventListener('click', (event) => {
   const view = event.target.dataset.view as ViewerView | undefined;
   if (view) viewer.setView(view);
 });
+hitVolumes.addEventListener('change', () => viewer.setHitVolumes(hitVolumes.checked));
 zoom.addEventListener('input', () => viewer.setZoom(zoom.valueAsNumber));
 retry.addEventListener('click', () => {
   heading.focus();
@@ -126,4 +132,5 @@ window.addEventListener('pagehide', (event) => {
 search.disabled = false;
 picker.disabled = false;
 paints.disabled = false;
+hitVolumes.disabled = false;
 void selectModel(defaultModel);

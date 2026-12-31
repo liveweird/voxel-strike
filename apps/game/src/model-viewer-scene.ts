@@ -10,6 +10,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Scene } from '@babylonjs/core/scene.js';
 
 import type { ModelPaint } from './game/models/model-paint';
+import { createHitVolumeOverlay, hitVolumeCorners } from './model-viewer-hit-volumes';
 import { loadViewerAsset, type ViewerAsset, type ViewerModelId } from './model-viewer-models';
 
 export { VIEWER_MODELS, type ViewerModelId } from './model-viewer-models';
@@ -30,12 +31,15 @@ const VIEW_ANGLES: Readonly<Record<ViewerView, readonly [alpha: number, beta: nu
 interface ModelViewer {
   selectModel(id: ViewerModelId): Promise<boolean>;
   setPaint(paint: ModelPaint): void;
+  setHitVolumes(visible: boolean): void;
   setView(view: ViewerView): void;
   setZoom(percent: number): void;
   dispose(): void;
 }
 
 interface DisplayedModel {
+  hitBoxes: readonly Vector3[][];
+  overlay?: TransformNode;
   asset: ViewerAsset;
   root: TransformNode;
   corners: readonly Vector3[];
@@ -183,10 +187,13 @@ export function createModelViewer(
           .getChildMeshes()
           .filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0);
         const { target, corners } = measureModel(meshes);
+        // Fit both layers up front so toggling the lines never shifts the camera.
+        const hitBoxes = hitVolumeCorners(id);
+        for (const point of hitBoxes.flat()) corners.push(point.subtract(target));
         asset.applyPaint(paint);
 
         disposeModel(active);
-        active = { asset, root, corners };
+        active = { asset, root, corners, hitBoxes };
         camera.setTarget(target);
         setView('reset');
         return true;
@@ -200,6 +207,11 @@ export function createModelViewer(
     setPaint(selection) {
       paint = selection;
       active?.asset.applyPaint(paint);
+    },
+    setHitVolumes(visible) {
+      if (!active) return;
+      if (visible) active.overlay ??= createHitVolumeOverlay(active.root, active.hitBoxes);
+      active.overlay?.setEnabled(visible);
     },
     setView,
     setZoom,

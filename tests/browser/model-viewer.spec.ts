@@ -28,7 +28,9 @@ test('opens the viewer while the sortie is preparing and inspects a model', asyn
   await expect(page.getByRole('heading', { name: 'AH-64D Longbow', exact: true })).toBeVisible();
   const canvas = page.locator('#viewer-canvas');
   const zoom = page.getByRole('slider', { name: 'Zoom' });
+  const hitVolumes = page.getByRole('checkbox', { name: 'Hit volumes', exact: true });
   await expect(zoom).toBeEnabled({ timeout: 45_000 });
+  await expect(hitVolumes).not.toBeChecked();
   await expect(zoom).toHaveValue('100');
   await canvas.press('Equal');
   await expect(zoom).toHaveValue('115');
@@ -53,11 +55,25 @@ test('opens the viewer while the sortie is preparing and inspects a model', asyn
   await page.getByRole('button', { name: 'Top', exact: true }).click();
   await expect.poll(async () => (await canvas.screenshot()).equals(front)).toBe(false);
 
+  const withoutHitVolumes = await canvas.screenshot();
+  await hitVolumes.press('Space');
+  await expect(hitVolumes).toBeChecked();
+  await expect.poll(async () => (await canvas.screenshot()).equals(withoutHitVolumes)).toBe(false);
+
   const original = await canvas.screenshot();
   await page.getByRole('radio', { name: 'Arctic' }).check();
   await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(false);
   await page.getByRole('radio', { name: 'Original' }).check();
   await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(true);
+
+  await page.getByRole('button', { name: 'Front', exact: true }).click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(false);
+  await page.getByRole('button', { name: 'Top', exact: true }).click();
+  await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(true);
+  await expect(hitVolumes).toBeChecked();
+  await hitVolumes.uncheck();
+  await expect.poll(async () => (await canvas.screenshot()).equals(withoutHitVolumes)).toBe(true);
+
   await expect(page.getByRole('link', { name: 'Back to sorties' })).toHaveAttribute('href', '/');
   expect(errors).toEqual([]);
 });
@@ -85,13 +101,28 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
   expect(requests).toEqual([expect.stringMatching(/\/assets\/apache-[^/]+\.glb$/)]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
-  await page.getByRole('combobox', { name: 'Model roster', exact: true }).selectOption('zsu-23-4');
+  const hitVolumes = page.getByRole('checkbox', { name: 'Hit volumes', exact: true });
+  await hitVolumes.check();
+  const roster = page.getByRole('combobox', { name: 'Model roster', exact: true });
+  await roster.selectOption('mortar-team');
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled();
+  await expect(hitVolumes).toBeHidden();
+  await expect(page.getByText('Hit volume varies by mission')).toBeVisible();
+  await roster.selectOption('zsu-23-4');
   await expect(page.getByRole('alert')).toHaveText('Could not load ZSU-23-4 Shilka.');
+  await expect(hitVolumes).toBeChecked();
   await page.getByRole('radio', { name: 'Desert' }).check();
   await page.getByRole('button', { name: 'Retry model' }).click();
   await expect(page.getByRole('heading', { name: 'ZSU-23-4 Shilka', exact: true })).toBeVisible();
   await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled({ timeout: 45_000 });
   await expect(page.getByRole('radio', { name: 'Desert' })).toBeChecked();
+  await expect(hitVolumes).toBeChecked();
+  const canvas = page.locator('#viewer-canvas');
+  const withHitVolumes = await canvas.screenshot();
+  await hitVolumes.uncheck();
+  await expect.poll(async () => (await canvas.screenshot()).equals(withHitVolumes)).toBe(false);
+  await hitVolumes.check();
+  await expect.poll(async () => (await canvas.screenshot()).equals(withHitVolumes)).toBe(true);
   expect(requests.filter((request) => request.includes('/zsu-23-4-'))).toHaveLength(2);
   for (const width of [320, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 812 });

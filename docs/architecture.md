@@ -21,7 +21,7 @@ This document maps the current implementation. The accepted decisions and detail
 
 All HTML entries load the small shared `apps/game/src/startup.ts` bootstrap, which checks graphics availability and dynamically imports the page-specific runtime. Failed initialization opens a modal recovery action while the game surface is inert. The browser composes the generation, simulation, voxel and contract packages. Generation builds definitions with simulation, voxel and contract types. Simulation uses voxel-coordinate and contract primitives; voxels depend on contracts. Babylon, Havok, DOM, Web Audio and browser persistence stay in `apps/game`.
 
-The Model Viewer loads the selected aircraft or ground asset through the same GLB loaders as sorties. Each GLB template owns its named opaque paint slots. The viewer previews those palettes under fixed lighting, and the game applies the generated mission’s biome when it installs a sortie. Loading assets for the next sortie can run while the current mission’s paint is still active. Camera framing in the viewer uses the selected model's visible geometry.
+The Model Viewer loads the selected aircraft or ground asset through the same GLB loaders as sorties. Each GLB template owns its named opaque paint slots. The viewer previews those palettes under fixed lighting, and the game applies the generated mission’s biome when it installs a sortie. Loading assets for the next sortie can run while the current mission’s paint is still active. The viewer fits the camera to the visible model and the corners of its current weapon hit boxes in the neutral pose. Enabling **Hit volumes** draws the edges using those same corners, keeping the camera steady for comparisons.
 
 ```mermaid
 flowchart TD

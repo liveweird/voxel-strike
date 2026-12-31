@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- Turn on **Hit volumes** in Model Viewer to inspect the weapon hit boxes on all 18 original miniatures. The overlay stays on as you switch models, paints and camera angles.
+
 ### Changed
 
 - The Tunguska-M now has two matched banks of four missile tubes, twin guns on each side of the tracking dome, a curved search radar and six road wheels per track.

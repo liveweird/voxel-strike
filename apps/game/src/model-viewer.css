@@ -3,6 +3,7 @@
   --viewer-ink: #f4eddd;
   --viewer-muted: #c1beac;
   --viewer-amber: #ebbd67;
+  --viewer-hit: #69f2db;
   --viewer-background: #1a1d17;
   --viewer-panel: #22261d;
   --viewer-control: #2a2e24;
@@ -70,6 +71,7 @@ body {
 }
 
 .viewer-back,
+.viewer-hit-toggle,
 .model-viewer button {
   box-sizing: border-box;
   min-block-size: 2.75rem;
@@ -84,7 +86,8 @@ body {
   cursor: pointer;
 }
 
-.viewer-back {
+.viewer-back,
+.viewer-hit-toggle {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -133,6 +136,37 @@ body {
 .viewer-inspection-header,
 .viewer-roster-header {
   padding: 0.9rem 1rem;
+}
+
+.viewer-inspection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#viewer-hit-note {
+  color: var(--viewer-muted);
+  font-size: 0.875rem;
+}
+
+.viewer-hit-toggle {
+  gap: 0.5rem;
+}
+
+.viewer-hit-toggle input {
+  margin: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--viewer-hit);
+  cursor: pointer;
+}
+
+.viewer-hit-toggle:hover,
+.viewer-hit-toggle:has(:checked) {
+  border-color: var(--viewer-hit);
+  color: var(--viewer-hit);
 }
 
 .viewer-inspection-header h2 {
