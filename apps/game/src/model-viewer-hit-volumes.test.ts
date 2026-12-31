@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import { createHitVolumeOverlay, hitVolumeCorners } from './model-viewer-hit-volumes';
 import { VIEWER_MODELS } from './model-viewer-models';
 
-it('draws the 148 compound boxes in the neutral pose and releases both passes with each model', () => {
+it('draws the 164 compound boxes in the neutral pose and releases both passes with each model', () => {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
@@ -15,28 +15,24 @@ it('draws the 148 compound boxes in the neutral pose and releases both passes wi
     for (const { id } of VIEWER_MODELS) {
       const root = new TransformNode(id, scene);
       const overlay = createHitVolumeOverlay(root, hitVolumeCorners(id));
-      if (id === 'mortar-team') {
-        expect(overlay).toBeUndefined();
-      } else {
-        const passes = overlay!.getChildMeshes();
-        expect(passes).toHaveLength(2);
-        const [visible, hidden] = passes;
-        expect(visible.getTotalIndices()).toBe(hidden.getTotalIndices());
-        expect(visible.getTotalIndices()).toBeGreaterThan(0);
-        boxes += visible.getTotalIndices() / (12 * 2);
-        if (id === 'scud-b') {
-          // The missile rises toward the nose. A level or reversed box misses this corner.
-          const positions = visible.getVerticesData('position')!;
-          expect(Array.from(positions).some((y, i) => i % 3 === 1 && y > 3 && positions[i + 1] > 1.5)).toBe(
-            true,
-          );
-        }
+      const passes = overlay.getChildMeshes();
+      expect(passes).toHaveLength(2);
+      const [visible, hidden] = passes;
+      expect(visible.getTotalIndices()).toBe(hidden.getTotalIndices());
+      expect(visible.getTotalIndices()).toBeGreaterThan(0);
+      boxes += visible.getTotalIndices() / (12 * 2);
+      if (id === 'scud-b') {
+        // The missile rises toward the nose. A level or reversed box misses this corner.
+        const positions = visible.getVerticesData('position')!;
+        expect(Array.from(positions).some((y, i) => i % 3 === 1 && y > 3 && positions[i + 1] > 1.5)).toBe(
+          true,
+        );
       }
       root.dispose();
       expect(scene.meshes).toHaveLength(0);
       expect(scene.materials).toHaveLength(0);
     }
-    expect(boxes).toBe(148);
+    expect(boxes).toBe(164);
   } finally {
     scene.dispose();
     engine.dispose();

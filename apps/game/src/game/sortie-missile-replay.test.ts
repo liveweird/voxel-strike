@@ -13,6 +13,7 @@ import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } 
 import {
   COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
   COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+  COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
   MODEL_HIT_SORTIE_RULES_VERSION,
   currentSortieDescriptor,
   resolveSortieRules,
@@ -234,7 +235,10 @@ describe('seeded missile replays', () => {
     { seed: 0, equipment: 'igla', radius: 0.68 },
     { seed: 1, equipment: 'strela', radius: 0.61 },
   ])('restores versioned hit detection for $equipment', ({ seed, equipment, radius }) => {
-    const descriptor = currentSortieDescriptor(seed);
+    const descriptor = {
+      ...currentSortieDescriptor(seed),
+      rulesVersion: COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
+    } as const;
     const compound = createSortieRuntimeFromDescriptor(descriptor);
     const sphere = createSortieRuntimeFromDescriptor({
       ...descriptor,
@@ -282,6 +286,85 @@ describe('seeded missile replays', () => {
   });
 
   it.each([
+    { seed: 42, generator: '1.20.0', id: 'turret-south', radius: 0.55 },
+    { seed: 3, generator: '1.72.0', id: 'field-sector-defender-mortar', radius: 0.65 },
+  ] as const)(
+    'restores versioned hit detection for $id',
+    ({ seed, generator, id, radius }) => {
+      const descriptor = currentSortieDescriptor(seed, 'relaxed', generator);
+      const compound = createSortieRuntimeFromDescriptor(descriptor);
+      const sphere = createSortieRuntimeFromDescriptor({
+        ...descriptor,
+        rulesVersion: COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
+      });
+      const mortar = compound.generated.combat.threats!.find((threat) => threat.id === id)!;
+      const { weaponHitBoxes, aimsAtRoot, ...placement } = mortar;
+      expect(compound.generated.equipment?.[id]).toBe('mortar-team');
+      expect(aimsAtRoot).toBe(true);
+      expect(weaponHitBoxes?.height).toBe(radius);
+      expect(weaponHitBoxes?.boxes).toHaveLength(16);
+      expect(sphere.generated.combat.threats).toContainEqual(placement);
+      expect(compound.generated.landmarks).toEqual(sphere.generated.landmarks);
+
+      for (const runtime of [compound, sphere]) {
+        step(runtime, IDLE);
+        const save = runtime.getSave(SAVE_TIME);
+        assertContract('SortieSave', save);
+        const restored = restoreSortie(save);
+        expect(restored.descriptor).toEqual(runtime.descriptor);
+        expect(restored.snapshot).toEqual(runtime.snapshot);
+        assertContract('SortieSnapshot', restored.snapshot);
+        const target = restored.snapshot.combat.threats.find((threat) => threat.id === id)!;
+        expect(target.radius).toBe(radius);
+        expect(target.position).toEqual(placement.position);
+        expect(target.weaponHitBoxes?.boxes).toEqual(
+          runtime === compound ? weaponHitBoxes?.boxes : undefined,
+        );
+        const trace = (point: WorldVector3) =>
+          findWeaponImpact(
+            { traceTerrain: () => undefined },
+            { ...point, x: point.x - 0.02 },
+            { ...point, x: point.x + 0.02 },
+            [target],
+          );
+        expect(trace(weaponAimPoint(target))).toMatchObject({ kind: 'threat', threatId: id });
+        const overhead = trace({ ...target.position, y: target.position.y + radius * 0.9 });
+        if (runtime === compound) expect(overhead).toBeUndefined();
+        else expect(overhead).toMatchObject({ kind: 'threat', threatId: id });
+        expect(step(restored, IDLE)).toEqual(step(runtime, IDLE));
+      }
+
+      if (generator === '1.20.0') {
+        let target = compound.snapshot.combat.threats.find((threat) => threat.id === id)!;
+        while (
+          !target.aimingAt &&
+          compound.snapshot.status === 'active' &&
+          compound.snapshot.combat.tick < 1_200
+        ) {
+          step(compound, {
+            ...IDLE,
+            flight: { ...IDLE.flight, move: moveToward(compound, target.position) },
+          });
+          target = compound.snapshot.combat.threats.find((threat) => threat.id === id)!;
+        }
+        expect(target.aimingAt).not.toBeNull();
+        const aim = target.aimingAt!;
+        const yaw = Math.atan2(aim.x - target.position.x, aim.z - target.position.z);
+        expect(target.weaponHitBoxes?.yaw).toBeCloseTo(yaw);
+        expect(weaponAimPoint(target)).toEqual({
+          x: expect.closeTo(target.position.x + Math.sin(yaw) * 0.22, 6),
+          y: expect.closeTo(target.position.y - radius + 0.48, 6),
+          z: expect.closeTo(target.position.z + Math.cos(yaw) * 0.22, 6),
+        });
+        const restored = restoreSortie(compound.getSave(SAVE_TIME));
+        expect(restored.snapshot).toEqual(compound.snapshot);
+        expect(step(restored, IDLE)).toEqual(step(compound, IDLE));
+      }
+    },
+    120_000,
+  );
+
+  it.each([
     ['1.34.0', 'rockets'],
     ['1.35.0', 'airToGroundMissiles'],
     ['1.36.0', 'airToGroundMissiles'],
@@ -289,6 +372,7 @@ describe('seeded missile replays', () => {
     ['1.38.0', 'airToGroundMissiles'],
     ['1.39.0', 'airToGroundMissiles'],
     ['1.40.0', 'airToGroundMissiles'],
+    ['1.41.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {

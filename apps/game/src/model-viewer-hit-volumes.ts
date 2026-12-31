@@ -6,7 +6,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { VehicleHitBox } from '@voxel-strike/contracts';
 
 import { helicopterHitBoxes } from './game/helicopter-hit-boxes';
-import { infantryHitBoxes } from './game/infantry-hit-boxes';
+import { infantryHitBoxes, mortarHitBoxes } from './game/infantry-hit-boxes';
 import { vehicleHitBoxes } from './game/vehicle-hit-boxes';
 import type { ViewerModelId } from './model-viewer-models';
 
@@ -22,7 +22,7 @@ function viewerBoxes(id: ViewerModelId): readonly VehicleHitBox[] {
     case 'strela':
       return infantryHitBoxes(id, 0).boxes;
     case 'mortar-team':
-      return [];
+      return mortarHitBoxes(0).boxes;
     default:
       return vehicleHitBoxes(id, 0).boxes;
   }
@@ -57,12 +57,8 @@ function boxEdges(corners: readonly Vector3[]): Vector3[][] {
   return lines;
 }
 
-export function createHitVolumeOverlay(
-  root: TransformNode,
-  boxes: readonly Vector3[][],
-): TransformNode | undefined {
+export function createHitVolumeOverlay(root: TransformNode, boxes: readonly Vector3[][]): TransformNode {
   const lines = boxes.flatMap(boxEdges);
-  if (!lines.length) return undefined;
   const scene = root.getScene();
   const overlay = new TransformNode('hit-volumes', scene);
   overlay.parent = root;

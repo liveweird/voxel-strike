@@ -124,17 +124,18 @@ test('distinguishes and disables infantry and armored defenses through the norma
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-for (const [seed, equipment, name] of [
-  [0, 'igla', 'Igla infantry'],
-  [1, 'strela', 'Strela infantry'],
+for (const [seed, equipment, name, rules] of [
+  [0, 'igla', 'Igla infantry', '1.40.0'],
+  [1, 'strela', 'Strela infantry', '1.40.0'],
+  [42, 'mortar-team', 'Mortar team', '1.41.0'],
 ] as const) {
   test(`targets and disables ${name} with compound hits`, async ({ page }, testInfo) => {
     test.setTimeout(150_000);
     const errors = collectBrowserErrors(page);
     await page.clock.install();
-    await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=1.20.0&rules=1.40.0`);
+    await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=1.20.0&rules=${rules}`);
     await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.40.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', rules);
     const marker = page.locator('.target-indicator[data-threat-id="turret-south"]');
     await expectGroundIdentity(marker, equipment, name, 36);
     await pauseFlightClock(page);

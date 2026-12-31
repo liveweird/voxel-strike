@@ -106,8 +106,13 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
   const roster = page.getByRole('combobox', { name: 'Model roster', exact: true });
   await roster.selectOption('mortar-team');
   await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled();
-  await expect(hitVolumes).toBeHidden();
-  await expect(page.getByText('Hit volume varies by mission')).toBeVisible();
+  await expect(hitVolumes).toBeChecked();
+  const canvas = page.locator('#viewer-canvas');
+  const mortarOverlay = await canvas.screenshot();
+  await hitVolumes.uncheck();
+  await expect.poll(async () => (await canvas.screenshot()).equals(mortarOverlay)).toBe(false);
+  await hitVolumes.check();
+  await expect.poll(async () => (await canvas.screenshot()).equals(mortarOverlay)).toBe(true);
   await roster.selectOption('zsu-23-4');
   await expect(page.getByRole('alert')).toHaveText('Could not load ZSU-23-4 Shilka.');
   await expect(hitVolumes).toBeChecked();
@@ -117,7 +122,6 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
   await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled({ timeout: 45_000 });
   await expect(page.getByRole('radio', { name: 'Desert' })).toBeChecked();
   await expect(hitVolumes).toBeChecked();
-  const canvas = page.locator('#viewer-canvas');
   const withHitVolumes = await canvas.screenshot();
   await hitVolumes.uncheck();
   await expect.poll(async () => (await canvas.screenshot()).equals(withHitVolumes)).toBe(false);

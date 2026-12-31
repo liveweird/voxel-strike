@@ -567,6 +567,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Add an optional [Hit volumes overlay](../README.md#model-viewer) using the same neutral geometry as current sorties. Keep the camera steady when toggling and remember the setting across model changes. Explain the mortar team's mission-specific sphere separately.
   - The combined checks passed. The geometry test counted 148 boxes, checked the raised Scud-B missile and verified that switching models releases the line meshes and materials. Chromium confirmed all 18 overlays fit the default, front, side and top views at 100% zoom.
 
+- [x] **6.98 Mortar team hit volumes**
+  - Fit [16 boxes](../docs/gameplay/combat.md#mortar-team-hit-boxes) to both crew members and the mortar in rules 1.41.0. Enable the Model Viewer overlay for the full roster of 19 models and retain earlier replay geometry.
+  - All 920 GLB triangles were covered. Tests verified both placement heights, clear shots through gaps, rotation and save restoration. All 399 version checks passed. Chromium verified all four camera presets across the roster and targeted and disabled the mortar team on compact desert seed 42. The original tube alignment is tracked in [VS-047](../BACKLOG.md).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

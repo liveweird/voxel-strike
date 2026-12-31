@@ -6,7 +6,7 @@ import { intersectVehicle, weaponAimPoint } from '@voxel-strike/simulation';
 import { expect, it } from 'vitest';
 
 import { helicopterHitBoxes } from './helicopter-hit-boxes.js';
-import { infantryHitBoxes } from './infantry-hit-boxes.js';
+import { infantryHitBoxes, mortarHitBoxes } from './infantry-hit-boxes.js';
 import type { GroundHitVolumes } from './model-hit-volumes.js';
 import { loadApacheAsset } from './models/apache-asset.js';
 import { loadEnemyHelicopterAsset } from './models/enemy-helicopter-asset.js';
@@ -114,6 +114,38 @@ it.each(['igla', 'strela'] as const)(
     }
   },
 );
+
+it.each([0.55, 0.65])('fits the rotating mortar crew and tube at placement height %s', async (height) => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  try {
+    const { root } = (await loadTestGroundModel(scene, 'mortar-team')).instantiate('fit');
+    root.position.set(6, 3, 10);
+    const center = { x: 6, y: 3 + height, z: 10 };
+    const pose = mortarHitBoxes(height);
+    for (const yaw of [0, Math.PI / 2, -2.35, Math.PI]) {
+      root.rotation.y = pose.yaw = yaw;
+      const matrix = root.computeWorldMatrix(true);
+      const world = (x: number, y: number, z: number) =>
+        Vector3.TransformCoordinates(new Vector3(x, y, z), matrix);
+      const through = (x: number, y: number) =>
+        intersectVehicle(world(x, y, -1), world(x, y, 1), center, pose);
+      for (const p of vertices(root)) expect(intersectVehicle(p, p, center, pose)).toBeDefined();
+      for (const side of [-1, 1]) {
+        expect(through(side * 0.48, 0.77)).toBeDefined();
+        expect(through(side * 0.57, 0.12)).toBeDefined();
+        expect(through(side * 0.48, 0.12)).toBeUndefined();
+        expect(through(side * 0.22, 0.62)).toBeUndefined();
+      }
+      expect(through(0.13, 0.12)).toBeUndefined();
+      expect(through(0, 0.88)).toBeDefined();
+      expect(through(0.22, 0.04)).toBeDefined();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
 
 const vehicles = (Object.keys(centerHeights) as (keyof GroundHitVolumes)[]).filter(
   (id) => id !== 'igla' && id !== 'strela',

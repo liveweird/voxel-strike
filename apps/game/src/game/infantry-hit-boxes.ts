@@ -2,6 +2,37 @@ import type { VehicleHitBoxes } from '@voxel-strike/contracts';
 import type { ShoulderFiredSoldierVariant } from './models/shoulder-fired-soldier.js';
 import { box } from './vehicle-hit-boxes.js';
 
+// The sloping bipod legs narrow toward the tube. Split them into
+// three height bands so a shot can pass through the opening below the joint.
+function mortarSide(side: -1 | 1) {
+  return [
+    box([side * 0.32, 0.095, 0.05], [0.105, 0.096, 0.03]),
+    box([side * 0.2, 0.28, 0.05], [0.11, 0.1, 0.03]),
+    box([side * 0.08, 0.47, 0.05], [0.105, 0.095, 0.03]),
+    box([side * 0.48, 0.77, -0.19], [0.112, 0.112, 0.112]),
+    box([side * 0.48, 0.46, -0.22], [0.165, 0.202, 0.142]),
+    box([side * 0.39, 0.14, -0.22], [0.081, 0.13, 0.047]),
+    box([side * 0.57, 0.14, -0.22], [0.081, 0.13, 0.047]),
+  ] as const;
+}
+
+// Both placements share the same ground-relative GLB. Aim at the tube first.
+export function mortarHitBoxes(height: number): VehicleHitBoxes {
+  return {
+    height,
+    yaw: 0,
+    pitch: 0,
+    swivelYaw: 0,
+    pivot: { x: 0, y: 0, z: 0 },
+    boxes: [
+      box([0, 0.48, 0.22], [0.062, 0.478, 0.062], false, -0.5),
+      box([0, 0.04, 0.05], [0.292, 0.032, 0.278]),
+      ...mortarSide(-1),
+      ...mortarSide(1),
+    ],
+  };
+}
+
 // Neutral GLB coordinates measured from the ground between the boots.
 // The torso is the aim point. Both hands and the tube turn with the soldier.
 export function infantryHitBoxes(id: ShoulderFiredSoldierVariant, height: number): VehicleHitBoxes {

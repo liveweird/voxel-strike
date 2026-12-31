@@ -50,6 +50,7 @@ This is the persistent register of deferred decisions, ideas and work. The [mile
 | VS-044 | Completed | Photo and area reconnaissance | Expanded Desert Fine can assign a photograph or three area observations. Stable, unobstructed aim earns progress, and saves restore unfinished captures. [Evidence](docs/performance-results/2026-12-27-v062-reconnaissance/README.md). |
 | VS-045 | Completed | Timed defense and enemy waves | Expanded Desert Fine can assign a 30-second hold of Allied Relay Cedar against three two-raider waves. Verified expiry precedence, exact mid-wave replay and bounded actor and frame work. [Evidence](docs/performance-results/2026-12-27-v063-defense/README.md). |
 | VS-046 | Completed | Expand the Blender model workflow | All 26 standalone model assets load as GLB, including the complete aircraft and ground equipment rosters, legacy actors and mission props. The scene loads the selected sortie's assets and retains templates across restarts. [Asset workflow](docs/assets.md#editing-models-in-blender). |
+| VS-047 | Parked | Align the mortar tube, baseplate and muzzle | The original GLB's tube leans away from its muzzle marker and sits clear of the baseplate. Rules 1.41.0 fit the visible mesh. Revisit during the next mortar art pass, checking the weapon anchor and hit geometry against the revised GLB and retaining historical replay behavior. |
 
 ## Next active work
 

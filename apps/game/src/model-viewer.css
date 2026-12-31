@@ -146,11 +146,6 @@ body {
   gap: 0.5rem;
 }
 
-#viewer-hit-note {
-  color: var(--viewer-muted);
-  font-size: 0.875rem;
-}
-
 .viewer-hit-toggle {
   gap: 0.5rem;
 }
