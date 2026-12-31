@@ -57,7 +57,7 @@ describe('strategic ground-equipment miniatures', () => {
     },
   );
 
-  it.each(['9k33-osa', '9k37-buk'] as const)(
+  it.each(['9k33-osa', '9k37-buk', 's-300ps'] as const)(
     'mirrors the entire %s upper assembly and clears the deck throughout a turn',
     (variant) => {
       const { engine, scene, materials } = createFixture();
@@ -95,13 +95,14 @@ describe('strategic ground-equipment miniatures', () => {
         expect(unmatched).toHaveLength(0);
         // Yaw preserves height and distance from the pivot, even between quarter turns.
         expect(radius + Math.hypot(pivot.x, pivot.z)).toBeLessThan(1.75);
-        const deck = model.root.getChildMeshes().filter((mesh) => !mesh.isDescendantOf(model.swivel));
-        const top = Math.max(
-          ...deck.map((mesh) => {
-            mesh.computeWorldMatrix(true);
-            return mesh.getBoundingInfo().boundingBox.maximumWorld.y;
-          }),
-        );
+        // The S-300PS cab and shelter rise above the rack base, forward of its swept circle.
+        const deck = model.root.getChildMeshes().filter((mesh) => {
+          if (mesh.isDescendantOf(model.swivel)) return false;
+          mesh.computeWorldMatrix(true);
+          const box = mesh.getBoundingInfo().boundingBox;
+          return box.minimumWorld.z <= pivot.z + radius && box.maximumWorld.z >= pivot.z - radius;
+        });
+        const top = Math.max(...deck.map((mesh) => mesh.getBoundingInfo().boundingBox.maximumWorld.y));
         for (const mesh of upper) {
           expect(mesh.getBoundingInfo().boundingBox.minimumWorld.y, mesh.name).toBeGreaterThanOrEqual(
             top - 1e-6,

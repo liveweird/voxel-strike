@@ -9,6 +9,7 @@ import { buildBuk } from './buk.js';
 import type { BuildContext, GroundEquipmentMaterials, GroundEquipmentModel } from './ground-equipment.js';
 import { createModelPartRegistry } from './model-parts.js';
 import { buildOsa } from './osa.js';
+import { buildS300 } from './s-300ps.js';
 
 export type StrategicEquipmentVariant = '9k33-osa' | '9k37-buk' | 's-300ps' | 'scud-b' | 'bm-21-grad';
 
@@ -65,46 +66,6 @@ export function createStrategicEquipment(
       root.dispose(false);
     },
   };
-}
-
-function buildS300(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  addWheeledBase(context, 3.2, 4);
-  addTruckCab(context, 'heavy-cab', 1.08);
-  swivel.position.set(0, 0, -0.36);
-  const rack = part(
-    CreateBox(`${prefix}-launcher-bed`, { width: 1.25, height: 0.18, depth: 1.5 }, scene),
-    materials.dark,
-    swivel,
-  );
-  rack.position.y = 0.76;
-  const anchors: TransformNode[] = [];
-  for (const x of [-0.42, 0.42]) {
-    for (const z of [-0.3, 0.3]) {
-      const canister = part(
-        CreateCylinder(
-          `${prefix}-launch-canister-${x}-${z}`,
-          { height: 1.65, diameter: 0.32, tessellation: 10 },
-          scene,
-        ),
-        materials.olive,
-        swivel,
-      );
-      canister.position.set(x, 1.66, z);
-      const cap = part(
-        CreateCylinder(
-          `${prefix}-canister-cap-${x}-${z}`,
-          { height: 0.08, diameter: 0.34, tessellation: 10 },
-          scene,
-        ),
-        materials.sand,
-        swivel,
-      );
-      cap.position.set(x, 2.525, z);
-      anchors.push(anchor(context, `canister-tip-${x}-${z}`, x, 2.565, z));
-    }
-  }
-  return anchors;
 }
 
 function buildScud(context: BuildContext): readonly TransformNode[] {

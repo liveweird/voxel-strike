@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 
 import { panelLoft as loft, airframeDetails } from './airframe.js';
 import type { BuildContext } from './ground-equipment.js';
+import { addOffroadWheels } from './offroad-wheels.js';
 import { trackedAssembly, type Assembly } from './tracked-parts.js';
 
 const axles = [-0.9, -0.08, 0.74] as const;
@@ -15,7 +16,7 @@ const sides = [-1, 1] as const;
 export function buildOsa(context: BuildContext): readonly TransformNode[] {
   const assemble = trackedAssembly(context);
   addHull(context, assemble);
-  addWheels(context, assemble);
+  addOffroadWheels(context, assemble, axles);
   context.swivel.position.set(0, 1.12, -0.45);
   addRadars(context, assemble);
   return [addLaunchers(context, assemble)];
@@ -182,58 +183,6 @@ function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
   assemble('towing-eyes', steel, trim);
   assemble('headlights', lamp, lamps);
   assemble('markers', amber, markers);
-}
-
-function addWheels({ scene, materials }: BuildContext, assemble: Assembly): void {
-  const { box, round } = airframeDetails(scene);
-  const hubs: Mesh[] = [],
-    fittings: Mesh[] = [];
-  const radius = 0.28125;
-  for (const [index, z] of axles.entries()) {
-    fittings.push(round(0.116, 1.02, 0, radius, z, 'x'));
-    for (const side of sides) {
-      const x = side * 0.536;
-      const tire = [round(0.539, 0.22, x, radius, z, 'x')];
-      for (let i = 0; i < 16; i++) {
-        const angle = (i * Math.PI) / 8;
-        // Avoid a tiny tilt from sin(pi) on the tread touching the ground.
-        const radial = i === 8 ? new Quaternion(1, 0, 0, 0) : Quaternion.RotationAxis(Vector3.Right(), angle);
-        for (const edge of sides) {
-          const block = box(
-            0.116,
-            0.03125,
-            0.065,
-            x + edge * 0.055,
-            radius + 0.265625 * Math.cos(angle),
-            z + 0.265625 * Math.sin(angle),
-          );
-          block.rotationQuaternion = radial.multiply(Quaternion.RotationAxis(Vector3.Up(), edge * 0.32));
-          tire.push(block);
-        }
-      }
-      assemble(`wheel-${side}-${index + 1}`, materials.dark, tire);
-      hubs.push(
-        round(0.318, 0.038, side * 0.647, radius, z, 'x'),
-        round(0.112, 0.045, side * 0.681, radius, z, 'x'),
-      );
-      fittings.push(round(0.257, 0.023, side * 0.663, radius, z, 'x'));
-      for (let j = 0; j < 8; j++) {
-        const angle = (j * Math.PI) / 4;
-        hubs.push(
-          box(
-            0.023,
-            0.024,
-            0.024,
-            side * 0.683,
-            radius + 0.101 * Math.cos(angle),
-            z + 0.101 * Math.sin(angle),
-          ),
-        );
-      }
-    }
-  }
-  assemble('hubs', materials.olive, hubs);
-  assemble('axles', materials.steel ?? materials.dark, fittings);
 }
 
 function addLaunchers({ scene, prefix, swivel, materials }: BuildContext, assemble: Assembly): TransformNode {

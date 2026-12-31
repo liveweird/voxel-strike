@@ -118,7 +118,8 @@ for (const variant of ['9k33-osa', '9k37-buk', 's-300ps', 'scud-b', 'bm-21-grad'
         variant,
       );
     }
-    const paintSet = variant === '9k33-osa' ? { ...materials, ...vehicleTrim(scene) } : materials;
+    const paintSet =
+      variant === '9k33-osa' || variant === 's-300ps' ? { ...materials, ...vehicleTrim(scene) } : materials;
     return createStrategicEquipment(scene, paintSet, 'model', variant);
   });
 }

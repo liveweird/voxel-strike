@@ -524,6 +524,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Level the tracked chassis, center the radar cover and align the four missiles using the supplied model and concept. Preserve the swivel pivot and raise the visual launch point to the second missile tip.
   - Two exports reproduced all 26 assets byte for byte. Tests cover mirrored geometry, clearance through a full turn and launch effects after rotation. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified asset loading, targeting, destruction and persistence after reload on seed 16 with generator 1.12.0. See the [model comparisons and provenance](../docs/assets.md#9k37-buk-miniature).
 
+- [x] **6.88 S-300PS refinement**
+  - Keep the offset cab and vented engine cover. Level the eight wheels and center four parallel canisters in a square over the rear axles using the supplied model and concept.
+  - Two exports reproduced all 26 assets byte for byte. Tests cover mirrored tires, upper assembly symmetry, swivel clearance and four lid-centered launch points through rotation. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium completed and restored the S-300PS and Grad sortie on seed 10 with generator 1.13.0. See the [model comparisons and provenance](../docs/assets.md#s-300ps-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

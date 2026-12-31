@@ -74,7 +74,7 @@ describe('authored ground equipment in sortie visuals', () => {
   it.each([
     [67, '9k33-osa', 'launcher-tip'],
     [16, '9k37-buk', 'launcher-tip'],
-    [10, 's-300ps', 'canister-tip--0.42--0.3'],
+    [10, 's-300ps', 'canister-tip--1--1'],
   ] as const)('starts %s %s missile graphics at its model anchor', async (seed, equipment, anchorName) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

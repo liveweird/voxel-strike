@@ -609,6 +609,109 @@ it('keeps the shipped Buk symmetric and aims its missile tips independently of t
   }
 });
 
+it('keeps the shipped S-300PS tires grounded and launch anchors aligned through swivel yaw', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const asset = await loadGroundModelAsset(scene, 's-300ps', await glbBytes('s-300ps'));
+    try {
+      const model = asset.instantiate('s300');
+      const prefix = 'strategic-s300-s-300ps-';
+      expect(model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}wheel-`))).toHaveLength(8);
+      const wheelPairs = [1, 2, 3, 4].map((axle) => {
+        const left = part(model, `${prefix}wheel--1-${axle}`);
+        const right = part(model, `${prefix}wheel-1-${axle}`);
+        expectMirroredBounds(left, right);
+        expect(bounds(right).minimumWorld.y, right.name).toBeCloseTo(0, 4);
+        return [left, right] as const;
+      });
+      const rightBounds = wheelPairs.map(([, right]) => bounds(right));
+      const [rearGap, middleGap, frontGap] = rightBounds
+        .slice(1)
+        .map((front, index) => front.minimumWorld.z - rightBounds[index]!.maximumWorld.z);
+      expect(rearGap).toBeGreaterThan(0);
+      expect(frontGap).toBeGreaterThan(0);
+      expect(middleGap).toBeGreaterThan(Math.max(rearGap!, frontGap!));
+
+      const wheelPoses = wheelPairs.flat().map((wheel) => ({
+        wheel,
+        atRest: wheel.computeWorldMatrix(true).clone(),
+      }));
+      const pivot = model.swivel.getAbsolutePosition().clone();
+      expect(pivot.x).toBeCloseTo(0, 4);
+      expect(pivot.z).toBeLessThan(0);
+      for (const piece of ['launch-canister', 'canister-cap']) {
+        expect(
+          model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}${piece}-`)),
+        ).toHaveLength(4);
+      }
+      const anchors = model.root.getChildTransformNodes(false, ({ name }) =>
+        name.startsWith(`${prefix}canister-tip-`),
+      );
+      expect(anchors).toHaveLength(4);
+      const reference = bounds(part(model, `${prefix}launch-canister--1--1`));
+      const offset = pivot.x - reference.centerWorld.x;
+      const extents = reference.extendSizeWorld;
+      expect(offset).toBeGreaterThan(Math.max(extents.x, extents.z));
+      expect(extents.y).toBeGreaterThan(Math.max(extents.x, extents.z));
+
+      const launches = [-1, 1].flatMap((ix) =>
+        [-1, 1].map((iz) => {
+          const suffix = `${ix}-${iz}`;
+          const canister = part(model, `${prefix}launch-canister-${suffix}`);
+          const cap = part(model, `${prefix}canister-cap-${suffix}`);
+          const anchor = anchors.find(({ name }) => name === `${prefix}canister-tip-${suffix}`);
+          if (!anchor) throw new Error(`The S-300PS GLB launch anchor ${suffix} is missing.`);
+          for (const node of [canister, cap, anchor]) {
+            expect(node.isDescendantOf(model.swivel), node.name).toBe(true);
+          }
+          const body = bounds(canister);
+          expect(body.centerWorld.asArray(), canister.name).toEqual([
+            expect.closeTo(pivot.x + ix * offset, 4),
+            expect.closeTo(reference.centerWorld.y, 4),
+            expect.closeTo(pivot.z + iz * offset, 4),
+          ]);
+          expect(body.extendSizeWorld.asArray(), canister.name).toEqual(
+            extents.asArray().map((extent) => expect.closeTo(extent, 4)),
+          );
+          const atRest = topCenter(cap);
+          expect(atRest.x, cap.name).toBeCloseTo(body.centerWorld.x, 4);
+          expect(atRest.y, cap.name).toBeGreaterThan(body.maximumWorld.y);
+          expect(atRest.z, cap.name).toBeCloseTo(body.centerWorld.z, 4);
+          anchor.computeWorldMatrix(true);
+          expect(Vector3.Distance(anchor.getAbsolutePosition(), atRest), anchor.name).toBeLessThan(0.0001);
+          return { canister, cap, anchor, atRest };
+        }),
+      );
+      expect(model.weaponAnchor).toBe(launches[0]!.anchor);
+
+      model.swivel.rotation.y = Math.PI / 2;
+      for (const { canister, cap, anchor, atRest } of launches) {
+        const aimed = topCenter(cap);
+        expect(aimed.asArray(), cap.name).toEqual([
+          expect.closeTo(pivot.x + atRest.z - pivot.z, 4),
+          expect.closeTo(atRest.y, 4),
+          expect.closeTo(pivot.z - atRest.x + pivot.x, 4),
+        ]);
+        const bodyCenter = bounds(canister).centerWorld;
+        expect(bodyCenter.x, canister.name).toBeCloseTo(aimed.x, 4);
+        expect(bodyCenter.z, canister.name).toBeCloseTo(aimed.z, 4);
+        anchor.computeWorldMatrix(true);
+        expect(Vector3.Distance(anchor.getAbsolutePosition(), aimed), anchor.name).toBeLessThan(0.0001);
+      }
+      for (const { wheel, atRest } of wheelPoses) {
+        expect(wheel.computeWorldMatrix(true).equals(atRest), wheel.name).toBe(true);
+      }
+    } finally {
+      asset.dispose();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
 function foremostVertex(mesh: GroundModel['recolorableParts'][number]): Vector3 {
   const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
   if (!positions?.length) throw new Error(`The ground GLB mesh ${mesh.name} has no positions.`);
@@ -635,6 +738,11 @@ function part(model: GroundModel, name: string) {
 function bounds(mesh: GroundModel['recolorableParts'][number]) {
   mesh.computeWorldMatrix(true);
   return mesh.getBoundingInfo().boundingBox;
+}
+
+function topCenter(mesh: GroundModel['recolorableParts'][number]): Vector3 {
+  const { centerWorld, maximumWorld } = bounds(mesh);
+  return new Vector3(centerWorld.x, maximumWorld.y, centerWorld.z);
 }
 
 function expectMirroredBounds(

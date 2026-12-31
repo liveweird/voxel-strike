@@ -115,6 +115,14 @@ The cabin and rack turn together around the original pivot. The visual launch po
 
 The [runtime GLB](../apps/game/src/assets/models/9k37-buk.glb) grew from 59,648 bytes and 844 triangles to 812,608 bytes and 14,196 triangles. It uses 32 meshes and seven materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
 
+## S-300PS miniature
+
+The [S-300PS factory](../apps/game/src/game/models/s-300ps.ts) follows the [concept art](gameplay/concept-art/s-300ps.png) and projections of the supplied `s300.glb`. The source combines the tilted truck and launcher in a single 699,756-triangle mesh. The rebuilt chassis sits on four mirrored pairs of tires. The cab stays offset to leave room for the lower engine cover. The Osa and S-300PS share the same [tread and hub geometry](../apps/game/src/game/models/offroad-wheels.ts) at different scales.
+
+The four upright canisters form a square centered over the rear two axles. Their swivel clears the equipment shelter throughout a full turn. All four visual launch points follow their lid centers at the original height. The [side](gameplay/concept-art/s-300ps-side.png), [overhead](gameplay/concept-art/s-300ps-top.png) and [three-quarter](gameplay/concept-art/s-300ps-before-after.png) comparisons show the previous model on the left and the rebuild on the right.
+
+The [runtime GLB](../apps/game/src/assets/models/s-300ps.glb) grew from 52,064 bytes and 764 triangles to 957,624 bytes and 16,728 triangles. It uses 31 meshes and seven materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.
