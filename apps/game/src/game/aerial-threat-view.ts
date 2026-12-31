@@ -44,7 +44,7 @@ export interface AerialThreatView {
 export function createAerialThreatView(
   scene: Scene,
   materials: AerialMaterials,
-  threat: ThreatDefinition,
+  threat: Pick<ThreatDefinition, 'id' | 'position' | 'aerial'>,
   seed: number,
   surfaceHeight: (x: number, z: number) => number | undefined,
   asset: Pick<EnemyHelicopterAsset, 'variant' | 'instantiate'>,

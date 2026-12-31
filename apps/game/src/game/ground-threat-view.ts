@@ -29,11 +29,11 @@ export interface GroundThreatView {
   dispose(): void;
 }
 
-/** Ground equipment consumes authoritative position and attack state; derived weapon pose is visual. */
+/** Compound targets share the simulation's pose. Legacy rules derive the pose from rendered motion. */
 export function createGroundThreatView(
   scene: Scene,
   materials: GroundThreatMaterials,
-  definition: ThreatDefinition,
+  definition: Pick<ThreatDefinition, 'id' | 'position' | 'radius' | 'patrol' | 'roadTravel'>,
   asset: GroundModelAsset,
   surfaceHeight: (x: number, z: number) => number | undefined,
   roadRoute?: Readonly<RoadConvoyRouteDefinition>,
@@ -96,7 +96,12 @@ export function createGroundThreatView(
       const mx = snapshot.position.x - root.position.x;
       const mz = snapshot.position.z - root.position.z;
       const horizontalMovement = Math.hypot(mx, mz);
-      if (!destroyed && (definition.patrol || definition.roadTravel) && horizontalMovement > 0.0001) {
+      const pose = snapshot.weaponHitBoxes;
+      if (!destroyed && pose) {
+        root.rotation.y = pose.yaw;
+        root.rotation.x = pose.pitch;
+        swivel.rotation.y = pose.swivelYaw;
+      } else if (!destroyed && (definition.patrol || definition.roadTravel) && horizontalMovement > 0.0001) {
         root.rotation.y = Math.atan2(mx, mz);
         if (definition.roadTravel) {
           const rise = snapshot.position.y - radius - root.position.y;
@@ -114,8 +119,10 @@ export function createGroundThreatView(
       const target = snapshot.aimingAt;
       const windingUp = target !== null && snapshot.windupTicksRemaining > 0;
       if (target && windingUp) {
-        const heading = Math.atan2(target.x - root.position.x, target.z - root.position.z);
-        swivel.rotation.y = swivel === root ? heading : heading - root.rotation.y;
+        if (!pose) {
+          const heading = Math.atan2(target.x - root.position.x, target.z - root.position.z);
+          swivel.rotation.y = swivel === root ? heading : heading - root.rotation.y;
+        }
         weaponAnchor.computeWorldMatrix(true);
         setSegment(beam, weaponAnchor.getAbsolutePosition(), target);
       }

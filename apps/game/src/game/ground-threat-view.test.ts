@@ -6,6 +6,7 @@ import type { ThreatDefinition } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 import { loadTestGroundModel } from './sortie-model-test-helpers';
 import { createGroundThreatView } from './ground-threat-view';
+import { vehicleHitBoxes } from './vehicle-hit-boxes';
 
 function fixture() {
   const engine = new NullEngine();
@@ -139,6 +140,16 @@ describe('authored ground threat presentation', () => {
       view.update(state, 1 / 60, 2);
       expect(root.rotation.y).toBeCloseTo(0);
       expect(root.rotation.x).toBeGreaterThan(0);
+      // A render can skip the turn and the entire windup. The tick pose still wins.
+      state.weaponHitBoxes = {
+        ...vehicleHitBoxes('bmp-2', definition.radius),
+        yaw: 1.2,
+        pitch: -0.19,
+        swivelYaw: 2.8,
+      };
+      view.update(state, 1 / 60, 3);
+      expect(root.rotation.asArray()).toEqual([-0.19, 1.2, 0]);
+      expect(scene.getTransformNodeByName('ground-convoy-bmp-2-swivel')!.rotation.y).toBe(2.8);
     } finally {
       view.dispose();
       scene.dispose();

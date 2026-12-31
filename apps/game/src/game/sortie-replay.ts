@@ -235,6 +235,7 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
       prepared ?? generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion),
       rules.aircraftHitRadius,
       rules.groundHitVolumes,
+      rules.compoundGroundHits,
     );
     const baseCombat = applySortieResourceBudget(
       generated.combat,

@@ -8,7 +8,7 @@ import { findWeaponImpact } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay.js';
-import { currentSortieDescriptor } from './sortie-rules.js';
+import { MODEL_HIT_SORTIE_RULES_VERSION, currentSortieDescriptor } from './sortie-rules.js';
 
 const SAVE_TIME = '2026-12-29T12:00:00Z';
 const IDLE: SortieInput = {
@@ -89,7 +89,10 @@ describe('seeded missile replays', () => {
   });
 
   it('updates ground and Ka-50 weapon targets without moving units or changing earlier sorties', () => {
-    const descriptor = currentSortieDescriptor(44);
+    const descriptor = {
+      ...currentSortieDescriptor(44),
+      rulesVersion: MODEL_HIT_SORTIE_RULES_VERSION,
+    } as const;
     const current = createSortieRuntimeFromDescriptor(descriptor);
     const previous = createSortieRuntimeFromDescriptor({ ...descriptor, rulesVersion: '1.36.0' });
     const ground = current.generated.combat.threats!.filter((threat) => !threat.aerial);
@@ -114,11 +117,50 @@ describe('seeded missile replays', () => {
     }
   });
 
+  it('restores versioned hit geometry without changing ground placement or ammunition', () => {
+    const descriptor = currentSortieDescriptor(43);
+    const compound = createSortieRuntimeFromDescriptor(descriptor);
+    const sphere = createSortieRuntimeFromDescriptor({
+      ...descriptor,
+      rulesVersion: MODEL_HIT_SORTIE_RULES_VERSION,
+    });
+    const ground = compound.generated.combat.threats!.filter((threat) => !threat.aerial);
+    expect(ground.some(({ weaponHitBoxes }) => weaponHitBoxes?.boxes.length)).toBe(true);
+    for (const threat of ground) {
+      expect(sphere.generated.combat.threats).toContainEqual({ ...threat, weaponHitBoxes: undefined });
+    }
+    for (const runtime of [compound, sphere]) {
+      step(runtime, IDLE);
+      const save = runtime.getSave(SAVE_TIME);
+      assertContract('SortieSave', save);
+      const restored = restoreSortie(save);
+      expect(restored.descriptor).toEqual(runtime.descriptor);
+      expect(restored.generated.combat.threats).toEqual(runtime.generated.combat.threats);
+      expect(restored.snapshot).toEqual(runtime.snapshot);
+      assertContract('SortieSnapshot', restored.snapshot);
+      const tank = restored.snapshot.combat.threats.find(({ id }) => id === 'patrol-scout')!;
+      expect(restored.generated.equipment?.[tank.id]).toBe('t-72');
+      const { x, y, z } = tank.position;
+      const aboveTurret = y + 0.82 * tank.radius;
+      const impact = findWeaponImpact(
+        { traceTerrain: () => undefined },
+        { x: x - 0.1, y: aboveTurret, z },
+        { x: x + 0.1, y: aboveTurret, z },
+        [tank],
+      );
+      if (runtime === compound) expect(impact).toBeUndefined();
+      else expect(impact).toMatchObject({ kind: 'threat', threatId: tank.id });
+      expect(step(restored, IDLE)).toEqual(step(runtime, IDLE));
+    }
+    expect(compound.snapshot.combat.resources).toEqual(sphere.snapshot.combat.resources);
+  });
+
   it.each([
     ['1.34.0', 'rockets'],
     ['1.35.0', 'airToGroundMissiles'],
     ['1.36.0', 'airToGroundMissiles'],
     ['1.37.0', 'airToGroundMissiles'],
+    ['1.38.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {

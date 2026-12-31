@@ -13,6 +13,7 @@ import type {
   SortieCommand,
   StableId,
   TypedProjectileWeaponKind,
+  VehicleHitBoxes,
   VoxelCoordinate,
   WorldVector3,
 } from '@voxel-strike/contracts';
@@ -121,6 +122,8 @@ export interface ThreatDefinition {
   readonly radius: number;
   /** Optional weapon sphere override, independent of terrain support and road clearance. */
   readonly weaponHitRadius?: number;
+  /** Local hull and attachments. When present these replace the sphere for direct hits. */
+  readonly weaponHitBoxes?: VehicleHitBoxes;
   readonly armor: number;
   /** Internal damage-response category. Omitted definitions retain the published uniform damage rules. */
   readonly protectionClass?: ThreatProtectionClass;
@@ -389,6 +392,7 @@ export interface MutableThreat {
   position: WorldVector3;
   radius: number;
   weaponHitRadius?: number;
+  weaponHitBoxes?: VehicleHitBoxes;
   armor: number;
   protectionClass?: ThreatProtectionClass;
   aimingAt: WorldVector3 | null;

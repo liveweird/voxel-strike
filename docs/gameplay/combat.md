@@ -10,7 +10,7 @@ Each simulation tick advances flight and debits one fuel tick. Drain one pending
 
 ## Weapons and resources
 
-The cannon traces a segment from the aircraft to the aim point at its configured range. The first solid voxel or actor-sphere intersection wins; terrain wins equal-distance ties. Cannon impacts on terrain use a small localized blast. A rocket advances a swept segment each tick and explodes at the first hit. A finite lifetime and a cap on active projectiles bound the workload. Held fire respects integer-tick cooldowns. Consume ammo only when a shot or launch occurs.
+The cannon traces a segment from the aircraft to the aim point at its configured range. The first solid voxel or actor hit volume wins. Terrain wins equal-distance ties. Cannon impacts on terrain use a small localized blast. A rocket advances a swept segment each tick and explodes at the first hit. A finite lifetime and a cap on active projectiles bound the workload. Held fire respects integer-tick cooldowns. Consume ammo only when a shot or launch occurs.
 
 When a pointer selects a live hostile, the reticle displays `CANNON CLEAR`, `CANNON BLOCKED` or `CANNON OUT OF RANGE`. The read-only cue uses the latest committed aircraft position, current terrain and actor geometry, including the selected enemy's collision radius and the deployed rules' muzzle offset and cannon range. It updates once after committed simulation work. Movement, projectiles and terrain edits can change the line before a later shot resolves. Weapon input remains independent of the cue.
 
@@ -22,15 +22,27 @@ The cockpit advisory highlights one low resource in priority order. Armor at or 
 
 ## Enemy helicopter hits
 
-New deployments use rules 1.37.0. The Mi-24 Hind has a 2.43-unit hit radius, the Mi-28 Havoc a 2.42-unit radius and the Ka-50 a 2.41-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. Each radius rounds the farthest rigid GLB vertex up to the next hundredth of a game unit. This includes some empty space around each helicopter. The spinning rotor tips do not determine the radius.
+New deployments use rules 1.38.0. The Mi-24 Hind has a 2.43-unit hit radius, the Mi-28 Havoc a 2.42-unit radius and the Ka-50 a 2.41-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. Each radius rounds the farthest rigid GLB vertex up to the next hundredth of a game unit. This includes some empty space around each helicopter. The spinning rotor tips do not determine the radius.
 
 Rules 1.36.0 retain the same Hind and Havoc radii and a 2.25-unit Ka-50. Earlier rules keep the original 2.25-unit sphere for all three variants.
 
 ## Apache and ground model hits
 
-The Apache uses two overlapping spheres for incoming direct hits. The 1.89-unit body sphere covers the gun through its full swivel. A 1.29-unit sphere sits 2.60 units behind and 0.20 above the flight center, following the aircraft's yaw. It covers the tail boom, fin and rear wheel throughout banking and pitching. Both spheres participate in the same nearest-impact test with terrain. Earlier rules use one 1.80-unit sphere.
+The Apache uses two overlapping spheres for incoming direct hits. The 1.89-unit body sphere covers the gun through its full swivel. A 1.29-unit sphere sits 2.60 units behind and 0.20 above the flight center, following the aircraft's yaw. It covers the tail boom, fin and rear wheel throughout banking and pitching. Both spheres participate in the same nearest-impact test with terrain. Rules before 1.37 use one 1.80-unit sphere.
 
-The [ground model radii](../../apps/game/src/game/model-hit-volumes.ts) include all rigid parts at the original aim height, including turned guns. The three convoy vehicles have a separate fixed radius to cover slopes up to 0.35 radians. The original placement radius still determines the model's height above the surface. The simulation publishes the weapon radius in each threat snapshot. Weapon hits can therefore change without altering terrain support, road clearance, firing origins or patrol paths.
+### Vehicle hit boxes
+
+Rules 1.38 use [55 oriented boxes](../../apps/game/src/game/vehicle-hit-boxes.ts) across the 12 original vehicles. Each hull has its own box. Cabs, guns, radar dishes, launchers and other exposed parts use additional boxes. The [side views](miniature-results/roster/hit-volumes.png) show the fit. The [common-scale comparison](miniature-results/roster/hit-comparison.png) includes the old standard spheres as dashed circles.
+
+Each vehicle occupies at least 78% less hit volume than its previous standard sphere. For example, the T-72 drops from 44.00 cubic units to less than 5.27. This upper bound adds the volumes of all four boxes, counting overlaps twice. The reduction in projected target area depends on the shot angle.
+
+The simulation sets heading, road pitch and turret rotation at each fixed tick. The renderer and weapon traces read that pose even after skipped frames or a reload. Convoy boxes follow grades up to ±0.35 radians. The picked surface guides pointer fire and the cannon preview, so a visible turret can be hit over cover. Guided missiles and target markers track the hull center. A hit on any box damages the same actor. Overlapping boxes only register once.
+
+Snapshots retain the old radius for compatibility. When boxes are present, direct hits use only the boxes. Igla and Strela keep their 1.37 spheres. Placement, terrain support, road clearance, firing origins, armor and blast falloff are unchanged. The boxes still include small gaps around curved parts and between wheels.
+
+### Historical ground spheres
+
+Rules 1.37 used the following [ground radii](../../apps/game/src/game/model-hit-volumes.ts) for all 14 ground models. The three convoy vehicles needed larger spheres for road pitch.
 
 | Model | Previous radius | Rules 1.37 | In a road convoy |
 | --- | ---: | ---: | ---: |
@@ -49,7 +61,7 @@ The [ground model radii](../../apps/game/src/game/model-hit-volumes.ts) include 
 | Scud-B | 1.65 | 2.24 | — |
 | BM-21 Grad | 1.45 | 2.02 | — |
 
-These are arcade hit volumes. Shots through gaps inside a sphere can register. Flight clearance, blast falloff, armor and damage values are unchanged. Existing saves use their recorded rules. The mortar team and relay raiders retain their original geometry.
+Existing saves use their recorded rules. The mortar team and relay raiders retain their original geometry.
 
 ## Helicopter missiles
 

@@ -548,6 +548,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Fit the Apache, Ka-50 and 14 ground models to the shipped GLBs in [rules 1.37.0](../docs/gameplay/combat.md#apache-and-ground-model-hits). Keep flight and ground placement separate from weapon hits and preserve older saves.
   - The GLB checks cover turret rotation, road slopes and aircraft banking. The version preflight and combined checks passed. Chromium completed and restored desert seed 42 with five disabled threats and verified deployment, save protection and link handling.
 
+- [x] **6.94 Compound vehicle hit volumes**
+  - Fit the 12 original vehicles with [posed hit boxes](../docs/gameplay/combat.md#vehicle-hit-boxes) under rules 1.38.0. Preserve earlier replays and compare all 18 models at a common scale.
+  - All 160,788 rendered vehicle triangles fit their respective hull or swivel boxes in the neutral pose. The coverage check recursively subdivided triangles spanning multiple boxes until each piece lay in a single box.
+  - Version preflight and combined checks passed. GLB tests cover turns and both road pitch limits. Chromium completed and restored desert seeds 42 and 43 with all five threats disabled in each.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

@@ -1,4 +1,5 @@
 import type { GeneratedSortie, GroundEquipmentId } from '@voxel-strike/generation';
+import { vehicleHitBoxes } from './vehicle-hit-boxes.js';
 
 // Rules 1.37. The sphere stays at the authored aim point. Convoys also pitch on slopes.
 export interface GroundHitVolume {
@@ -30,6 +31,7 @@ export function applyModelHitVolumes(
   generated: GeneratedSortie,
   aircraftRadius: number | undefined,
   ground: GroundHitVolumes | undefined,
+  compoundGroundHits = false,
 ): GeneratedSortie {
   if (!generated.combat.threats || (aircraftRadius === undefined && !ground)) return generated;
   const radii = new Map<string, number>();
@@ -44,6 +46,9 @@ export function applyModelHitVolumes(
     const volume = ground[equipment];
     const weaponHitRadius = threat.roadTravel ? (volume.convoyRadius ?? volume.radius) : volume.radius;
     radii.set(threat.id, weaponHitRadius);
+    if (compoundGroundHits && equipment !== 'igla' && equipment !== 'strela') {
+      return { ...threat, weaponHitRadius, weaponHitBoxes: vehicleHitBoxes(equipment, threat.radius) };
+    }
     return { ...threat, weaponHitRadius };
   });
   if (!radii.size) return generated;

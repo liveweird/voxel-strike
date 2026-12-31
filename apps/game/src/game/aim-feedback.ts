@@ -1,8 +1,9 @@
-import type { FlightSnapshot, ThreatSnapshot } from '@voxel-strike/contracts';
+import type { FlightSnapshot, ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import {
   addScaled,
   findWeaponImpact,
   resolveAimDirection,
+  weaponAimPoint,
   weaponMuzzlePosition,
   type CombatConfig,
   type CombatEnvironment,
@@ -12,7 +13,7 @@ export type CannonAimFeedback = 'clear' | 'cover' | 'out-of-range';
 
 type CannonPreviewSnapshot = Readonly<{
   flight: Pick<FlightSnapshot, 'position' | 'aimRadians'>;
-  threats: readonly Pick<ThreatSnapshot, 'id' | 'position' | 'radius' | 'armor'>[];
+  threats: readonly Pick<ThreatSnapshot, 'id' | 'position' | 'radius' | 'armor' | 'weaponHitBoxes'>[];
 }>;
 
 type CannonPreviewConfig = Readonly<{
@@ -27,6 +28,7 @@ export function previewCannonAim(
   snapshot: CannonPreviewSnapshot,
   selectedThreatId: string,
   config: CannonPreviewConfig,
+  pointerContact?: Readonly<WorldVector3> | null,
 ): CannonAimFeedback | undefined {
   const selected = snapshot.threats.find(({ id, armor }) => id === selectedThreatId && armor > 0);
   if (!selected) return undefined;
@@ -35,7 +37,7 @@ export function previewCannonAim(
   const direction = resolveAimDirection(
     environment,
     origin,
-    selected.position,
+    selected.weaponHitBoxes && pointerContact ? pointerContact : weaponAimPoint(selected),
     snapshot.flight.aimRadians,
     config.defaultAimDistance,
   );

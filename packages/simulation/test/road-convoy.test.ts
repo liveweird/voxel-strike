@@ -248,6 +248,54 @@ describe('road convoy preparation', () => {
 });
 
 describe('road convoy runtime', () => {
+  it('turns the compound hull on grades and retains the swivel pose after firing', () => {
+    const environment = new RoadEnvironment(1, (x) => (x < 8 ? 0 : 1));
+    const definition = convoyDefinition(
+      environment,
+      [1.5],
+      route([
+        { x: 5.5, z: 10.5 },
+        { x: 13.5, z: 10.5 },
+        { x: 13.5, z: 15.5 },
+      ]),
+      [
+        {
+          weaponHitBoxes: {
+            height: 0.5,
+            pitch: 0,
+            yaw: 0,
+            swivelYaw: 0,
+            pivot: { x: 0, y: 0.5, z: 0 },
+            boxes: [{ center: { x: 0, y: 0.25, z: 0 }, halfExtents: { x: 0.4, y: 0.25, z: 0.5 } }],
+          },
+        },
+      ],
+    );
+    const session = createCombatSession(definition, environment, quietConfig());
+    const start = session.getSnapshot().threats[0]!.weaponHitBoxes!;
+    expect(start.yaw).toBeCloseTo(Math.PI / 2);
+    const poses = Array.from(
+      { length: 28 },
+      (_, i) => session.step(command(i + 1)).snapshot.threats[0]!.weaponHitBoxes!,
+    );
+    expect(poses.some(({ pitch }) => pitch === -0.35)).toBe(true);
+    expect(poses.at(-1)).toMatchObject({ yaw: 0, pitch: 0 });
+    expect(definition.threats[0]!.weaponHitBoxes!.yaw).toBe(0);
+    const active = createCombatSession(definition, environment, {
+      ...quietConfig(),
+      threat: { ...DEFAULT_COMBAT_CONFIG.threat, detectionRange: 100, windupTicks: 1 },
+    });
+    const aimed = active.step(command(1)).snapshot.threats[0]!;
+    const fired = active.step(command(2)).snapshot.threats[0]!;
+    expect(aimed.weaponHitBoxes!.swivelYaw).toBeCloseTo(
+      Math.atan2(10 - aimed.position.x, 10 - aimed.position.z) - Math.PI / 2,
+    );
+    expect(fired.aimingAt).toBeNull();
+    expect(fired.weaponHitBoxes).toEqual(aimed.weaponHitBoxes);
+    definition.threats[0]!.weaponHitBoxes!.boxes[0].halfExtents.x = 0;
+    expect(() => createCombatSession(definition, environment, quietConfig())).toThrow(/hit boxes/);
+  });
+
   it('queues during leader windup and treats a destroyed leader as a permanent blocker', () => {
     const environment = new RoadEnvironment();
     const definition = convoyDefinition(

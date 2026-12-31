@@ -2,12 +2,14 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Scene } from '@babylonjs/core/scene.js';
+import { intersectVehicle, weaponAimPoint } from '@voxel-strike/simulation';
 import { expect, it } from 'vitest';
 
 import type { GroundHitVolumes } from './model-hit-volumes.js';
 import { loadApacheAsset } from './models/apache-asset.js';
 import { glbBytes, loadTestGroundModel } from './sortie-model-test-helpers.js';
 import { currentSortieDescriptor, resolveSortieRules } from './sortie-rules.js';
+import { vehicleHitBoxes } from './vehicle-hit-boxes.js';
 
 const rules = resolveSortieRules(currentSortieDescriptor(42));
 const centerHeights = {
@@ -40,7 +42,7 @@ function* vertices(root: TransformNode, exclude: readonly TransformNode[] = []) 
 }
 
 it.each(Object.keys(centerHeights) as (keyof GroundHitVolumes)[])(
-  'covers %s at the authored aim height with its weapon turned and on supported road grades',
+  'retains the 1.37 sphere for %s at the authored height, including supported road grades',
   async (id) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
@@ -66,6 +68,46 @@ it.each(Object.keys(centerHeights) as (keyof GroundHitVolumes)[])(
     }
   },
 );
+
+const vehicles = (Object.keys(centerHeights) as (keyof GroundHitVolumes)[]).filter(
+  (id) => id !== 'igla' && id !== 'strela',
+);
+
+it.each(vehicles)('fits the live %s GLB through turns and leaves air above its roof clear', async (id) => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  try {
+    const { root, swivel } = (await loadTestGroundModel(scene, id)).instantiate('fit');
+    const geometry = vehicleHitBoxes(id, centerHeights[id]);
+    const position = { x: 10, y: geometry.height + 4, z: 20 };
+    root.position.set(10, 4, 20);
+    const moves = Boolean(rules.groundHitVolumes![id].convoyRadius);
+    const passive = id === 'scud-b' || id === 'bm-21-grad';
+    for (const turn of [0, 1, -1]) {
+      geometry.yaw = turn * 0.73;
+      geometry.pitch = moves ? turn * 0.35 : 0;
+      geometry.swivelYaw = passive ? 0 : turn > 0 ? Math.PI : (turn * Math.PI) / 2;
+      root.rotation.set(geometry.pitch, geometry.yaw, 0);
+      swivel.rotation.y = geometry.swivelYaw;
+      let roof = 0;
+      let uncovered = 0;
+      for (const p of vertices(root)) {
+        roof = Math.max(roof, p.y);
+        if (!intersectVehicle(p, p, position, geometry)) uncovered++;
+      }
+      expect(uncovered).toBe(0);
+      const aim = weaponAimPoint({ position, weaponHitBoxes: geometry });
+      expect(intersectVehicle(aim, aim, position, geometry)).toBeDefined();
+      if (turn === 0) {
+        const start = { x: 7, y: roof + 0.25, z: 20 };
+        expect(intersectVehicle(start, { ...start, x: 13 }, position, geometry)).toBeUndefined();
+      }
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
 
 it('covers the Apache turret, wheel and fin across pitch and bank without sizing to the blades', async () => {
   const engine = new NullEngine();

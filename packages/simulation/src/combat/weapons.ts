@@ -2,6 +2,7 @@ import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 
 import { addScaled, directionBetween, intersectSegmentSphere } from './intersections.js';
 import type { CombatEnvironment, MutableThreat, ThreatConfig } from './types.js';
+import { intersectVehicle } from './vehicle-hits.js';
 
 const DISTANCE_EPSILON = 1e-8;
 
@@ -29,7 +30,10 @@ export type PlayerOrTerrainImpact =
       readonly normal: WorldVector3;
     };
 
-type TargetableThreat = Pick<MutableThreat, 'id' | 'position' | 'radius' | 'weaponHitRadius' | 'armor'>;
+type TargetableThreat = Pick<
+  MutableThreat,
+  'id' | 'position' | 'radius' | 'weaponHitRadius' | 'weaponHitBoxes' | 'armor'
+>;
 
 export function weaponMuzzlePosition(
   flightPosition: Readonly<WorldVector3>,
@@ -89,12 +93,9 @@ export function findWeaponImpact(
   for (const threat of [...threats]
     .filter(({ armor }) => armor > 0)
     .sort((a, b) => a.id.localeCompare(b.id))) {
-    const intersection = intersectSegmentSphere(
-      start,
-      end,
-      threat.position,
-      threat.weaponHitRadius ?? threat.radius,
-    );
+    const intersection = threat.weaponHitBoxes
+      ? intersectVehicle(start, end, threat.position, threat.weaponHitBoxes)
+      : intersectSegmentSphere(start, end, threat.position, threat.weaponHitRadius ?? threat.radius);
     if (!intersection) continue;
     if (
       closest === undefined ||

@@ -38,6 +38,7 @@ import {
   INDEPENDENT_AMMO_SORTIE_RULES_VERSION,
   AIRCRAFT_HIT_SORTIE_RULES_VERSION,
   MODEL_HIT_SORTIE_RULES_VERSION,
+  COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -958,6 +959,17 @@ describe('versioned sortie rules', () => {
       '1.72.0/1.37.0',
       '1.73.0/1.37.0',
       '1.74.0/1.37.0',
+      '1.20.0/1.38.0',
+      '1.21.0/1.38.0',
+      '1.22.0/1.38.0',
+      '1.23.0/1.38.0',
+      '1.60.0/1.38.0',
+      '1.63.0/1.38.0',
+      '1.64.0/1.38.0',
+      '1.66.0/1.38.0',
+      '1.72.0/1.38.0',
+      '1.73.0/1.38.0',
+      '1.74.0/1.38.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -997,6 +1009,7 @@ describe('versioned sortie rules', () => {
       INDEPENDENT_AMMO_SORTIE_RULES_VERSION,
       AIRCRAFT_HIT_SORTIE_RULES_VERSION,
       MODEL_HIT_SORTIE_RULES_VERSION,
+      COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -1029,6 +1042,12 @@ describe('versioned sortie rules', () => {
       const historical = resolveSortieRules(latestSortieDescriptor(7, 'veteran', generatorVersion));
       const current = resolveSortieRules(currentSortieDescriptor(7, 'veteran', generatorVersion));
       expect(current.descriptor.rulesVersion).toBe(LATEST_SORTIE_RULES_VERSION);
+      const sphereRules = resolveSortieRules({
+        ...current.descriptor,
+        rulesVersion: MODEL_HIT_SORTIE_RULES_VERSION,
+      });
+      expect(sphereRules.compoundGroundHits).toBeUndefined();
+      expect(current).toEqual({ ...sphereRules, descriptor: current.descriptor, compoundGroundHits: true });
       const shared = resolveSortieRules({
         ...current.descriptor,
         rulesVersion: MISSILE_SORTIE_RULES_VERSION,

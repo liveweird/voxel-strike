@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.10.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.11.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.10.0 adds the Arctic tundra mission biome.",
+  "description": "Schema revision 1.11.0 adds optional posed vehicle hit boxes to threat snapshots.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -532,6 +532,46 @@
         "airToGroundMissiles": { "$ref": "#/$defs/NonnegativeSafeInteger" }
       }
     },
+    "VehicleHitBox": {
+      "description": "A box in neutral model coordinates, optionally pitched about its center and attached to the swivel.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["center", "halfExtents"],
+      "properties": {
+        "center": { "$ref": "#/$defs/WorldVector3" },
+        "halfExtents": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "z"],
+          "properties": {
+            "x": { "$ref": "#/$defs/PositiveRadius" },
+            "y": { "$ref": "#/$defs/PositiveRadius" },
+            "z": { "$ref": "#/$defs/PositiveRadius" }
+          }
+        },
+        "swivel": { "type": "boolean" },
+        "pitch": { "type": "number" }
+      }
+    },
+    "VehicleHitBoxes": {
+      "description": "Fixed-tick model pose in radians. The ground origin is height units below the actor. The first box is the hull.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["height", "yaw", "pitch", "swivelYaw", "pivot", "boxes"],
+      "properties": {
+        "height": { "$ref": "#/$defs/PositiveRadius" },
+        "yaw": { "type": "number" },
+        "pitch": { "type": "number", "minimum": -0.35, "maximum": 0.35 },
+        "swivelYaw": { "type": "number" },
+        "pivot": { "$ref": "#/$defs/WorldVector3" },
+        "boxes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": { "$ref": "#/$defs/VehicleHitBox" }
+        }
+      }
+    },
     "ThreatSnapshot": {
       "description": "Authoritative state needed to render and telegraph one hostile threat.",
       "type": "object",
@@ -541,6 +581,7 @@
         "id": { "$ref": "#/$defs/StableId" },
         "position": { "$ref": "#/$defs/WorldVector3" },
         "radius": { "$ref": "#/$defs/PositiveRadius" },
+        "weaponHitBoxes": { "$ref": "#/$defs/VehicleHitBoxes" },
         "armor": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "aimingAt": { "$ref": "#/$defs/NullableWorldVector3" },
         "windupTicksRemaining": { "$ref": "#/$defs/NonnegativeSafeInteger" }

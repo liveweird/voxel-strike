@@ -7,7 +7,7 @@ import {
   type VoxelCoordinate,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { findWeaponImpact, isObjectiveAvailable } from '@voxel-strike/simulation';
+import { findWeaponImpact, isObjectiveAvailable, weaponAimPoint } from '@voxel-strike/simulation';
 import {
   isAirfieldResponseGenerator,
   isAmmoDropGenerator,
@@ -136,12 +136,12 @@ export function flyReferenceSortie(
 
     if (threat) {
       const distance = horizontalDistance(threat.position, position);
-      aimPoint = threat.position;
+      aimPoint = weaponAimPoint(threat);
       input.aim = direction(position, aimPoint);
       if (distance > 30) input.move = direction(position, threat.position);
       if (distance < 14) input.move = direction(threat.position, position);
       const muzzle = { ...position, y: position.y + combatConfig.muzzleOffsetY };
-      const impact = findWeaponImpact(runtime.terrain, muzzle, threat.position, snapshot.combat.threats);
+      const impact = findWeaponImpact(runtime.terrain, muzzle, aimPoint, snapshot.combat.threats);
       if (distance < 55) {
         const protection = protectionById.get(threat.id);
         if (protection === undefined) {
@@ -261,7 +261,12 @@ function flyOperationsReferenceSortie(
       range: number,
     ): boolean {
       if (horizontalDistance(threat.position, position) > range) return false;
-      const impact = findWeaponImpact(runtime.terrain, muzzle, threat.position, snapshot.combat.threats);
+      const impact = findWeaponImpact(
+        runtime.terrain,
+        muzzle,
+        weaponAimPoint(threat),
+        snapshot.combat.threats,
+      );
       return impact?.kind === 'threat' && impact.threatId === threat.id;
     }
     const immediateRequiredThreat =
@@ -412,7 +417,7 @@ function flyOperationsReferenceSortie(
       if (distance > 4) input.move = direction(position, defense.position, Math.min(1, distance / 12));
       const threat = pursuer ?? immediateThreat;
       if (threat && snapshot.combat.resources.cannonAmmo > 0) {
-        aimPoint = threat.position;
+        aimPoint = weaponAimPoint(threat);
         input.aim = direction(position, aimPoint);
         input.firePrimary = true;
       }
@@ -421,14 +426,13 @@ function flyOperationsReferenceSortie(
     } else if (operationDestination?.kind === 'threat') {
       const { threat } = operationDestination;
       const distance = horizontalDistance(threat.position, position);
-      aimPoint = threat.position;
+      aimPoint = weaponAimPoint(threat);
       input.aim = direction(position, aimPoint);
       if (distance > 30) input.move = direction(position, threat.position);
       if (distance < 14) input.move = direction(threat.position, position);
       const terrainBlocked =
         immediateThreat === undefined &&
-        findWeaponImpact(runtime.terrain, muzzle, threat.position, snapshot.combat.threats)?.kind ===
-          'terrain';
+        findWeaponImpact(runtime.terrain, muzzle, aimPoint, snapshot.combat.threats)?.kind === 'terrain';
       if (distance < 55) {
         const heavy = protectionById.get(threat.id) === 'heavy';
         input.fireSecondary =

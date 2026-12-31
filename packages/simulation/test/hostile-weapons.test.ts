@@ -430,6 +430,61 @@ describe('helicopter missile modes', () => {
     expect(untargeted.snapshot.resources.rockets).toBe(8);
   });
 
+  it('locks and guides to a vehicle hull below its actor position', () => {
+    const position = { x: 70, y: 5, z: 48 };
+    const hullPoint = { ...position, y: 1 };
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        threats: [
+          {
+            id: 'vehicle',
+            armor: 50,
+            position,
+            radius: 5,
+            attackProfile: 'passive',
+            weaponHitBoxes: {
+              height: 5,
+              yaw: 0,
+              pitch: 0,
+              swivelYaw: 0,
+              pivot: { x: 0, y: 0, z: 0 },
+              boxes: [{ center: { x: 0, y: 1, z: 0 }, halfExtents: { x: 1, y: 0.5, z: 1 } }],
+            },
+          },
+        ],
+      },
+      new WeaponEnvironment(),
+      config,
+    );
+
+    session.step(guidedCommand(1, 'guided-a2g', position));
+    expect(targeting(session)).toMatchObject({ targetId: null, targetPosition: null });
+    for (let tick = 2; tick <= 60; tick += 1) {
+      session.step(guidedCommand(tick, 'guided-a2g', hullPoint, false));
+    }
+    expect(targeting(session)).toMatchObject({
+      targetId: 'vehicle',
+      targetPosition: hullPoint,
+      acquiredTicks: 59,
+    });
+    expect(session.step(guidedCommand(61, 'guided-a2g', hullPoint)).events).toContainEqual(
+      expect.objectContaining({ type: 'weapon-fired', weapon: 'air-to-ground-missile' }),
+    );
+    const events = [];
+    for (let tick = 62; tick <= 100; tick += 1) {
+      events.push(...session.step(command(tick)).events);
+    }
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'impact',
+        weapon: 'air-to-ground-missile',
+        targetId: 'vehicle',
+        position: { x: expect.closeTo(69), y: expect.closeTo(1, 0), z: expect.closeTo(48) },
+      }),
+    );
+  });
+
   it('locks a named structure only when the first voxel belongs to it and clears the lock after destruction', () => {
     class StructureEnvironment extends WeaponEnvironment {
       intact = true;

@@ -14,6 +14,7 @@ import {
 } from '@voxel-strike/contracts';
 
 import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
+import { normalizeAngle } from '../math.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
 import {
   createAirfieldResponse,
@@ -46,7 +47,11 @@ import {
   resolveMissileTargetPosition,
   updateMissileTargeting,
 } from './missile-targeting.js';
-import { evaluateRoadConvoySupport, prepareRoadConvoyRoute } from './road-convoy.js';
+import {
+  evaluateRoadConvoySupport,
+  prepareRoadConvoyRoute,
+  roadConvoyDirectionAtDistance,
+} from './road-convoy.js';
 import { updateSceneryFires } from './scenery-fire.js';
 import { updateThreats } from './threats.js';
 import {
@@ -159,6 +164,7 @@ export function createCombatSession(
     threats: [...(definition.threats ?? [])]
       .map((threat) => ({
         ...threat,
+        ...(threat.weaponHitBoxes ? { weaponHitBoxes: structuredClone(threat.weaponHitBoxes) } : {}),
         position: { ...threat.position },
         aimingAt: null,
         windupTicksRemaining: 0,
@@ -271,6 +277,17 @@ export function createCombatSession(
       : {}),
   };
   for (const threat of state.threats) {
+    if (threat.weaponHitBoxes) {
+      const { roadTravel, patrol, position } = threat;
+      const next = patrol?.waypoints[1];
+      if (roadTravel) {
+        const route = state.roadRoutes.find(({ id }) => id === roadTravel.routeId)!;
+        const direction = roadConvoyDirectionAtDistance(route, roadTravel.distance);
+        threat.weaponHitBoxes.yaw = normalizeAngle(Math.atan2(direction.x, direction.z));
+      } else if (next) {
+        threat.weaponHitBoxes.yaw = normalizeAngle(Math.atan2(next.x - position.x, next.z - position.z));
+      }
+    }
     if (definition.airfieldResponse?.aircraftId === threat.id) {
       parkAirfieldAircraft(threat, definition.airfieldResponse);
     } else if (threat.aerial) {
@@ -1011,6 +1028,7 @@ function snapshotOf(
         id: threat.id,
         position: threat.position,
         radius: threat.weaponHitRadius ?? threat.radius,
+        ...(threat.weaponHitBoxes ? { weaponHitBoxes: threat.weaponHitBoxes } : {}),
         armor: threat.armor,
         aimingAt: threat.aimingAt,
         windupTicksRemaining: threat.windupTicksRemaining,
@@ -1179,6 +1197,25 @@ function validateDefinition(definition: CombatDefinition, config: Readonly<Comba
       throw new RangeError(
         `Threat ${actor.id} must have a finite positive weapon hit radius within combat bounds.`,
       );
+    }
+    if ('weaponHitBoxes' in actor && actor.weaponHitBoxes !== undefined) {
+      const { id, position, radius, armor, weaponHitBoxes } = actor;
+      if (
+        actor.aerial ||
+        !validateContract('ThreatSnapshot', {
+          id,
+          position,
+          radius,
+          armor,
+          weaponHitBoxes,
+          aimingAt: null,
+          windupTicksRemaining: 0,
+        }) ||
+        weaponHitBoxes.height !== radius ||
+        weaponHitBoxes.boxes[0].swivel
+      ) {
+        throw new RangeError(`Invalid ground weapon hit boxes for ${id}.`);
+      }
     }
   }
   if (definition.defense) {

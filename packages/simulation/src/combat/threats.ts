@@ -1,6 +1,7 @@
 import type { CombatEvent, FlightInput, WorldVector3 } from '@voxel-strike/contracts';
 
 import { stepFlightWithImpact } from '../flight.js';
+import { clamp, normalizeAngle } from '../math.js';
 import { resolveAirfieldResponse, updateAirfieldAircraft } from './airfield-response.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { activeRelayTarget, MISSILE_LOCK_TICKS } from './missile-targeting.js';
@@ -46,11 +47,22 @@ export function updateThreats(
       continue;
     }
 
+    const { x: oldX, y: oldY, z: oldZ } = threat.position;
     if (threat.patrol && threat.windupTicksRemaining === 0) {
       advanceGroundPatrol(threat, environment, config);
     }
     if (threat.roadTravel && threat.windupTicksRemaining === 0) {
       advanceRoadConvoy(threat, state, environment);
+    }
+    const pose = threat.weaponHitBoxes;
+    if (pose && (threat.patrol || threat.roadTravel)) {
+      const dx = threat.position.x - oldX;
+      const dz = threat.position.z - oldZ;
+      const travel = Math.hypot(dx, dz);
+      if (travel > 0) {
+        pose.yaw = normalizeAngle(Math.atan2(dx, dz));
+        if (threat.roadTravel) pose.pitch = clamp(Math.atan2(oldY - threat.position.y, travel), -0.35, 0.35);
+      }
     }
 
     const attack = threat.attackConfig;
@@ -87,6 +99,10 @@ export function updateThreats(
     }
 
     threat.aimingAt = { ...playerPosition };
+    if (pose) {
+      const heading = Math.atan2(playerPosition.x - threat.position.x, playerPosition.z - threat.position.z);
+      pose.swivelYaw = normalizeAngle(heading - pose.yaw);
+    }
     if (threat.windupTicksRemaining === 0) {
       threat.windupTicksRemaining = attack.windupTicks;
       continue;

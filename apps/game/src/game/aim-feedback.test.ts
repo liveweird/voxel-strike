@@ -1,4 +1,4 @@
-import type { WorldVector3 } from '@voxel-strike/contracts';
+import type { VehicleHitBoxes, WorldVector3 } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { previewCannonAim } from './aim-feedback.js';
@@ -35,6 +35,51 @@ describe('cannon aim preview', () => {
     expect(
       previewCannonAim(terrainAt(), { flight, threats: [threat('selected', 40)] }, 'selected', config),
     ).toBe('clear');
+  });
+
+  it('previews the vehicle hull when the actor position is above the model', () => {
+    const vehicle = {
+      ...threat('vehicle', 40, 4),
+      position: { x: 0, y: 4, z: 40 },
+      weaponHitBoxes: {
+        height: 4,
+        yaw: 0,
+        pitch: 0,
+        swivelYaw: 0,
+        pivot: { x: 0, y: 0, z: 0 },
+        boxes: [{ center: { x: 0, y: 1, z: 0 }, halfExtents: { x: 1, y: 0.5, z: 1.5 } }],
+      } satisfies VehicleHitBoxes,
+    };
+
+    expect(previewCannonAim(terrainAt(), { flight, threats: [vehicle] }, 'vehicle', config)).toBe('clear');
+    expect(previewCannonAim(terrainAt(20), { flight, threats: [vehicle] }, 'vehicle', config)).toBe('cover');
+  });
+
+  it('keeps an exposed turret selectable above cover that blocks the hull', () => {
+    const vehicle = {
+      ...threat('vehicle', 40, 4),
+      position: { x: 0, y: 4, z: 40 },
+      weaponHitBoxes: {
+        height: 4,
+        yaw: 0,
+        pitch: 0,
+        swivelYaw: 0,
+        pivot: { x: 0, y: 0, z: 0 },
+        boxes: [
+          { center: { x: 0, y: 1, z: 0 }, halfExtents: { x: 1, y: 0.5, z: 1.5 } },
+          { center: { x: 0, y: 2, z: 0 }, halfExtents: { x: 0.5, y: 0.5, z: 0.5 }, swivel: true },
+        ],
+      } satisfies VehicleHitBoxes,
+    };
+    const wall = {
+      ...terrainAt(),
+      traceTerrain(start: WorldVector3, end: WorldVector3) {
+        return end.y < -4 ? terrainAt(30).traceTerrain(start, end) : undefined;
+      },
+    };
+    const snapshot = { flight, threats: [vehicle] };
+    expect(previewCannonAim(wall, snapshot, 'vehicle', config)).toBe('cover');
+    expect(previewCannonAim(wall, snapshot, 'vehicle', config, { x: 0, y: 2.5, z: 40 })).toBe('clear');
   });
 
   it('uses the hostile collision radius at the cannon range boundary', () => {

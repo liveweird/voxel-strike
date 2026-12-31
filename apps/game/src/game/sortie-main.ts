@@ -31,6 +31,7 @@ import {
 import {
   MISSILE_MAX_LOCK_RANGE,
   findWeaponImpact,
+  weaponAimPoint,
   type CombatConfig,
   type DestructionCommit,
 } from '@voxel-strike/simulation';
@@ -623,7 +624,7 @@ function pointerTarget(): PointerTargetSelection {
     const threat = current.combat.threats.find(({ id }) => id === hit.threatId);
     const liveThreat = threat && threat.armor > 0;
     return {
-      point: threat?.position ?? hit.point,
+      point: threat?.weaponHitBoxes ? hit.point : (threat?.position ?? hit.point),
       reticleTarget: scanTarget ?? (liveThreat ? 'hostile' : 'empty'),
       pointer,
       missileRay,
@@ -636,9 +637,9 @@ function pointerTarget(): PointerTargetSelection {
 
 function missileAimCandidates(mode: GuidedMissileMode): readonly MissileAimCandidate[] {
   const aerial = mode === 'guided-a2a';
-  const candidates: MissileAimCandidate[] = current.combat.threats.filter(
-    ({ id, armor }) => armor > 0 && aerialIds.has(id) === aerial,
-  );
+  const candidates: MissileAimCandidate[] = current.combat.threats
+    .filter(({ id, armor }) => armor > 0 && aerialIds.has(id) === aerial)
+    .map((threat) => ({ id: threat.id, position: weaponAimPoint(threat) }));
   if (!aerial) {
     for (const objective of generated.mission.objectives) {
       if (
@@ -835,6 +836,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
         current.combat,
         pointerTargetSelection.threatId,
         combatConfig,
+        pointerTargetSelection.point,
       ),
     };
   }

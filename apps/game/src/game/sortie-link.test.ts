@@ -222,6 +222,7 @@ describe('versioned sortie links', () => {
     ['?rules=1.35.0', '1.20.0', '1.35.0', 'standard'],
     ['?rules=1.36.0', '1.20.0', '1.36.0', 'standard'],
     ['?rules=1.37.0', '1.20.0', '1.37.0', 'standard'],
+    ['?rules=1.38.0', '1.20.0', '1.38.0', 'standard'],
     ['?rules=1.23.0', '1.62.0', '1.23.0', 'standard'],
     ['?rules=1.24.0', '1.63.0', '1.24.0', 'standard'],
     ['?rules=1.25.0', '1.64.0', '1.25.0', 'standard'],

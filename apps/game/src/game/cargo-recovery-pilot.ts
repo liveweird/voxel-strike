@@ -1,5 +1,5 @@
 import { CONTRACT_FORMAT_VERSION, type SortieCommand, type WorldVector3 } from '@voxel-strike/contracts';
-import { findWeaponImpact } from '@voxel-strike/simulation';
+import { findWeaponImpact, weaponAimPoint } from '@voxel-strike/simulation';
 import type { SortieRuntime } from './sortie-replay.js';
 import { resolveSortieRules } from './sortie-rules.js';
 
@@ -53,7 +53,9 @@ export function engageCargoCarrier(runtime: SortieRuntime, maxSteps: number) {
     tick += 1
   ) {
     const position = runtime.snapshot.combat.flight.position;
-    const target = carrier(runtime).position;
+    const threat = carrier(runtime);
+    const target = threat.position;
+    const aimPoint = weaponAimPoint(threat);
     const separation = distance(position, target);
     step(runtime, {
       ...IDLE,
@@ -65,10 +67,10 @@ export function engageCargoCarrier(runtime: SortieRuntime, maxSteps: number) {
             : separation < 12
               ? direction(target, position)
               : { x: 0, z: 0 },
-        aim: direction(position, target),
+        aim: direction(position, aimPoint),
         firePrimary: separation < 42,
       },
-      aimPoint: target,
+      aimPoint,
     });
   }
 }

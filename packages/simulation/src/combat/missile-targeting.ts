@@ -8,6 +8,7 @@ import {
 
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MissileTarget } from './types.js';
+import { weaponAimPoint } from './vehicle-hits.js';
 import { hasExplosionLineOfSight, weaponMuzzlePosition } from './weapons.js';
 
 export const MISSILE_LOCK_TICKS = SIMULATION_TICKS_PER_SECOND;
@@ -53,7 +54,7 @@ export function updateMissileTargeting(
   const maxRange = Math.min(MISSILE_MAX_LOCK_RANGE, config.rocket.speedPerTick * config.rocket.lifetimeTicks);
   const candidates: MissileTarget[] = state.threats
     .filter((threat) => threat.armor > 0 && Boolean(threat.aerial) === (mode === 'guided-a2a'))
-    .map(({ id, position }) => ({ id, position: { ...position }, kind: 'threat' }));
+    .map((threat) => ({ id: threat.id, position: weaponAimPoint(threat), kind: 'threat' }));
 
   if (mode === 'guided-a2g' && targeting.groundTargets.length > 0) {
     // Trace slightly past the picked surface so a position on a cell face selects its solid cell.
@@ -101,7 +102,8 @@ export function resolveMissileTargetPosition(
   target: MissileTarget,
 ): Readonly<WorldVector3> | undefined {
   if (target.kind === 'threat') {
-    return state.threats.find(({ id, armor }) => id === target.id && armor > 0)?.position;
+    const threat = state.threats.find(({ id, armor }) => id === target.id && armor > 0);
+    return threat ? weaponAimPoint(threat) : undefined;
   }
   if (target.kind === 'structure') {
     return (environment.structureVoxelCount?.(target.id) ?? 0) > 0 ? target.position : undefined;

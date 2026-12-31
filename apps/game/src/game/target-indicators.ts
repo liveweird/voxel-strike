@@ -12,7 +12,7 @@ import type {
   SupplySnapshot,
   ThreatSnapshot,
 } from '@voxel-strike/contracts';
-import type { AirfieldResponseSnapshot } from '@voxel-strike/simulation';
+import { weaponAimPoint, type AirfieldResponseSnapshot } from '@voxel-strike/simulation';
 import type { SortiePresentation, SortieTerrainView } from './sortie-replay';
 import { enemyHelicopterName } from './aerial-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
@@ -295,7 +295,7 @@ export class TargetIndicators {
         view.element.setAttribute('aria-label', view.baseTitle);
       }
       let cargoStatus: CargoPresentationStatus | undefined;
-      let markerPosition = threat.position;
+      let markerPosition = weaponAimPoint(threat);
       if (view.cargoSupplyId) {
         cargoStatus = cargoPresentationStatus(threat.armor, view.cargoSupplyId, supplies);
         const cargoSupply = supplies.find(({ id }) => id === view.cargoSupplyId);

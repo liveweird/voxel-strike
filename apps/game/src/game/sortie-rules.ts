@@ -132,7 +132,8 @@ export const MISSILE_SORTIE_RULES_VERSION = '1.34.0';
 export const INDEPENDENT_AMMO_SORTIE_RULES_VERSION = '1.35.0';
 export const AIRCRAFT_HIT_SORTIE_RULES_VERSION = '1.36.0';
 export const MODEL_HIT_SORTIE_RULES_VERSION = '1.37.0';
-export const LATEST_SORTIE_RULES_VERSION = MODEL_HIT_SORTIE_RULES_VERSION;
+export const COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION = '1.38.0';
+export const LATEST_SORTIE_RULES_VERSION = COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -175,7 +176,8 @@ export type SortieRulesVersion =
   | typeof MISSILE_SORTIE_RULES_VERSION
   | typeof INDEPENDENT_AMMO_SORTIE_RULES_VERSION
   | typeof AIRCRAFT_HIT_SORTIE_RULES_VERSION
-  | typeof MODEL_HIT_SORTIE_RULES_VERSION;
+  | typeof MODEL_HIT_SORTIE_RULES_VERSION
+  | typeof COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION;
 
 const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
   LATEST_GENERATOR_VERSION,
@@ -218,6 +220,7 @@ export interface SortieRules {
   readonly missileAmmunition?: MissileAmmunition;
   readonly aircraftHitRadius?: number;
   readonly groundHitVolumes?: GroundHitVolumes;
+  readonly compoundGroundHits?: boolean;
 }
 
 const LEGACY_FLIGHT_CONFIG: Readonly<FlightConfig> = deepFreeze({
@@ -603,19 +606,20 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   if (!isDifficulty(descriptor.difficulty)) {
     throw new RangeError(`Unsupported sortie difficulty ${String(descriptor.difficulty)}.`);
   }
+  const compoundGroundHits = descriptor.rulesVersion === COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION;
+  const modelHits = descriptor.rulesVersion === MODEL_HIT_SORTIE_RULES_VERSION || compoundGroundHits;
   if (
     descriptor.saveFormatVersion === CURRENT_SAVE_FORMAT_VERSION &&
     (descriptor.rulesVersion === MISSILE_SORTIE_RULES_VERSION ||
       descriptor.rulesVersion === INDEPENDENT_AMMO_SORTIE_RULES_VERSION ||
       descriptor.rulesVersion === AIRCRAFT_HIT_SORTIE_RULES_VERSION ||
-      descriptor.rulesVersion === MODEL_HIT_SORTIE_RULES_VERSION) &&
+      modelHits) &&
     MISSILE_GENERATORS.has(descriptor.generatorVersion)
   ) {
     const base = resolveSortieRules({
       ...descriptor,
       rulesVersion: defaultRulesForGenerator(descriptor.generatorVersion),
     });
-    const modelHits = descriptor.rulesVersion === MODEL_HIT_SORTIE_RULES_VERSION;
     const aircraft = enemyHelicopterVariant(descriptor.seed);
     return deepFreeze({
       ...base,
@@ -635,6 +639,7 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
         countermeasures: base.combat.countermeasures ?? { ...COUNTERMEASURE_TUNING, supplyCharges: {} },
       },
       ...(modelHits ? { groundHitVolumes: GROUND_HIT_VOLUMES } : {}),
+      ...(compoundGroundHits ? { compoundGroundHits } : {}),
       ...(descriptor.rulesVersion === AIRCRAFT_HIT_SORTIE_RULES_VERSION || modelHits
         ? { aircraftHitRadius: modelHits && aircraft === 'ka-50' ? 2.41 : AIRCRAFT_HIT_RADII[aircraft] }
         : {}),
@@ -862,7 +867,8 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === MISSILE_SORTIE_RULES_VERSION ||
     value === INDEPENDENT_AMMO_SORTIE_RULES_VERSION ||
     value === AIRCRAFT_HIT_SORTIE_RULES_VERSION ||
-    value === MODEL_HIT_SORTIE_RULES_VERSION
+    value === MODEL_HIT_SORTIE_RULES_VERSION ||
+    value === COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION
   );
 }
 

@@ -27,6 +27,8 @@ The [lineup](gameplay/miniature-results/roster/lineup.png) shows all 18 original
 
 The [factory scale factors](../apps/game/src/game/models/miniature-scale.ts) apply to the model and its attachments once during construction. The exported GLBs carry the revised dimensions. The game and Model Viewer both load them without another scale adjustment. [Rules 1.36.0](gameplay/combat.md#enemy-helicopter-hits) cover the resized Hind and Havoc. [Rules 1.37.0](gameplay/combat.md#apache-and-ground-model-hits) extend this pass to the Ka-50, Apache and all 14 original ground models. Animated blades can extend outside the hit spheres.
 
+The [vehicle hit boxes](gameplay/combat.md#vehicle-hit-boxes) in rules 1.38.0 follow the hull, swivel and angled launchers. The [overlay](gameplay/miniature-results/roster/hit-volumes.png) uses individual scales for legibility. The [comparison](gameplay/miniature-results/roster/hit-comparison.png) shows all 18 at a shared scale with the previous vehicle spheres.
+
 | Models | Change from the first individual rebuilds |
 | --- | --- |
 | Apache, Hind, Havoc, Black Shark | −15%, +15%, +7.5%, +5% respectively. Added access panels, engine vents and landing gear detail to the existing mesh groups. |

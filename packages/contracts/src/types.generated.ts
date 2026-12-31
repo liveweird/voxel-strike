@@ -110,7 +110,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.10.0 adds the Arctic tundra mission biome.
+ * Schema revision 1.11.0 adds optional posed vehicle hit boxes to threat snapshots.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -388,9 +388,105 @@ export interface ThreatSnapshot {
   id: StableId;
   position: WorldVector3;
   radius: PositiveRadius;
+  weaponHitBoxes?: VehicleHitBoxes;
   armor: NonnegativeSafeInteger;
   aimingAt: NullableWorldVector3;
   windupTicksRemaining: NonnegativeSafeInteger;
+}
+/**
+ * Fixed-tick model pose in radians. The ground origin is height units below the actor. The first box is the hull.
+ */
+export interface VehicleHitBoxes {
+  height: PositiveRadius;
+  yaw: number;
+  pitch: number;
+  swivelYaw: number;
+  pivot: WorldVector3;
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  boxes:
+    | [VehicleHitBox]
+    | [VehicleHitBox, VehicleHitBox]
+    | [VehicleHitBox, VehicleHitBox, VehicleHitBox]
+    | [VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox]
+    | [VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox]
+    | [VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox]
+    | [VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox, VehicleHitBox]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ];
+}
+/**
+ * A box in neutral model coordinates, optionally pitched about its center and attached to the swivel.
+ */
+export interface VehicleHitBox {
+  center: WorldVector3;
+  halfExtents: {
+    x: PositiveRadius;
+    y: PositiveRadius;
+    z: PositiveRadius;
+  };
+  swivel?: boolean;
+  pitch?: number;
 }
 /**
  * Authoritative state of one simulated projectile.
