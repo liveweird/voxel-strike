@@ -536,6 +536,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the six-wheel truck from the supplied model and concept. Center the forty-tube rack above the rear axles and keep all four rows visible above the cab.
   - Two exports reproduced all 26 assets byte for byte. Tests cover axle spacing, mirrored wheels, the upright spare, rack symmetry and all forty openings. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium completed and restored the S-300PS and Grad sortie on seed 10 with generator 1.13.0. Both targets remained disabled after reload. See the [model comparisons and provenance](../docs/assets.md#bm-21-grad-miniature).
 
+- [x] **6.91 Shared scale and detail pass**
+  - Refine the original 18 miniatures together, preserve simulation rules and ground placement, and compare the shipped GLBs at a shared scale and at standard flight framing.
+  - Two exports reproduced all 26 assets byte for byte. All 18 packaged GLBs matched their sources. The combined checks and 11 Chromium cases passed, covering Model Viewer, ground combat, aircraft takeoff, wrecks and restored missions. The [roster comparison](../docs/assets.md#shared-miniature-scale) records the changes and measured geometry.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

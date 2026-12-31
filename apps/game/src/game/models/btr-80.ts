@@ -61,7 +61,8 @@ export function createBtr80(build: ScoutBuild): ScoutWeapon {
   panels.push(hatch, box(0.657, 0.034, 0.047, 0, 0.523, 1.128));
   // Engine louvers sit below the barrel even with the turret facing aft.
   fittings.push(box(0.549, 0.027, 0.314, 0, 0.897, -0.839));
-  for (let i = 0; i < 8; i++) panels.push(box(0.55, 0.034, 0.019, 0, 0.917, -0.979 + i * 0.04));
+  for (let i = 0; i < 6; i++) panels.push(box(0.55, 0.034, 0.025, 0, 0.917, -0.969 + i * 0.052));
+  panels.push(box(0.041, 0.038, 0.314, 0, 0.922, -0.839));
   // The circular waterjet cover breaks up the flat stern.
   fittings.push(round(0.314, 0.042, 0, 0.469, -1.132));
   panels.push(round(0.275, 0.03, 0, 0.469, -1.157), box(0.184, 0.043, 0.032, 0, 0.607, -1.151));
@@ -141,6 +142,7 @@ export function createBtr80(build: ScoutBuild): ScoutWeapon {
       box(0.277, 0.032, 0.239, x, 0.896, -0.456),
       box(0.037, 0.052, 0.348, side * 0.292, 0.904, -0.845),
     );
+    trim.push(box(0.101, 0.022, 0.033, x, 0.916, -0.407));
     for (const z of [-0.556, 0.414]) {
       panels.push(box(0.027, 0.03, 0.125, side * 0.282, 0.943, z));
       for (const offset of [-0.049, 0.049])

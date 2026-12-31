@@ -2,7 +2,7 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
-import { airframe as loft, airframeDetails } from './airframe.js';
+import { airframe as loft, airframeDetails, panelLoft } from './airframe.js';
 import type { BuildContext } from './ground-equipment.js';
 import { addTankGun, addTankRunningGear, tankGunTrim } from './tank-parts.js';
 import { type Assembly, trackedAssembly } from './tracked-parts.js';
@@ -38,9 +38,13 @@ export function buildT80(context: BuildContext): readonly TransformNode[] {
     const z = 1.233 - row * 0.205;
     for (const column of [-1, 0, 1]) {
       if (row === 2 && column === 0) continue;
-      const tile = box(0.287, 0.056, 0.205, column * 0.299, 0.517 + (1.36 - z) * Math.tan(pitch), z);
-      tile.rotation.x = pitch;
+      const x = column * 0.299;
+      const y = 0.517 + (1.36 - z) * Math.tan(pitch);
+      const tile = box(0.271, 0.056, 0.185, x, y, z);
+      const seat = box(0.296, 0.022, 0.208, x, y - 0.021, z - 0.008);
+      tile.rotation.x = seat.rotation.x = pitch;
       deck.push(tile);
+      rubber.push(seat);
     }
   }
   deck.push(box(0.272, 0.085, 0.18, 0, 0.751, 0.803), box(0.904, 0.043, 0.071, 0, 0.503, 1.34));
@@ -98,7 +102,7 @@ export function buildT80(context: BuildContext): readonly TransformNode[] {
     markers.push(round(0.056, 0.055, light, 0.673, 1.188), box(0.101, 0.043, 0.028, x, 0.567, -1.384));
     // Broad slatted turbine intake and the recessed rear exhaust.
     rubber.push(box(0.432, 0.039, 0.41, side * 0.237, 0.764, -1.078));
-    for (let i = 0; i < 8; i++) deck.push(box(0.429, 0.034, 0.027, side * 0.237, 0.79, -1.252 + i * 0.05));
+    for (let i = 0; i < 7; i++) deck.push(box(0.429, 0.034, 0.027, side * 0.237, 0.79, -1.252 + i * 0.058));
     deck.push(
       box(0.032, 0.065, 0.445, side * 0.454, 0.781, -1.076),
       box(0.124, 0.058, 0.063, side * 0.38, 0.759, -1.31),
@@ -150,14 +154,25 @@ function addTurret(context: BuildContext, assemble: Assembly): TransformNode {
         'wedge',
         scene,
         [
-          [0.372, 0.038, 0.153, 0.373, 0.359],
-          [0.647, 0.07, 0.105, 0.24, 0.226],
-          [0.69, 0.074, 0.102, 0.209, 0.191],
+          [0.372, 0.032, 0.153, 0.373, 0.359],
+          [0.647, 0.06, 0.105, 0.24, 0.226],
+          [0.69, 0.065, 0.102, 0.209, 0.191],
         ],
         0.102,
       );
       wedge.rotation.y = angle;
       wedges.push(wedge);
+      const backing = panelLoft(
+        'plate-seat',
+        scene,
+        [
+          [0.372, 0.041, 0.125, 0.168],
+          [0.67, 0.076, 0.078, 0.147],
+        ],
+        0.1,
+      );
+      backing.rotation.y = angle;
+      rubber.push(backing);
       const flap = box(0.149, 0.111, 0.039, 0.657 * Math.sin(angle), 0.061, 0.657 * Math.cos(angle));
       flap.rotation.set(-0.38, angle, 0);
       rubber.push(flap);

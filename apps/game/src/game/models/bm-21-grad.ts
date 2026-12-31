@@ -142,6 +142,10 @@ function addCab({ scene, materials }: BuildContext, assemble: Assembly): void {
   for (let i = -4; i <= 4; i++) body.push(box(0.028, 0.39, 0.052, i * 0.061, 0.599, 1.439));
   for (const y of [0.405, 0.793]) body.push(box(0.597, 0.046, 0.057, 0, y, 1.434));
   for (const side of sides) {
+    // Paired louver banks give the bonnet a readable top surface behind the grille.
+    const ventX = side * 0.207;
+    trim.push(box(0.137, 0.021, 0.216, ventX, 0.873, 0.965));
+    for (let i = 0; i < 3; i++) body.push(box(0.142, 0.025, 0.026, ventX, 0.887, 0.899 + i * 0.066));
     const frame = box(0.429, 0.027, 0.269, side * 0.225, 0.987, 0.724);
     const pane = box(0.393, 0.027, 0.237, side * 0.225, 0.993, 0.741);
     frame.rotation.x = pane.rotation.x = Math.atan2(0.295, 0.101);

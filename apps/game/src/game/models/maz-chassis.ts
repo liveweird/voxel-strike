@@ -7,7 +7,8 @@ import { addOffroadWheels } from './offroad-wheels.js';
 import type { Assembly } from './tracked-parts.js';
 
 const sides = [-1, 1] as const;
-const axles = [-1.23, -0.695, 0.38, 0.915] as const;
+// Short overhangs and a forward rear tandem keep the enlarged truck inside its 1.75-unit pad.
+const axles = [-1.15, -0.615, 0.38, 0.915] as const;
 export const rearAxleCenter = (axles[0] + axles[1]) / 2;
 
 // The two heavy trucks share their frame, running gear and lighting, but carry different equipment.
@@ -22,9 +23,9 @@ export function addMazChassis(
   const { box, round } = airframeDetails(scene);
   const hull = [
     box(0.78, 0.24, 2.994, 0, 0.373, 0),
-    box(1.102, 0.086, 2.98, 0, 0.543, -0.01),
-    box(1.09, 0.145, 0.157, 0, 0.314, 1.495),
-    box(1.092, 0.099, 0.077, 0, 0.424, -1.494),
+    box(1.102, 0.086, 2.96, 0, 0.543, 0),
+    box(1.09, 0.145, 0.157, 0, 0.314, 1.41),
+    box(1.092, 0.099, 0.077, 0, 0.424, -1.446),
     ...deck,
   ];
   const trim: Mesh[] = [],
@@ -55,15 +56,15 @@ export function addMazChassis(
     hull.push(box(0.204, 0.069, 0.505, x, 0.239, -0.16));
     hull.push(box(0.14, 0.037, 0.092, side * 0.342, 0.598, -0.235));
     const light = side * 0.425;
-    hull.push(box(0.179, 0.189, 0.089, light, 0.472, 1.512));
-    recesses.push(round(0.122, 0.048, light, 0.49, 1.55));
-    lamps.push(round(0.096, 0.022, light, 0.49, 1.577));
-    markers.push(round(0.055, 0.042, light, 0.401, 1.567), box(0.122, 0.055, 0.029, light, 0.423, -1.534));
+    hull.push(box(0.179, 0.189, 0.089, light, 0.472, 1.438));
+    recesses.push(round(0.122, 0.048, light, 0.49, 1.476));
+    lamps.push(round(0.096, 0.022, light, 0.49, 1.503));
+    markers.push(round(0.055, 0.042, light, 0.401, 1.493), box(0.122, 0.055, 0.029, light, 0.423, -1.486));
     const tow = CreateTorus('tow', { diameter: 0.108, thickness: 0.029, tessellation: 12 }, scene);
-    tow.position.set(side * 0.223, 0.308, 1.607);
+    tow.position.set(side * 0.223, 0.308, 1.552);
     tow.rotation.x = Math.PI / 2;
     trim.push(tow);
-    hull.push(box(0.128, 0.046, 0.074, side * 0.223, 0.363, 1.581));
+    hull.push(box(0.128, 0.046, 0.074, side * 0.223, 0.363, 1.514));
     hull.push(box(0.068, 0.054, 0.068, light, 0.606, -1.422));
   }
   assemble('chassis', olive, hull);

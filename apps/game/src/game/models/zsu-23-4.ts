@@ -90,7 +90,7 @@ export function buildShilka(context: BuildContext): readonly TransformNode[] {
     panels.push(box(0.129, 0.05, 0.083, side * 0.331, 0.454, 1.349));
     // Flush rear cooling vents and service covers.
     hardware.push(box(0.389, 0.041, 0.354, side * 0.222, 0.754, -1.048));
-    for (let i = 0; i < 7; i++) panels.push(box(0.408, 0.032, 0.025, side * 0.222, 0.78, -1.195 + i * 0.049));
+    for (let i = 0; i < 6; i++) panels.push(box(0.408, 0.032, 0.027, side * 0.222, 0.78, -1.191 + i * 0.058));
     panels.push(box(0.377, 0.262, 0.064, side * 0.216, 0.512, -1.343));
     for (const dy of [-0.09, 0.09]) panels.push(box(0.092, 0.034, 0.043, side * 0.354, 0.512 + dy, -1.379));
     hardware.push(box(0.029, 0.081, 0.029, side * 0.089, 0.534, -1.383));
@@ -179,6 +179,7 @@ function addTurret(context: BuildContext, assemble: Assembly): readonly Transfor
     round(0.346, 0.061, -0.223, 0.512, -0.141, 'y'),
     round(0.302, 0.046, -0.223, 0.56, -0.141, 'y'),
   );
+  recesses.push(round(0.32, 0.022, -0.223, 0.546, -0.141, 'y'));
   for (const dx of [-0.057, 0.057]) panels.push(box(0.027, 0.06, 0.03, -0.223 + dx, 0.609, -0.141));
   panels.push(box(0.139, 0.021, 0.032, -0.223, 0.636, -0.141));
   addRadar(context, assemble, panels, fittings);

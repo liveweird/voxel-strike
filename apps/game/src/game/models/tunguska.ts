@@ -92,7 +92,7 @@ function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
     // Engine grilles and paired rear service doors.
     const vent = side * 0.237;
     fittings.push(box(0.418, 0.031, 0.358, vent, 0.773, -1.024));
-    for (let j = 0; j < 7; j++) panels.push(box(0.43, 0.025, 0.022, vent, 0.794, -1.178 + j * 0.051));
+    for (let j = 0; j < 6; j++) panels.push(box(0.43, 0.025, 0.026, vent, 0.794, -1.172 + j * 0.059));
     panels.push(box(0.422, 0.273, 0.045, vent, 0.492, -1.35));
     for (const dy of [-0.092, 0.092]) panels.push(box(0.098, 0.034, 0.047, side * 0.394, 0.492 + dy, -1.377));
     fittings.push(box(0.032, 0.086, 0.041, side * 0.087, 0.516, -1.38));
@@ -163,6 +163,7 @@ function addTurret(context: BuildContext, assemble: Assembly): readonly Transfor
     panels.push(box(0.175, 0.09, 0.13, hood, 0.505, 0.289));
     optics.push(box(0.127, 0.049, 0.021, hood, 0.51, 0.357));
     panels.push(box(0.237, 0.066, 0.213, side * 0.321, 0.498, -0.128));
+    fittings.push(box(0.249, 0.022, 0.225, side * 0.321, 0.479, -0.128));
     for (const dx of [-0.057, 0.057]) panels.push(box(0.024, 0.059, 0.03, side * 0.321 + dx, 0.544, -0.128));
     panels.push(box(0.132, 0.024, 0.033, side * 0.321, 0.575, -0.128));
     fittings.push(box(0.298, 0.185, 0.049, side * 0.223, 0.255, -0.823));
@@ -178,7 +179,7 @@ function addTurret(context: BuildContext, assemble: Assembly): readonly Transfor
         const tube = side * column;
         pod.push(round(0.166, 1.14, tube, y, -0.01));
         for (const z of [-0.519, 0.501]) pod.push(round(0.185, 0.037, tube, y, z));
-        for (const z of [-0.225, 0.21]) fittings.push(round(0.189, 0.044, tube, y, z));
+        for (const z of [-0.225, 0.21]) fittings.push(round(0.189, 0.061, tube, y, z));
         for (const z of [-0.582, 0.562]) fittings.push(round(0.145, 0.022, tube, y, z));
       }
     }

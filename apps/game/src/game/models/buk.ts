@@ -98,7 +98,7 @@ function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
     for (const dz of [-0.055, 0.055])
       hull.push(box(0.031, 0.067, 0.031, side * 0.34, 0.552 - dz * Math.tan(slope), 1.121 + dz));
     trim.push(box(0.426, 0.027, 0.334, side * 0.243, 0.694, -1.017));
-    for (let i = 0; i < 8; i++) hull.push(box(0.443, 0.019, 0.021, side * 0.243, 0.713, -1.165 + i * 0.042));
+    for (let i = 0; i < 6; i++) hull.push(box(0.443, 0.022, 0.024, side * 0.243, 0.714, -1.15 + i * 0.053));
     hull.push(box(0.431, 0.221, 0.04, side * 0.253, 0.476, -1.351));
     trim.push(box(0.115, 0.071, 0.053, side * 0.425, 0.564, -1.379));
     markers.push(box(0.081, 0.041, 0.018, side * 0.425, 0.564, -1.407));

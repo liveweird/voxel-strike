@@ -1,6 +1,7 @@
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
+import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
 import { helicopterDetails } from './helicopter-details.js';
@@ -17,6 +18,7 @@ export function addHavocAirframe(
     context,
     prefix,
   );
+  const { accessPanel, wheelFasteners } = aircraftFittings(scene);
 
   solid(
     airframe(
@@ -135,6 +137,14 @@ export function addHavocAirframe(
       box(0.051, 0.215, 0.333, side * 0.341, -0.024, 0.783),
       box(0.109, 0.142, 0.324, side * 0.279, -0.035, 1.229),
     );
+    accessPanel(olive, dark, side, 0.359, -0.133, 0.34, 0.133, 0.281);
+    accessPanel(olive, dark, side, 0.154, 0.069, -1.288, 0.137, 0.238, 0.157);
+    const engineHatch = box(0.128, 0.022, 0.312, x, 0.715, -0.155);
+    engineHatch.rotation.x = -0.046;
+    metal.push(engineHatch);
+    for (const z of [-0.246, -0.155, -0.064]) {
+      dark.push(box(0.086, 0.019, 0.021, x, 0.731, z));
+    }
     accents.push(box(0.025, 0.051, 0.098, side * 0.335, -0.028, 1.288));
 
     const wing = solid(
@@ -163,6 +173,7 @@ export function addHavocAirframe(
     wheel.name = `${prefix}-landing-wheel-${side}`;
     olive.push(round(0.187, 0.165, side * 0.61, -0.607, 0.484, 'x'));
     metal.push(round(0.083, 0.177, side * 0.61, -0.607, 0.484, 'x'));
+    wheelFasteners(dark, side, 0.698, -0.607, 0.484, 0.067, 0.027);
   }
 
   solid(

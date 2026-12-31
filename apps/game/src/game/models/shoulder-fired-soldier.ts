@@ -8,6 +8,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 
 import { airframeDetails } from './airframe';
 import { addInfantryFigure, type FigureGroup } from './infantry-figure';
+import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts';
 
 export type ShoulderFiredSoldierVariant = 'igla' | 'strela';
@@ -55,6 +56,7 @@ export function createShoulderFiredSoldier(
   const weaponAnchor = new TransformNode(`missile-soldier-weapon-anchor-${id}`, scene);
   weaponAnchor.parent = root;
   weaponAnchor.position.set(tip.x, tip.y, tip.z);
+  sizeMiniature(root, variant);
   return { root, weaponAnchor, armoredParts, opaqueShadowMeshes: registry.opaqueShadowMeshes };
 }
 
@@ -67,7 +69,7 @@ function addIglaLauncher(
   const tip = new Vector3(0.18, 1.1, 0.62);
   const { x, y, z } = tip;
   group('launcher', tube, [round(0.091, 1.089, x, y, 0.0225)]);
-  const rim = CreateTorus('rim', { diameter: 0.129, thickness: 0.016, tessellation: 16 }, scene);
+  const rim = CreateTorus('rim', { diameter: 0.129, thickness: 0.016, tessellation: 12 }, scene);
   rim.position.set(x, y, z - 0.008);
   rim.rotation.x = Math.PI / 2;
   group('igla-front', olive, [rim, round(0.145, 0.036, x, y, z - 0.026), round(0.123, 0.078, x, y, 0.544)]);
@@ -101,7 +103,7 @@ function addStrelaLauncher(
   const { x, y, z } = tip;
   // The downloaded profile spans about 70% of the figure's height, including the bell.
   group('launcher', tube, [round(0.105, 0.762, x, y, 0.102)]);
-  const rim = CreateTorus('rim', { diameter: 0.105, thickness: 0.014, tessellation: 16 }, scene);
+  const rim = CreateTorus('rim', { diameter: 0.105, thickness: 0.014, tessellation: 12 }, scene);
   rim.rotation.x = Math.PI / 2;
   rim.position.set(x, y, z - 0.007);
   group('strela-front', steel, [rim, round(0.117, 0.034, x, y, z - 0.024)]);

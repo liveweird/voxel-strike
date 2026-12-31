@@ -5,6 +5,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
 import { createBtr80 } from './btr-80.js';
+import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts';
 import { createUaz469 } from './uaz-469.js';
 
@@ -18,6 +19,7 @@ export interface ScoutVehicleMaterials {
   readonly steel?: Material;
   readonly lamp?: Material;
   readonly amber?: Material;
+  readonly skin?: Material;
 }
 
 export interface ScoutVehicleModel {
@@ -70,5 +72,13 @@ export function createScoutVehicle(
 
   const build = { scene, materials, id, root, assemble };
   const weapon = variant === 'uaz-469' ? createUaz469(build) : createBtr80(build);
-  return { root, armoredParts, opaqueShadowMeshes: registry.opaqueShadowMeshes, ...weapon };
+  const factor = variant === 'uaz-469' ? sizeMiniature(root, variant) : 1;
+  return {
+    root,
+    armoredParts,
+    opaqueShadowMeshes: registry.opaqueShadowMeshes,
+    ...weapon,
+    weaponHeight: weapon.weaponHeight * factor,
+    windupPosition: weapon.windupPosition.scale(factor),
+  };
 }

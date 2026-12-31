@@ -1,10 +1,10 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 import { airframe as loft, airframeDetails } from './airframe.js';
+import { createInfantryHead, infantryFigureParts } from './infantry-figure.js';
 import type { ScoutBuild, ScoutWeapon } from './scout-vehicles.js';
 
 /** Measurements are in the scout's local frame, with the ground at Y = 0 and the grille facing +Z. */
@@ -171,56 +171,56 @@ export function createUaz469({ scene, materials, id, root, assemble }: ScoutBuil
   // Keep the gunner inside the rear tub throughout a full turn. The driver's seat is fixed.
   function crew(role: 'driver' | 'gunner', x: number, y: number, z: number, parent: TransformNode): void {
     const seated = role === 'driver';
-    const uniform: Mesh[] = [];
-    const gear: Mesh[] = [];
-    const head = round(0.152, 0.157, x, y, z, 'y');
-    const chin = round(0.122, 0.043, x, y - 0.07, z + 0.01, 'y');
-    assemble(
-      `${role}-face-${id}`,
-      sand,
-      [head, chin, box(0.032, 0.037, 0.035, x, y - 0.012, z + 0.074)],
-      parent,
-    );
-    const helmet = CreateSphere('helmet', { diameter: 0.213, segments: 5, slice: 0.5 }, scene);
-    helmet.position.set(x, y + 0.04, z);
-    uniform.push(
-      helmet,
-      round(0.222, 0.028, x, y + 0.038, z, 'y'),
-      round(0.128, 0.095, x, y - 0.105, z, 'y'),
-    );
-    const jacket = round(0.252, seated ? 0.243 : 0.334, x, y - (seated ? 0.237 : 0.28), z, 'y');
-    jacket.scaling.z = 0.665;
-    uniform.push(jacket);
+    const { link, oval, sculpt } = infantryFigureParts(scene);
+    const { face, features, strap, helmet } = createInfantryHead(scene, [x, y - 1.12, z]);
+    assemble(`${role}-face-${id}`, materials.skin ?? sand, face, parent);
+    const waist = y - (seated ? 0.354 : 0.435);
+    const jacket = sculpt([
+      [waist, 0.113, 0.076, x, z],
+      [waist + 0.042, 0.121, 0.078, x, z],
+      [y - 0.24, 0.125, 0.082, x, z],
+      [y - 0.181, 0.142, 0.096, x, z],
+      [y - 0.133, 0.124, 0.083, x, z],
+      [y - 0.09, 0.062, 0.057, x, z],
+    ]);
+    const uniform = [helmet, jacket];
+    const gear = [...features, ...strap];
     const handZ = z + (seated ? 0.178 : 0.154);
     const handY = y - (seated ? 0.211 : 0.122);
     for (const side of [-1, 1]) {
-      const shoulder = x + side * 0.123;
-      const arm = round(0.087, 0.163, shoulder, y - 0.215, z + 0.042, 'y');
-      arm.rotation.x = -0.5;
-      const sleeve = round(
-        0.08,
-        seated ? 0.127 : 0.159,
-        x + side * 0.107,
-        (y - 0.279 + handY) / 2,
-        z + (seated ? 0.132 : 0.115),
-        'y',
+      const shoulder: [number, number, number] = [x + side * 0.115, y - 0.156, z];
+      const elbow: [number, number, number] = [x + side * 0.136, y - 0.282, z + 0.075];
+      const wrist: [number, number, number] = [x + side * 0.095, handY - 0.025, handZ - 0.021];
+      uniform.push(
+        oval(0.108, 0.114, 0.113, ...shoulder),
+        link(shoulder, elbow, 0.054, 0.043),
+        oval(0.09, 0.089, 0.088, ...elbow),
+        link(elbow, wrist, 0.045, 0.033),
       );
-      sleeve.rotation.x = seated ? 0.96 : 0.411;
-      sleeve.rotation.z = side * 0.26;
-      uniform.push(arm, sleeve);
-      const strap = box(0.016, 0.112, 0.023, x + side * 0.073, y - 0.021, z + 0.007);
-      strap.rotation.x = -0.44;
+      const sx = x + side * 0.07;
       gear.push(
-        strap,
-        box(0.026, 0.195, 0.02, x + side * 0.062, y - 0.227, z - 0.072),
-        box(0.065, 0.067, 0.063, x + side * 0.087, handY, handZ),
-        box(0.024, 0.198, 0.023, x + side * 0.065, y - 0.222, z + 0.07),
-        box(0.024, 0.015, 0.013, x + side * 0.034, y + 0.003, z + 0.069),
+        link([sx, y - 0.133, z - 0.056], [sx, waist + 0.015, z - 0.077], 0.012),
+        link([sx, y - 0.13, z - 0.059], [sx, y - 0.144, z + 0.077], 0.012),
+        link([sx, y - 0.144, z + 0.077], [sx, waist + 0.015, z + 0.078], 0.012),
+        oval(0.063, 0.069, 0.076, x + side * 0.087, handY, handZ),
       );
       if (seated) {
-        uniform.push(round(0.102, 0.21, x + side * 0.06, y - 0.36, z + 0.085));
+        const legX = x + side * 0.066;
+        const knee: [number, number, number] = [legX, y - 0.354, z + 0.153];
+        uniform.push(link([legX, waist + 0.02, z - 0.018], knee, 0.058, 0.046));
+        uniform.push(link(knee, [legX, y - 0.447, z + 0.198], 0.046, 0.036));
       } else {
-        uniform.push(round(0.095, 0.436, x + side * 0.065, y - 0.634, z, 'y'));
+        const legX = x + side * 0.069;
+        uniform.push(
+          sculpt([
+            [y - 0.806, 0.044, 0.037, legX, z],
+            [y - 0.755, 0.049, 0.043, legX, z],
+            [y - 0.631, 0.054, 0.051, legX, z + 0.014],
+            [y - 0.484, 0.058, 0.055, legX, z],
+            [waist + 0.02, 0.057, 0.054, legX, z],
+          ]),
+        );
+        gear.push(oval(0.098, 0.1, 0.158, legX, y - 0.806, z + 0.03));
         gear.push(box(0.065, 0.072, 0.089, x + side * 0.115, y - 0.384, z));
       }
     }

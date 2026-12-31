@@ -6,6 +6,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import { buildGrad } from './bm-21-grad.js';
 import { buildBuk } from './buk.js';
 import type { BuildContext, GroundEquipmentMaterials, GroundEquipmentModel } from './ground-equipment.js';
+import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts.js';
 import { buildOsa } from './osa.js';
 import { buildS300 } from './s-300ps.js';
@@ -51,6 +52,7 @@ export function createStrategicEquipment(
             ? buildScud(context)
             : buildGrad(context);
 
+  if (variant === 's-300ps' || variant === 'scud-b') sizeMiniature(root, variant);
   let disposed = false;
   return {
     variant,

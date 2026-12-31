@@ -1,5 +1,6 @@
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
+import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
 import { helicopterDetails } from './helicopter-details.js';
@@ -13,6 +14,7 @@ export function addBlackSharkAirframe(
   const { scene, materials, solid, transparent } = context;
   const prefix = `${context.prefix}-ka50`;
   const { box, round, batch, wingStores, olive, dark, accents, metal } = helicopterDetails(context, prefix);
+  const { accessPanel, wheelFasteners } = aircraftFittings(scene);
 
   solid(
     airframe(
@@ -99,6 +101,8 @@ export function addBlackSharkAirframe(
       box(0.028, 0.182, 0.218, side * 0.412, -0.044, 0.379),
       box(0.043, 0.072, 0.105, side * 0.427, -0.026, 0.192),
     );
+    accessPanel(olive, dark, side, 0.423, -0.145, 0.405, 0.116, 0.302, -0.013);
+    accessPanel(olive, dark, side, 0.154, 0.153, -1.477, 0.11, 0.214, 0.099);
     const marker = box(0.043, 0.045, 0.091, side * 0.261, -0.072, 1.23);
     marker.rotation.y = -side * 0.223;
     accents.push(marker);
@@ -127,6 +131,9 @@ export function addBlackSharkAirframe(
     dark.push(round(0.329, 0.022, x, 0.425, 0.42), round(0.271, 0.053, x, 0.421, -0.726));
     metal.push(round(0.126, 0.069, x, 0.425, 0.447), round(0.348, 0.202, x, 0.421, -0.62));
     for (let i = 0; i < 3; i++) dark.push(box(0.02, 0.021, 0.214, side * 0.816, 0.399 + i * 0.044, -0.163));
+    for (const z of [-0.359, -0.302, -0.245]) {
+      dark.push(box(0.13, 0.024, 0.027, x, 0.651 + (z + 0.359) * 0.037, z));
+    }
     accents.push(box(0.104, 0.049, 0.098, x, 0.66, 0.09));
 
     // Broad, nearly level wings and the same paired stores as the Mi-28.
@@ -155,6 +162,7 @@ export function addBlackSharkAirframe(
     wheel.name = `${prefix}-landing-wheel-${side}`;
     olive.push(round(0.182, 0.157, side * 0.609, -0.604, 0.026, 'x'));
     metal.push(round(0.092, 0.169, side * 0.609, -0.604, 0.026, 'x'));
+    wheelFasteners(dark, side, 0.691, -0.604, 0.026, 0.067, 0.026);
     dark.push(round(0.219, 0.082, side * 0.062, -0.661, 1.265, 'x'));
     olive.push(round(0.111, 0.097, side * 0.062, -0.661, 1.265, 'x'));
   }
@@ -251,6 +259,9 @@ export function addBlackSharkAirframe(
       const cuff = box(0.197, 0.09, 0.187, 0.219 * x, 0, 0.219 * z);
       cuff.rotation.y = angle;
       hub.push(cuff, round(0.044, 0.127, 0.122 * x, -0.067, 0.122 * z, 'y'));
+      const link = box(0.164, 0.055, 0.078, 0.31 * x, 0.032, 0.31 * z);
+      link.rotation.y = angle;
+      hub.push(link, round(0.048, 0.044, 0.25 * x, 0.054, 0.25 * z, 'y'));
       const tip = box(0.133, 0.047, 0.186, 1.938 * x, 0, 1.938 * z);
       tip.rotation.y = angle;
       tips.push(tip);

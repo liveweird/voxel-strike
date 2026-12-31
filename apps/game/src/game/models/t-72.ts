@@ -95,8 +95,8 @@ export function buildT72(context: BuildContext): readonly TransformNode[] {
     );
     // Recessed rear grilles and paired hinge blocks.
     darkParts.push(box(0.374, 0.032, 0.448, side * 0.243, 0.77, -1.004));
-    for (let i = 0; i < 9; i++)
-      engine.push(box(0.394, 0.028, 0.022, side * 0.243, 0.792, -1.201 + i * 0.049));
+    for (let i = 0; i < 7; i++)
+      engine.push(box(0.394, 0.032, 0.027, side * 0.243, 0.794, -1.194 + i * 0.063));
     engine.push(
       box(0.029, 0.055, 0.471, side * 0.437, 0.781, -1.005),
       box(0.111, 0.062, 0.054, side * 0.343, 0.77, -1.271),
@@ -137,6 +137,7 @@ function addTurret(context: BuildContext, assemble: Assembly): TransformNode {
   for (const side of [-1, 1]) {
     const x = side * 0.209;
     armor.push(round(0.273, 0.122, x, 0.365, -0.051, 'y'), round(0.287, 0.028, x, 0.431, -0.051, 'y'));
+    recesses.push(round(0.307, 0.02, x, 0.414, -0.051, 'y'));
     for (const angle of [-0.85, 0, 0.85]) {
       const window = box(
         0.082,

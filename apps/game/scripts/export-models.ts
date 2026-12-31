@@ -27,7 +27,7 @@ const aircraftOptions = { removeNoopRootNodes: false };
 await exportModel('uaz-469', (scene) => {
   const scout = createScoutVehicle(
     scene,
-    { ...groundPaint(scene), ...vehicleTrim(scene) },
+    { ...groundPaint(scene), ...vehicleTrim(scene), skin: crewSkin(scene) },
     'uaz-469',
     'uaz-469',
   );
@@ -74,7 +74,7 @@ for (const variant of ['igla', 'strela'] as const) {
       scene,
       {
         ...materials,
-        skin: paint(scene, 'skin', Color3.FromHexString('#d79b6c')),
+        skin: crewSkin(scene),
         webbing: paint(scene, 'webbing', Color3.FromHexString('#46432f')),
         steel: paint(scene, 'steel', Color3.FromHexString('#565757')),
         ...(variant === 'igla'
@@ -144,6 +144,10 @@ async function exportGroundModel(
     },
     { removeNoopRootNodes: false },
   );
+}
+
+function crewSkin(scene: Scene) {
+  return paint(scene, 'skin', Color3.FromHexString('#d79b6c'));
 }
 
 function vehicleTrim(scene: Scene) {

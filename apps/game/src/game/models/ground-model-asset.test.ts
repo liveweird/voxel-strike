@@ -49,8 +49,8 @@ it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
 );
 
 it.each([
-  { variant: 'igla', muzzleReach: 0.62 },
-  { variant: 'strela', muzzleReach: 0.51 },
+  { variant: 'igla', muzzleReach: 0.5084 },
+  { variant: 'strela', muzzleReach: 0.4182 },
 ] as const)(
   'turns the whole shipped $variant figure with grounded boots and an aligned muzzle',
   async ({ variant, muzzleReach }) => {
@@ -70,8 +70,8 @@ it.each([
 
         const muzzleAtRest = muzzle(model).clone();
         expect(muzzleAtRest.asArray()).toEqual([
-          expect.closeTo(0.18, 4),
-          expect.closeTo(1.1, 4),
+          expect.closeTo(0.1476, 4),
+          expect.closeTo(0.902, 4),
           expect.closeTo(muzzleReach, 4),
         ]);
         const launcher = part(model, `missile-soldier-launcher-${variant}`);

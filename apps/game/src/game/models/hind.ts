@@ -3,6 +3,7 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
+import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
 import { helicopterDetails } from './helicopter-details.js';
@@ -16,6 +17,7 @@ export function addHindAirframe(
   const { scene, materials, solid, transparent } = context;
   const prefix = `${context.prefix}-mi24`;
   const { box, round, batch, rotorTips, olive, dark, accents } = helicopterDetails(context, prefix);
+  const { accessPanel, wheelFasteners } = aircraftFittings(scene);
 
   solid(
     airframe(
@@ -127,6 +129,11 @@ export function addHindAirframe(
     dark.push(round(0.33, 0.024, x, 0.605, 0.554), round(0.189, 0.19, side * 0.515, 0.506, -0.471, 'x'));
     olive.push(round(0.228, 0.105, side * 0.515, 0.506, -0.471, 'x'));
     for (let i = 0; i < 4; i++) dark.push(box(0.024, 0.107, 0.027, side * 0.503, 0.549, -0.17 + i * 0.063));
+    accessPanel(olive, dark, side, 0.498, -0.137, 0.306, 0.167, 0.432);
+    accessPanel(olive, dark, side, 0.135, 0.228, -1.51, 0.095, 0.206, 0.117);
+    for (const z of [-0.154, -0.084, -0.014]) {
+      dark.push(box(0.124, 0.025, 0.029, x, 0.765 + (z + 0.154) * 0.138, z));
+    }
     olive.push(box(0.036, 0.49, 0.276, side * 0.49, -0.025, -0.201));
     dark.push(box(0.028, 0.077, 0.023, side * 0.514, 0.047, -0.108));
 
@@ -168,6 +175,8 @@ export function addHindAirframe(
     const wheel = solid(round(0.323, 0.137, side * 0.655, -0.62, -0.083, 'x'), materials.dark);
     wheel.name = `${prefix}-landing-wheel-${side}`;
     olive.push(round(0.169, 0.16, side * 0.655, -0.62, -0.083, 'x'));
+    dark.push(round(0.073, 0.175, side * 0.655, -0.62, -0.083, 'x'));
+    wheelFasteners(dark, side, 0.74, -0.62, -0.083, 0.062, 0.024);
     noseGear.push(round(0.208, 0.082, side * 0.058, -0.671, noseGearZ, 'x'));
     olive.push(round(0.102, 0.095, side * 0.058, -0.671, noseGearZ, 'x'));
   }
@@ -190,7 +199,7 @@ export function addHindAirframe(
   );
   solid(
     airframe(`${prefix}-tail-fin`, scene, [
-      [-2.034, 0.047, 0.709, 0.788],
+      [-1.952, 0.047, 0.709, 0.788],
       [-1.894, 0.082, 0.201, 0.788],
       [-1.763, 0.082, 0.181, 0.675],
       [-1.506, 0.073, 0.185, 0.31],

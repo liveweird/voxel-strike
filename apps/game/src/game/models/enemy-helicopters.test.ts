@@ -13,7 +13,13 @@ describe('enemy helicopter miniatures', () => {
       const model = createEnemyHelicopterModel(scene, variant, variant);
 
       try {
-        const bounds = model.body.getHierarchyBoundingVectors(true);
+        // Check the fixed airframe's axis-aligned footprint separately from the rotor sweep.
+        // Decorative tail tips can extend outside the simulation's spherical hit volume.
+        const rotors = [...model.mainRotors, ...(model.tailRotor ? [model.tailRotor] : [])];
+        const bounds = model.body.getHierarchyBoundingVectors(
+          true,
+          (node) => !rotors.some((rotor) => node.isDescendantOf(rotor)),
+        );
         const meshes = model.root.getChildMeshes() as Mesh[];
         const expectedCasters = meshes.filter(
           ({ name }) => !name.includes('cockpit') && !name.endsWith('-optic-lens') && !name.endsWith('-blur'),
@@ -31,8 +37,15 @@ describe('enemy helicopter miniatures', () => {
         expect(bounds.max.x).toBeLessThanOrEqual(2.25);
         expect(bounds.min.z).toBeGreaterThanOrEqual(-2.25);
         expect(bounds.max.z).toBeLessThanOrEqual(2.25);
-        expect(bounds.min.y).toBeGreaterThanOrEqual(-0.8);
+        expect(bounds.min.y).toBeGreaterThanOrEqual(-0.91);
         expect(bounds.max.y).toBeLessThanOrEqual(1.5);
+        const complete = model.body.getHierarchyBoundingVectors(true);
+        const reach = variant === 'mi-24' ? 2.57 : variant === 'mi-28' ? 2.41 : 2.25;
+        for (const axis of ['x', 'z'] as const) {
+          expect(complete.min[axis]).toBeGreaterThanOrEqual(-reach);
+          expect(complete.max[axis]).toBeLessThanOrEqual(reach);
+        }
+        expect(complete.max.y).toBeLessThanOrEqual(1.55);
       } finally {
         model.dispose();
         scene.dispose();

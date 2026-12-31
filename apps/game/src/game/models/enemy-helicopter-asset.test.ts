@@ -157,8 +157,8 @@ describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
 });
 
 it.each([
-  { variant: 'mi-24', id: 'hind', label: 'mi24', tailBlades: 3, muzzle: [0, -0.54, 1.9] },
-  { variant: 'mi-28', id: 'havoc', label: 'mi28', tailBlades: 4, muzzle: [0, -0.52, 1.84] },
+  { variant: 'mi-24', id: 'hind', label: 'mi24', tailBlades: 3, muzzle: [0, -0.621, 2.185] },
+  { variant: 'mi-28', id: 'havoc', label: 'mi28', tailBlades: 4, muzzle: [0, -0.559, 1.978] },
 ] as const)(
   'keeps the shipped $variant airframe symmetric and its blades attached to their rotors',
   async ({ variant, id, label, tailBlades, muzzle }) => {
@@ -228,7 +228,7 @@ it('keeps the shipped Ka-50 airframe symmetric with two coaxial rotors and an al
       expect(partBounds(part).centerWorld.x, part).toBeCloseTo(0, 4);
     }
     const muzzle = absolute(model.weaponAnchor);
-    expectVector(muzzle, new Vector3(0.54, -0.25, 0.95));
+    expectVector(muzzle, new Vector3(0.567, -0.2625, 0.9975));
     const cannon = partBounds('side-cannon');
     expectVector(muzzle, new Vector3(cannon.centerWorld.x, cannon.centerWorld.y, cannon.maximumWorld.z));
 

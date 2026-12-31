@@ -154,9 +154,10 @@ function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
     // Low access hatches leave room for the launcher as it sweeps across the deck.
     panels.push(
       box(0.429, 0.025, 0.293, side * 0.286, 1.007, 0.453),
-      box(0.109, 0.022, 0.044, side * 0.286, 1.028, 0.373),
       box(0.068, 0.031, 0.289, side * 0.531, 1.004, 0.461),
     );
+    hardware.push(box(0.447, 0.02, 0.31, side * 0.286, 1.003, 0.453));
+    trim.push(box(0.109, 0.022, 0.044, side * 0.286, 1.028, 0.373));
     for (const z of [0.51, 0.061, -0.425]) {
       panels.push(box(0.037, 0.228, 0.394, side * 0.644, 0.814, z));
       for (const dz of [-0.151, 0.151]) {

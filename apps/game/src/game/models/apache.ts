@@ -10,7 +10,9 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe, airframeDetails } from './airframe.js';
+import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts.js';
 
 const MAIN_ROTOR_RADIUS = 2.48;
@@ -92,6 +94,7 @@ export function createApacheModel(scene: Scene): ApacheModel {
   const amber: Mesh[] = [];
   const metal: Mesh[] = [];
   const { box, round } = airframeDetails(scene);
+  const { accessPanel, wheelFasteners } = aircraftFittings(scene);
   function batch(name: string, parts: Mesh[], material: StandardMaterial, parent = attitude): void {
     const mesh = Mesh.MergeMeshes(parts, true);
     if (!mesh) throw new Error(`Could not assemble ${name}`);
@@ -179,6 +182,8 @@ export function createApacheModel(scene: Scene): ApacheModel {
       materials.trim,
     );
     cheek.position.x = side * 0.391;
+    accessPanel(trim, graphite, side, 0.524, -0.035, 0.829, 0.143, 0.458, -0.042);
+    accessPanel(trim, graphite, side, 0.186, 0.07, -2.685, 0.131, 0.284, 0.053);
 
     const engineX = side * 0.69;
     const engine = solid(
@@ -199,6 +204,10 @@ export function createApacheModel(scene: Scene): ApacheModel {
     trim.push(round(0.49, 0.22, engineX, 0.425, 0.355), round(0.44, 0.1, engineX, 0.38, -1.05));
     graphite.push(round(0.39, 0.025, engineX, 0.425, 0.469), round(0.36, 0.05, engineX, 0.38, -1.09));
     metal.push(round(0.122, 0.066, engineX, 0.425, 0.48));
+    accessPanel(trim, graphite, side, 0.983, 0.393, -0.21, 0.2, 0.57);
+    for (const y of [0.346, 0.39, 0.434]) {
+      graphite.push(box(0.019, 0.022, 0.266, side * 0.999, y, -0.248));
+    }
     for (let vent = 0; vent < 4; vent++) {
       graphite.push(box(0.205, 0.023, 0.04, engineX, 0.713, -0.42 - vent * 0.081));
     }
@@ -271,6 +280,10 @@ export function createApacheModel(scene: Scene): ApacheModel {
     wheel.name = `landing-wheel-${side}`;
     trim.push(round(0.2, 0.192, side * 0.74, -0.9, 0.68, 'x'));
     metal.push(round(0.085, 0.212, side * 0.74, -0.9, 0.68, 'x'));
+    wheelFasteners(metal, side, 0.841, -0.9, 0.68, 0.073, 0.029);
+    const piston = round(0.058, 0.212, side * 0.65, -0.754, 0.68, 'y');
+    piston.rotation.z = side * 0.49;
+    metal.push(piston);
   }
 
   solid(
@@ -378,11 +391,13 @@ export function createApacheModel(scene: Scene): ApacheModel {
   const mainTips: Mesh[] = [];
   for (let index = 0; index < 4; index += 1) {
     const angle = (index * Math.PI) / 2;
-    const blade = solid(
-      CreateBox(`main-rotor-blade-${index}`, { width: 2.35, height: 0.045, depth: 0.24 }, scene),
-      materials.rotor,
-      mainRotor,
+    const blade = Mesh.MergeMeshes(
+      [box(2.35, 0.045, 0.24, 0, 0, 0), box(0.362, 0.082, 0.29, -0.988, 0, 0)],
+      true,
     );
+    if (!blade) throw new Error('Could not assemble Apache rotor blade');
+    blade.name = `main-rotor-blade-${index}`;
+    solid(blade, materials.rotor, mainRotor);
     blade.position.set(Math.cos(angle) * 1.28, 0, -Math.sin(angle) * 1.28);
     blade.rotation.y = angle;
     const tip = box(0.119, 0.051, 0.246, Math.cos(angle) * 2.401, 0, -Math.sin(angle) * 2.401);
@@ -450,6 +465,7 @@ export function createApacheModel(scene: Scene): ApacheModel {
   cannonMuzzle.parent = turretBarrel;
   cannonMuzzle.position.y = barrelLength / 2;
 
+  sizeMiniature(root, 'apache');
   let disposed = false;
   return {
     root,

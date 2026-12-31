@@ -89,7 +89,7 @@ function addCab({ scene, materials }: BuildContext, assemble: Assembly): void {
   const panels = [
     cab,
     hood,
-    box(1.047, 0.226, 0.319, 0, 0.482, 1.362),
+    box(1.047, 0.226, 0.281, 0, 0.482, 1.317),
     box(0.397, 0.029, 0.227, 0.25, 0.982, 0.863),
     box(0.265, 0.027, 0.178, -0.255, 0.814, 0.861),
     box(0.021, 0.332, 0.278, 0.518, 0.766, 0.869),

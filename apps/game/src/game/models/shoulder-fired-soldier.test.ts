@@ -31,8 +31,11 @@ describe('shoulder-fired missile soldier miniatures', () => {
         expect(model.opaqueShadowMeshes).toEqual(model.armoredParts);
         expect(model.armoredParts).toHaveLength(model.root.getChildMeshes().length);
         expect(bounds.min.y).toBeGreaterThanOrEqual(0);
-        expect(bounds.max.y).toBeLessThan(1.5);
-        expect(bounds.max.z).toBeGreaterThan(0.5);
+        // The tilted helmet's bounding box includes a little air above its crown.
+        expect(bounds.max.y).toBeCloseTo(1.069, 3);
+        expect(bounds.max.z).toBeCloseTo(variant === 'igla' ? 0.5084 : 0.4182, 4);
+        const triangles = model.armoredParts.reduce((sum, mesh) => sum + mesh.getTotalIndices() / 3, 0);
+        expect(triangles).toBeLessThan(6500);
         const borrowedMaterials = new Set<Material>(Object.values(materials));
         expect(
           model.armoredParts.every(({ material }) => material !== null && borrowedMaterials.has(material)),

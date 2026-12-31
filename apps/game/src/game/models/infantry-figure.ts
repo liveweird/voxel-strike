@@ -1,6 +1,5 @@
 import type { Material } from '@babylonjs/core/Materials/material.js';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
-import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import type { Scene } from '@babylonjs/core/scene.js';
@@ -12,7 +11,7 @@ type Point = [x: number, y: number, z: number];
 type Ring = [height: number, halfWidth: number, halfDepth: number, x?: number, z?: number];
 
 // Offset elliptical sections follow the fabric around the knees, waist and shoulders.
-function sculpt(scene: Scene, rings: Ring[], sides = 12): Mesh {
+function sculpt(scene: Scene, rings: Ring[], sides = 10): Mesh {
   const positions: number[] = [],
     indices: number[] = [],
     uvs: number[] = [];
@@ -40,12 +39,18 @@ function sculpt(scene: Scene, rings: Ring[], sides = 12): Mesh {
   return mesh;
 }
 
-function figureParts(scene: Scene) {
+export function infantryFigureParts(scene: Scene) {
   function oval(width: number, height: number, depth: number, x: number, y: number, z: number): Mesh {
-    const mesh = CreateSphere(
-      'oval',
-      { diameterX: width, diameterY: height, diameterZ: depth, segments: 5 },
+    const mesh = sculpt(
       scene,
+      [
+        [-height / 2, width * 0.19, depth * 0.19],
+        [-height * 0.32, width * 0.39, depth * 0.39],
+        [0, width / 2, depth / 2],
+        [height * 0.32, width * 0.39, depth * 0.39],
+        [height / 2, width * 0.19, depth * 0.19],
+      ],
+      8,
     );
     mesh.position.set(x, y, z);
     return mesh;
@@ -61,7 +66,7 @@ function figureParts(scene: Scene) {
         [length * 0.89, end, end],
         [length, end * 0.83, end * 0.83],
       ],
-      10,
+      8,
     );
     mesh.position.set(...from);
     mesh.rotationQuaternion = Quaternion.FromUnitVectorsToRef(
@@ -71,7 +76,7 @@ function figureParts(scene: Scene) {
     );
     return mesh;
   }
-  return { ...airframeDetails(scene), oval, link };
+  return { ...airframeDetails(scene), oval, link, sculpt: (rings: Ring[]) => sculpt(scene, rings) };
 }
 
 export type FigureGroup = (label: string, material: Material, pieces: Mesh[], suffix?: string) => void;
@@ -83,7 +88,11 @@ export function addInfantryFigure(
   variant: ShoulderFiredSoldierVariant,
 ): void {
   addUniform(scene, materials, group);
-  addHead(scene, materials, group, variant);
+  const { face, features, strap, helmet } = createInfantryHead(scene, [0, 0, 0], variant === 'strela');
+  group('head', materials.skin ?? materials.sand, face);
+  group('expression', materials.dark, features);
+  group('chinstrap', materials.webbing ?? materials.dark, strap);
+  group('helmet', materials.olive, [helmet]);
   addArms(scene, materials, group, variant);
 }
 
@@ -92,15 +101,13 @@ function addUniform(
   { olive, dark, webbing = dark, steel = dark }: ShoulderFiredSoldierMaterials,
   group: FigureGroup,
 ): void {
-  const { box, link } = figureParts(scene);
+  const { box, link } = infantryFigureParts(scene);
   const body = [
     sculpt(
       scene,
       [
         [0.554, 0.15, 0.104],
         [0.567, 0.166, 0.113],
-        [0.596, 0.164, 0.109],
-        [0.647, 0.15, 0.102],
         [0.703, 0.149, 0.103],
         [0.765, 0.159, 0.112],
         [0.87, 0.185, 0.127],
@@ -108,7 +115,7 @@ function addUniform(
         [0.995, 0.163, 0.098],
         [1.022, 0.08, 0.08],
       ],
-      16,
+      12,
     ),
   ];
   const straps = [
@@ -120,7 +127,7 @@ function addUniform(
         [0.687, 0.16, 0.114],
         [0.693, 0.153, 0.106],
       ],
-      16,
+      10,
     ),
   ];
   const hardware: Mesh[] = [];
@@ -133,14 +140,10 @@ function addUniform(
     const leg = sculpt(scene, [
       [0.17, 0.056, 0.055, x],
       [0.192, 0.067, 0.067, x],
-      [0.204, 0.061, 0.061, x],
       [0.223, 0.078, 0.073, x],
-      [0.242, 0.077, 0.068, x],
       [0.264, 0.065, 0.063, x, 0.01],
       [0.315, 0.077, 0.074, side * 0.19, 0.01],
-      [0.347, 0.071, 0.071, side * 0.181, 0.025],
       [0.381, 0.078, 0.083, side * 0.171, 0.029],
-      [0.412, 0.077, 0.08, side * 0.16, 0.018],
       [0.504, 0.093, 0.092, side * 0.118],
       [0.576, 0.09, 0.095, side * 0.084],
       [0.619, 0.077, 0.08, side * 0.08],
@@ -153,23 +156,17 @@ function addUniform(
       scene,
       [
         [0.012, 0.071, 0.114, 0, 0.033],
-        [0.037, 0.071, 0.114, 0, 0.033],
         [0.044, 0.067, 0.11, 0, 0.033],
         [0.077, 0.066, 0.104, 0, 0.033],
-        [0.094, 0.059, 0.089, 0, 0.022],
         [0.112, 0.054, 0.062],
         [0.148, 0.052, 0.059],
-        [0.185, 0.057, 0.063],
         [0.194, 0.056, 0.059],
       ],
-      16,
+      12,
     );
     const footwear = [boot];
-    for (let j = 0; j < 7; j++) {
-      footwear.push(box(j === 0 || j === 6 ? 0.079 : 0.118, 0.023, 0.023, 0, 0.0115, -0.057 + j * 0.03));
-    }
-    for (let j = 0; j < 4; j++)
-      footwear.push(box(0.067, 0.011, 0.023, 0, 0.108 + j * 0.021, j === 0 ? 0.063 : 0.053));
+    for (const z of [-0.047, 0.005, 0.057, 0.109]) footwear.push(box(0.108, 0.023, 0.032, 0, 0.0115, z));
+    for (const y of [0.11, 0.16]) footwear.push(box(0.067, 0.015, 0.024, 0, y, 0.053));
     const shoe = Mesh.MergeMeshes(footwear, true)!;
     shoe.position.set(x * Math.cos(stance), 0, -x * Math.sin(stance));
     shoe.rotation.y = stance + side * 0.29;
@@ -213,26 +210,21 @@ function addUniform(
   }
 }
 
-function addHead(
-  scene: Scene,
-  { olive, sand, dark, skin = sand, webbing = dark }: ShoulderFiredSoldierMaterials,
-  group: FigureGroup,
-  variant: ShoulderFiredSoldierVariant,
-): void {
-  const { oval, link } = figureParts(scene);
+/** Assemble a head and helmet in the infantry pose's frame before applying the caller's offset. */
+export function createInfantryHead(scene: Scene, offset: Point, moustached = false) {
+  const { oval, link } = infantryFigureParts(scene);
   const face = [
     sculpt(
       scene,
       [
         [1.01, 0.058, 0.06],
-        [1.065, 0.063, 0.062],
         [1.075, 0.068, 0.075, 0, 0.026],
         [1.1, 0.084, 0.093, 0, 0.014],
         [1.142, 0.092, 0.097, 0, 0.011],
         [1.167, 0.091, 0.099, 0, 0.009],
         [1.207, 0.083, 0.086],
       ],
-      16,
+      12,
     ),
     sculpt(
       scene,
@@ -252,7 +244,7 @@ function addHead(
     const brow = oval(0.045, 0.009, 0.014, side * 0.037, 1.153, 0.101);
     brow.rotation.z = side * 0.15;
     features.push(brow);
-    if (variant === 'strela') {
+    if (moustached) {
       const moustache = oval(0.048, 0.016, 0.018, side * 0.018, 1.103, 0.108);
       moustache.rotation.z = -side * 0.24;
       features.push(moustache);
@@ -262,28 +254,25 @@ function addHead(
       link([side * 0.08, 1.093, 0.04], [side * 0.036, 1.059, 0.077], 0.01),
     );
   }
-  group('head', skin, face);
-  group('expression', dark, features);
-  group('chinstrap', webbing, strap);
   const helmet = sculpt(
     scene,
     [
       [0, 0.122, 0.132],
-      [0.003, 0.131, 0.142],
       [0.013, 0.131, 0.142],
       [0.021, 0.124, 0.135],
       [0.055, 0.115, 0.124],
       [0.092, 0.094, 0.1],
       [0.118, 0.065, 0.074],
-      [0.132, 0.032, 0.035],
       [0.135, 0.008, 0.009],
     ],
-    20,
+    16,
   );
 
   helmet.rotation.x = -0.14;
   helmet.position.set(0, 1.15, -0.003);
-  group('helmet', olive, [helmet]);
+  const shift = new Vector3(...offset);
+  for (const part of [...face, ...features, ...strap, helmet]) part.position.addInPlace(shift);
+  return { face, features, strap, helmet };
 }
 
 function addArms(
@@ -292,7 +281,7 @@ function addArms(
   group: FigureGroup,
   variant: ShoulderFiredSoldierVariant,
 ): void {
-  const { oval, link } = figureParts(scene);
+  const { box, oval, link } = infantryFigureParts(scene);
   const sleeves: Mesh[] = [],
     gloves: Mesh[] = [],
     cuffs: Mesh[] = [];
@@ -319,7 +308,6 @@ function addArms(
     cuffs.push(link(seam, wrist, 0.058, 0.05));
   }
   if (variant === 'strela') {
-    const { box } = airframeDetails(scene);
     const pocket = box(0.032, 0.109, 0.094, -0.211, 0.877, 0.168);
     const flap = box(0.039, 0.037, 0.099, -0.218, 0.903, 0.141);
     pocket.rotation.x = flap.rotation.x = -0.81;
@@ -329,14 +317,8 @@ function addArms(
   gloves.push(
     oval(0.104, 0.104, 0.1, 0.187, 0.944, grip),
     oval(0.137, 0.069, 0.101, 0.161, 0.944, 0.42 + restOffset),
-  );
-  for (let i = 0; i < 4; i++) {
-    gloves.push(
-      oval(0.071, 0.021, 0.036, 0.171, 0.915 + i * 0.02, grip + 0.035),
-      oval(0.033, 0.06, 0.02, 0.219, 0.965, 0.388 + restOffset + i * 0.022),
-    );
-  }
-  gloves.push(
+    oval(0.071, 0.081, 0.041, 0.171, 0.945, grip + 0.032),
+    oval(0.036, 0.06, 0.083, 0.219, 0.965, 0.421 + restOffset),
     oval(0.035, 0.036, 0.077, 0.219, 0.971, grip + 0.003),
     link([0.122, 0.95, 0.398 + restOffset], [0.139, 0.995, 0.43 + restOffset], 0.018),
   );

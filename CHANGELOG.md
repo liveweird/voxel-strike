@@ -14,6 +14,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The S-300PS now has four banded canisters in a compact square over the rear axles, an offset cab beside a vented engine cover and eight treaded tires.
 - The Scud-B now carries a single finned rocket on an open cradle above a split cab. Its eight treaded tires, side lockers and sloped windshields are visible in Model Viewer.
 - The BM-21 Grad now has four straight rows of ten tubes above a long-hood truck with six treaded wheels, a split windshield and an upright spare behind the cab.
+- The original 18 miniatures now share more consistent proportions and detail. The Hind and Apache are closer in size, the UAZ crew match the infantry, and the T-80 has a more distinct segmented turret. The S-300PS and Scud-B stand taller beside the Grad.
 
 ## [1.5.0] - 2026-12-31
 

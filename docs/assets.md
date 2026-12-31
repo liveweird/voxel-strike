@@ -21,6 +21,22 @@ Voxel Strike uses original model assets, procedural artwork and synthesized soun
 
 Aircraft, ground actors and standalone mission props load from 26 editable GLBs. The pinned development container exports these assets from the original mesh factories. Voxel terrain and structures are generated for each sortie. Projectile and indicator geometry, effect textures and synthesized audio are created at runtime.
 
+## Shared miniature scale
+
+The [lineup](gameplay/miniature-results/roster/lineup.png) shows all 18 original models at one orthographic scale in their original paint. Each caption gives the length and height of the visible geometry in game units. The measurements include the weapons and stationary blades. The [before](gameplay/miniature-results/roster/flight-before.png) and [after](gameplay/miniature-results/roster/flight.png) views use the same staged airfield, desert lighting and standard flight camera, cropped from a 1920 × 1080 frame.
+
+The [factory scale factors](../apps/game/src/game/models/miniature-scale.ts) apply to the model and its attachments once during construction. The exported GLBs carry the revised dimensions. The game and Model Viewer both load them without another scale adjustment. Flight, hit volumes and replay rules stay unchanged. As with the [existing collision approximation](gameplay/military-miniatures.md#construction-conventions), a visible tail or rotor tip can extend outside an aircraft's hit volume.
+
+| Models | Change from the first individual rebuilds |
+| --- | --- |
+| Apache, Hind, Havoc, Black Shark | −15%, +15%, +7.5%, +5% respectively. Added access panels, engine vents and landing gear detail to the existing mesh groups. |
+| UAZ-469, Igla and Strela | UAZ −15%, infantry −18%. The crew and infantry share head, helmet, skin and clothing details. Simpler curved surfaces cut the infantry pair from 20,548 to 10,660 triangles. |
+| BTR-80, BMP-2, T-72 and T-80 | Same scale. Revised deck vents, hatch outlines, circular rims on the T-72 and segmented armor on the T-80 distinguish the silhouettes from above. |
+| Shilka, Tunguska-M, Osa, Buk and Grad | Same scale. Revised grille spacing, deck trim, tube bands and hood vents improve visibility from the flight camera. |
+| S-300PS and Scud-B | +10% with shorter overhangs and a repositioned rear tandem to fit the 1.75-unit pads. Width and height grow 10%, overall length grows from 3.17 to 3.37 units. |
+
+With one of each model and rotor blur disabled, the 18 models use 199,664 triangles across 550 meshes, down from 202,204 triangles across 550 meshes. The individual comparisons and file sizes below document the earlier rebuilds before this shared pass.
+
 ## Apache miniature
 
 The [Longbow concept](gameplay/concept-art/ah-64d-longbow.png) and the supplied ComfyUI model `ah64longbow.glb` informed the proportions of the cockpit, engines, radar and weapon stations. Viewed along the leveled rotor axes, the reference's tail veers off center and the wing stores sit at different longitudinal positions. The [Apache factory](../apps/game/src/game/models/apache.ts) builds the body from [chamfered cross sections](../apps/game/src/game/models/airframe.ts) and uses the same dimensions for both sides. The tail rotor remains offset on the fin. The downloaded mesh and textures are not bundled or required for export.

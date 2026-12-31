@@ -61,7 +61,7 @@ export function buildBmp2(context: BuildContext): readonly TransformNode[] {
   for (let i = 0; i < 5; i++) panels.push(slope(0.764, 0.027, 0.028, 0, 0.861 + i * 0.084, 0.036));
   for (const x of [-0.333, 0, 0.333]) panels.push(slope(0.064, 0.046, 0.09, x, 1.3, 0.032));
   darkParts.push(slope(0.381, 0.033, 0.31, -0.246, 0.6, 0.015));
-  for (let i = 0; i < 8; i++) panels.push(slope(0.396, 0.029, 0.021, -0.246, 0.459 + i * 0.04, 0.036));
+  for (let i = 0; i < 6; i++) panels.push(slope(0.396, 0.029, 0.026, -0.246, 0.469 + i * 0.052, 0.036));
   panels.push(slope(0.304, 0.054, 0.254, 0.258, 0.612, 0.02), box(0.214, 0.089, 0.151, 0.258, 0.825, 0.604));
   panes.push(box(0.163, 0.048, 0.024, 0.258, 0.829, 0.679), box(0.019, 0.046, 0.089, 0.365, 0.83, 0.608));
 
@@ -95,6 +95,8 @@ export function buildBmp2(context: BuildContext): readonly TransformNode[] {
       box(0.366, 0.037, 0.537, side * 0.214, 0.837, -0.884),
       box(0.326, 0.526, 0.063, side * 0.175, 0.526, -1.276),
     );
+    darkParts.push(box(0.381, 0.022, 0.552, side * 0.214, 0.826, -0.884));
+    hardware.push(box(0.094, 0.025, 0.037, side * 0.132, 0.861, -0.884));
     for (const z of [-1.124, -0.644]) {
       panels.push(box(0.067, 0.041, 0.06, side * 0.342, 0.855, z));
     }

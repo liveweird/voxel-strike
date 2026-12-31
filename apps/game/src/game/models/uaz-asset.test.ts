@@ -121,8 +121,8 @@ describe('UAZ GLB', () => {
       const muzzleAtRest = muzzle(model).clone();
       expect(muzzleAtRest.asArray()).toEqual([
         expect.closeTo(0, 4),
-        expect.closeTo(1.33, 4),
-        expect.closeTo(0.62, 4),
+        expect.closeTo(1.1305, 4),
+        expect.closeTo(0.527, 4),
       ]);
       expect(barrel.centerWorld.x).toBeCloseTo(muzzleAtRest.x, 4);
       expect(barrel.centerWorld.y).toBeCloseTo(muzzleAtRest.y, 4);
@@ -184,9 +184,9 @@ describe('UAZ GLB', () => {
       );
       first.update({ ...definition, aimingAt: { x: 12, y: 1.5, z: 8 }, windupTicksRemaining: 3 }, 0, 0);
       expect(first.muzzlePointAt(definition.position)).toMatchObject({
-        x: expect.closeTo(8.96),
-        y: expect.closeTo(1.33),
-        z: expect.closeTo(7.66),
+        x: expect.closeTo(8.816, 4),
+        y: expect.closeTo(1.1305, 4),
+        z: expect.closeTo(7.711, 4),
       });
       first.markDestroyed();
       expect(first.shadowMeshes.every((mesh) => mesh.material === materials.burned)).toBe(true);
