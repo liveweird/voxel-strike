@@ -1,7 +1,7 @@
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
-import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import type { FlightSnapshot, VehicleHitBoxes, WorldVector3 } from '@voxel-strike/contracts';
 
 import type { ApacheAsset } from './models/apache-asset.js';
 
@@ -11,11 +11,13 @@ const BANK_PER_LATERAL_SPEED = 0.04;
 const PITCH_PER_FORWARD_SPEED = 0.02;
 const ATTITUDE_RESPONSE_PER_SECOND = 4.5;
 
+type Attitude = Pick<VehicleHitBoxes, 'pitch' | 'bank'>;
+
 export interface HelicopterView {
   root: TransformNode;
   shadowMeshes: readonly AbstractMesh[];
-  reset(snapshot: FlightSnapshot): void;
-  update(snapshot: FlightSnapshot, deltaSeconds: number): void;
+  reset(snapshot: FlightSnapshot, pose?: Attitude): void;
+  update(snapshot: FlightSnapshot, deltaSeconds: number, pose?: Attitude): void;
   weaponOriginAt(weapon: 'cannon' | 'missile', snapshot: Readonly<FlightSnapshot>): WorldVector3;
   dispose(): void;
 }
@@ -38,12 +40,12 @@ export function createHelicopter(asset: ApacheAsset): HelicopterView {
   return {
     root,
     shadowMeshes: model.shadowMeshes,
-    reset(snapshot: FlightSnapshot): void {
+    reset(snapshot, pose): void {
       if (disposed) return;
       root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
       root.rotation.y = snapshot.yawRadians;
-      const target = targetAttitude(snapshot);
-      visualBank = target.bank;
+      const target = pose ?? targetAttitude(snapshot);
+      visualBank = target.bank ?? 0;
       visualPitch = target.pitch;
       attitude.rotation.z = visualBank;
       attitude.rotation.x = visualPitch;
@@ -53,14 +55,17 @@ export function createHelicopter(asset: ApacheAsset): HelicopterView {
       mainRotor.rotation.y = 0;
       tailRotor.rotation.x = 0;
     },
-    update(snapshot: FlightSnapshot, deltaSeconds: number): void {
+    update(snapshot, deltaSeconds, pose): void {
       if (disposed) return;
       const delta = Number.isFinite(deltaSeconds) ? Math.min(Math.max(deltaSeconds, 0), 0.1) : 0;
       root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
       root.rotation.y = snapshot.yawRadians;
 
-      const target = targetAttitude(snapshot);
-      if (delta > 0) {
+      if (pose) {
+        visualBank = pose.bank ?? 0;
+        visualPitch = pose.pitch;
+      } else if (delta > 0) {
+        const target = targetAttitude(snapshot);
         const easing = 1 - Math.exp(-delta * ATTITUDE_RESPONSE_PER_SECOND);
         visualBank += (target.bank - visualBank) * easing;
         visualPitch += (target.pitch - visualPitch) * easing;

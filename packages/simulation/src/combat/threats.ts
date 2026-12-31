@@ -2,6 +2,7 @@ import type { CombatEvent, FlightInput, WorldVector3 } from '@voxel-strike/contr
 
 import { stepFlightWithImpact } from '../flight.js';
 import { clamp, normalizeAngle } from '../math.js';
+import { updateAerialHitPose } from './aircraft-pose.js';
 import { resolveAirfieldResponse, updateAirfieldAircraft } from './airfield-response.js';
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import { activeRelayTarget, MISSILE_LOCK_TICKS } from './missile-targeting.js';
@@ -32,8 +33,14 @@ export function updateThreats(
       aerialMissileLoadout && (threat.aerial!.relayMissilesLaunched ?? 0) < 2
         ? activeRelayTarget(state)
         : undefined;
+    const previousPosition = threat.position;
     if (threat.aerial) {
-      if (updateAirfieldAircraft(state, threat, environment, config, emit)) continue;
+      if (updateAirfieldAircraft(state, threat, environment, config, emit)) {
+        if (threat.armor > 0 && threat.position !== previousPosition) {
+          updateAerialHitPose(threat, previousPosition);
+        }
+        continue;
+      }
       advanceAerialThreat(threat, state.flight.position, tick, environment, config, emit, relay);
       if (threat.armor <= 0) continue;
     } else if (threat.roadTravel) {
@@ -54,7 +61,7 @@ export function updateThreats(
     if (threat.roadTravel && threat.windupTicksRemaining === 0) {
       advanceRoadConvoy(threat, state, environment);
     }
-    const pose = threat.weaponHitBoxes;
+    const pose = threat.aerial ? undefined : threat.weaponHitBoxes;
     if (pose && (threat.patrol || threat.roadTravel)) {
       const dx = threat.position.x - oldX;
       const dz = threat.position.z - oldZ;
@@ -65,85 +72,100 @@ export function updateThreats(
       }
     }
 
-    const attack = threat.attackConfig;
-    if (!attack) {
-      threat.aimingAt = null;
-      threat.windupTicksRemaining = 0;
-      continue;
-    }
-
-    if (aerialMissileLoadout) {
-      updateAerialMissileAttack(threat, state, tick, relay, environment, config, emit);
-      continue;
-    }
-
-    if (threat.burstShotsRemaining > 0) {
-      if (tick >= threat.nextBurstShotAtTick && canLaunchHostileProjectile(state, config)) {
-        launchTypedHostileProjectile(threat, state, environment, emit);
-        threat.burstShotsRemaining -= 1;
-        threat.nextBurstShotAtTick = tick + threat.hostileConfig!.burstIntervalTicks;
-      }
-      threat.aimingAt = null;
-      threat.windupTicksRemaining = 0;
-      continue;
-    }
-
-    const playerPosition = state.flight.position;
-    const canSeePlayer =
-      distanceBetween(threat.position, playerPosition) <= attack.detectionRange &&
-      hasExplosionLineOfSight(environment, threat.position, playerPosition);
-    if (!canSeePlayer || (threat.aerial && threat.aerial.phase !== 'engage') || tick < threat.readyAtTick) {
-      threat.aimingAt = null;
-      threat.windupTicksRemaining = 0;
-      continue;
-    }
-
-    threat.aimingAt = { ...playerPosition };
-    if (pose) {
-      const heading = Math.atan2(playerPosition.x - threat.position.x, playerPosition.z - threat.position.z);
-      pose.swivelYaw = normalizeAngle(heading - pose.yaw);
-    }
-    if (threat.windupTicksRemaining === 0) {
-      threat.windupTicksRemaining = attack.windupTicks;
-      continue;
-    }
-    threat.windupTicksRemaining -= 1;
-    if (threat.windupTicksRemaining > 0) continue;
-
-    if (!canLaunchHostileProjectile(state, config)) continue;
-
-    if (threat.hostileWeapon && threat.hostileConfig) {
-      launchTypedHostileProjectile(threat, state, environment, emit);
-      threat.burstShotsRemaining = threat.hostileConfig.burstCount - 1;
-      threat.nextBurstShotAtTick = tick + threat.hostileConfig.burstIntervalTicks;
-      threat.readyAtTick = tick + threat.hostileConfig.cooldownTicks;
-      threat.aimingAt = null;
-      continue;
-    }
-
-    const direction = directionBetween(threat.position, playerPosition);
-    if (!direction) continue;
-    const projectileId = `enemy-round-${state.nextProjectileSequence++}`;
-    state.projectiles.push({
-      id: projectileId,
-      ownerId: threat.id,
-      kind: 'enemy-round',
-      position: { ...threat.position },
-      velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, attack.projectileSpeedPerTick),
-      ticksRemaining: attack.projectileLifetimeTicks,
-    });
-    threat.readyAtTick = tick + attack.cooldownTicks;
-    threat.aimingAt = null;
-    emit({
-      type: 'weapon-fired',
-      shooterId: threat.id,
-      weapon: 'enemy-round',
-      origin: { ...threat.position },
-      direction,
-      projectileId,
-    });
+    updateThreatAttack(threat, state, tick, aerialMissileLoadout, relay, environment, config, emit);
+    if (threat.aerial) updateAerialHitPose(threat, previousPosition);
   }
   resolveAirfieldResponse(state, tick, environment, config, emit);
+}
+
+function updateThreatAttack(
+  threat: MutableThreat,
+  state: CombatState,
+  tick: number,
+  aerialMissileLoadout: boolean | undefined,
+  relay: MissileTarget | undefined,
+  environment: CombatEnvironment,
+  config: Readonly<CombatConfig>,
+  emit: EventEmitter,
+): void {
+  const attack = threat.attackConfig;
+  if (!attack) {
+    threat.aimingAt = null;
+    threat.windupTicksRemaining = 0;
+    return;
+  }
+
+  if (aerialMissileLoadout) {
+    updateAerialMissileAttack(threat, state, tick, relay, environment, config, emit);
+    return;
+  }
+
+  if (threat.burstShotsRemaining > 0) {
+    if (tick >= threat.nextBurstShotAtTick && canLaunchHostileProjectile(state, config)) {
+      launchTypedHostileProjectile(threat, state, environment, emit);
+      threat.burstShotsRemaining -= 1;
+      threat.nextBurstShotAtTick = tick + threat.hostileConfig!.burstIntervalTicks;
+    }
+    threat.aimingAt = null;
+    threat.windupTicksRemaining = 0;
+    return;
+  }
+
+  const playerPosition = state.flight.position;
+  const canSeePlayer =
+    distanceBetween(threat.position, playerPosition) <= attack.detectionRange &&
+    hasExplosionLineOfSight(environment, threat.position, playerPosition);
+  if (!canSeePlayer || (threat.aerial && threat.aerial.phase !== 'engage') || tick < threat.readyAtTick) {
+    threat.aimingAt = null;
+    threat.windupTicksRemaining = 0;
+    return;
+  }
+
+  threat.aimingAt = { ...playerPosition };
+  const pose = threat.aerial ? undefined : threat.weaponHitBoxes;
+  if (pose) {
+    const heading = Math.atan2(playerPosition.x - threat.position.x, playerPosition.z - threat.position.z);
+    pose.swivelYaw = normalizeAngle(heading - pose.yaw);
+  }
+  if (threat.windupTicksRemaining === 0) {
+    threat.windupTicksRemaining = attack.windupTicks;
+    return;
+  }
+  threat.windupTicksRemaining -= 1;
+  if (threat.windupTicksRemaining > 0) return;
+
+  if (!canLaunchHostileProjectile(state, config)) return;
+
+  if (threat.hostileWeapon && threat.hostileConfig) {
+    launchTypedHostileProjectile(threat, state, environment, emit);
+    threat.burstShotsRemaining = threat.hostileConfig.burstCount - 1;
+    threat.nextBurstShotAtTick = tick + threat.hostileConfig.burstIntervalTicks;
+    threat.readyAtTick = tick + threat.hostileConfig.cooldownTicks;
+    threat.aimingAt = null;
+    return;
+  }
+
+  const direction = directionBetween(threat.position, playerPosition);
+  if (!direction) return;
+  const projectileId = `enemy-round-${state.nextProjectileSequence++}`;
+  state.projectiles.push({
+    id: projectileId,
+    ownerId: threat.id,
+    kind: 'enemy-round',
+    position: { ...threat.position },
+    velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, attack.projectileSpeedPerTick),
+    ticksRemaining: attack.projectileLifetimeTicks,
+  });
+  threat.readyAtTick = tick + attack.cooldownTicks;
+  threat.aimingAt = null;
+  emit({
+    type: 'weapon-fired',
+    shooterId: threat.id,
+    weapon: 'enemy-round',
+    origin: { ...threat.position },
+    direction,
+    projectileId,
+  });
 }
 
 function advanceRoadConvoy(threat: MutableThreat, state: CombatState, environment: CombatEnvironment): void {

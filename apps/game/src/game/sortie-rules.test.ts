@@ -2,6 +2,7 @@ import { SUPPORTED_GENERATOR_VERSIONS } from '@voxel-strike/generation';
 import { describe, expect, it } from 'vitest';
 
 import legacyRules from './fixtures/legacy-rules-v050.json';
+import { helicopterHitBoxes } from './helicopter-hit-boxes.js';
 import {
   CURRENT_SAVE_FORMAT_VERSION,
   AERIAL_SORTIE_RULES_VERSION,
@@ -39,6 +40,7 @@ import {
   AIRCRAFT_HIT_SORTIE_RULES_VERSION,
   MODEL_HIT_SORTIE_RULES_VERSION,
   COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+  COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -970,6 +972,17 @@ describe('versioned sortie rules', () => {
       '1.72.0/1.38.0',
       '1.73.0/1.38.0',
       '1.74.0/1.38.0',
+      '1.20.0/1.39.0',
+      '1.21.0/1.39.0',
+      '1.22.0/1.39.0',
+      '1.23.0/1.39.0',
+      '1.60.0/1.39.0',
+      '1.63.0/1.39.0',
+      '1.64.0/1.39.0',
+      '1.66.0/1.39.0',
+      '1.72.0/1.39.0',
+      '1.73.0/1.39.0',
+      '1.74.0/1.39.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -1010,6 +1023,7 @@ describe('versioned sortie rules', () => {
       AIRCRAFT_HIT_SORTIE_RULES_VERSION,
       MODEL_HIT_SORTIE_RULES_VERSION,
       COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+      COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -1046,8 +1060,27 @@ describe('versioned sortie rules', () => {
         ...current.descriptor,
         rulesVersion: MODEL_HIT_SORTIE_RULES_VERSION,
       });
+      const groundRules = resolveSortieRules({
+        ...current.descriptor,
+        rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+      });
       expect(sphereRules.compoundGroundHits).toBeUndefined();
-      expect(current).toEqual({ ...sphereRules, descriptor: current.descriptor, compoundGroundHits: true });
+      expect(groundRules).toEqual({
+        ...sphereRules,
+        descriptor: groundRules.descriptor,
+        compoundGroundHits: true,
+      });
+      const { playerTail, ...groundThreat } = groundRules.combat.threat;
+      expect(playerTail).toEqual({ behind: 2.6, height: 0.2, radius: 1.29 });
+      expect(current).toEqual({
+        ...groundRules,
+        descriptor: current.descriptor,
+        aircraftHitBoxes: helicopterHitBoxes('mi-28'),
+        combat: {
+          ...groundRules.combat,
+          threat: { ...groundThreat, playerHitBoxes: helicopterHitBoxes('apache') },
+        },
+      });
       const shared = resolveSortieRules({
         ...current.descriptor,
         rulesVersion: MISSILE_SORTIE_RULES_VERSION,
@@ -1069,7 +1102,7 @@ describe('versioned sortie rules', () => {
       expect(previous.combat.threat.playerTail).toBeUndefined();
       expect(previous.groundHitVolumes).toBeUndefined();
       expect(current.groundHitVolumes).toBeDefined();
-      expect(current.combat).toEqual({
+      expect(groundRules.combat).toEqual({
         ...historical.combat,
         threat: {
           ...historical.combat.threat,

@@ -139,11 +139,19 @@ export function createAerialThreatView(
         return;
       }
 
+      const pose = snapshot.weaponHitBoxes;
+      if (pose) {
+        root.rotation.y = pose.yaw;
+        body.rotation.x = pose.pitch;
+        body.rotation.z = pose.bank ?? 0;
+      }
       if (response?.phase === 'ready' || response?.phase === 'warning') {
         root.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z);
-        const easing = delta > 0 ? 1 - Math.exp(-delta * 5) : 0;
-        body.rotation.x += (0 - body.rotation.x) * easing;
-        body.rotation.z += (0 - body.rotation.z) * easing;
+        if (!pose) {
+          const easing = delta > 0 ? 1 - Math.exp(-delta * 5) : 0;
+          body.rotation.x += (0 - body.rotation.x) * easing;
+          body.rotation.z += (0 - body.rotation.z) * easing;
+        }
         beam.setEnabled(false);
         damageFlash = Math.max(0, damageFlash - delta);
         const warning = response.phase === 'warning';
@@ -159,7 +167,7 @@ export function createAerialThreatView(
       const movementX = snapshot.position.x - root.position.x;
       const movementZ = snapshot.position.z - root.position.z;
       const horizontalMovement = Math.hypot(movementX, movementZ);
-      if (delta > 0) {
+      if (!pose && delta > 0) {
         const headingX = snapshot.aimingAt ? snapshot.aimingAt.x - snapshot.position.x : movementX;
         const headingZ = snapshot.aimingAt ? snapshot.aimingAt.z - snapshot.position.z : movementZ;
         const desired =

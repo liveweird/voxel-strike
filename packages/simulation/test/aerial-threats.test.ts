@@ -2,6 +2,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   type FlightInput,
   type SortieCommand,
+  type VehicleHitBoxes,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import { VoxelWorld, surfaceHeight, sweepVoxelBox, traceSegment, type VoxelHit } from '@voxel-strike/voxels';
@@ -69,6 +70,43 @@ class AirEnvironment implements CombatEnvironment {
 }
 
 describe('authoritative aerial threats', () => {
+  it('uses the waypoint heading for the first shot and banks toward the player during windup', () => {
+    const definition = aerialDefinition();
+    const weaponHitBoxes: VehicleHitBoxes = {
+      height: 0,
+      yaw: 0,
+      pitch: 0,
+      swivelYaw: 0,
+      pivot: { x: 0, y: 0, z: 0 },
+      boxes: [
+        { center: { x: 0, y: 0, z: 0 }, halfExtents: { x: 0.5, y: 0.5, z: 0.5 } },
+        { center: { x: 0, y: 0, z: 4 }, halfExtents: { x: 0.6, y: 0.6, z: 0.6 } },
+      ],
+    };
+    const equipped = {
+      ...definition,
+      threats: [{ ...definition.threats![0]!, weaponHitBoxes }],
+    };
+    const session = createCombatSession(equipped, new AirEnvironment(), airConfig());
+    const legacy = createCombatSession(definition, new AirEnvironment(), airConfig());
+    expect(session.getSnapshot().threats[0]?.weaponHitBoxes?.yaw).toBe(Math.PI / 2);
+    weaponHitBoxes.boxes[1]!.center.z = -4;
+    const shot = command(1, { firePrimary: true }, { x: 16, y: 8, z: 12 });
+    const frame = session.step(shot);
+    expect(frame.events).toContainEqual(
+      expect.objectContaining({ type: 'impact', weapon: 'cannon', targetId: 'hind-one' }),
+    );
+    expect(legacy.step(shot).events).not.toContainEqual(
+      expect.objectContaining({ type: 'impact', weapon: 'cannon', targetId: 'hind-one' }),
+    );
+    const threat = frame.snapshot.threats[0]!;
+    expect(threat.aimingAt).not.toBeNull();
+    expect(threat.weaponHitBoxes?.yaw).toBeLessThan(Math.PI / 2);
+    expect(threat.weaponHitBoxes?.bank).toBeGreaterThan(0);
+    expect(threat.weaponHitBoxes?.pitch).toBeGreaterThan(0);
+    expect(threat.weaponHitBoxes?.swivelYaw).toBe(0);
+  });
+
   it('moves deterministically and keeps cloned private flight state out of snapshots', () => {
     const route = [
       { x: 12, z: 12 },

@@ -5,7 +5,7 @@ type Vehicle = Exclude<GroundEquipmentId, 'igla' | 'strela' | 'mortar-team'>;
 type Point = [number, number, number];
 
 // Coordinates in the deployed GLB's neutral pose. Extents are half sizes along X, Y, Z.
-function box([x, y, z]: Point, [dx, dy, dz]: Point, swivel = false, pitch = 0): VehicleHitBox {
+export function box([x, y, z]: Point, [dx, dy, dz]: Point, swivel = false, pitch = 0): VehicleHitBox {
   return {
     center: { x, y, z },
     halfExtents: { x: dx, y: dy, z: dz },

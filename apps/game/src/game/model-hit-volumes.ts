@@ -1,3 +1,4 @@
+import type { VehicleHitBoxes } from '@voxel-strike/contracts';
 import type { GeneratedSortie, GroundEquipmentId } from '@voxel-strike/generation';
 import { vehicleHitBoxes } from './vehicle-hit-boxes.js';
 
@@ -32,14 +33,17 @@ export function applyModelHitVolumes(
   aircraftRadius: number | undefined,
   ground: GroundHitVolumes | undefined,
   compoundGroundHits = false,
+  aircraftHitBoxes?: Readonly<VehicleHitBoxes>,
 ): GeneratedSortie {
-  if (!generated.combat.threats || (aircraftRadius === undefined && !ground)) return generated;
+  const originalThreats = generated.combat.threats;
+  if (!originalThreats || (aircraftRadius === undefined && !aircraftHitBoxes && !ground)) return generated;
   const radii = new Map<string, number>();
-  const threats = generated.combat.threats.map((threat) => {
+  const threats = originalThreats.map((threat) => {
     if (threat.aerial) {
-      if (aircraftRadius === undefined || aircraftRadius === threat.radius) return threat;
-      radii.set(threat.id, aircraftRadius);
-      return { ...threat, radius: aircraftRadius };
+      const radius = aircraftRadius ?? threat.radius;
+      if (radius !== threat.radius) radii.set(threat.id, radius);
+      if (aircraftHitBoxes) return { ...threat, radius, weaponHitBoxes: aircraftHitBoxes };
+      return radius === threat.radius ? threat : { ...threat, radius };
     }
     const equipment = generated.equipment?.[threat.id];
     if (!ground || !equipment || equipment === 'mortar-team') return threat;
@@ -51,7 +55,7 @@ export function applyModelHitVolumes(
     }
     return { ...threat, weaponHitRadius };
   });
-  if (!radii.size) return generated;
+  if (!radii.size && threats.every((threat, index) => threat === originalThreats[index])) return generated;
   return {
     ...generated,
     combat: { ...generated.combat, threats },

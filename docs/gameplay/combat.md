@@ -12,7 +12,7 @@ Each simulation tick advances flight and debits one fuel tick. Drain one pending
 
 The cannon traces a segment from the aircraft to the aim point at its configured range. The first solid voxel or actor hit volume wins. Terrain wins equal-distance ties. Cannon impacts on terrain use a small localized blast. A rocket advances a swept segment each tick and explodes at the first hit. A finite lifetime and a cap on active projectiles bound the workload. Held fire respects integer-tick cooldowns. Consume ammo only when a shot or launch occurs.
 
-When a pointer selects a live hostile, the reticle displays `CANNON CLEAR`, `CANNON BLOCKED` or `CANNON OUT OF RANGE`. The read-only cue uses the latest committed aircraft position, current terrain and actor geometry, including the selected enemy's collision radius and the deployed rules' muzzle offset and cannon range. It updates once after committed simulation work. Movement, projectiles and terrain edits can change the line before a later shot resolves. Weapon input remains independent of the cue.
+When a pointer selects a live hostile, the reticle displays `CANNON CLEAR`, `CANNON BLOCKED` or `CANNON OUT OF RANGE`. The read-only cue uses the latest committed aircraft position, current terrain and actor geometry, and the deployed rules' muzzle offset and cannon range. It samples the target again after the camera moves so a turn cannot leave the preview aiming at an old wing or tail position. Weapon input remains independent of the cue.
 
 Blast damage to actors is evaluated using pre-explosion cover and a configured distance falloff. Then the world commits material-aware voxel removal and structural collapse. Apply actor damage once, including potential self-damage. A terrain edit updates sightlines and flight clearance immediately. The renderer rebuilds dirty meshes and their colliders before emitting physical fragments and dust.
 
@@ -20,15 +20,23 @@ Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining f
 
 The cockpit advisory highlights one low resource in priority order. Armor at or below 30% of capacity takes precedence, followed by fuel at or below 60 simulation seconds, cannon ammunition at or below 10% of capacity, then rockets at or below two rounds. The nearest uncollected cache with a positive grant for that resource is selected from the current snapshot and deployed definitions. A camera-relative arrow, rounded distance and outlined teal cache marker indicate the route, including when the compact HUD hides its map. When no eligible cache remains, the advisory reports resupply unavailable. These are presentation thresholds; resource accounting and mission objectives follow the deployed rules. The debrief reports consumed caches alongside the remaining resources.
 
+## Helicopter hit boxes
+
+New deployments use rules 1.39.0. The [airframe profiles](../../apps/game/src/game/helicopter-hit-boxes.ts) use 16 boxes each for the AH-64D, Mi-28 and Ka-50, and 15 for the Mi-24. The boxes cover the fuselage, cockpit, engines, short wings, stores, landing gear, fixed mast, tail surfaces and weapons. The Apache chin gun turns about its own pivot. Spinning blades and blur discs do not register hits.
+
+The simulation updates yaw, pitch and bank at each fixed tick. Direct fire, pointer selection and the cannon cue use the posed boxes. Incoming rounds trace against the Apache boxes and terrain, with terrain winning ties. Overlapping boxes register once. Guided weapons still aim at the aircraft center. Flight clearance, blast damage, armor and the 14 ground profiles are unchanged.
+
+The [overlay](miniature-results/roster/airframe-hit-volumes.png) shows the fit and the [comparison](miniature-results/roster/airframe-hit-comparison.png) shows the previous spheres at a common scale. Even counting box overlaps twice, the new volumes are at least 78% smaller on the Apache, 85% on the Hind, 87% on the Havoc and 88% on the Black Shark. The visible target area varies with shot angle. Some space between wheels and around curved parts remains inside the boxes.
+
 ## Enemy helicopter hits
 
-New deployments use rules 1.38.0. The Mi-24 Hind has a 2.43-unit hit radius, the Mi-28 Havoc a 2.42-unit radius and the Ka-50 a 2.41-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. Each radius rounds the farthest rigid GLB vertex up to the next hundredth of a game unit. This includes some empty space around each helicopter. The spinning rotor tips do not determine the radius.
+In rules 1.37.0 and 1.38.0 the Mi-24 Hind has a 2.43-unit hit radius, the Mi-28 Havoc a 2.42-unit radius and the Ka-50 a 2.41-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. Each radius rounds the farthest rigid GLB vertex up to the next hundredth of a game unit. The spinning rotor tips do not determine the radius.
 
 Rules 1.36.0 retain the same Hind and Havoc radii and a 2.25-unit Ka-50. Earlier rules keep the original 2.25-unit sphere for all three variants.
 
 ## Apache and ground model hits
 
-The Apache uses two overlapping spheres for incoming direct hits. The 1.89-unit body sphere covers the gun through its full swivel. A 1.29-unit sphere sits 2.60 units behind and 0.20 above the flight center, following the aircraft's yaw. It covers the tail boom, fin and rear wheel throughout banking and pitching. Both spheres participate in the same nearest-impact test with terrain. Rules before 1.37 use one 1.80-unit sphere.
+In rules 1.37.0 and 1.38.0 the Apache uses two overlapping spheres for incoming direct hits. The 1.89-unit body sphere covers the gun through its full swivel. A 1.29-unit sphere sits 2.60 units behind and 0.20 above the flight center, following the aircraft's yaw. It covers the tail boom, fin and rear wheel throughout banking and pitching. Both spheres participate in the same nearest-impact test with terrain. Rules before 1.37 use one 1.80-unit sphere.
 
 ### Vehicle hit boxes
 

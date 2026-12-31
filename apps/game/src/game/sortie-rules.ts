@@ -3,6 +3,7 @@ import {
   LEGACY_SAVE_FORMAT_VERSION,
   SIMULATION_TICKS_PER_SECOND,
   type Difficulty,
+  type VehicleHitBoxes,
 } from '@voxel-strike/contracts';
 import {
   AERIAL_THREAT_CONFIG,
@@ -89,6 +90,7 @@ import {
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
 import { enemyHelicopterVariant } from './enemy-aircraft.js';
+import { helicopterHitBoxes } from './helicopter-hit-boxes.js';
 import { GROUND_HIT_VOLUMES, type GroundHitVolumes } from './model-hit-volumes.js';
 import { hostileWeaponProfiles, recalibratedHostileWeaponProfiles } from './hostile-weapon-tuning.js';
 import type { MissileAmmunition, SortieResourceBudget } from './sortie-resource-budget.js';
@@ -133,7 +135,8 @@ export const INDEPENDENT_AMMO_SORTIE_RULES_VERSION = '1.35.0';
 export const AIRCRAFT_HIT_SORTIE_RULES_VERSION = '1.36.0';
 export const MODEL_HIT_SORTIE_RULES_VERSION = '1.37.0';
 export const COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION = '1.38.0';
-export const LATEST_SORTIE_RULES_VERSION = COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION;
+export const COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION = '1.39.0';
+export const LATEST_SORTIE_RULES_VERSION = COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -177,7 +180,8 @@ export type SortieRulesVersion =
   | typeof INDEPENDENT_AMMO_SORTIE_RULES_VERSION
   | typeof AIRCRAFT_HIT_SORTIE_RULES_VERSION
   | typeof MODEL_HIT_SORTIE_RULES_VERSION
-  | typeof COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION;
+  | typeof COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION
+  | typeof COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION;
 
 const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
   LATEST_GENERATOR_VERSION,
@@ -219,6 +223,7 @@ export interface SortieRules {
   readonly resourceBudget?: Readonly<SortieResourceBudget>;
   readonly missileAmmunition?: MissileAmmunition;
   readonly aircraftHitRadius?: number;
+  readonly aircraftHitBoxes?: Readonly<VehicleHitBoxes>;
   readonly groundHitVolumes?: GroundHitVolumes;
   readonly compoundGroundHits?: boolean;
 }
@@ -606,7 +611,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   if (!isDifficulty(descriptor.difficulty)) {
     throw new RangeError(`Unsupported sortie difficulty ${String(descriptor.difficulty)}.`);
   }
-  const compoundGroundHits = descriptor.rulesVersion === COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION;
+  const compoundAircraftHits = descriptor.rulesVersion === COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION;
+  const compoundGroundHits =
+    descriptor.rulesVersion === COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION || compoundAircraftHits;
   const modelHits = descriptor.rulesVersion === MODEL_HIT_SORTIE_RULES_VERSION || compoundGroundHits;
   if (
     descriptor.saveFormatVersion === CURRENT_SAVE_FORMAT_VERSION &&
@@ -631,7 +638,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
               threat: {
                 ...base.combat.threat,
                 playerCollisionRadius: 1.89,
-                playerTail: { behind: 2.6, height: 0.2, radius: 1.29 },
+                ...(compoundAircraftHits
+                  ? { playerHitBoxes: helicopterHitBoxes('apache') }
+                  : { playerTail: { behind: 2.6, height: 0.2, radius: 1.29 } }),
               },
             }
           : {}),
@@ -640,6 +649,7 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
       },
       ...(modelHits ? { groundHitVolumes: GROUND_HIT_VOLUMES } : {}),
       ...(compoundGroundHits ? { compoundGroundHits } : {}),
+      ...(compoundAircraftHits ? { aircraftHitBoxes: helicopterHitBoxes(aircraft) } : {}),
       ...(descriptor.rulesVersion === AIRCRAFT_HIT_SORTIE_RULES_VERSION || modelHits
         ? { aircraftHitRadius: modelHits && aircraft === 'ka-50' ? 2.41 : AIRCRAFT_HIT_RADII[aircraft] }
         : {}),
@@ -868,7 +878,8 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === INDEPENDENT_AMMO_SORTIE_RULES_VERSION ||
     value === AIRCRAFT_HIT_SORTIE_RULES_VERSION ||
     value === MODEL_HIT_SORTIE_RULES_VERSION ||
-    value === COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION
+    value === COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION ||
+    value === COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION
   );
 }
 

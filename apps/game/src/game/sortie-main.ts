@@ -48,7 +48,7 @@ import { DebrisEffects, DEFAULT_FRAGMENT_SIZE, GAME_DEBRIS_BODY_LIMIT } from '..
 import { FlightControls, isFormControlTarget } from './controls';
 import { connectControllerCalibration } from './controller-preferences';
 import { createCombatEffects, type CombatEffects } from './combat-effects';
-import { previewCannonAim, type CannonAimFeedback } from './aim-feedback';
+import { previewCannonAim } from './aim-feedback';
 import { selectAirAimTarget } from './air-targeting';
 import {
   cycleMissileMode,
@@ -301,13 +301,10 @@ type AimReticleTarget = 'empty' | 'terrain' | 'hostile' | 'scan';
 interface PointerTargetSelection {
   readonly point: WorldVector3 | null;
   readonly reticleTarget: AimReticleTarget;
-  readonly pointer?: Readonly<{ x: number; y: number }>;
   readonly threatId?: string;
   readonly scanObjectiveId?: string;
-  readonly cannonFeedback?: CannonAimFeedback;
   readonly missileRay?: MissilePointerRay;
 }
-let pointerTargetSelection: PointerTargetSelection = { point: null, reticleTarget: 'empty' };
 
 const controls = new FlightControls(canvas, {
   supportsWeaponCycle: () => !!current && current.status === 'active' && !!missileTargetingOf(current),
@@ -587,7 +584,12 @@ function installRuntime(next: SortieRuntime): void {
   map.reset();
   hud.reset(generated);
   targetIndicators.reset(generated);
-  helicopter.reset(current.combat.flight);
+  helicopter.reset(
+    current.combat.flight,
+    current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+      ? current.combat.playerHitBoxes
+      : undefined,
+  );
   visuals.update(current, 0, presentationTimeSeconds, undefined, runtime.getAirfieldResponse());
   previousFrameTime = performance.now();
   lastHudAt = 0;
@@ -618,7 +620,7 @@ function pointerTarget(): PointerTargetSelection {
     hitDistance: hit?.distance ?? camera.maxZ,
   };
   if (!hit) {
-    return { point: null, reticleTarget: scanTarget ?? 'empty', pointer, missileRay, ...scanIdentity };
+    return { point: null, reticleTarget: scanTarget ?? 'empty', missileRay, ...scanIdentity };
   }
   if (hit.kind === 'threat') {
     const threat = current.combat.threats.find(({ id }) => id === hit.threatId);
@@ -626,13 +628,12 @@ function pointerTarget(): PointerTargetSelection {
     return {
       point: threat?.weaponHitBoxes ? hit.point : (threat?.position ?? hit.point),
       reticleTarget: scanTarget ?? (liveThreat ? 'hostile' : 'empty'),
-      pointer,
       missileRay,
       threatId: hit.threatId,
       ...scanIdentity,
     };
   }
-  return { point: hit.point, reticleTarget: scanTarget ?? 'terrain', pointer, missileRay, ...scanIdentity };
+  return { point: hit.point, reticleTarget: scanTarget ?? 'terrain', missileRay, ...scanIdentity };
 }
 
 function missileAimCandidates(mode: GuidedMissileMode): readonly MissileAimCandidate[] {
@@ -721,7 +722,7 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
   let destructionRemovedVoxels = 0;
   let destructionDirtyChunks: Set<string> | undefined;
   while (accumulator >= FIXED_STEP_SECONDS && steps < MAX_CATCHUP_STEPS && current.status === 'active') {
-    pointerTargetSelection = pointerTarget();
+    const pointerTargetSelection = pointerTarget();
     const target = pointerTargetSelection.point;
     const flight = current.combat.flight;
     const basis = getCameraBasis(camera);
@@ -819,26 +820,6 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     audio.consumeFrame(current, frame.events, { cameraRight: { ...basis.right, y: 0 } });
     accumulator -= FIXED_STEP_SECONDS;
     steps += 1;
-  }
-  // Describe the committed current line of fire after all catch-up ticks, only for pointer aim.
-  // Future movement or impacts may change the line before the next shot resolves.
-  if (
-    steps > 0 &&
-    current.status === 'active' &&
-    controls.aimSource === 'pointer' &&
-    pointerTargetSelection.reticleTarget === 'hostile' &&
-    pointerTargetSelection.threatId !== undefined
-  ) {
-    pointerTargetSelection = {
-      ...pointerTargetSelection,
-      cannonFeedback: previewCannonAim(
-        terrain,
-        current.combat,
-        pointerTargetSelection.threatId,
-        combatConfig,
-        pointerTargetSelection.point,
-      ),
-    };
   }
   const work: SimulationWork | undefined = measure
     ? {
@@ -1031,22 +1012,17 @@ function updateReticle(): void {
   for (const panel of aimFadePanels) {
     panel.classList.toggle('aim-occluded', occludedPanels.has(panel));
   }
-  const sampledPointer = pointerTargetSelection.pointer;
-  let target: AimReticleTarget = 'empty';
-  let cannonFeedback: CannonAimFeedback | undefined;
-  if (!hidden && pointer && sampledPointer?.x === pointer.x && sampledPointer.y === pointer.y) {
-    target = pointerTargetSelection.reticleTarget;
-    if (
-      target === 'hostile' &&
-      !current.combat.threats.some(({ id, armor }) => id === pointerTargetSelection.threatId && armor > 0)
-    ) {
-      target = 'empty';
-    }
-    if (target === 'hostile') cannonFeedback = pointerTargetSelection.cannonFeedback;
-  }
+  // Re-pick after the camera and aircraft move. The recorded command's surface
+  // contact may already be clear of a turning wing or tail.
+  const selection = hidden ? undefined : pointerTarget();
+  const target = selection?.reticleTarget ?? 'empty';
+  const cannonFeedback =
+    target === 'hostile' && selection?.threatId !== undefined
+      ? previewCannonAim(terrain, current.combat, selection.threatId, combatConfig, selection.point)
+      : undefined;
   if (reticle.dataset.aimTarget !== target) reticle.dataset.aimTarget = target;
   const activeScan = current.objectives.find(
-    (objective) => objective.type === 'scan' && objective.id === pointerTargetSelection.scanObjectiveId,
+    (objective) => objective.type === 'scan' && objective.id === selection?.scanObjectiveId,
   );
   if (!hidden && activeScan?.scanState) reticle.dataset.scanState = activeScan.scanState;
   else delete reticle.dataset.scanState;
@@ -1067,7 +1043,6 @@ function updateReticle(): void {
 
 function resetAimFeedback(): void {
   lockedAirThreatId = undefined;
-  pointerTargetSelection = { point: null, reticleTarget: 'empty' };
   reticle.dataset.aimTarget = 'empty';
   delete reticle.dataset.scanState;
   clearCannonFeedback();
@@ -1751,7 +1726,13 @@ if (!disposed) {
       current.status !== 'active' ? 'terminal' : paused ? 'paused' : 'active',
     );
     presentationTimeSeconds += visualDelta;
-    helicopter.update(rendered, visualDelta);
+    helicopter.update(
+      rendered,
+      visualDelta,
+      current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+        ? current.combat.playerHitBoxes
+        : undefined,
+    );
     updateFollowCamera(camera, rendered, visualDelta);
     const active = !paused && current.status === 'active';
     const waterSurfaceY =

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EXPLOSIVE_COMBAT_FORMAT_VERSION,
+  SIMULATION_TICKS_PER_SECOND,
   validateContract,
   type CombatEvent,
   type FlightInput,
   type SortieCommand,
+  type VehicleHitBoxes,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import type { VoxelHit } from '@voxel-strike/voxels';
@@ -33,6 +36,15 @@ const BASE_DEFINITION: CombatDefinition = {
   flightSpawn: { playerId: 'player-one', position: { x: 10, y: 10, z: 10 } },
   resources: { armor: 100, fuelTicks: 1_000, cannonAmmo: 100, rockets: 10 },
   resourceCapacities: { armor: 100, fuelTicks: 1_000, cannonAmmo: 100, rockets: 10 },
+};
+const PLAYER_BOXES: VehicleHitBoxes = {
+  height: 0,
+  yaw: 0,
+  pitch: 0,
+  bank: 0,
+  swivelYaw: 0,
+  pivot: { x: 0, y: -0.5, z: 1 },
+  boxes: [{ center: { x: 0, y: 0, z: 0 }, halfExtents: { x: 0.75, y: 0.75, z: 0.75 } }],
 };
 
 function command(
@@ -176,6 +188,78 @@ describe('combat geometry', () => {
 });
 
 describe('combat session', () => {
+  it('publishes the cloned Apache pose with fixed-tick attitude and independent turret aim', () => {
+    const definition = {
+      ...BASE_DEFINITION,
+      flightSpawn: { ...BASE_DEFINITION.flightSpawn, yawRadians: 0.25, aimRadians: 0.75 },
+    };
+    const authored = structuredClone(PLAYER_BOXES);
+    const session = createCombatSession(
+      definition,
+      new FakeEnvironment(),
+      config({ threat: { ...DEFAULT_COMBAT_CONFIG.threat, playerHitBoxes: authored } }),
+    );
+    authored.boxes[0].center.x = 9;
+    const initial = session.getSnapshot();
+    expect(initial.formatVersion).toBe(EXPLOSIVE_COMBAT_FORMAT_VERSION);
+    if (initial.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION) throw new Error('Missing format 3.');
+    expect(initial.playerHitBoxes).toEqual({ ...PLAYER_BOXES, yaw: 0.25, swivelYaw: 0.5, bank: -0 });
+    initial.playerHitBoxes!.pivot.y = 5;
+
+    const { snapshot } = session.step(command(1, { move: { x: 1, z: 0.5 }, aim: { x: 0, z: -1 } }));
+    expect(validateContract('CombatSnapshot', snapshot)).toBe(true);
+    if (snapshot.formatVersion !== EXPLOSIVE_COMBAT_FORMAT_VERSION) throw new Error('Missing format 3.');
+    const pose = snapshot.playerHitBoxes!;
+    const { yawRadians, aimRadians, velocity } = snapshot.flight;
+    const easing = 1 - Math.exp(-4.5 / SIMULATION_TICKS_PER_SECOND);
+    const lateral = velocity.x * Math.cos(yawRadians) - velocity.z * Math.sin(yawRadians);
+    const forward = velocity.x * Math.sin(yawRadians) + velocity.z * Math.cos(yawRadians);
+    expect(pose.yaw).toBe(yawRadians);
+    expect(Math.sin(pose.swivelYaw)).toBeCloseTo(Math.sin(aimRadians - yawRadians), 12);
+    expect(pose.bank).toBeCloseTo(-lateral * 0.04 * easing, 12);
+    expect(pose.pitch).toBeCloseTo(forward * 0.02 * easing, 12);
+    expect(pose.pivot).toEqual(PLAYER_BOXES.pivot);
+    expect(pose.boxes).toEqual(PLAYER_BOXES.boxes);
+  });
+
+  it('resolves hostile rounds against only the supplied Apache boxes', () => {
+    const definition = {
+      ...BASE_DEFINITION,
+      threats: [{ id: 'turret-one', position: { x: 20, y: 1, z: 10 }, radius: 1, armor: 20 }],
+    };
+    const tuning = { ...DEFAULT_COMBAT_CONFIG.threat, windupTicks: 1, projectileSpeedPerTick: 20 };
+    const legacy = createCombatSession(definition, new FakeEnvironment(), config({ threat: tuning }));
+    const hit = createCombatSession(
+      definition,
+      new FakeEnvironment(),
+      config({ threat: { ...tuning, playerHitBoxes: PLAYER_BOXES } }),
+    );
+    const offAxis: VehicleHitBoxes = {
+      ...PLAYER_BOXES,
+      boxes: [{ ...PLAYER_BOXES.boxes[0], center: { x: 0, y: 0, z: 2 } }],
+    };
+    const miss = createCombatSession(
+      definition,
+      new FakeEnvironment(),
+      config({ threat: { ...tuning, playerHitBoxes: offAxis } }),
+    );
+    for (const session of [legacy, hit, miss]) {
+      session.step(command(1));
+      expect(session.step(command(2)).snapshot.projectiles).toHaveLength(1);
+    }
+
+    const legacyFrame = legacy.step(command(3));
+    const boxFrame = hit.step(command(3));
+    const missFrame = miss.step(command(3));
+    expect(boxFrame.snapshot.resources.armor).toBe(legacyFrame.snapshot.resources.armor);
+    expect(boxFrame.snapshot.resources.armor).toBeLessThan(100);
+    expect(boxFrame.events).toContainEqual(
+      expect.objectContaining({ type: 'impact', targetId: 'player-one', weapon: 'enemy-round' }),
+    );
+    expect(missFrame.snapshot.resources.armor).toBe(100);
+    expect(missFrame.snapshot.projectiles).toHaveLength(1);
+  });
+
   it('replays an identical command stream to identical snapshots and events', () => {
     const definition: CombatDefinition = {
       ...BASE_DEFINITION,

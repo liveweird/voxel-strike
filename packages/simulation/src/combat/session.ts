@@ -15,6 +15,7 @@ import {
 
 import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '../flight.js';
 import { normalizeAngle } from '../math.js';
+import { initializeAerialHitPose, updatePlayerHitPose } from './aircraft-pose.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
 import {
   createAirfieldResponse,
@@ -152,14 +153,18 @@ export function createCombatSession(
     definition.ammoDrop === undefined &&
     definition.defense === undefined &&
     sessionConfig.sceneryFire === undefined &&
-    sessionConfig.countermeasures === undefined
+    sessionConfig.countermeasures === undefined &&
+    sessionConfig.threat.playerHitBoxes === undefined
       ? sessionConfig.hostileWeapons === undefined
         ? CONTRACT_FORMAT_VERSION
         : HOSTILE_COMBAT_FORMAT_VERSION
       : EXPLOSIVE_COMBAT_FORMAT_VERSION;
   const playerFlight = createFlightSnapshot(definition.flightSpawn, environment, sessionConfig.flight);
+  const playerHitBoxes = sessionConfig.threat.playerHitBoxes;
+  if (playerHitBoxes) updatePlayerHitPose(playerHitBoxes, playerFlight, true);
   const state: CombatState = {
     flight: playerFlight,
+    ...(playerHitBoxes ? { playerHitBoxes } : {}),
     resources: cloneResources(definition.resources),
     threats: [...(definition.threats ?? [])]
       .map((threat) => ({
@@ -277,7 +282,7 @@ export function createCombatSession(
       : {}),
   };
   for (const threat of state.threats) {
-    if (threat.weaponHitBoxes) {
+    if (threat.weaponHitBoxes && !threat.aerial) {
       const { roadTravel, patrol, position } = threat;
       const next = patrol?.waypoints[1];
       if (roadTravel) {
@@ -293,6 +298,7 @@ export function createCombatSession(
     } else if (threat.aerial) {
       threat.position = { ...threat.aerial.flight.position };
     }
+    if (threat.aerial) initializeAerialHitPose(threat);
   }
   state.airfieldResponse = createAirfieldResponse(definition.airfieldResponse, state.threats);
   state.defense = createDefense(definition.defense, state.threats);
@@ -354,6 +360,7 @@ export function createCombatSession(
         sessionConfig.flight,
       );
       state.flight = nextFlight;
+      if (state.playerHitBoxes) updatePlayerHitPose(state.playerHitBoxes, nextFlight);
       state.resources.fuelTicks = Math.max(0, state.resources.fuelTicks - 1);
       if (impact) applyCollisionDamage(state, impact.speed, command.tick, sessionConfig, emit);
 
@@ -561,7 +568,14 @@ function advanceProjectiles(
       projectile.trajectory === 'ballistic'
         ? terrainImpact(environment, projectile.position, end)
         : !playerProjectile
-          ? findPlayerOrTerrainImpact(environment, projectile.position, end, state.flight, config.threat)
+          ? findPlayerOrTerrainImpact(
+              environment,
+              projectile.position,
+              end,
+              state.flight,
+              config.threat,
+              state.playerHitBoxes,
+            )
           : findWeaponImpact(environment, projectile.position, end, state.threats);
     if (relayProjectile) {
       const relay = activeRelayTarget(state);
@@ -1068,6 +1082,7 @@ function snapshotOf(
             position: { ...explosive.position },
           })),
           ...(state.sceneryFires ? { sceneryFires: state.sceneryFires } : {}),
+          ...(state.playerHitBoxes ? { playerHitBoxes: state.playerHitBoxes } : {}),
           ...(state.countermeasures && config.countermeasures
             ? {
                 countermeasures: {
@@ -1201,7 +1216,6 @@ function validateDefinition(definition: CombatDefinition, config: Readonly<Comba
     if ('weaponHitBoxes' in actor && actor.weaponHitBoxes !== undefined) {
       const { id, position, radius, armor, weaponHitBoxes } = actor;
       if (
-        actor.aerial ||
         !validateContract('ThreatSnapshot', {
           id,
           position,
@@ -1211,10 +1225,10 @@ function validateDefinition(definition: CombatDefinition, config: Readonly<Comba
           aimingAt: null,
           windupTicksRemaining: 0,
         }) ||
-        weaponHitBoxes.height !== radius ||
+        weaponHitBoxes.height !== (actor.aerial ? 0 : radius) ||
         weaponHitBoxes.boxes[0].swivel
       ) {
-        throw new RangeError(`Invalid ground weapon hit boxes for ${id}.`);
+        throw new RangeError(`Invalid ${actor.aerial ? 'aerial' : 'ground'} weapon hit boxes for ${id}.`);
       }
     }
   }
@@ -1396,6 +1410,15 @@ function validateConfig(config: Readonly<CombatConfig>): void {
       tail.behind <= 0)
   ) {
     throw new RangeError('Invalid player tail sphere.');
+  }
+  const playerHitBoxes = config.threat.playerHitBoxes;
+  if (
+    playerHitBoxes !== undefined &&
+    (!validateContract('VehicleHitBoxes', playerHitBoxes) ||
+      playerHitBoxes.height !== 0 ||
+      playerHitBoxes.boxes[0].swivel)
+  ) {
+    throw new RangeError('Invalid player weapon hit boxes.');
   }
   const positive = [
     config.cannon.range,
@@ -2151,6 +2174,9 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
     threat: {
       ...config.threat,
       ...(config.threat.playerTail ? { playerTail: { ...config.threat.playerTail } } : {}),
+      ...(config.threat.playerHitBoxes
+        ? { playerHitBoxes: structuredClone(config.threat.playerHitBoxes) }
+        : {}),
     },
     defaultAimDistance: config.defaultAimDistance,
     muzzleOffsetY: config.muzzleOffsetY,

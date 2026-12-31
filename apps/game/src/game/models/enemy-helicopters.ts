@@ -21,7 +21,7 @@ export interface EnemyHelicopterModel {
   readonly variant: EnemyHelicopterVariant;
   /** Authoritative position and yaw belong here; local +Z is forward. */
   readonly root: TransformNode;
-  /** Presentation-only pitch and local +Z roll belong on this child. */
+  /** Body pitch and local +Z roll follow the combat pose when supplied. */
   readonly body: TransformNode;
   readonly mainRotors: readonly TransformNode[];
   readonly tailRotor: TransformNode | null;

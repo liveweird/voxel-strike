@@ -15,6 +15,7 @@ const CONTRACT_NAMES = [
   'SortieInput',
   'SortieCommand',
   'PlayerResources',
+  'VehicleHitBoxes',
   'ThreatSnapshot',
   'ProjectileSnapshot',
   'SupplySnapshot',

@@ -2,6 +2,7 @@ import {
   CONTRACT_FORMAT_VERSION,
   type FlightInput,
   type SortieCommand,
+  type VehicleHitBoxes,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import type { VoxelHit, VoxelSweepHit } from '@voxel-strike/voxels';
@@ -89,6 +90,37 @@ class AirfieldEnvironment implements CombatEnvironment {
 }
 
 describe('one-shot airfield response', () => {
+  it('keeps equipped aircraft level from the launch pad through vertical takeoff', () => {
+    const aircraftId = 'response-aircraft';
+    const authored = definition(aircraftId, 3);
+    const weaponHitBoxes: VehicleHitBoxes = {
+      height: 0,
+      yaw: 0,
+      pitch: 0.1,
+      bank: 0.15,
+      swivelYaw: 0,
+      pivot: { x: 0, y: 0, z: 0 },
+      boxes: [{ center: { x: 0, y: 0, z: 0 }, halfExtents: { x: 0.8, y: 0.5, z: 1.4 } }],
+    };
+    const equipped = {
+      ...authored,
+      threats: authored.threats!.map((threat) =>
+        threat.id === aircraftId ? { ...threat, weaponHitBoxes } : threat,
+      ),
+    };
+    const session = createCombatSession(equipped, new AirfieldEnvironment(), quietConfig());
+    const initialPose = session.getSnapshot().threats.find(({ id }) => id === aircraftId)?.weaponHitBoxes;
+    expect(initialPose).toEqual({ ...weaponHitBoxes, yaw: Math.PI / 2, pitch: 0, bank: 0 });
+
+    session.step(command(1, { firePrimary: true }, defenderPosition('defender-two')));
+    expect(session.getAirfieldResponse()?.phase).toBe('warning');
+    for (let tick = 2; tick <= 5; tick += 1) {
+      const { snapshot } = session.step(command(tick));
+      expect(snapshot.threats.find(({ id }) => id === aircraftId)?.weaponHitBoxes).toEqual(initialPose);
+    }
+    expect(session.getAirfieldResponse()).toMatchObject({ phase: 'takeoff', lifted: true });
+  });
+
   it.each(['aaa-aircraft', 'zzz-aircraft'])(
     'starts one warning after defender damage regardless of lexical actor order (%s)',
     (aircraftId) => {

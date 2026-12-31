@@ -148,6 +148,8 @@ export interface ThreatConfig {
   readonly playerCollisionRadius: number;
   /** Optional second weapon target behind the player along the flight heading. */
   readonly playerTail?: Readonly<{ behind: number; height: number; radius: number }>;
+  /** Local hull and attachments that replace the player spheres for direct hits. */
+  readonly playerHitBoxes?: Readonly<VehicleHitBoxes>;
   readonly supportTolerance: number;
   readonly activeProjectileLimit: number;
 }
@@ -493,6 +495,7 @@ export type MutableExplosive = ExplosiveSnapshot;
 
 export interface CombatState {
   flight: FlightSnapshot;
+  playerHitBoxes?: VehicleHitBoxes;
   resources: PlayerResources;
   threats: MutableThreat[];
   roadRoutes: PreparedRoadConvoyRoute[];

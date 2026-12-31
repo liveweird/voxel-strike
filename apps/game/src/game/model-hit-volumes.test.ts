@@ -5,13 +5,22 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { intersectVehicle, weaponAimPoint } from '@voxel-strike/simulation';
 import { expect, it } from 'vitest';
 
+import { helicopterHitBoxes } from './helicopter-hit-boxes.js';
 import type { GroundHitVolumes } from './model-hit-volumes.js';
 import { loadApacheAsset } from './models/apache-asset.js';
+import { loadEnemyHelicopterAsset } from './models/enemy-helicopter-asset.js';
 import { glbBytes, loadTestGroundModel } from './sortie-model-test-helpers.js';
-import { currentSortieDescriptor, resolveSortieRules } from './sortie-rules.js';
+import {
+  COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+  currentSortieDescriptor,
+  resolveSortieRules,
+} from './sortie-rules.js';
 import { vehicleHitBoxes } from './vehicle-hit-boxes.js';
 
-const rules = resolveSortieRules(currentSortieDescriptor(42));
+const rules = resolveSortieRules({
+  ...currentSortieDescriptor(42),
+  rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+});
 const centerHeights = {
   'uaz-469': 1,
   'btr-80': 1.15,
@@ -109,7 +118,54 @@ it.each(vehicles)('fits the live %s GLB through turns and leaves air above its r
   }
 });
 
-it('covers the Apache turret, wheel and fin across pitch and bank without sizing to the blades', async () => {
+it.each(['apache', 'mi-24', 'mi-28', 'ka-50'] as const)(
+  'fits the %s GLB while banked and leaves the space beside the tail clear',
+  async (id) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const bytes = await glbBytes(id);
+      const asset =
+        id === 'apache'
+          ? await loadApacheAsset(scene, bytes)
+          : await loadEnemyHelicopterAsset(scene, id, bytes);
+      const model = asset.instantiate('fit');
+      const body = 'attitude' in model ? model.attitude : model.body;
+      const rotors = 'mainRotors' in model ? [...model.mainRotors] : [model.mainRotor];
+      if (model.tailRotor) rotors.push(model.tailRotor);
+      const pose = helicopterHitBoxes(id);
+      const center = { x: 11, y: 8, z: 15 };
+      model.root.position.copyFromFloats(center.x, center.y, center.z);
+      const besideTail = { x: center.x + 0.9, y: center.y - 2, z: center.z - 1.65 };
+      expect(intersectVehicle(besideTail, { ...besideTail, y: center.y + 2 }, center, pose)).toBeUndefined();
+      for (const turn of [0, 1, -1]) {
+        pose.yaw = turn * 2.3;
+        pose.bank = turn * 0.3;
+        pose.pitch = turn * 0.18;
+        model.root.rotation.y = pose.yaw;
+        body.rotation.set(pose.pitch, 0, pose.bank);
+        if ('turret' in model) {
+          pose.swivelYaw = turn > 0 ? Math.PI : (turn * Math.PI) / 2;
+          model.turret.rotation.y = pose.swivelYaw;
+        }
+        let missed = 0;
+        for (const point of vertices(model.root, rotors)) {
+          if (!intersectVehicle(point, point, center, pose)) missed++;
+        }
+        expect(missed).toBe(0);
+        expect(weaponAimPoint({ position: center, weaponHitBoxes: pose })).toEqual(center);
+      }
+      model.dispose();
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  },
+);
+
+it('retains the 1.38 Apache spheres across pitch and bank without sizing to the blades', async () => {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;

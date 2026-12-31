@@ -553,6 +553,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - All 160,788 rendered vehicle triangles fit their respective hull or swivel boxes in the neutral pose. The coverage check recursively subdivided triangles spanning multiple boxes until each piece lay in a single box.
   - Version preflight and combined checks passed. GLB tests cover turns and both road pitch limits. Chromium completed and restored desert seeds 42 and 43 with all five threats disabled in each.
 
+- [x] **6.95 Compound helicopter hit volumes**
+  - Fit the four helicopters with [63 posed hit boxes](../docs/gameplay/combat.md#helicopter-hit-boxes) under rules 1.39.0. Preserve earlier replays and compare all 18 models against the previous helicopter spheres.
+  - Recursive subdivision confirmed coverage of all 26,256 rigid airframe and gun triangles in the neutral pose. The GLB regressions check bank, pitch, yaw, gun swivel and clear shots beside each tail. Rotating blades and blur discs are excluded.
+  - All 384 sortie version checks and the combined checks passed. Chromium verified pointer and gamepad targeting against the Ka-50 and completed and restored desert seeds 42 and 43 with all five threats disabled in each.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

@@ -1,4 +1,4 @@
-import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import type { FlightSnapshot, VehicleHitBoxes, WorldVector3 } from '@voxel-strike/contracts';
 
 import { addScaled, directionBetween, intersectSegmentSphere } from './intersections.js';
 import type { CombatEnvironment, MutableThreat, ThreatConfig } from './types.js';
@@ -43,17 +43,20 @@ export function weaponMuzzlePosition(
 }
 
 export function findPlayerOrTerrainImpact(
-  environment: CombatEnvironment,
+  environment: Pick<CombatEnvironment, 'traceTerrain'>,
   start: Readonly<WorldVector3>,
   end: Readonly<WorldVector3>,
   flight: Pick<FlightSnapshot, 'position' | 'yawRadians'>,
   config: Pick<ThreatConfig, 'playerCollisionRadius' | 'playerTail'>,
+  playerHitBoxes?: Readonly<VehicleHitBoxes>,
 ): PlayerOrTerrainImpact | undefined {
   const terrain = environment.traceTerrain(start, end);
   const { position, yawRadians } = flight;
-  let player = intersectSegmentSphere(start, end, position, config.playerCollisionRadius);
+  let player = playerHitBoxes
+    ? intersectVehicle(start, end, position, playerHitBoxes)
+    : intersectSegmentSphere(start, end, position, config.playerCollisionRadius);
   const tail = config.playerTail;
-  if (tail) {
+  if (!playerHitBoxes && tail) {
     const center = {
       x: position.x - tail.behind * Math.sin(yawRadians),
       y: position.y + tail.height,

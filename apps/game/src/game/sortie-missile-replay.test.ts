@@ -4,11 +4,19 @@ import {
   type SortieInput,
   type WorldVector3,
 } from '@voxel-strike/contracts';
-import { findWeaponImpact } from '@voxel-strike/simulation';
+import { generateSortie } from '@voxel-strike/generation';
+import { findWeaponImpact, weaponAimPoint } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 
+import { applyModelHitVolumes } from './model-hit-volumes.js';
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay.js';
-import { MODEL_HIT_SORTIE_RULES_VERSION, currentSortieDescriptor } from './sortie-rules.js';
+import {
+  COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+  COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+  MODEL_HIT_SORTIE_RULES_VERSION,
+  currentSortieDescriptor,
+  resolveSortieRules,
+} from './sortie-rules.js';
 
 const SAVE_TIME = '2026-12-29T12:00:00Z';
 const IDLE: SortieInput = {
@@ -118,7 +126,10 @@ describe('seeded missile replays', () => {
   });
 
   it('restores versioned hit geometry without changing ground placement or ammunition', () => {
-    const descriptor = currentSortieDescriptor(43);
+    const descriptor = {
+      ...currentSortieDescriptor(43),
+      rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+    } as const;
     const compound = createSortieRuntimeFromDescriptor(descriptor);
     const sphere = createSortieRuntimeFromDescriptor({
       ...descriptor,
@@ -156,11 +167,73 @@ describe('seeded missile replays', () => {
   });
 
   it.each([
+    { seed: 42, aircraft: 'Hind', radius: 2.43 },
+    { seed: 43, aircraft: 'Havoc', radius: 2.42 },
+    { seed: 44, aircraft: 'Ka-50', radius: 2.41 },
+  ])('restores the moving $aircraft under compound and historical rules', ({ seed, radius }) => {
+    const descriptor = {
+      ...currentSortieDescriptor(seed),
+      rulesVersion: COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+    } as const;
+    const compound = createSortieRuntimeFromDescriptor(descriptor);
+    const sphere = createSortieRuntimeFromDescriptor({
+      ...descriptor,
+      rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+    });
+    const aircraftId = 'helicopter-patrol';
+    const airframe = compound.generated.combat.threats!.find(({ id }) => id === aircraftId)!;
+    expect(airframe.weaponHitBoxes?.boxes.length).toBeGreaterThan(1);
+    expect(compound.generated.landmarks.find(({ id }) => id === aircraftId)?.radius).toBe(radius);
+    expect(compound.generated.combat.threats!.filter(({ aerial }) => !aerial)).toEqual(
+      sphere.generated.combat.threats!.filter(({ aerial }) => !aerial),
+    );
+
+    for (const runtime of [compound, sphere]) {
+      for (let tick = 0; tick < 30; tick++) step(runtime, IDLE);
+      const save = runtime.getSave(SAVE_TIME);
+      assertContract('SortieSave', save);
+      const restored = restoreSortie(save);
+      expect(restored.descriptor).toEqual(runtime.descriptor);
+      expect(restored.snapshot).toEqual(runtime.snapshot);
+      assertContract('SortieSnapshot', restored.snapshot);
+      const aircraft = restored.snapshot.combat.threats.find(({ id }) => id === aircraftId)!;
+      expect(aircraft.radius).toBe(radius);
+      expect(aircraft.position).not.toEqual(airframe.position);
+      const enabled = runtime === compound;
+      if (enabled) expect(aircraft.weaponHitBoxes?.boxes).toEqual(airframe.weaponHitBoxes?.boxes);
+      else expect(aircraft.weaponHitBoxes).toBeUndefined();
+      const trace = (point: WorldVector3) =>
+        findWeaponImpact(
+          { traceTerrain: () => undefined },
+          { ...point, x: point.x - 0.1 },
+          { ...point, x: point.x + 0.1 },
+          [aircraft],
+        );
+      expect(trace(weaponAimPoint(aircraft))).toMatchObject({ kind: 'threat', threatId: aircraftId });
+      const clearAir = trace({ ...aircraft.position, y: aircraft.position.y + radius * 0.9 });
+      if (enabled) expect(clearAir).toBeUndefined();
+      else expect(clearAir).toMatchObject({ kind: 'threat', threatId: aircraftId });
+      expect(step(restored, IDLE)).toEqual(step(runtime, IDLE));
+    }
+  });
+
+  it('attaches helicopter boxes when the generated radius needs no override', () => {
+    const { descriptor, aircraftHitBoxes } = resolveSortieRules(currentSortieDescriptor(42));
+    const generated = generateSortie(descriptor.seed, descriptor.generatorVersion);
+    const aircraft = generated.combat.threats!.find(({ aerial }) => aerial)!;
+    const updated = applyModelHitVolumes(generated, aircraft.radius, undefined, false, aircraftHitBoxes);
+    expect(aircraftHitBoxes).toBeDefined();
+    expect(updated.combat.threats).toContainEqual({ ...aircraft, weaponHitBoxes: aircraftHitBoxes });
+    expect(updated.landmarks).toEqual(generated.landmarks);
+  });
+
+  it.each([
     ['1.34.0', 'rockets'],
     ['1.35.0', 'airToGroundMissiles'],
     ['1.36.0', 'airToGroundMissiles'],
     ['1.37.0', 'airToGroundMissiles'],
     ['1.38.0', 'airToGroundMissiles'],
+    ['1.39.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {

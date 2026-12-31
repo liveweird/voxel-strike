@@ -29,6 +29,8 @@ The [factory scale factors](../apps/game/src/game/models/miniature-scale.ts) app
 
 The [vehicle hit boxes](gameplay/combat.md#vehicle-hit-boxes) in rules 1.38.0 follow the hull, swivel and angled launchers. The [overlay](gameplay/miniature-results/roster/hit-volumes.png) uses individual scales for legibility. The [comparison](gameplay/miniature-results/roster/hit-comparison.png) shows all 18 at a shared scale with the previous vehicle spheres.
 
+Rules 1.39.0 add [compound helicopter hits](gameplay/combat.md#helicopter-hit-boxes). The [updated overlay](gameplay/miniature-results/roster/airframe-hit-volumes.png) shows the 18 deployed GLBs in their neutral poses. The [shared-scale comparison](gameplay/miniature-results/roster/airframe-hit-comparison.png) includes the old helicopter spheres. Check the airframe profiles against the shipped GLBs after changing scale, attachments or pivots.
+
 | Models | Change from the first individual rebuilds |
 | --- | --- |
 | Apache, Hind, Havoc, Black Shark | −15%, +15%, +7.5%, +5% respectively. Added access panels, engine vents and landing gear detail to the existing mesh groups. |

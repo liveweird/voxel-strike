@@ -28,8 +28,12 @@ export function weaponAimPoint(threat: {
   const center = first.swivel
     ? rotateAroundY(first.center, geometry.pivot, rotation(geometry.swivelYaw))
     : first.center;
-  const modelCenter = rotateY(rotateX(center, rotation(geometry.pitch)), rotation(geometry.yaw));
-  return addScaled(groundOrigin(position, geometry.height), modelCenter, 1);
+  const bank = geometry.bank ? rotation(geometry.bank) : undefined;
+  const modelCenter = rotateY(
+    rotateX(rotateZ(center, bank), rotation(geometry.pitch)),
+    rotation(geometry.yaw),
+  );
+  return addScaled(modelOrigin(position, geometry.height), modelCenter, 1);
 }
 
 /** Returns the first contact with the box union along a closed segment. */
@@ -45,10 +49,11 @@ export function intersectVehicle(
 
   const yaw = rotation(geometry.yaw);
   const pitch = rotation(geometry.pitch);
+  const bank = geometry.bank ? rotation(geometry.bank) : undefined;
   const swivel = rotation(geometry.swivelYaw);
-  const offset = addScaled(start, groundOrigin(position, geometry.height), -1);
-  const modelStart = rotateX(rotateY(offset, yaw, -1), pitch, -1);
-  const modelDelta = rotateX(rotateY(delta, yaw, -1), pitch, -1);
+  const offset = addScaled(start, modelOrigin(position, geometry.height), -1);
+  const modelStart = rotateZ(rotateX(rotateY(offset, yaw, -1), pitch, -1), bank, -1);
+  const modelDelta = rotateZ(rotateX(rotateY(delta, yaw, -1), pitch, -1), bank, -1);
   const swivelStart = rotateAroundY(modelStart, geometry.pivot, swivel, -1);
   const swivelDelta = rotateY(modelDelta, swivel, -1);
 
@@ -70,7 +75,7 @@ export function intersectVehicle(
       fraction,
       distance: length * fraction,
       point: addScaled(start, delta, fraction),
-      normal: rotateY(rotateX(modelNormal, pitch), yaw),
+      normal: rotateY(rotateX(rotateZ(modelNormal, bank), pitch), yaw),
     };
   }
   return closest;
@@ -128,7 +133,7 @@ function intersectBox(
   return { fraction: Math.min(1, Math.max(0, enter)), normal };
 }
 
-function groundOrigin(position: Readonly<WorldVector3>, height: number): WorldVector3 {
+function modelOrigin(position: Readonly<WorldVector3>, height: number): WorldVector3 {
   return { x: position.x, y: position.y - height, z: position.z };
 }
 
@@ -149,6 +154,20 @@ function rotateY(vector: Readonly<WorldVector3>, { cos, sin }: Rotation, directi
     x: vector.x * cos + vector.z * sin * direction,
     y: vector.y,
     z: vector.z * cos - vector.x * sin * direction,
+  };
+}
+
+function rotateZ(
+  vector: Readonly<WorldVector3>,
+  bank: Rotation | undefined,
+  direction = 1,
+): Readonly<WorldVector3> {
+  if (!bank) return vector;
+  const { cos, sin } = bank;
+  return {
+    x: vector.x * cos - vector.y * sin * direction,
+    y: vector.x * sin * direction + vector.y * cos,
+    z: vector.z,
   };
 }
 

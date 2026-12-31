@@ -83,6 +83,7 @@ describe('versioned sortie links', () => {
       currentSortieDescriptor(8, 'standard', '1.72.0'),
       currentSortieDescriptor(8, 'relaxed', '1.73.0'),
       currentSortieDescriptor(8, 'veteran', '1.74.0'),
+      { ...currentSortieDescriptor(8, 'standard', '1.20.0'), rulesVersion: '1.38.0' as const },
       { ...latestSortieDescriptor(8, 'standard', '1.20.0'), rulesVersion: '1.9.0' as const },
       { ...latestSortieDescriptor(8, 'standard', '1.21.0'), rulesVersion: '1.9.0' as const },
     ];
@@ -223,6 +224,7 @@ describe('versioned sortie links', () => {
     ['?rules=1.36.0', '1.20.0', '1.36.0', 'standard'],
     ['?rules=1.37.0', '1.20.0', '1.37.0', 'standard'],
     ['?rules=1.38.0', '1.20.0', '1.38.0', 'standard'],
+    ['?rules=1.39.0', '1.20.0', '1.39.0', 'standard'],
     ['?rules=1.23.0', '1.62.0', '1.23.0', 'standard'],
     ['?rules=1.24.0', '1.63.0', '1.24.0', 'standard'],
     ['?rules=1.25.0', '1.64.0', '1.25.0', 'standard'],

@@ -149,6 +149,12 @@ describe('helicopter view', () => {
 
       expect(attitude?.rotation.x).toBeGreaterThan(0.15);
       expect(view.root.position.asArray()).toEqual([12, 9, 18]);
+
+      // Replaying a combat pose must bypass the legacy frame-rate easing.
+      view.reset(advancing, { pitch: -0.12, bank: 0.21 });
+      expect(attitude?.rotation.asArray()).toEqual([-0.12, 0, 0.21]);
+      view.update(drifting, 0, { pitch: 0.09, bank: -0.15 });
+      expect(attitude?.rotation.asArray()).toEqual([0.09, 0, -0.15]);
     } finally {
       view.dispose();
       asset.dispose();

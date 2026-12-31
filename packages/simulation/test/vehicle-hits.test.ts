@@ -2,6 +2,7 @@ import type { VehicleHitBoxes, WorldVector3 } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { findWeaponImpact, intersectVehicle, weaponAimPoint } from '../src/index.js';
+import { findPlayerOrTerrainImpact } from '../src/combat/weapons.js';
 
 const ORIGIN = { x: 0, y: 0, z: 0 };
 const UNIT_BOX = { center: ORIGIN, halfExtents: { x: 1, y: 1, z: 1 } };
@@ -105,6 +106,35 @@ describe('vehicle weapon hit boxes', () => {
     ).toBeUndefined();
   });
 
+  it('banks a swiveling attachment before applying model pitch and heading', () => {
+    const geometry: VehicleHitBoxes = {
+      ...AXIS_ALIGNED,
+      yaw: Math.PI / 2,
+      pitch: Math.PI / 2,
+      bank: Math.PI / 2,
+      swivelYaw: Math.PI / 2,
+      pivot: { x: 1, y: 1, z: 2 },
+      boxes: [
+        {
+          center: { x: 1, y: 1, z: 5 },
+          halfExtents: { x: 0.125, y: 0.125, z: 2 },
+          swivel: true,
+          pitch: Math.PI / 4,
+        },
+      ],
+    };
+    const center = { x: 4, y: -2, z: 1 };
+    const slope = Math.SQRT1_2;
+    const start = { x: center.x + 3 * slope, y: center.y, z: center.z - 3 * slope };
+    const impact = intersectVehicle(start, center, ORIGIN, geometry);
+
+    expectVector(weaponAimPoint({ position: ORIGIN, weaponHitBoxes: geometry }), center);
+    expect(impact?.distance).toBeCloseTo(1, 10);
+    expectVector(impact?.normal, { x: slope, y: 0, z: -slope });
+    expectVector(impact?.point, { x: center.x + 2 * slope, y: center.y, z: center.z - 2 * slope });
+    expect(intersectVehicle(start, center, ORIGIN, { ...geometry, bank: 0 })).toBeUndefined();
+  });
+
   it('handles a closed endpoint, a parallel miss and a zero-length segment', () => {
     const start = { x: -3, y: 1, z: 1 };
     const end = { x: -1, y: 1, z: 1 };
@@ -137,6 +167,16 @@ describe('vehicle weapon hit boxes', () => {
     };
 
     expect(findWeaponImpact(environment, start, end, threats)?.kind).toBe('terrain');
+    expect(
+      findPlayerOrTerrainImpact(
+        environment,
+        start,
+        end,
+        { position: ORIGIN, yawRadians: 0 },
+        { playerCollisionRadius: 2 },
+        AXIS_ALIGNED,
+      )?.kind,
+    ).toBe('terrain');
     expect(findWeaponImpact(CLEAR_TERRAIN, start, end, threats)).toMatchObject({
       threatId: 'a',
       distance: 2,

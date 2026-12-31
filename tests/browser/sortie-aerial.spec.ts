@@ -94,6 +94,7 @@ for (const [seed, generator, rules, title, asset] of [
   [8, '1.9.0', '1.5.0', 'Ka-50', 'ka-50'],
   [42, '1.20.0', '1.36.0', 'Mi-24 Hind', 'mi-24'],
   [43, '1.20.0', '1.36.0', 'Mi-28 Havoc', 'mi-28'],
+  [44, '1.20.0', '1.39.0', 'Ka-50', 'ka-50'],
 ] as const) {
   test(`follows and destroys the airborne ${title} with pointer and gamepad aim in ${generator}`, async ({
     page,

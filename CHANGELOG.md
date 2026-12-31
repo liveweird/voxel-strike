@@ -21,6 +21,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Shots that graze the enlarged Mi-24 Hind and Mi-28 Havoc tail fins now register in new sorties. Existing saves retain their original hit detection.
 - The Apache tail, Ka-50 fin and exposed parts of the original 14 ground models now register weapon hits. Tanks account for turret rotation and convoy vehicles account for road slopes.
 - Shots over the 12 original vehicles now clear their roofs. Separate hit boxes follow the hull and weapons through turns and slopes. Pointer fire can hit exposed turrets over cover, and guided missiles track the hull.
+- Shots can now pass beside the tails and above the wings of all four helicopters. Hit boxes follow each aircraft as it turns and banks, including the Apache's swiveling gun. Earlier saves keep their original hit volumes.
 
 ## [1.5.0] - 2026-12-31
 

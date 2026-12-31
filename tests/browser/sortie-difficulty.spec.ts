@@ -27,7 +27,7 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
   await page.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(status).toHaveAttribute('data-difficulty', 'veteran');
   await expect(status).toHaveAttribute('data-generator-version', '1.20.0');
-  await expect(status).toHaveAttribute('data-rules-version', '1.38.0');
+  await expect(status).toHaveAttribute('data-rules-version', '1.39.0');
   await expect(page).toHaveURL(/difficulty=veteran/);
   await expect(page.locator('#mission-mode')).toContainText('Veteran');
   await selector.selectOption('relaxed');
@@ -40,7 +40,7 @@ test('deploys, shares, restarts and restores a versioned difficulty while protec
     difficulty: 'veteran',
     seed: 8,
     generatorVersion: '1.20.0',
-    rulesVersion: '1.38.0',
+    rulesVersion: '1.39.0',
   });
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('#save-state')).toHaveAttribute('data-save-status', 'saved');
@@ -132,16 +132,16 @@ test('imports and restarts a published legacy replay without changing its source
 });
 
 for (const preset of [
-  { name: 'current relaxed', difficulty: 'relaxed', rules: '1.38.0', fuel: 21_600, cannon: 640, rockets: 32 },
+  { name: 'current relaxed', difficulty: 'relaxed', rules: '1.39.0', fuel: 21_600, cannon: 640, rockets: 32 },
   {
     name: 'current standard',
     difficulty: 'standard',
-    rules: '1.38.0',
+    rules: '1.39.0',
     fuel: 10_800,
     cannon: 480,
     rockets: 28,
   },
-  { name: 'current veteran', difficulty: 'veteran', rules: '1.38.0', fuel: 9_000, cannon: 360, rockets: 24 },
+  { name: 'current veteran', difficulty: 'veteran', rules: '1.39.0', fuel: 9_000, cannon: 360, rockets: 24 },
   {
     name: 'shared-missile standard',
     difficulty: 'standard',

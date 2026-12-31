@@ -24,6 +24,7 @@ export const GameEvent: StandaloneValidator<Contracts.GameEvent>;
 export const SortieInput: StandaloneValidator<Contracts.SortieInput>;
 export const SortieCommand: StandaloneValidator<Contracts.SortieCommand>;
 export const PlayerResources: StandaloneValidator<Contracts.PlayerResources>;
+export const VehicleHitBoxes: StandaloneValidator<Contracts.VehicleHitBoxes>;
 export const ThreatSnapshot: StandaloneValidator<Contracts.ThreatSnapshot>;
 export const ProjectileSnapshot: StandaloneValidator<Contracts.ProjectileSnapshot>;
 export const SupplySnapshot: StandaloneValidator<Contracts.SupplySnapshot>;

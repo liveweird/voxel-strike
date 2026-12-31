@@ -110,7 +110,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.11.0 adds optional posed vehicle hit boxes to threat snapshots.
+ * Schema revision 1.12.0 adds banked aircraft hit boxes and an optional player pose to combat snapshots.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -122,6 +122,7 @@ export interface VoxelStrikeContracts {
   sortieInput?: SortieInput;
   sortieCommand?: SortieCommand;
   playerResources?: PlayerResources;
+  vehicleHitBoxes?: VehicleHitBoxes;
   threatSnapshot?: ThreatSnapshot;
   projectileSnapshot?: ProjectileSnapshot;
   supplySnapshot?: SupplySnapshot;
@@ -382,29 +383,18 @@ export interface PlayerResources {
   airToGroundMissiles?: NonnegativeSafeInteger;
 }
 /**
- * Authoritative state needed to render and telegraph one hostile threat.
- */
-export interface ThreatSnapshot {
-  id: StableId;
-  position: WorldVector3;
-  radius: PositiveRadius;
-  weaponHitBoxes?: VehicleHitBoxes;
-  armor: NonnegativeSafeInteger;
-  aimingAt: NullableWorldVector3;
-  windupTicksRemaining: NonnegativeSafeInteger;
-}
-/**
- * Fixed-tick model pose in radians. The ground origin is height units below the actor. The first box is the hull.
+ * Fixed-tick model pose in radians. The model origin is height units below the actor, with zero offset for aircraft. The first box is the hull.
  */
 export interface VehicleHitBoxes {
-  height: PositiveRadius;
+  height: number;
   yaw: number;
   pitch: number;
+  bank?: number;
   swivelYaw: number;
   pivot: WorldVector3;
   /**
    * @minItems 1
-   * @maxItems 12
+   * @maxItems 16
    */
   boxes:
     | [VehicleHitBox]
@@ -473,6 +463,72 @@ export interface VehicleHitBoxes {
         VehicleHitBox,
         VehicleHitBox,
         VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
+      ]
+    | [
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox,
+        VehicleHitBox
       ];
 }
 /**
@@ -487,6 +543,18 @@ export interface VehicleHitBox {
   };
   swivel?: boolean;
   pitch?: number;
+}
+/**
+ * Authoritative state needed to render and telegraph one hostile threat.
+ */
+export interface ThreatSnapshot {
+  id: StableId;
+  position: WorldVector3;
+  radius: PositiveRadius;
+  weaponHitBoxes?: VehicleHitBoxes;
+  armor: NonnegativeSafeInteger;
+  aimingAt: NullableWorldVector3;
+  windupTicksRemaining: NonnegativeSafeInteger;
 }
 /**
  * Authoritative state of one simulated projectile.
@@ -706,6 +774,7 @@ export interface CombatSnapshotV3 {
         ExplosiveSnapshot
       ];
   ammoDrop?: AmmoDropSnapshot;
+  playerHitBoxes?: VehicleHitBoxes;
   countermeasures?: CountermeasureSnapshot;
   missileTargeting?: MissileTargetingSnapshot;
   /**

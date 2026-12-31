@@ -6,12 +6,33 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { CONTRACT_FORMAT_VERSION, type SortieEvent } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay';
-import { latestSortieDescriptor } from './sortie-rules';
+import { currentSortieDescriptor, latestSortieDescriptor } from './sortie-rules';
 import { createTestSortieVisuals } from './sortie-model-test-helpers';
 
 const ID = 'helicopter-patrol';
 
 describe('aerial sortie presentation', () => {
+  it('shows the committed helicopter pose on the first frame after a restore', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
+    const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(42));
+    const snapshot = structuredClone(runtime.snapshot);
+    const threat = snapshot.combat.threats.find(({ id }) => id === ID)!;
+    Object.assign(threat.weaponHitBoxes!, { yaw: 1.2, pitch: 0.11, bank: -0.28 });
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
+    try {
+      visuals.update(snapshot, 0, 0);
+      expect(scene.getTransformNodeByName(`enemy-${ID}-root`)?.rotation.y).toBe(1.2);
+      expect(scene.getTransformNodeByName(`enemy-${ID}-body`)?.rotation.asArray()).toEqual([0.11, 0, -0.28]);
+    } finally {
+      visuals.dispose();
+      shadows.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('uses snapshot altitude, follows pose and weapon attachment, then settles the crash independently of the authoritative actor', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
