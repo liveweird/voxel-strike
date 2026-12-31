@@ -12,6 +12,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The 9K33 Osa now has a six-wheeled amphibious hull, a glazed cab and two matching banks of three canisters. A curved search radar sits above the circular tracking antenna. Both turn with the launcher.
 - The 9K37 Buk now carries four parallel, finned missiles on a raised rack above a rounded radar cover. Its tracked hull has six road wheels on each side, guarded headlights and tow rings.
 - The S-300PS now has four banded canisters in a compact square over the rear axles, an offset cab beside a vented engine cover and eight treaded tires.
+- The Scud-B now carries a single finned rocket on an open cradle above a split cab. Its eight treaded tires, side lockers and sloped windshields are visible in Model Viewer.
 
 ## [1.5.0] - 2026-12-31
 

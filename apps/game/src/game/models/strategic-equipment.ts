@@ -10,6 +10,7 @@ import type { BuildContext, GroundEquipmentMaterials, GroundEquipmentModel } fro
 import { createModelPartRegistry } from './model-parts.js';
 import { buildOsa } from './osa.js';
 import { buildS300 } from './s-300ps.js';
+import { buildScud } from './scud-b.js';
 
 export type StrategicEquipmentVariant = '9k33-osa' | '9k37-buk' | 's-300ps' | 'scud-b' | 'bm-21-grad';
 
@@ -66,39 +67,6 @@ export function createStrategicEquipment(
       root.dispose(false);
     },
   };
-}
-
-function buildScud(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  addWheeledBase(context, 3.25, 4);
-  addTruckCab(context, 'tel-cab', 1.12);
-  swivel.position.set(0, 0.72, -0.48);
-  const support = part(
-    CreateBox(`${prefix}-cradle-support`, { width: 0.52, height: 0.66, depth: 0.78 }, scene),
-    materials.olive,
-    swivel,
-  );
-  support.position.set(0, 0.28, 0.09);
-  const cradle = part(
-    CreateBox(`${prefix}-raised-cradle`, { width: 0.58, height: 0.16, depth: 1.42 }, scene),
-    materials.dark,
-    swivel,
-  );
-  cradle.position.set(0, 0.88, 0.24);
-  cradle.rotation.x = 0.72 - Math.PI / 2;
-  const missile = addMissile(context, 'single-rocket', 0, 1.05, 0.06, 2.05, 0.25, 0.72, 0.42);
-  const axisY = Math.cos(0.72);
-  const axisZ = Math.sin(0.72);
-  const tipDistance = 2.05 / 2 + 0.42;
-  return [
-    anchor(
-      context,
-      'rocket-tip',
-      0,
-      missile.position.y + axisY * tipDistance,
-      missile.position.z + axisZ * tipDistance,
-    ),
-  ];
 }
 
 function buildGrad(context: BuildContext): readonly TransformNode[] {
@@ -182,45 +150,6 @@ function addTruckCab(context: BuildContext, label: string, frontZ: number): void
     context.materials.dark,
   );
   windscreen.position.set(0, 1.04, frontZ + 0.37);
-}
-
-function addMissile(
-  context: BuildContext,
-  label: string,
-  x: number,
-  y: number,
-  z: number,
-  bodyLength: number,
-  diameter: number,
-  rotationX: number,
-  noseLength = 0.24,
-): Mesh {
-  const axisY = Math.cos(rotationX);
-  const axisZ = Math.sin(rotationX);
-  const body = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-body`,
-      { height: bodyLength, diameter, tessellation: 9 },
-      context.scene,
-    ),
-    context.materials.olive,
-    context.swivel,
-  );
-  body.position.set(x, y, z);
-  body.rotation.x = rotationX;
-  const nose = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-nose`,
-      { height: noseLength, diameterTop: 0, diameterBottom: diameter, tessellation: 9 },
-      context.scene,
-    ),
-    context.materials.sand,
-    context.swivel,
-  );
-  const noseDistance = bodyLength / 2 + noseLength / 2;
-  nose.position.set(x, y + axisY * noseDistance, z + axisZ * noseDistance);
-  nose.rotation.x = rotationX;
-  return body;
 }
 
 function anchorAlongCylinder(

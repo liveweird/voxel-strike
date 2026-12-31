@@ -123,6 +123,14 @@ The four upright canisters form a square centered over the rear two axles. Their
 
 The [runtime GLB](../apps/game/src/assets/models/s-300ps.glb) grew from 52,064 bytes and 764 triangles to 957,624 bytes and 16,728 triangles. It uses 31 meshes and seven materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
 
+## Scud-B miniature
+
+The [Scud-B factory](../apps/game/src/game/models/scud-b.ts) follows the [concept art](gameplay/concept-art/scud-b.png) and projections of the supplied `scud.glb`. The source combines the truck and its leaning rocket in one 699,796-triangle mesh. The rebuild shares the [eight-wheel chassis](../apps/game/src/game/models/maz-chassis.ts) with the S-300PS. Two matching cab pods flank a central channel, and low equipment lockers run along both sides of the deck.
+
+The rocket and open cradle share one incline along the truck's centerline. The original upper pivot stays in place and the tip anchor follows the reshaped nose. The Scud-B remains a passive objective. The [front](gameplay/concept-art/scud-b-front.png), [overhead](gameplay/concept-art/scud-b-top.png) and [three-quarter](gameplay/concept-art/scud-b-before-after.png) comparisons show the previous model on the left and the rebuild on the right.
+
+The [runtime GLB](../apps/game/src/assets/models/scud-b.glb) grew from 38,136 bytes and 528 triangles to 752,128 bytes and 12,190 triangles. It uses 28 meshes and six materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

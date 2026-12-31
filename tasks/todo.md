@@ -528,6 +528,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Keep the offset cab and vented engine cover. Level the eight wheels and center four parallel canisters in a square over the rear axles using the supplied model and concept.
   - Two exports reproduced all 26 assets byte for byte. Tests cover mirrored tires, upper assembly symmetry, swivel clearance and four lid-centered launch points through rotation. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium completed and restored the S-300PS and Grad sortie on seed 10 with generator 1.13.0. See the [model comparisons and provenance](../docs/assets.md#s-300ps-miniature).
 
+- [x] **6.89 Scud-B refinement**
+  - Rebuild the split cab and eight-wheel truck using the supplied model and concept. Center the raised rocket and its cradle over the deck while retaining the passive objective and wreck behavior.
+  - Two exports reproduced all 26 assets byte for byte. Tests cover mirrored geometry, grounded tires, separate cab halves and alignment of the anchor with the nose tip. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium disabled the Scud-B and Osa and restored objective progress after reload on seed 67 with generator 1.12.0. See the [model comparisons and provenance](../docs/assets.md#scud-b-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

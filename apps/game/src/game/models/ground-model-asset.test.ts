@@ -618,23 +618,7 @@ it('keeps the shipped S-300PS tires grounded and launch anchors aligned through 
     try {
       const model = asset.instantiate('s300');
       const prefix = 'strategic-s300-s-300ps-';
-      expect(model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}wheel-`))).toHaveLength(8);
-      const wheelPairs = [1, 2, 3, 4].map((axle) => {
-        const left = part(model, `${prefix}wheel--1-${axle}`);
-        const right = part(model, `${prefix}wheel-1-${axle}`);
-        expectMirroredBounds(left, right);
-        expect(bounds(right).minimumWorld.y, right.name).toBeCloseTo(0, 4);
-        return [left, right] as const;
-      });
-      const rightBounds = wheelPairs.map(([, right]) => bounds(right));
-      const [rearGap, middleGap, frontGap] = rightBounds
-        .slice(1)
-        .map((front, index) => front.minimumWorld.z - rightBounds[index]!.maximumWorld.z);
-      expect(rearGap).toBeGreaterThan(0);
-      expect(frontGap).toBeGreaterThan(0);
-      expect(middleGap).toBeGreaterThan(Math.max(rearGap!, frontGap!));
-
-      const wheelPoses = wheelPairs.flat().map((wheel) => ({
+      const wheelPoses = expectFourAxleTires(model, prefix).map((wheel) => ({
         wheel,
         atRest: wheel.computeWorldMatrix(true).clone(),
       }));
@@ -711,6 +695,65 @@ it('keeps the shipped S-300PS tires grounded and launch anchors aligned through 
     engine.dispose();
   }
 });
+
+it('keeps the shipped Scud-B tires grounded and its raised rocket aligned over the split cab', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const asset = await loadGroundModelAsset(scene, 'scud-b', await glbBytes('scud-b'));
+    try {
+      const model = asset.instantiate('scud');
+      const prefix = 'strategic-scud-scud-b-';
+      expectFourAxleTires(model, prefix);
+
+      const leftCab = part(model, `${prefix}cab--1`);
+      const rightCab = part(model, `${prefix}cab-1`);
+      expectMirroredBounds(leftCab, rightCab);
+      const leftCabBounds = bounds(leftCab);
+      const rightCabBounds = bounds(rightCab);
+      expect(rightCabBounds.minimumWorld.x).toBeGreaterThan(0);
+
+      const cradle = part(model, `${prefix}raised-cradle`);
+      const body = part(model, `${prefix}single-rocket-body`);
+      const nose = part(model, `${prefix}single-rocket-nose`);
+      for (const mesh of [cradle, body, nose]) {
+        expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
+      }
+
+      const apex = Vector3.TransformCoordinates(foremostVertex(nose), nose.getWorldMatrix());
+      const cabCenter = (leftCabBounds.maximumWorld.x + rightCabBounds.minimumWorld.x) / 2;
+      expect(apex.x).toBeCloseTo(cabCenter, 4);
+      expect(apex.y).toBeGreaterThan(Math.max(leftCabBounds.maximumWorld.y, rightCabBounds.maximumWorld.y));
+      expect(apex.z).toBeGreaterThan(bounds(body).maximumWorld.z);
+      expect(Vector3.Distance(muzzle(model), apex)).toBeLessThan(0.0001);
+    } finally {
+      asset.dispose();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+function expectFourAxleTires(model: GroundModel, prefix: string) {
+  expect(model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}wheel-`))).toHaveLength(8);
+  const wheelPairs = [1, 2, 3, 4].map((axle) => {
+    const left = part(model, `${prefix}wheel--1-${axle}`);
+    const right = part(model, `${prefix}wheel-1-${axle}`);
+    expectMirroredBounds(left, right);
+    expect(bounds(right).minimumWorld.y, right.name).toBeCloseTo(0, 4);
+    return [left, right] as const;
+  });
+  const rightBounds = wheelPairs.map(([, right]) => bounds(right));
+  const [rearGap, middleGap, frontGap] = rightBounds
+    .slice(1)
+    .map((front, index) => front.minimumWorld.z - rightBounds[index]!.maximumWorld.z);
+  expect(rearGap).toBeGreaterThan(0);
+  expect(frontGap).toBeGreaterThan(0);
+  expect(middleGap).toBeGreaterThan(Math.max(rearGap!, frontGap!));
+  return wheelPairs.flat();
+}
 
 function foremostVertex(mesh: GroundModel['recolorableParts'][number]): Vector3 {
   const positions = mesh.getVerticesData(VertexBuffer.PositionKind);

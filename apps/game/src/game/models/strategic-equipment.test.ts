@@ -3,6 +3,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import type { Material } from '@babylonjs/core/Materials/material.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { describe, expect, it } from 'vitest';
@@ -41,7 +42,9 @@ describe('strategic ground-equipment miniatures', () => {
         ).toBe(true);
         expect(meshes.length).toBeLessThanOrEqual(32);
         expect(bounds.min.y).toBeGreaterThanOrEqual(0);
-        expect(maximumHorizontalRadius(meshes)).toBeLessThanOrEqual(1.75);
+        const vertices = worldVertices(meshes);
+        expect(horizontalRadius(vertices, Vector3.Zero())).toBeLessThanOrEqual(1.75);
+        if (variant === 'scud-b') expectMirroredVertices(vertices);
 
         const parts = [...model.recolorableParts];
         model.dispose();
@@ -65,34 +68,10 @@ describe('strategic ground-equipment miniatures', () => {
       try {
         // Bounds alone miss skewed ribs, pitched banks and unequal reflector curvature.
         const upper = model.swivel.getChildMeshes();
-        const vertices: Vector3[] = [];
-        const tolerance = 1e-5;
-        const slices = new Map<number, Vector3[]>();
-        let radius = 0;
+        const vertices = worldVertices(upper);
+        expectMirroredVertices(vertices);
         const pivot = model.swivel.position;
-        for (const mesh of upper) {
-          const world = mesh.computeWorldMatrix(true);
-          const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
-          for (let i = 0; i < positions.length; i += 3) {
-            const point = Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world);
-            const { x, z } = point;
-            vertices.push(point);
-            const key = Math.floor(z / tolerance);
-            const slice = slices.get(key) ?? [];
-            slice.push(point);
-            slices.set(key, slice);
-            radius = Math.max(radius, Math.hypot(x - pivot.x, z - pivot.z));
-          }
-        }
-        const unmatched = vertices.filter(({ x, y, z }) => {
-          const opposite = new Vector3(-x, y, z);
-          // Include adjacent slices for vertices on a rounding boundary.
-          const key = Math.floor(z / tolerance);
-          return ![key - 1, key, key + 1].some((k) =>
-            slices.get(k)?.some((point) => Vector3.DistanceSquared(point, opposite) < tolerance * tolerance),
-          );
-        });
-        expect(unmatched).toHaveLength(0);
+        const radius = horizontalRadius(vertices, pivot);
         // Yaw preserves height and distance from the pivot, even between quarter turns.
         expect(radius + Math.hypot(pivot.x, pivot.z)).toBeLessThan(1.75);
         // The S-300PS cab and shelter rise above the rack base, forward of its swept circle.
@@ -210,34 +189,46 @@ describe('strategic ground-equipment miniatures', () => {
   });
 });
 
-function maximumHorizontalRadius(meshes: readonly Mesh[]): number {
-  let maximum = 0;
+function worldVertices(meshes: readonly AbstractMesh[]): Vector3[] {
+  const vertices: Vector3[] = [];
   for (const mesh of meshes) {
-    const positions = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
     const world = mesh.computeWorldMatrix(true);
-    for (let index = 0; index < positions.length; index += 3) {
-      const point = Vector3.TransformCoordinates(
-        new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!),
-        world,
-      );
-      maximum = Math.max(maximum, Math.hypot(point.x, point.z));
-    }
+    const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+    for (let i = 0; i < positions.length; i += 3)
+      vertices.push(Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world));
   }
-  return maximum;
+  return vertices;
+}
+
+function expectMirroredVertices(vertices: readonly Vector3[]): void {
+  const tolerance = 1e-5;
+  const slices = new Map<number, Vector3[]>();
+  for (const point of vertices) {
+    const key = Math.floor(point.z / tolerance);
+    const slice = slices.get(key) ?? [];
+    slice.push(point);
+    slices.set(key, slice);
+  }
+  const unmatched = vertices.filter(({ x, y, z }) => {
+    const opposite = new Vector3(-x, y, z);
+    // Include adjacent slices for vertices on a rounding boundary.
+    const key = Math.floor(z / tolerance);
+    return ![key - 1, key, key + 1].some((k) =>
+      slices.get(k)?.some((point) => Vector3.DistanceSquared(point, opposite) < tolerance * tolerance),
+    );
+  });
+  expect(unmatched).toHaveLength(0);
+}
+
+function horizontalRadius(vertices: readonly Vector3[], pivot: Vector3): number {
+  return vertices.reduce((radius, { x, z }) => Math.max(radius, Math.hypot(x - pivot.x, z - pivot.z)), 0);
 }
 
 function minimumVertexDistance(point: Vector3, mesh: Mesh): number {
-  const positions = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
-  const world = mesh.computeWorldMatrix(true);
-  let minimum = Number.POSITIVE_INFINITY;
-  for (let index = 0; index < positions.length; index += 3) {
-    const vertex = Vector3.TransformCoordinates(
-      new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!),
-      world,
-    );
-    minimum = Math.min(minimum, Vector3.Distance(point, vertex));
-  }
-  return minimum;
+  return worldVertices([mesh]).reduce(
+    (minimum, vertex) => Math.min(minimum, Vector3.Distance(point, vertex)),
+    Number.POSITIVE_INFINITY,
+  );
 }
 
 function createFixture(): {
