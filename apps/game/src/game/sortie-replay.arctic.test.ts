@@ -51,7 +51,7 @@ it('restores rocket damage to snow and recreates the edited terrain collider', (
   expect(runtime.terrain.meshCollisionChunk(chunk).positions).not.toEqual(initialCollider.positions);
 
   const saved = runtime.getSave('2026-12-30T00:00:00Z');
-  expect(saved).toMatchObject({ generatorVersion: '1.73.0', rulesVersion: '1.35.0' });
+  expect(saved).toMatchObject({ generatorVersion: '1.73.0', rulesVersion: '1.36.0' });
   const restored = restoreSortie(saved);
   expect(restored.generated.mission.biome).toBe('arctic');
   expect(replaySignature(restored)).toEqual(replaySignature(runtime));

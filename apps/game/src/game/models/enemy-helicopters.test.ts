@@ -14,7 +14,7 @@ describe('enemy helicopter miniatures', () => {
 
       try {
         // Check the fixed airframe's axis-aligned footprint separately from the rotor sweep.
-        // Decorative tail tips can extend outside the simulation's spherical hit volume.
+        // The GLB tests check the full 3D radius of the Hind and Havoc separately.
         const rotors = [...model.mainRotors, ...(model.tailRotor ? [model.tailRotor] : [])];
         const bounds = model.body.getHierarchyBoundingVectors(
           true,

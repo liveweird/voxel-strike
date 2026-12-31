@@ -540,6 +540,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Refine the original 18 miniatures together, preserve simulation rules and ground placement, and compare the shipped GLBs at a shared scale and at standard flight framing.
   - Two exports reproduced all 26 assets byte for byte. All 18 packaged GLBs matched their sources. The combined checks and 11 Chromium cases passed, covering Model Viewer, ground combat, aircraft takeoff, wrecks and restored missions. The [roster comparison](../docs/assets.md#shared-miniature-scale) records the changes and measured geometry.
 
+- [x] **6.92 Hind and Havoc hit volumes**
+  - Fit the spherical weapon targets to the rigid GLBs in [rules 1.36.0](../docs/gameplay/combat.md#enemy-helicopter-hits). Preserve prior replays, the Ka-50 and all flight clearances.
+  - The 2.43-unit Hind and 2.42-unit Havoc spheres contain the banked airframes. Version checks, the combined checks and four Chromium cases passed, including pointer hits, gamepad lock, destruction and restoration for both helicopters.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

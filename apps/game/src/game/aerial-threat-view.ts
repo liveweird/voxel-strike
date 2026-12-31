@@ -6,16 +6,11 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import type { AirfieldResponseSnapshot, ThreatDefinition } from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
-import type { EnemyHelicopterVariant } from './models/enemy-helicopters';
+import { enemyHelicopterVariant } from './enemy-aircraft';
 import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
 
 const CRASH_SECONDS = 1.3;
 const WRECK_CLEARANCE = 1.1;
-const VARIANTS = ['mi-24', 'mi-28', 'ka-50'] as const;
-
-export function enemyHelicopterVariant(seed: number): EnemyHelicopterVariant {
-  return VARIANTS[seed % VARIANTS.length]!;
-}
 
 export function enemyHelicopterName(seed: number): string {
   return { 'mi-24': 'Mi-24 Hind', 'mi-28': 'Mi-28 Havoc', 'ka-50': 'Ka-50' }[enemyHelicopterVariant(seed)];

@@ -8,13 +8,14 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import type { EnemyHelicopterVariant } from '../enemy-aircraft.js';
 import { addBlackSharkAirframe } from './black-shark.js';
 import { addHavocAirframe } from './havoc.js';
 import { addHindAirframe } from './hind.js';
 import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts.js';
 
-export type EnemyHelicopterVariant = 'mi-24' | 'mi-28' | 'ka-50';
+export type { EnemyHelicopterVariant };
 
 export interface EnemyHelicopterModel {
   readonly variant: EnemyHelicopterVariant;

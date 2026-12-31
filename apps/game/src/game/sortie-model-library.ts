@@ -3,7 +3,8 @@ import type { MissionDefinition } from '@voxel-strike/contracts';
 import type { GroundEquipmentId } from '@voxel-strike/generation';
 
 import { ModelLoadError } from '../model-load-error';
-import { enemyHelicopterName, enemyHelicopterVariant } from './aerial-threat-view';
+import { enemyHelicopterName } from './aerial-threat-view';
+import { enemyHelicopterVariant } from './enemy-aircraft';
 import { GROUND_EQUIPMENT_PRESENTATION } from './equipment-presentation';
 import type { EnemyHelicopterAsset } from './models/enemy-helicopter-asset';
 import type { EnemyHelicopterVariant } from './models/enemy-helicopters';

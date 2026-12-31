@@ -20,9 +20,15 @@ Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining f
 
 The cockpit advisory highlights one low resource in priority order. Armor at or below 30% of capacity takes precedence, followed by fuel at or below 60 simulation seconds, cannon ammunition at or below 10% of capacity, then rockets at or below two rounds. The nearest uncollected cache with a positive grant for that resource is selected from the current snapshot and deployed definitions. A camera-relative arrow, rounded distance and outlined teal cache marker indicate the route, including when the compact HUD hides its map. When no eligible cache remains, the advisory reports resupply unavailable. These are presentation thresholds; resource accounting and mission objectives follow the deployed rules. The debrief reports consumed caches alongside the remaining resources.
 
+## Enemy helicopter hits
+
+New deployments use rules 1.36.0. The Mi-24 Hind has a 2.43-unit hit radius and the Mi-28 Havoc has a 2.42-unit radius. The Ka-50 keeps its 2.25-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. The sphere includes some empty space around each helicopter. The spinning rotor tips do not determine the radius.
+
+The Hind and Havoc radii round the farthest rigid GLB vertex up to the nearest hundredth of a game unit. Rotation around the aircraft center preserves that distance. This change leaves flight clearance, launch pads, armor and damage tuning alone. Earlier rules keep the original 2.25-unit radius for all three variants when replaying commands.
+
 ## Helicopter missiles
 
-New deployments use independent ammunition stocks under rules 1.35.0. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**.
+Rules 1.35.0 and 1.36.0 use independent ammunition stocks. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**.
 
 | Mode | Aim and launch |
 | --- | --- |

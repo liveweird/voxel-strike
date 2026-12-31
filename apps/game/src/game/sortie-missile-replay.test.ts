@@ -4,6 +4,7 @@ import {
   type SortieInput,
   type WorldVector3,
 } from '@voxel-strike/contracts';
+import { findWeaponImpact } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay.js';
@@ -50,8 +51,47 @@ function targeting(runtime: SortieRuntime) {
 
 describe('seeded missile replays', () => {
   it.each([
+    { seed: 42, aircraft: 'Hind', radius: 2.43 },
+    { seed: 43, aircraft: 'Havoc', radius: 2.42 },
+    { seed: 44, aircraft: 'Ka-50', radius: 2.25 },
+  ])('restores $aircraft hit detection under current and previous rules', ({ seed, radius }) => {
+    const descriptor = currentSortieDescriptor(seed);
+    const runtime = createSortieRuntimeFromDescriptor(descriptor);
+    const previous = createSortieRuntimeFromDescriptor({ ...descriptor, rulesVersion: '1.35.0' });
+    const aircraft = runtime.generated.combat.threats!.find((threat) => threat.aerial)!;
+    expect(aircraft.radius).toBe(radius);
+    expect(runtime.generated.landmarks.find(({ id }) => id === aircraft.id)?.radius).toBe(radius);
+    expect(runtime.generated.combat.threats!.filter((threat) => !threat.aerial)).toEqual(
+      previous.generated.combat.threats!.filter((threat) => !threat.aerial),
+    );
+
+    for (const sortie of [runtime, previous]) {
+      step(sortie, IDLE);
+      const restored = restoreSortie(sortie.getSave(SAVE_TIME));
+      expect(restored.snapshot).toEqual(sortie.snapshot);
+      const { threats } = restored.snapshot.combat;
+      const target = threats.find(({ id }) => id === aircraft.id)!;
+      const expected = sortie === runtime ? radius : 2.25;
+      expect(target.radius).toBe(expected);
+      const { x, y, z } = target.position;
+      const trace = (height: number, offset: number) =>
+        findWeaponImpact(
+          restored.terrain,
+          { x: x - 1, y: y + height, z: z - offset },
+          { x: x + 1, y: y + height, z: z - offset },
+          threats,
+        );
+      // Probe at the upper fin's radial distance, then just outside the deployed sphere.
+      if (expected > 2.25) expect(trace(0.9, 2.23)).toMatchObject({ kind: 'threat', threatId: target.id });
+      else expect(trace(0.9, 2.23)).toBeUndefined();
+      expect(trace(0, expected + 0.001)).toBeUndefined();
+    }
+  });
+
+  it.each([
     ['1.34.0', 'rockets'],
     ['1.35.0', 'airToGroundMissiles'],
+    ['1.36.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {

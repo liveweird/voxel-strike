@@ -16,6 +16,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The BM-21 Grad now has four straight rows of ten tubes above a long-hood truck with six treaded wheels, a split windshield and an upright spare behind the cab.
 - The original 18 miniatures now share more consistent proportions and detail. The Hind and Apache are closer in size, the UAZ crew match the infantry, and the T-80 has a more distinct segmented turret. The S-300PS and Scud-B stand taller beside the Grad.
 
+### Fixed
+
+- Shots that graze the enlarged Mi-24 Hind and Mi-28 Havoc tail fins now register in new sorties. Existing saves retain their original hit detection.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added

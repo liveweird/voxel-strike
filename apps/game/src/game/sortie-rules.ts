@@ -88,6 +88,7 @@ import {
   isArcticGenerator,
   type SortieGeneratorVersion,
 } from '@voxel-strike/generation';
+import { enemyHelicopterVariant } from './enemy-aircraft.js';
 import { hostileWeaponProfiles, recalibratedHostileWeaponProfiles } from './hostile-weapon-tuning.js';
 import type { MissileAmmunition, SortieResourceBudget } from './sortie-resource-budget.js';
 
@@ -128,7 +129,8 @@ export const RECON_OBJECTIVES_SORTIE_RULES_VERSION = '1.32.0';
 export const DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION = '1.33.0';
 export const MISSILE_SORTIE_RULES_VERSION = '1.34.0';
 export const INDEPENDENT_AMMO_SORTIE_RULES_VERSION = '1.35.0';
-export const LATEST_SORTIE_RULES_VERSION = INDEPENDENT_AMMO_SORTIE_RULES_VERSION;
+export const AIRCRAFT_HIT_SORTIE_RULES_VERSION = '1.36.0';
+export const LATEST_SORTIE_RULES_VERSION = AIRCRAFT_HIT_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -169,7 +171,8 @@ export type SortieRulesVersion =
   | typeof RECON_OBJECTIVES_SORTIE_RULES_VERSION
   | typeof DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION
   | typeof MISSILE_SORTIE_RULES_VERSION
-  | typeof INDEPENDENT_AMMO_SORTIE_RULES_VERSION;
+  | typeof INDEPENDENT_AMMO_SORTIE_RULES_VERSION
+  | typeof AIRCRAFT_HIT_SORTIE_RULES_VERSION;
 
 const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
   LATEST_GENERATOR_VERSION,
@@ -184,6 +187,10 @@ const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
   EXPANDED_WIDE_HOVER_PADS_FOREST_EXTRA_FINE_GENERATOR_VERSION,
   DEFENSE_OBJECTIVES_DESERT_FINE_GENERATOR_VERSION,
 ]);
+
+// Rules 1.36 round the Hind and Havoc rigid vertex radii up to the next hundredth.
+// Keep these independent of rendering and preserve the original Ka-50 sphere.
+const AIRCRAFT_HIT_RADII = { 'mi-24': 2.43, 'mi-28': 2.42, 'ka-50': 2.25 } as const;
 
 const MISSILE_AMMUNITION_BY_DIFFICULTY = deepFreeze({
   relaxed: { airToAirMissiles: 8, airToGroundMissiles: 12, rockets: 32, cannonAmmo: 640 },
@@ -206,6 +213,7 @@ export interface SortieRules {
   readonly mission: Readonly<MissionConfig>;
   readonly resourceBudget?: Readonly<SortieResourceBudget>;
   readonly missileAmmunition?: MissileAmmunition;
+  readonly aircraftHitRadius?: number;
 }
 
 const LEGACY_FLIGHT_CONFIG: Readonly<FlightConfig> = deepFreeze({
@@ -576,7 +584,7 @@ export function currentSortieDescriptor(
 ): SortieRuntimeDescriptor {
   const descriptor = latestSortieDescriptor(seed, difficulty, generatorVersion);
   if (!MISSILE_GENERATORS.has(generatorVersion)) return descriptor;
-  return freezeDescriptor({ ...descriptor, rulesVersion: INDEPENDENT_AMMO_SORTIE_RULES_VERSION });
+  return freezeDescriptor({ ...descriptor, rulesVersion: LATEST_SORTIE_RULES_VERSION });
 }
 
 /** Validate a descriptor completely before callers generate a voxel world. */
@@ -594,7 +602,8 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   if (
     descriptor.saveFormatVersion === CURRENT_SAVE_FORMAT_VERSION &&
     (descriptor.rulesVersion === MISSILE_SORTIE_RULES_VERSION ||
-      descriptor.rulesVersion === INDEPENDENT_AMMO_SORTIE_RULES_VERSION) &&
+      descriptor.rulesVersion === INDEPENDENT_AMMO_SORTIE_RULES_VERSION ||
+      descriptor.rulesVersion === AIRCRAFT_HIT_SORTIE_RULES_VERSION) &&
     MISSILE_GENERATORS.has(descriptor.generatorVersion)
   ) {
     const base = resolveSortieRules({
@@ -609,7 +618,10 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
         missileTargeting: true,
         countermeasures: base.combat.countermeasures ?? { ...COUNTERMEASURE_TUNING, supplyCharges: {} },
       },
-      ...(descriptor.rulesVersion === INDEPENDENT_AMMO_SORTIE_RULES_VERSION
+      ...(descriptor.rulesVersion === AIRCRAFT_HIT_SORTIE_RULES_VERSION
+        ? { aircraftHitRadius: AIRCRAFT_HIT_RADII[enemyHelicopterVariant(descriptor.seed)] }
+        : {}),
+      ...(descriptor.rulesVersion !== MISSILE_SORTIE_RULES_VERSION
         ? { missileAmmunition: MISSILE_AMMUNITION_BY_DIFFICULTY[descriptor.difficulty] }
         : {}),
     });
@@ -831,7 +843,8 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === RECON_OBJECTIVES_SORTIE_RULES_VERSION ||
     value === DEFENSE_OBJECTIVES_SORTIE_RULES_VERSION ||
     value === MISSILE_SORTIE_RULES_VERSION ||
-    value === INDEPENDENT_AMMO_SORTIE_RULES_VERSION
+    value === INDEPENDENT_AMMO_SORTIE_RULES_VERSION ||
+    value === AIRCRAFT_HIT_SORTIE_RULES_VERSION
   );
 }
 

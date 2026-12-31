@@ -88,10 +88,12 @@ test('keeps the active sortie when a required GLB is invalid and retries deploym
   await expect(page.locator('#save-error')).toBeHidden();
 });
 
-for (const [seed, generator, title, asset] of [
-  [42, '1.8.0', 'Mi-24 Hind', 'mi-24'],
-  [43, '1.8.0', 'Mi-28 Havoc', 'mi-28'],
-  [8, '1.9.0', 'Ka-50', 'ka-50'],
+for (const [seed, generator, rules, title, asset] of [
+  [42, '1.8.0', '1.5.0', 'Mi-24 Hind', 'mi-24'],
+  [43, '1.8.0', '1.5.0', 'Mi-28 Havoc', 'mi-28'],
+  [8, '1.9.0', '1.5.0', 'Ka-50', 'ka-50'],
+  [42, '1.20.0', '1.36.0', 'Mi-24 Hind', 'mi-24'],
+  [43, '1.20.0', '1.36.0', 'Mi-28 Havoc', 'mi-28'],
 ] as const) {
   test(`follows and destroys the airborne ${title} with pointer and gamepad aim in ${generator}`, async ({
     page,
@@ -110,7 +112,7 @@ for (const [seed, generator, title, asset] of [
     );
     await installMockGamepad(page);
     await page.clock.install();
-    await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=${generator}&rules=1.5.0&perf=1`);
+    await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=${generator}&rules=${rules}&perf=1`);
     await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
     const response = await modelResponse;
     expect(response.ok()).toBe(true);
@@ -122,7 +124,7 @@ for (const [seed, generator, title, asset] of [
     expect(missionPanel).not.toBeNull();
     expect(tacticalMap).not.toBeNull();
     expect(missionPanel!.y + missionPanel!.height).toBeLessThan(tacticalMap!.y);
-    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.5.0');
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', rules);
     const aircraft = page.locator('.target-indicator[data-threat-id="helicopter-patrol"]');
     await expect(aircraft).toHaveAttribute('data-threat-kind', 'helicopter');
     await expect(aircraft).toHaveAttribute('title', title);
