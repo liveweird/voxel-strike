@@ -427,6 +427,101 @@ it.each([
   },
 );
 
+it('keeps the shipped Osa symmetric and aims its upper assembly independently of the hull', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const asset = await loadGroundModelAsset(scene, '9k33-osa', await glbBytes('9k33-osa'));
+    try {
+      const model = asset.instantiate('osa');
+      const prefix = 'strategic-osa-9k33-osa-';
+      expect(model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}wheel-`))).toHaveLength(6);
+      const wheels = [1, 2, 3].flatMap((axle) => {
+        const left = part(model, `${prefix}wheel--1-${axle}`);
+        const right = part(model, `${prefix}wheel-1-${axle}`);
+        expectMirroredBounds(left, right);
+        expect(bounds(right).minimumWorld.y, right.name).toBeCloseTo(0, 4);
+        return [left, right];
+      });
+      const fixedParts = [part(model, `${prefix}boat-hull`), ...wheels];
+      const fixedPoses = fixedParts.map((mesh) => mesh.computeWorldMatrix(true).clone());
+
+      const leftBank = part(model, `${prefix}canister-bank--1`);
+      const rightBank = part(model, `${prefix}canister-bank-1`);
+      expectMirroredBounds(leftBank, rightBank);
+      const capPairs = [-0.138, 0, 0.138].map((offset) => {
+        const left = part(model, `${prefix}canister-cap--1-${offset}`);
+        const right = part(model, `${prefix}canister-cap-1-${-offset}`);
+        expectMirroredBounds(left, right);
+        return [left, right] as const;
+      });
+      const trackingRadar = part(model, `${prefix}tracking-radar-dish`);
+      const searchRadar = part(model, `${prefix}search-radar`);
+      const pivot = model.swivel.getAbsolutePosition().clone();
+      expect(pivot.asArray()).toEqual([
+        expect.closeTo(0, 4),
+        expect.closeTo(1.12, 4),
+        expect.closeTo(-0.45, 4),
+      ]);
+      for (const radar of [trackingRadar, searchRadar]) {
+        expect(bounds(radar).centerWorld.x, radar.name).toBeCloseTo(pivot.x, 4);
+      }
+
+      const upperParts = [leftBank, rightBank, ...capPairs.flat(), trackingRadar, searchRadar];
+      const restCenters = upperParts.map((mesh) => {
+        expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
+        return bounds(mesh).centerWorld.clone();
+      });
+      const localMuzzle = muzzle(model).subtract(pivot);
+      expect(localMuzzle.asArray()).toEqual([
+        expect.closeTo(-0.43, 4),
+        expect.closeTo(0.31, 4),
+        expect.closeTo(0.63, 4),
+      ]);
+      model.swivel.rotation.y = Math.PI / 2;
+      const aimedMuzzle = muzzle(model);
+      expect(aimedMuzzle.asArray()).toEqual([
+        expect.closeTo(pivot.x + localMuzzle.z, 4),
+        expect.closeTo(pivot.y + localMuzzle.y, 4),
+        expect.closeTo(pivot.z - localMuzzle.x, 4),
+      ]);
+      const frontCap = capPairs[1]![0];
+      const capSpaceMuzzle = Vector3.TransformCoordinates(
+        aimedMuzzle,
+        frontCap.computeWorldMatrix(true).clone().invert(),
+      );
+      const positions = frontCap.getVerticesData(VertexBuffer.PositionKind) ?? [];
+      let closestDistanceSquared = Infinity;
+      for (let index = 0; index < positions.length; index += 3) {
+        const vertex = new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!);
+        closestDistanceSquared = Math.min(
+          closestDistanceSquared,
+          Vector3.DistanceSquared(vertex, capSpaceMuzzle),
+        );
+      }
+      expect(closestDistanceSquared).toBeLessThan(1e-8);
+
+      for (const [index, mesh] of upperParts.entries()) {
+        const atRest = restCenters[index]!;
+        expect(bounds(mesh).centerWorld.asArray(), mesh.name).toEqual([
+          expect.closeTo(pivot.x + atRest.z - pivot.z, 4),
+          expect.closeTo(atRest.y, 4),
+          expect.closeTo(pivot.z - atRest.x + pivot.x, 4),
+        ]);
+      }
+      for (const [index, mesh] of fixedParts.entries()) {
+        expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
+      }
+    } finally {
+      asset.dispose();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
 function part(model: GroundModel, name: string) {
   const mesh = model.recolorableParts.find((mesh) => mesh.name === name);
   if (!mesh) throw new Error(`The ground GLB mesh ${name} is missing.`);

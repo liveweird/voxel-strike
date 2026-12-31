@@ -99,6 +99,14 @@ The supplied ComfyUI model `strela.glb` combines the soldier and launcher in one
 
 The [three-quarter comparison](gameplay/concept-art/strela-before-after.png) and [launcher profile](gameplay/concept-art/strela-profile.png) show the previous model on the left and the revised model on the right. The [runtime GLB](../apps/game/src/assets/models/strela.glb) grew from 42,496 bytes and 1,056 triangles to 313,200 bytes and 10,406 triangles. It uses 20 meshes and six materials. The export needs only repository sources and includes none of the downloaded geometry or textures.
 
+## 9K33 Osa miniature
+
+The [Osa concept](gameplay/concept-art/9k33-osa.png) and projections of the supplied ComfyUI model `osa.glb` guided the [Osa factory](../apps/game/src/game/models/osa.ts). The supplied mesh combines the vehicle and its skewed upper assembly in 699,842 triangles. The rebuild puts six wheels on three evenly spaced axles and seats the turntable above the cabin and deck fittings.
+
+Both banks share one inclination and front plane. Each carries three rectangular canisters. The tracking antenna and curved search reflector share the centerline, and the complete assembly turns around the original pivot. The firing point remains on the middle lid of the bank at negative X. The [front](gameplay/concept-art/9k33-osa-front.png), [overhead](gameplay/concept-art/9k33-osa-top.png) and [three-quarter](gameplay/concept-art/9k33-osa-before-after.png) comparisons show the previous model on the left and the revised model on the right.
+
+The [runtime GLB](../apps/game/src/assets/models/9k33-osa.glb) grew from 49,132 bytes and 652 triangles to 1,042,048 bytes and 15,774 triangles. It uses 31 meshes and six materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

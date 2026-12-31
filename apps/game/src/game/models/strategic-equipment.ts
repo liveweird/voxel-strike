@@ -5,19 +5,11 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
-import type { GroundEquipmentMaterials, GroundEquipmentModel } from './ground-equipment.js';
+import type { BuildContext, GroundEquipmentMaterials, GroundEquipmentModel } from './ground-equipment.js';
 import { createModelPartRegistry } from './model-parts.js';
+import { buildOsa } from './osa.js';
 
 export type StrategicEquipmentVariant = '9k33-osa' | '9k37-buk' | 's-300ps' | 'scud-b' | 'bm-21-grad';
-
-interface BuildContext {
-  scene: Scene;
-  prefix: string;
-  root: TransformNode;
-  swivel: TransformNode;
-  materials: GroundEquipmentMaterials;
-  part<T extends Mesh>(mesh: T, material: Material, parent?: TransformNode): T;
-}
 
 /** Creates an original arcade miniature; anchors are visual launcher tips, not operational specifications. */
 export function createStrategicEquipment(
@@ -72,58 +64,6 @@ export function createStrategicEquipment(
       root.dispose(false);
     },
   };
-}
-
-function buildOsa(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  addWheeledBase(context, 2.55, 3);
-  const boatHull = part(
-    CreateBox(`${prefix}-boat-hull`, { width: 1.35, height: 0.42, depth: 2.28 }, scene),
-    materials.olive,
-  );
-  boatHull.position.y = 0.67;
-  const nose = part(
-    CreateBox(`${prefix}-sloped-nose`, { width: 1.2, height: 0.32, depth: 0.48 }, scene),
-    materials.sand,
-  );
-  nose.position.set(0, 0.78, 1.12);
-  nose.rotation.x = -0.3;
-  const cabin = part(
-    CreateBox(`${prefix}-sensor-cabin`, { width: 0.88, height: 0.52, depth: 0.72 }, scene),
-    materials.olive,
-  );
-  cabin.position.set(0, 1.02, 0.34);
-
-  swivel.position.set(0, 1.12, -0.45);
-  const launcher = part(
-    CreateBox(`${prefix}-canister-launcher`, { width: 1.05, height: 0.5, depth: 0.68 }, scene),
-    materials.sand,
-    swivel,
-  );
-  launcher.position.y = 0.32;
-  for (const side of [-1, 1] as const) {
-    const bank = part(
-      CreateBox(`${prefix}-canister-bank-${side}`, { width: 0.38, height: 0.36, depth: 0.82 }, scene),
-      materials.dark,
-      swivel,
-    );
-    bank.position.set(side * 0.43, 0.31, 0.15);
-    for (const offset of [-0.11, 0, 0.11]) {
-      const cap = part(
-        CreateCylinder(
-          `${prefix}-canister-cap-${side}-${offset}`,
-          { height: 0.07, diameter: 0.09, tessellation: 8 },
-          scene,
-        ),
-        materials.sand,
-        swivel,
-      );
-      cap.position.set(side * 0.43 + offset, 0.31, 0.595);
-      cap.rotation.x = Math.PI / 2;
-    }
-  }
-  addRadar(context, 'tracking-radar', 0, 0.96, -0.18, 0.62);
-  return [anchor(context, 'launcher-tip', -0.43, 0.31, 0.63)];
 }
 
 function buildBuk(context: BuildContext): readonly TransformNode[] {

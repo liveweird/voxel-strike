@@ -516,6 +516,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the figure from the concept and supplied GLB reference. Fit both hands to the shorter launcher, align its flared rear bell and preserve the original muzzle and whole-body aiming.
   - Two exports reproduced all 26 assets byte for byte. GLB tests check both soles, the bell taper, muzzle alignment through rotation and biome paint. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified targeting and disabling the Strela infantryman in the production build on seed 1 with generator 1.11.0 and rules 1.6.0. See the [model comparisons and provenance](../docs/assets.md#strela-infantryman).
 
+- [x] **6.86 9K33 Osa refinement**
+  - Rebuild the amphibious hull and six wheels from the supplied model and concept. Center the two radars and mirror both three-canister banks while retaining the original swivel and firing point.
+  - Two exports reproduced all 26 assets byte for byte. Tests cover upper assembly symmetry, clearance through a full turn, grounded tires and muzzle alignment. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified GLB reuse on restart, targeting, destruction and restored objective progress on seed 67 with generator 1.12.0. See the [model comparisons and provenance](../docs/assets.md#9k33-osa-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

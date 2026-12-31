@@ -109,7 +109,12 @@ for (const variant of ['bmp-2', 't-72', 't-80', 'zsu-23-4', '2k22-tunguska-m'] a
 }
 for (const variant of ['9k33-osa', '9k37-buk', 's-300ps', 'scud-b', 'bm-21-grad'] as const) {
   await exportGroundModel(variant, (scene, materials) =>
-    createStrategicEquipment(scene, materials, 'model', variant),
+    createStrategicEquipment(
+      scene,
+      variant === '9k33-osa' ? { ...materials, ...vehicleTrim(scene) } : materials,
+      'model',
+      variant,
+    ),
   );
 }
 await exportSortieModels(exportModel);
