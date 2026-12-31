@@ -41,6 +41,7 @@ import {
   MODEL_HIT_SORTIE_RULES_VERSION,
   COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
   COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+  COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -983,6 +984,17 @@ describe('versioned sortie rules', () => {
       '1.72.0/1.39.0',
       '1.73.0/1.39.0',
       '1.74.0/1.39.0',
+      '1.20.0/1.40.0',
+      '1.21.0/1.40.0',
+      '1.22.0/1.40.0',
+      '1.23.0/1.40.0',
+      '1.60.0/1.40.0',
+      '1.63.0/1.40.0',
+      '1.64.0/1.40.0',
+      '1.66.0/1.40.0',
+      '1.72.0/1.40.0',
+      '1.73.0/1.40.0',
+      '1.74.0/1.40.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -1024,6 +1036,7 @@ describe('versioned sortie rules', () => {
       MODEL_HIT_SORTIE_RULES_VERSION,
       COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
       COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+      COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -1064,6 +1077,10 @@ describe('versioned sortie rules', () => {
         ...current.descriptor,
         rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
       });
+      const aircraftRules = resolveSortieRules({
+        ...current.descriptor,
+        rulesVersion: COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+      });
       expect(sphereRules.compoundGroundHits).toBeUndefined();
       expect(groundRules).toEqual({
         ...sphereRules,
@@ -1072,14 +1089,19 @@ describe('versioned sortie rules', () => {
       });
       const { playerTail, ...groundThreat } = groundRules.combat.threat;
       expect(playerTail).toEqual({ behind: 2.6, height: 0.2, radius: 1.29 });
-      expect(current).toEqual({
+      expect(aircraftRules).toEqual({
         ...groundRules,
-        descriptor: current.descriptor,
+        descriptor: aircraftRules.descriptor,
         aircraftHitBoxes: helicopterHitBoxes('mi-28'),
         combat: {
           ...groundRules.combat,
           threat: { ...groundThreat, playerHitBoxes: helicopterHitBoxes('apache') },
         },
+      });
+      expect(current).toEqual({
+        ...aircraftRules,
+        descriptor: current.descriptor,
+        compoundInfantryHits: true,
       });
       const shared = resolveSortieRules({
         ...current.descriptor,

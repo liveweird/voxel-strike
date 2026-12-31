@@ -6,6 +6,7 @@ import { intersectVehicle, weaponAimPoint } from '@voxel-strike/simulation';
 import { expect, it } from 'vitest';
 
 import { helicopterHitBoxes } from './helicopter-hit-boxes.js';
+import { infantryHitBoxes } from './infantry-hit-boxes.js';
 import type { GroundHitVolumes } from './model-hit-volumes.js';
 import { loadApacheAsset } from './models/apache-asset.js';
 import { loadEnemyHelicopterAsset } from './models/enemy-helicopter-asset.js';
@@ -71,6 +72,42 @@ it.each(Object.keys(centerHeights) as (keyof GroundHitVolumes)[])(
         if (pitch === 0) expect(hit.radius).toBe(Math.ceil(maximum * 100) / 100);
       }
       if (pitches.length > 1) expect(hit.convoyRadius).toBe(Math.ceil(maximum * 100) / 100);
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  },
+);
+
+it.each(['igla', 'strela'] as const)(
+  'fits the turning %s soldier and launcher while keeping gaps clear',
+  async (id) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    try {
+      const { root } = (await loadTestGroundModel(scene, id)).instantiate('fit');
+      const pose = infantryHitBoxes(id, centerHeights[id]);
+      root.position.set(6, 3, 10);
+      const center = { x: 6, y: 3 + pose.height, z: 10 };
+      for (const yaw of [0, Math.PI / 2, -2.35, Math.PI]) {
+        root.rotation.y = pose.yaw = yaw;
+        const matrix = root.computeWorldMatrix(true);
+        const world = (x: number, y: number, z: number) =>
+          Vector3.TransformCoordinates(new Vector3(x, y, z), matrix);
+        let missed = 0;
+        for (const p of vertices(root)) {
+          if (!intersectVehicle(p, p, center, pose)) missed++;
+        }
+        expect(missed).toBe(0);
+        const aim = weaponAimPoint({ position: center, weaponHitBoxes: pose });
+        expect(intersectVehicle(aim, aim, center, pose)).toBeDefined();
+        const across = (y: number, z: number) =>
+          intersectVehicle(world(-1, y, z), world(1, y, z), center, pose);
+        expect(across(0.9, id === 'igla' ? 0.5 : -0.31)).toBeDefined();
+        expect(Boolean(across(0.9, 0.46))).toBe(id === 'igla');
+        expect(across(0.48, 0.34)).toBeUndefined();
+        expect(intersectVehicle(world(0, 0.1, -1), world(0, 0.1, 1), center, pose)).toBeUndefined();
+      }
     } finally {
       scene.dispose();
       engine.dispose();

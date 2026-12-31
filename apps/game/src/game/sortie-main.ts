@@ -811,8 +811,10 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
       }
     }
     const presentationEvents =
-      visuals?.consumeEvents(frame.events, (weapon) =>
-        helicopter.weaponOriginAt(weapon, frame.snapshot.combat.flight),
+      visuals?.consumeEvents(
+        frame.events,
+        (weapon) => helicopter.weaponOriginAt(weapon, frame.snapshot.combat.flight),
+        frame.snapshot.combat.threats,
       ) ?? frame.events;
     combatEffects?.consumeFrame(current, presentationEvents);
     damageFeedback.consumeEvents(frame.events, current.combat.flight.playerId);

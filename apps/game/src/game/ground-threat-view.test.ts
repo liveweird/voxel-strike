@@ -6,6 +6,7 @@ import type { ThreatDefinition } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 import { loadTestGroundModel } from './sortie-model-test-helpers';
 import { createGroundThreatView } from './ground-threat-view';
+import { infantryHitBoxes } from './infantry-hit-boxes';
 import { vehicleHitBoxes } from './vehicle-hit-boxes';
 
 function fixture() {
@@ -194,6 +195,31 @@ describe('authored ground threat presentation', () => {
       }
     },
   );
+
+  it.each(['igla', 'strela'] as const)('restores the entire %s pose after a skipped windup', async (id) => {
+    const { engine, scene, materials } = fixture();
+    const definition = { id: 'soldier', radius: 0.55, armor: 36, position: { x: 4, y: 3.55, z: 5 } };
+    const asset = await loadTestGroundModel(scene, id);
+    const view = createGroundThreatView(scene, materials, definition, asset, () => 3);
+    try {
+      const state = snapshot(definition);
+      state.weaponHitBoxes = { ...infantryHitBoxes(id, definition.radius), yaw: -Math.PI / 2 };
+      view.update(state, 0, 0);
+      const root = scene.getTransformNodeByName('missile-soldier-soldier')!;
+      expect(root.rotation.y).toBe(state.weaponHitBoxes.yaw);
+      expect(view.muzzlePointAt(state.position).x).toBeCloseTo(4 - (id === 'igla' ? 0.508 : 0.418));
+      state.weaponHitBoxes.yaw = 0.83;
+      state.armor = 0;
+      view.markDestroyed();
+      view.update(state, 0, 0);
+      expect(root.rotation.y).toBe(0.83);
+      expect(root.rotation.z).toBeCloseTo(1.15);
+    } finally {
+      view.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
 
   it('aims a stationary infantry miniature with its actual launcher tip and restores a fallen wreck', async () => {
     const { engine, scene, materials } = fixture();

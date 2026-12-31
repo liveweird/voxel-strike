@@ -6,6 +6,7 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { CONTRACT_FORMAT_VERSION, type SortieEvent, type SortieSnapshot } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
 import { createCombatEffects } from './combat-effects';
+import { infantryHitBoxes } from './infantry-hit-boxes';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay';
 import { latestSortieDescriptor } from './sortie-rules';
 import { createTestSortieVisuals } from './sortie-model-test-helpers';
@@ -216,6 +217,12 @@ describe('authored ground equipment in sortie visuals', () => {
       expect(Math.abs(round.position.x - projectile.position.x)).toBeLessThan(
         Math.abs(anchor.x - projectile.position.x),
       );
+      // The next shot can arrive before another visual update.
+      soldier.weaponHitBoxes = { ...infantryHitBoxes('igla', 0.55), yaw: Math.PI / 2 };
+      const [turned] = visuals.consumeEvents([fired], undefined, state.combat.threats);
+      if (turned?.type !== 'weapon-fired') throw new Error('Missing turned shot');
+      expect(turned.origin.x).toBeCloseTo(origin.x + 0.508);
+      expect(turned.origin.z).toBeCloseTo(origin.z - 0.148);
       soldier.armor = 0;
       visuals.consumeEvents([
         {

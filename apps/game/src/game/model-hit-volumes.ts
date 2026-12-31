@@ -1,5 +1,6 @@
 import type { VehicleHitBoxes } from '@voxel-strike/contracts';
 import type { GeneratedSortie, GroundEquipmentId } from '@voxel-strike/generation';
+import { infantryHitBoxes } from './infantry-hit-boxes.js';
 import { vehicleHitBoxes } from './vehicle-hit-boxes.js';
 
 // Rules 1.37. The sphere stays at the authored aim point. Convoys also pitch on slopes.
@@ -34,6 +35,7 @@ export function applyModelHitVolumes(
   ground: GroundHitVolumes | undefined,
   compoundGroundHits = false,
   aircraftHitBoxes?: Readonly<VehicleHitBoxes>,
+  compoundInfantryHits = false,
 ): GeneratedSortie {
   const originalThreats = generated.combat.threats;
   if (!originalThreats || (aircraftRadius === undefined && !aircraftHitBoxes && !ground)) return generated;
@@ -50,7 +52,16 @@ export function applyModelHitVolumes(
     const volume = ground[equipment];
     const weaponHitRadius = threat.roadTravel ? (volume.convoyRadius ?? volume.radius) : volume.radius;
     radii.set(threat.id, weaponHitRadius);
-    if (compoundGroundHits && equipment !== 'igla' && equipment !== 'strela') {
+    if (equipment === 'igla' || equipment === 'strela') {
+      if (compoundInfantryHits) {
+        return {
+          ...threat,
+          weaponHitRadius,
+          weaponHitBoxes: infantryHitBoxes(equipment, threat.radius),
+          aimsAtRoot: true,
+        };
+      }
+    } else if (compoundGroundHits) {
       return { ...threat, weaponHitRadius, weaponHitBoxes: vehicleHitBoxes(equipment, threat.radius) };
     }
     return { ...threat, weaponHitRadius };

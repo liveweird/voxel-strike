@@ -20,9 +20,15 @@ Armor, ammo and fuel ticks are nonnegative integers. Fuel represents remaining f
 
 The cockpit advisory highlights one low resource in priority order. Armor at or below 30% of capacity takes precedence, followed by fuel at or below 60 simulation seconds, cannon ammunition at or below 10% of capacity, then rockets at or below two rounds. The nearest uncollected cache with a positive grant for that resource is selected from the current snapshot and deployed definitions. A camera-relative arrow, rounded distance and outlined teal cache marker indicate the route, including when the compact HUD hides its map. When no eligible cache remains, the advisory reports resupply unavailable. These are presentation thresholds; resource accounting and mission objectives follow the deployed rules. The debrief reports consumed caches alongside the remaining resources.
 
+## Infantry hit boxes
+
+New deployments use rules 1.40.0. The Igla and Strela [infantry profiles](../../apps/game/src/game/infantry-hit-boxes.ts) each use 15 boxes. Eleven cover the soldier and four cover the launcher, including the Igla's long forward end or the Strela's flared rear. The entire profile turns toward the player during aiming and keeps its last heading after firing. The torso is the default aim point. Pointer fire can target any exposed box, and an impact damages the soldier once.
+
+The [overlay](miniature-results/roster/infantry-hit-volumes.png) shows all 18 models. The [comparison](miniature-results/roster/infantry-hit-comparison.png) adds the spheres from rules 1.39.0. Counting overlapping regions once, the Igla volume falls from 1.317 to 0.141 cubic units and the Strela volume from 0.951 to 0.140. These are three-dimensional volumes. The area a shot can hit depends on the angle. A direct shot can pass between the boots, though a nearby blast can still damage the soldier. Earlier saves retain their original hit geometry.
+
 ## Helicopter hit boxes
 
-New deployments use rules 1.39.0. The [airframe profiles](../../apps/game/src/game/helicopter-hit-boxes.ts) use 16 boxes each for the AH-64D, Mi-28 and Ka-50, and 15 for the Mi-24. The boxes cover the fuselage, cockpit, engines, short wings, stores, landing gear, fixed mast, tail surfaces and weapons. The Apache chin gun turns about its own pivot. Spinning blades and blur discs do not register hits.
+Rules 1.39.0 introduced [airframe profiles](../../apps/game/src/game/helicopter-hit-boxes.ts) with 16 boxes each for the AH-64D, Mi-28 and Ka-50, and 15 for the Mi-24. The boxes cover the fuselage, cockpit, engines, short wings, stores, landing gear, fixed mast, tail surfaces and weapons. The Apache chin gun turns about its own pivot. Spinning blades and blur discs do not register hits.
 
 The simulation updates yaw, pitch and bank at each fixed tick. Direct fire, pointer selection and the cannon cue use the posed boxes. Incoming rounds trace against the Apache boxes and terrain, with terrain winning ties. Overlapping boxes register once. Guided weapons still aim at the aircraft center. Flight clearance, blast damage, armor and the 14 ground profiles are unchanged.
 
@@ -46,7 +52,7 @@ Each vehicle occupies at least 78% less hit volume than its previous standard sp
 
 The simulation sets heading, road pitch and turret rotation at each fixed tick. The renderer and weapon traces read that pose even after skipped frames or a reload. Convoy boxes follow grades up to ±0.35 radians. The picked surface guides pointer fire and the cannon preview, so a visible turret can be hit over cover. Guided missiles and target markers track the hull center. A hit on any box damages the same actor. Overlapping boxes only register once.
 
-Snapshots retain the old radius for compatibility. When boxes are present, direct hits use only the boxes. Igla and Strela keep their 1.37 spheres. Placement, terrain support, road clearance, firing origins, armor and blast falloff are unchanged. The boxes still include small gaps around curved parts and between wheels.
+Snapshots retain the old radius for compatibility. When boxes are present, direct hits use only the boxes. Igla and Strela kept their 1.37 spheres through rules 1.39.0. Placement, terrain support, road clearance, firing origins, armor and blast falloff are unchanged. The boxes still include small gaps around curved parts and between wheels.
 
 ### Historical ground spheres
 

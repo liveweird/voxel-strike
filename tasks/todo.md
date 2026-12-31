@@ -558,6 +558,11 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Recursive subdivision confirmed coverage of all 26,256 rigid airframe and gun triangles in the neutral pose. The GLB regressions check bank, pitch, yaw, gun swivel and clear shots beside each tail. Rotating blades and blur discs are excluded.
   - All 384 sortie version checks and the combined checks passed. Chromium verified pointer and gamepad targeting against the Ka-50 and completed and restored desert seeds 42 and 43 with all five threats disabled in each.
 
+- [x] **6.96 Compound infantry hit volumes**
+  - Fit the Igla and Strela soldiers and their launchers with [15 boxes each](../docs/gameplay/combat.md#infantry-hit-boxes) in rules 1.40.0. Keep historical saves and show the [complete roster](../docs/gameplay/miniature-results/roster/infantry-hit-volumes.png).
+  - Recursive subdivision confirmed coverage of all 10,660 GLB triangles. Tests cover yaw, clear shots between the boots and under the launcher, distinct launcher ends, firing after skipped frames and restored aim.
+  - All 386 version checks and the combined checks passed. Chromium confirmed a clear cannon cue and disabled the Igla on desert seed 0 and the Strela on seed 1 using pointer aim from hover.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

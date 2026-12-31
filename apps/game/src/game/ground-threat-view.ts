@@ -22,7 +22,10 @@ interface GroundThreatMaterials {
 export interface GroundThreatView {
   readonly id: string;
   readonly shadowMeshes: readonly Mesh[];
-  muzzlePointAt(authoritativeCenter: Readonly<WorldVector3>): WorldVector3;
+  muzzlePointAt(
+    authoritativeCenter: Readonly<WorldVector3>,
+    pose?: ThreatSnapshot['weaponHitBoxes'],
+  ): WorldVector3;
   flashDamage(): void;
   markDestroyed(): void;
   update(snapshot: ThreatSnapshot, delta: number, timeSeconds: number): void;
@@ -61,6 +64,12 @@ export function createGroundThreatView(
   let destroyed = false;
   let disposed = false;
 
+  function applyPose(pose: NonNullable<ThreatSnapshot['weaponHitBoxes']>): void {
+    root.rotation.y = pose.yaw;
+    root.rotation.x = pose.pitch;
+    if (swivel !== root) swivel.rotation.y = pose.swivelYaw;
+  }
+
   function markDestroyed(): void {
     if (destroyed || disposed) return;
     destroyed = true;
@@ -74,8 +83,9 @@ export function createGroundThreatView(
   return {
     id: definition.id,
     shadowMeshes: model.opaqueShadowMeshes,
-    muzzlePointAt(authoritativeCenter): WorldVector3 {
+    muzzlePointAt(authoritativeCenter, pose): WorldVector3 {
       if (disposed) return { ...authoritativeCenter };
+      if (pose) applyPose(pose);
       root.computeWorldMatrix(true);
       swivel.computeWorldMatrix(true);
       weaponAnchor.computeWorldMatrix(true);
@@ -97,10 +107,10 @@ export function createGroundThreatView(
       const mz = snapshot.position.z - root.position.z;
       const horizontalMovement = Math.hypot(mx, mz);
       const pose = snapshot.weaponHitBoxes;
-      if (!destroyed && pose) {
-        root.rotation.y = pose.yaw;
-        root.rotation.x = pose.pitch;
-        swivel.rotation.y = pose.swivelYaw;
+      // A destruction event can arrive before the last aiming tick is rendered.
+      // Keep that final heading on the fallen model, just as on a replay.
+      if (pose) {
+        applyPose(pose);
       } else if (!destroyed && (definition.patrol || definition.roadTravel) && horizontalMovement > 0.0001) {
         root.rotation.y = Math.atan2(mx, mz);
         if (definition.roadTravel) {

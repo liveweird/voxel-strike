@@ -188,6 +188,40 @@ describe('combat geometry', () => {
 });
 
 describe('combat session', () => {
+  it('turns the whole soldier to aim and retains that heading after firing', () => {
+    const soldier = {
+      id: 'soldier',
+      position: { x: 20, y: 0.55, z: 10 },
+      radius: 0.55,
+      armor: 36,
+      aimsAtRoot: true,
+      weaponHitBoxes: {
+        ...PLAYER_BOXES,
+        height: 0.55,
+        boxes: [
+          { center: { x: 0, y: 0.6, z: 0 }, halfExtents: { x: 0.15, y: 0.25, z: 0.1 } },
+          { center: { x: 0.15, y: 0.9, z: 0 }, halfExtents: { x: 0.05, y: 0.05, z: 0.5 } },
+        ],
+      },
+    } satisfies NonNullable<CombatDefinition['threats']>[number];
+    const environment = new FakeEnvironment();
+    const session = createCombatSession(
+      { ...BASE_DEFINITION, threats: [soldier] },
+      environment,
+      config({ threat: { ...DEFAULT_COMBAT_CONFIG.threat, windupTicks: 1 } }),
+    );
+    const start = { x: 19.6, y: 0.9, z: 9 };
+    const end = { ...start, z: 11 };
+    expect(findWeaponImpact(environment, start, end, session.getSnapshot().threats)).toBeUndefined();
+    const aimed = session.step(command(1)).snapshot.threats[0]!;
+    expect(aimed.weaponHitBoxes).toMatchObject({ yaw: -Math.PI / 2, swivelYaw: 0 });
+    expect(findWeaponImpact(environment, start, end, [aimed])).toMatchObject({ threatId: soldier.id });
+    const fired = session.step(command(2)).snapshot.threats[0]!;
+    expect(fired.aimingAt).toBeNull();
+    expect(fired.weaponHitBoxes).toEqual(aimed.weaponHitBoxes);
+    expect(soldier.weaponHitBoxes.yaw).toBe(0);
+  });
+
   it('publishes the cloned Apache pose with fixed-tick attitude and independent turret aim', () => {
     const definition = {
       ...BASE_DEFINITION,

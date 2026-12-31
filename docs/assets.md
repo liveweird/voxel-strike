@@ -31,6 +31,8 @@ The [vehicle hit boxes](gameplay/combat.md#vehicle-hit-boxes) in rules 1.38.0 fo
 
 Rules 1.39.0 add [compound helicopter hits](gameplay/combat.md#helicopter-hit-boxes). The [updated overlay](gameplay/miniature-results/roster/airframe-hit-volumes.png) shows the 18 deployed GLBs in their neutral poses. The [shared-scale comparison](gameplay/miniature-results/roster/airframe-hit-comparison.png) includes the old helicopter spheres. Check the airframe profiles against the shipped GLBs after changing scale, attachments or pivots.
 
+Rules 1.40.0 complete the original roster with [Igla and Strela hit boxes](gameplay/combat.md#infantry-hit-boxes). The [18-model overlay](gameplay/miniature-results/roster/infantry-hit-volumes.png) shows 148 boxes. Orange outlines mark the infantry launchers and swiveling assemblies. The [comparison](gameplay/miniature-results/roster/infantry-hit-comparison.png) adds the two former infantry spheres. These views fit each model individually.
+
 | Models | Change from the first individual rebuilds |
 | --- | --- |
 | Apache, Hind, Havoc, Black Shark | −15%, +15%, +7.5%, +5% respectively. Added access panels, engine vents and landing gear detail to the existing mesh groups. |

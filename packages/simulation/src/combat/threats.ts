@@ -125,7 +125,8 @@ function updateThreatAttack(
   const pose = threat.aerial ? undefined : threat.weaponHitBoxes;
   if (pose) {
     const heading = Math.atan2(playerPosition.x - threat.position.x, playerPosition.z - threat.position.z);
-    pose.swivelYaw = normalizeAngle(heading - pose.yaw);
+    if (threat.aimsAtRoot) pose.yaw = heading;
+    else pose.swivelYaw = normalizeAngle(heading - pose.yaw);
   }
   if (threat.windupTicksRemaining === 0) {
     threat.windupTicksRemaining = attack.windupTicks;

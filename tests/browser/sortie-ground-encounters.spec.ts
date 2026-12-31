@@ -124,6 +124,30 @@ test('distinguishes and disables infantry and armored defenses through the norma
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+for (const [seed, equipment, name] of [
+  [0, 'igla', 'Igla infantry'],
+  [1, 'strela', 'Strela infantry'],
+] as const) {
+  test(`targets and disables ${name} with compound hits`, async ({ page }, testInfo) => {
+    test.setTimeout(150_000);
+    const errors = collectBrowserErrors(page);
+    await page.clock.install();
+    await page.goto(`/?seed=${seed}&difficulty=relaxed&generator=1.20.0&rules=1.40.0`);
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 60_000 });
+    await expect(page.locator('#sortie-status')).toHaveAttribute('data-rules-version', '1.40.0');
+    const marker = page.locator('.target-indicator[data-threat-id="turret-south"]');
+    await expectGroundIdentity(marker, equipment, name, 36);
+    await pauseFlightClock(page);
+    await page.locator('#game').focus();
+    const evidence = await engageWithPointer(page, marker, testInfo, equipment, 'precision');
+    expect(evidence).toEqual({ cannonClear: true, hostileCue: true, photographed: true });
+    await expect(marker).toHaveAttribute('data-armor', '0');
+    await expect(marker).toBeHidden();
+    await page.clock.resume();
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
 async function expectGroundIdentity(
   marker: Locator,
   equipment: string,
@@ -175,6 +199,7 @@ async function engageWithPointer(
   marker: Locator,
   testInfo: TestInfo,
   evidenceName: string,
+  approach: 'orbit' | 'precision' = 'orbit',
 ): Promise<EngagementEvidence> {
   const held = new Set<string>();
   let firing = false;
@@ -191,19 +216,26 @@ async function engageWithPointer(
       const box = await marker.boundingBox();
       const point = box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : undefined;
       const aimable = point && distance < 45 && (await isCanvasPoint(page, point));
+      // Hover before shooting small targets. Firing on approach can destroy
+      // the ground under a soldier before the reticle registers a direct hit.
+      const stabilize = approach === 'precision' && aimable && distance < 27;
       await updateKeys(
         page,
         held,
-        distance > 32 || !point
-          ? movementKeys(pilot, target)
-          : distance < 16
-            ? movementKeys(target, pilot)
-            : orbitKeys(pilot, target),
+        stabilize
+          ? ['Space']
+          : distance > 32 || !point || approach === 'precision'
+            ? movementKeys(pilot, target)
+            : distance < 16
+              ? movementKeys(target, pilot)
+              : orbitKeys(pilot, target),
       );
+      let shoot = Boolean(aimable);
       if (aimable) {
         await page.mouse.move(point.x, point.y);
         await page.clock.fastForward(17);
         const feedback = await page.locator('#aim-reticle').getAttribute('data-cannon-feedback');
+        if (approach === 'precision') shoot = Boolean(stabilize) && feedback === 'clear';
         cannonClear ||= feedback === 'clear';
         hostileCue ||= (await page.locator('#aim-reticle').getAttribute('data-aim-target')) === 'hostile';
         if (!photographed && feedback === 'clear') {
@@ -211,10 +243,10 @@ async function engageWithPointer(
           photographed = true;
         }
       }
-      if (Boolean(aimable) !== firing) {
-        if (aimable) await page.mouse.down({ button: 'left' });
+      if (shoot !== firing) {
+        if (shoot) await page.mouse.down({ button: 'left' });
         else await page.mouse.up({ button: 'left' });
-        firing = Boolean(aimable);
+        firing = shoot;
       }
       await page.clock.fastForward(aimable ? 120 : 140);
     }

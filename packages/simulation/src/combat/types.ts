@@ -124,6 +124,8 @@ export interface ThreatDefinition {
   readonly weaponHitRadius?: number;
   /** Local hull and attachments. When present these replace the sphere for direct hits. */
   readonly weaponHitBoxes?: VehicleHitBoxes;
+  /** Rotate the whole ground model to aim when it has no separate weapon pivot. */
+  readonly aimsAtRoot?: boolean;
   readonly armor: number;
   /** Internal damage-response category. Omitted definitions retain the published uniform damage rules. */
   readonly protectionClass?: ThreatProtectionClass;
@@ -395,6 +397,7 @@ export interface MutableThreat {
   radius: number;
   weaponHitRadius?: number;
   weaponHitBoxes?: VehicleHitBoxes;
+  aimsAtRoot?: boolean;
   armor: number;
   protectionClass?: ThreatProtectionClass;
   aimingAt: WorldVector3 | null;

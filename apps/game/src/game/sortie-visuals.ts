@@ -42,6 +42,7 @@ export interface SortieVisuals {
   consumeEvents(
     events: readonly SortieEvent[],
     playerWeaponOrigin?: (weapon: 'cannon' | 'missile') => Readonly<WorldVector3>,
+    threatsAtTick?: readonly ThreatSnapshot[],
   ): readonly SortieEvent[];
   dispose(): void;
 }
@@ -490,7 +491,7 @@ export function createSortieVisuals(
       pendingProjectileOrigins.clear();
     },
 
-    consumeEvents(events, playerWeaponOrigin): readonly SortieEvent[] {
+    consumeEvents(events, playerWeaponOrigin, threatsAtTick): readonly SortieEvent[] {
       if (disposed || events.length === 0) return events;
       return events.map((event) => {
         switch (event.type) {
@@ -538,7 +539,9 @@ export function createSortieVisuals(
         if (event.weapon === 'cannon' || event.weapon === 'rocket' || !event.projectileId) return event;
         const view = aerialThreats.get(event.shooterId) ?? authoredGroundThreats.get(event.shooterId);
         if (!view) return event;
-        const origin = view.muzzlePointAt(event.origin);
+        // Several firing ticks can elapse before the next rendered frame.
+        const pose = threatsAtTick?.find(({ id }) => id === event.shooterId)?.weaponHitBoxes;
+        const origin = view.muzzlePointAt(event.origin, pose);
         setBoundedOrigin(pendingProjectileOrigins, event.projectileId, origin);
         return { ...event, origin };
       });
