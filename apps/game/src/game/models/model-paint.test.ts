@@ -65,6 +65,7 @@ it('repaints named opaque body slots and restores the authored colors exactly', 
 
 it.each([
   ['uaz-469', ['scout-driver-face-paint-test', 'scout-gunner-face-paint-test'], 'scout-hull-paint-test'],
+  ['igla', ['missile-soldier-head-paint-test'], 'missile-soldier-torso-paint-test'],
   [
     'strela',
     ['missile-soldier-head-paint-test', 'missile-soldier-launcher-paint-test'],

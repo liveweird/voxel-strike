@@ -87,6 +87,12 @@ The [Tunguska-M concept](gameplay/concept-art/2k22-tunguska-m.png) and overhead,
 
 The [three-quarter comparison](gameplay/concept-art/2k22-tunguska-m-before-after.png) and [side view](gameplay/concept-art/2k22-tunguska-m-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 65,420 bytes and 908 triangles to 837,000 bytes and 15,338 triangles. It uses 32 meshes and five materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## Igla infantryman
+
+The [Igla concept](gameplay/concept-art/igla.png) and projections of the supplied ComfyUI model `igla.glb` guided the [Igla factory](../apps/game/src/game/models/igla.ts). The supplied mesh combines the figure and launcher in 699,766 triangles. The [runtime GLB](../apps/game/src/assets/models/igla.glb) keeps the staggered stance and two-handed grip, levels both soles and places the straight tube on the soldier’s left shoulder to preserve the game’s original muzzle position. The whole figure turns to aim. The skin, gloves and webbing keep their colors as the uniform changes with the biome.
+
+The [three-quarter comparison](gameplay/concept-art/igla-before-after.png) and [launcher profile](gameplay/concept-art/igla-profile.png) show the previous model on the left and the revised model on the right. The GLB grew from 42,428 bytes and 1,056 triangles to 305,204 bytes and 10,142 triangles. It uses 19 meshes and seven materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

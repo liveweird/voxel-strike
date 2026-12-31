@@ -508,6 +508,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the tracked hull and swiveling turret from the concept and supplied GLB reference. Align both four-tube launchers and retain the original autocannon firing positions.
   - Two exports reproduced all 26 assets byte for byte. Tests cover tube geometry, mirrored running gear, radar and launcher rotation and all four barrels. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified movement, targeting, destruction and wreck restoration on seed 3 with generator 1.10.0 and rules 1.6.0 in the production build. See the [model comparisons and provenance](../docs/assets.md#2k22-tunguska-m-miniature).
 
+- [x] **6.84 Igla infantryman refinement**
+  - Rebuild the figure from the concept and supplied GLB reference. Ground both boots and straighten the launcher while keeping the original muzzle and whole-body aiming.
+  - Two exports reproduced all 26 assets byte for byte. GLB tests check the stance, launcher alignment, rotation and skin color across biomes. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified targeting and disabling the infantryman in the production build on seed 0 with generator 1.11.0 and rules 1.6.0. See the [model comparisons and provenance](../docs/assets.md#igla-infantryman).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

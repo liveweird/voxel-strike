@@ -70,7 +70,21 @@ await exportGroundModel('btr-80', (scene, materials) => {
 });
 for (const variant of ['igla', 'strela'] as const) {
   await exportGroundModel(variant, (scene, materials) => {
-    const soldier = createShoulderFiredSoldier(scene, materials, 'model', variant);
+    const soldier = createShoulderFiredSoldier(
+      scene,
+      variant === 'igla'
+        ? {
+            ...materials,
+            skin: paint(scene, 'skin', Color3.FromHexString('#d79b6c')),
+            webbing: paint(scene, 'webbing', Color3.FromHexString('#46432f')),
+            steel: paint(scene, 'steel', Color3.FromHexString('#565757')),
+            glass: paint(scene, 'sight-glass', Color3.FromHexString('#41637c')),
+            tube: paint(scene, 'launcher', Color3.FromHexString('#525437')),
+          }
+        : materials,
+      'model',
+      variant,
+    );
     return {
       root: soldier.root,
       swivel: soldier.root,
