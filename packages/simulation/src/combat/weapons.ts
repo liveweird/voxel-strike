@@ -1,7 +1,7 @@
-import type { WorldVector3 } from '@voxel-strike/contracts';
+import type { FlightSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 
 import { addScaled, directionBetween, intersectSegmentSphere } from './intersections.js';
-import type { CombatEnvironment, MutableThreat } from './types.js';
+import type { CombatEnvironment, MutableThreat, ThreatConfig } from './types.js';
 
 const DISTANCE_EPSILON = 1e-8;
 
@@ -29,7 +29,7 @@ export type PlayerOrTerrainImpact =
       readonly normal: WorldVector3;
     };
 
-type TargetableThreat = Pick<MutableThreat, 'id' | 'position' | 'radius' | 'armor'>;
+type TargetableThreat = Pick<MutableThreat, 'id' | 'position' | 'radius' | 'weaponHitRadius' | 'armor'>;
 
 export function weaponMuzzlePosition(
   flightPosition: Readonly<WorldVector3>,
@@ -42,11 +42,22 @@ export function findPlayerOrTerrainImpact(
   environment: CombatEnvironment,
   start: Readonly<WorldVector3>,
   end: Readonly<WorldVector3>,
-  playerPosition: Readonly<WorldVector3>,
-  playerRadius: number,
+  flight: Pick<FlightSnapshot, 'position' | 'yawRadians'>,
+  config: Pick<ThreatConfig, 'playerCollisionRadius' | 'playerTail'>,
 ): PlayerOrTerrainImpact | undefined {
   const terrain = environment.traceTerrain(start, end);
-  const player = intersectSegmentSphere(start, end, playerPosition, playerRadius);
+  const { position, yawRadians } = flight;
+  let player = intersectSegmentSphere(start, end, position, config.playerCollisionRadius);
+  const tail = config.playerTail;
+  if (tail) {
+    const center = {
+      x: position.x - tail.behind * Math.sin(yawRadians),
+      y: position.y + tail.height,
+      z: position.z - tail.behind * Math.cos(yawRadians),
+    };
+    const rear = intersectSegmentSphere(start, end, center, tail.radius);
+    if (rear && (!player || rear.distance < player.distance)) player = rear;
+  }
   if (terrain && (!player || terrain.distance <= player.distance + DISTANCE_EPSILON)) {
     return {
       kind: 'terrain',
@@ -78,7 +89,12 @@ export function findWeaponImpact(
   for (const threat of [...threats]
     .filter(({ armor }) => armor > 0)
     .sort((a, b) => a.id.localeCompare(b.id))) {
-    const intersection = intersectSegmentSphere(start, end, threat.position, threat.radius);
+    const intersection = intersectSegmentSphere(
+      start,
+      end,
+      threat.position,
+      threat.weaponHitRadius ?? threat.radius,
+    );
     if (!intersection) continue;
     if (
       closest === undefined ||

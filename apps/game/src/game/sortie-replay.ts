@@ -50,6 +50,7 @@ import {
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
 import { applyMissileAmmunition, applySortieResourceBudget } from './sortie-resource-budget.js';
+import { applyModelHitVolumes } from './model-hit-volumes.js';
 import { battlefieldSizeForGenerator } from './sortie-selection.js';
 import { prepareLargeTerrain } from './large-terrain.js';
 import { TerrainPrefetch } from './terrain-prefetch.js';
@@ -219,26 +220,6 @@ class RuntimeSortieRecorder extends SortieRecorder {
   }
 }
 
-/** Apply the deployed weapon radius to both combat and map metadata, leaving authored routes intact. */
-function applyAircraftHitRadius(generated: GeneratedSortie, radius: number | undefined): GeneratedSortie {
-  const threats = generated.combat.threats;
-  if (radius === undefined || !threats) return generated;
-  const aircraft = new Set(
-    threats.filter((threat) => threat.aerial && threat.radius !== radius).map(({ id }) => id),
-  );
-  if (aircraft.size === 0) return generated;
-  return {
-    ...generated,
-    combat: {
-      ...generated.combat,
-      threats: threats.map((threat) => (aircraft.has(threat.id) ? { ...threat, radius } : threat)),
-    },
-    landmarks: generated.landmarks.map((landmark) =>
-      landmark.kind === 'threat' && aircraft.has(landmark.id) ? { ...landmark, radius } : landmark,
-    ),
-  };
-}
-
 class AuthoritativeSortieRuntime implements SortieRuntime {
   readonly descriptor: SortieRuntimeDescriptor;
   readonly generated: SortiePresentation;
@@ -250,9 +231,10 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
 
   constructor(descriptor: SortieRuntimeDescriptor, prepared?: GeneratedSortie) {
     const rules = resolveSortieRules(descriptor);
-    const generated = applyAircraftHitRadius(
+    const generated = applyModelHitVolumes(
       prepared ?? generateSortie(rules.descriptor.seed, rules.descriptor.generatorVersion),
       rules.aircraftHitRadius,
+      rules.groundHitVolumes,
     );
     const baseCombat = applySortieResourceBudget(
       generated.combat,

@@ -544,6 +544,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Fit the spherical weapon targets to the rigid GLBs in [rules 1.36.0](../docs/gameplay/combat.md#enemy-helicopter-hits). Preserve prior replays, the Ka-50 and all flight clearances.
   - The 2.43-unit Hind and 2.42-unit Havoc spheres contain the banked airframes. Version checks, the combined checks and four Chromium cases passed, including pointer hits, gamepad lock, destruction and restoration for both helicopters.
 
+- [x] **6.93 Remaining miniature hit volumes**
+  - Fit the Apache, Ka-50 and 14 ground models to the shipped GLBs in [rules 1.37.0](../docs/gameplay/combat.md#apache-and-ground-model-hits). Keep flight and ground placement separate from weapon hits and preserve older saves.
+  - The GLB checks cover turret rotation, road slopes and aircraft banking. The version preflight and combined checks passed. Chromium completed and restored desert seed 42 with five disabled threats and verified deployment, save protection and link handling.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

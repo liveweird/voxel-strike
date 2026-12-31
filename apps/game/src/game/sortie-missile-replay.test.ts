@@ -54,8 +54,8 @@ describe('seeded missile replays', () => {
     { seed: 42, aircraft: 'Hind', radius: 2.43 },
     { seed: 43, aircraft: 'Havoc', radius: 2.42 },
     { seed: 44, aircraft: 'Ka-50', radius: 2.25 },
-  ])('restores $aircraft hit detection under current and previous rules', ({ seed, radius }) => {
-    const descriptor = currentSortieDescriptor(seed);
+  ])('restores $aircraft hit detection under rules 1.36 and 1.35', ({ seed, radius }) => {
+    const descriptor = { ...currentSortieDescriptor(seed), rulesVersion: '1.36.0' as const };
     const runtime = createSortieRuntimeFromDescriptor(descriptor);
     const previous = createSortieRuntimeFromDescriptor({ ...descriptor, rulesVersion: '1.35.0' });
     const aircraft = runtime.generated.combat.threats!.find((threat) => threat.aerial)!;
@@ -88,10 +88,37 @@ describe('seeded missile replays', () => {
     }
   });
 
+  it('updates ground and Ka-50 weapon targets without moving units or changing earlier sorties', () => {
+    const descriptor = currentSortieDescriptor(44);
+    const current = createSortieRuntimeFromDescriptor(descriptor);
+    const previous = createSortieRuntimeFromDescriptor({ ...descriptor, rulesVersion: '1.36.0' });
+    const ground = current.generated.combat.threats!.filter((threat) => !threat.aerial);
+    expect(ground.length).toBeGreaterThan(0);
+    for (const { weaponHitRadius, ...definition } of ground) {
+      expect(previous.generated.combat.threats).toContainEqual(definition);
+      expect(weaponHitRadius).toBeGreaterThan(definition.radius);
+      expect(current.generated.landmarks.find(({ id }) => id === definition.id)?.radius).toBe(
+        weaponHitRadius,
+      );
+      expect(current.snapshot.combat.threats.find(({ id }) => id === definition.id)?.radius).toBe(
+        weaponHitRadius,
+      );
+    }
+    for (const sortie of [current, previous]) {
+      step(sortie, IDLE);
+      const restored = restoreSortie(sortie.getSave(SAVE_TIME));
+      expect(restored.snapshot).toEqual(sortie.snapshot);
+      const ka50 = restored.snapshot.combat.threats.find(({ id }) => id === 'helicopter-patrol')!;
+      expect(ka50.radius).toBe(sortie === current ? 2.41 : 2.25);
+      expect(step(restored, IDLE)).toEqual(step(sortie, IDLE));
+    }
+  });
+
   it.each([
     ['1.34.0', 'rockets'],
     ['1.35.0', 'airToGroundMissiles'],
     ['1.36.0', 'airToGroundMissiles'],
+    ['1.37.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {

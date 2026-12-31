@@ -23,41 +23,38 @@ const cases = [
 describe.each(cases)('$variant GLB', ({ variant, seed, rotorBlurs }) => {
   const bytes = () => readFile(new URL(`../../assets/models/${variant}.glb`, import.meta.url));
 
-  if (variant !== 'ka-50') {
-    it('fits the rigid GLB inside the smallest hundredth-unit hit sphere while banked', async () => {
-      const engine = new NullEngine();
-      const scene = new Scene(engine);
-      scene.useRightHandedSystem = true;
-      try {
-        const asset = await loadEnemyHelicopterAsset(scene, variant, await bytes());
-        const model = asset.instantiate('airframe');
-        model.root.position.set(13, 9.5, 6);
-        model.root.rotation.y = -0.83;
-        model.body.rotation.set(0.13, 0, -0.3);
-        const rotors = [...model.mainRotors, model.tailRotor!];
-        let reach = 0;
-        for (const mesh of model.body.getChildMeshes()) {
-          if (rotors.some((rotor) => mesh.isDescendantOf(rotor))) continue;
-          const positions = mesh.getVerticesData('position');
-          if (!positions) continue;
-          const world = mesh.computeWorldMatrix(true);
-          for (let i = 0; i < positions.length; i += 3) {
-            const point = Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world);
-            reach = Math.max(reach, Vector3.Distance(point, model.root.position));
-          }
+  it('fits the rigid GLB inside the smallest hundredth-unit hit sphere while banked', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadEnemyHelicopterAsset(scene, variant, await bytes());
+      const model = asset.instantiate('airframe');
+      model.root.position.set(13, 9.5, 6);
+      model.root.rotation.y = -0.83;
+      model.body.rotation.set(0.13, 0, -0.3);
+      const rotors = [...model.mainRotors, ...(model.tailRotor ? [model.tailRotor] : [])];
+      let reach = 0;
+      for (const mesh of model.body.getChildMeshes()) {
+        if (rotors.some((rotor) => mesh.isDescendantOf(rotor))) continue;
+        const positions = mesh.getVerticesData('position');
+        if (!positions) continue;
+        const world = mesh.computeWorldMatrix(true);
+        for (let i = 0; i < positions.length; i += 3) {
+          const point = Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world);
+          reach = Math.max(reach, Vector3.Distance(point, model.root.position));
         }
-        expect(resolveSortieRules(currentSortieDescriptor(seed)).aircraftHitRadius).toBe(
-          Math.ceil(reach * 100) / 100,
-        );
-        model.dispose();
-        asset.dispose();
-      } finally {
-        scene.dispose();
-        engine.dispose();
       }
-    });
-  }
-
+      expect(resolveSortieRules(currentSortieDescriptor(seed)).aircraftHitRadius).toBe(
+        Math.ceil(reach * 100) / 100,
+      );
+      model.dispose();
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
   it('matches the procedural bounds, pivots, muzzle and casters in its animated sortie pose', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

@@ -544,13 +544,7 @@ function advanceProjectiles(
       projectile.trajectory === 'ballistic'
         ? terrainImpact(environment, projectile.position, end)
         : !playerProjectile
-          ? findPlayerOrTerrainImpact(
-              environment,
-              projectile.position,
-              end,
-              state.flight.position,
-              config.threat.playerCollisionRadius,
-            )
+          ? findPlayerOrTerrainImpact(environment, projectile.position, end, state.flight, config.threat)
           : findWeaponImpact(environment, projectile.position, end, state.threats);
     if (relayProjectile) {
       const relay = activeRelayTarget(state);
@@ -1016,7 +1010,7 @@ function snapshotOf(
       .map((threat) => ({
         id: threat.id,
         position: threat.position,
-        radius: threat.radius,
+        radius: threat.weaponHitRadius ?? threat.radius,
         armor: threat.armor,
         aimingAt: threat.aimingAt,
         windupTicksRemaining: threat.windupTicksRemaining,
@@ -1174,6 +1168,17 @@ function validateDefinition(definition: CombatDefinition, config: Readonly<Comba
       actor.radius > MAX_COMBAT_DISTANCE
     ) {
       throw new RangeError(`Combat actor ${actor.id} must have finite geometry.`);
+    }
+    if (
+      'weaponHitRadius' in actor &&
+      actor.weaponHitRadius !== undefined &&
+      (!Number.isFinite(actor.weaponHitRadius) ||
+        actor.weaponHitRadius <= 0 ||
+        actor.weaponHitRadius > MAX_COMBAT_DISTANCE)
+    ) {
+      throw new RangeError(
+        `Threat ${actor.id} must have a finite positive weapon hit radius within combat bounds.`,
+      );
     }
   }
   if (definition.defense) {
@@ -1343,6 +1348,17 @@ function validateConfig(config: Readonly<CombatConfig>): void {
       collisionDamage.graceTicks > MAX_COMBAT_TICKS)
   ) {
     throw new RangeError('Collision damage tuning is invalid or has no flight collision response.');
+  }
+  const tail = config.threat.playerTail;
+  if (
+    tail &&
+    (![tail.radius, tail.behind, tail.height].every(
+      (value) => Number.isFinite(value) && Math.abs(value) <= MAX_COMBAT_DISTANCE,
+    ) ||
+      tail.radius <= 0 ||
+      tail.behind <= 0)
+  ) {
+    throw new RangeError('Invalid player tail sphere.');
   }
   const positive = [
     config.cannon.range,
@@ -2095,7 +2111,10 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
     },
     cannon: { ...config.cannon },
     rocket: { ...config.rocket },
-    threat: { ...config.threat },
+    threat: {
+      ...config.threat,
+      ...(config.threat.playerTail ? { playerTail: { ...config.threat.playerTail } } : {}),
+    },
     defaultAimDistance: config.defaultAimDistance,
     muzzleOffsetY: config.muzzleOffsetY,
     supplyMaximumSpeed: config.supplyMaximumSpeed,

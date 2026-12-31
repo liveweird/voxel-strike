@@ -289,6 +289,25 @@ describe('road convoy runtime', () => {
     expect(session.step(command(2)).snapshot.threats[0]?.position.x).toBe(9.5);
   });
 
+  it('keeps convoy height and route clearance independent of its weapon sphere', () => {
+    const environment = new RoadEnvironment(1, (x) => (x < 8 ? 0 : 1));
+    const authored = route([
+      { x: 5.5, z: 10.5 },
+      { x: 12.5, z: 10.5 },
+    ]);
+    const definition = convoyDefinition(environment, [1.5], authored);
+    const reference = createCombatSession(definition, environment, quietConfig());
+    const enlarged = createCombatSession(
+      convoyDefinition(environment, [1.5], authored, [{ weaponHitRadius: 1.75 }]),
+      environment,
+      quietConfig(),
+    );
+    for (let tick = 1; tick <= 16; tick++) {
+      const original = reference.step(command(tick)).snapshot.threats[0]!;
+      expect(enlarged.step(command(tick)).snapshot.threats[0]).toEqual({ ...original, radius: 1.75 });
+    }
+  });
+
   it('deep-clones routes and restarts deterministically', () => {
     const environment = new RoadEnvironment();
     const authored = route([

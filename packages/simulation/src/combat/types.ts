@@ -117,7 +117,10 @@ export interface RoadConvoyRouteSample {
 export interface ThreatDefinition {
   readonly id: StableId;
   readonly position: Readonly<WorldVector3>;
+  /** Authored placement radius and ground center height. Also the default hit radius. */
   readonly radius: number;
+  /** Optional weapon sphere override, independent of terrain support and road clearance. */
+  readonly weaponHitRadius?: number;
   readonly armor: number;
   /** Internal damage-response category. Omitted definitions retain the published uniform damage rules. */
   readonly protectionClass?: ThreatProtectionClass;
@@ -140,6 +143,8 @@ export interface ThreatConfig {
   readonly projectileLifetimeTicks: number;
   readonly projectileDamage: number;
   readonly playerCollisionRadius: number;
+  /** Optional second weapon target behind the player along the flight heading. */
+  readonly playerTail?: Readonly<{ behind: number; height: number; radius: number }>;
   readonly supportTolerance: number;
   readonly activeProjectileLimit: number;
 }
@@ -383,6 +388,7 @@ export interface MutableThreat {
   id: StableId;
   position: WorldVector3;
   radius: number;
+  weaponHitRadius?: number;
   armor: number;
   protectionClass?: ThreatProtectionClass;
   aimingAt: WorldVector3 | null;

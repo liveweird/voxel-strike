@@ -1,6 +1,6 @@
 # Ground combat
 
-New sorties use generator 1.10 (Fine) or 1.11 (Extra fine) and rules 1.6. Four ground actors share the original three fixed positions and one optional road loop. The seed assigns the equipment variants and which vehicle patrols the road. An optional hostile helicopter remains active. Completing the marked defense pair, field objective and extraction completes the sortie.
+The first ground encounters used generator 1.10 (Fine) or 1.11 (Extra fine) and rules 1.6. Four ground actors share the original three fixed positions and one optional road loop. The seed assigns the equipment variants and which vehicle patrols the road. An optional hostile helicopter remains active. Completing the marked defense pair, field objective and extraction completes the sortie.
 
 ## Ground roles
 
@@ -11,7 +11,7 @@ New sorties use generator 1.10 (Fine) or 1.11 (Extra fine) and rules 1.6. Four g
 | Armor       | BMP-2, T-72, T-80           | Slower cadence, higher armor, more damaging individual shots            |
 | Air defense | ZSU-23-4 Shilka, Tunguska-M | Longer detection and faster follow-up fire with lower individual damage |
 
-Specialized profiles use fictional arcade tuning under the existing difficulty damage budget. Each vehicle has a separate circular weapon-hit radius and square support footprint. A blast that removes sufficient support under the footprint disables the actor. Road patrols sweep that footprint across the current voxel occupancy, with centerlines inset to accommodate vehicle widths through corners. Aim and damage use the fixed-tick simulation. The grounded model, turret/swivel, actual muzzle tip, wound-up attack cue, projectile appearance, smoke and wreck consume the committed state.
+Specialized profiles use fictional arcade tuning under the existing difficulty damage budget. Each vehicle has a [spherical weapon target](combat.md#apache-and-ground-model-hits) and a square support footprint. A blast that removes sufficient support under the footprint disables the actor. Road patrols sweep that footprint across the current voxel occupancy, with centerlines inset to accommodate vehicle widths through corners. Aim and damage use the fixed-tick simulation. The grounded model, turret/swivel, actual muzzle tip, wound-up attack cue, projectile appearance, smoke and wreck consume the committed state.
 
 The equipment metadata is derived with the seeded world. Saves record the existing canonical input stream and regenerate combat state and presentation identity during restore. Earlier generator/rules combinations retain published results. See [ADR 0013](../adr/0013-versioned-ground-encounters.md).
 

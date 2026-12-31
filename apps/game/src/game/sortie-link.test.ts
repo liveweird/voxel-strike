@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { descriptorForSortieLink, matchesSortieLink, parseSortieLink, writeSortieLink } from './sortie-link';
-import { currentSortieDescriptor, latestSortieDescriptor, legacySortieDescriptor } from './sortie-rules';
+import {
+  LATEST_SORTIE_RULES_VERSION,
+  currentSortieDescriptor,
+  latestSortieDescriptor,
+  legacySortieDescriptor,
+} from './sortie-rules';
 
 describe('versioned sortie links', () => {
   it('round-trips exact legacy, published-modern and latest identities with unrelated parameters', () => {
@@ -91,7 +96,7 @@ describe('versioned sortie links', () => {
     }
   });
 
-  it('defaults seed-only links and new deployments to current aircraft-hit rules', () => {
+  it('defaults seed-only links and new deployments to the current rules', () => {
     const link = parseSortieLink('?seed=42');
     expect(matchesSortieLink(link, legacySortieDescriptor(42))).toBe(true);
     expect(matchesSortieLink(link, latestSortieDescriptor(42, 'relaxed'))).toBe(true);
@@ -99,7 +104,7 @@ describe('versioned sortie links', () => {
     expect(descriptorForSortieLink(link, 0)).toEqual(currentSortieDescriptor(42));
     expect(descriptorForSortieLink(link, 0)).toMatchObject({
       generatorVersion: '1.20.0',
-      rulesVersion: '1.36.0',
+      rulesVersion: LATEST_SORTIE_RULES_VERSION,
     });
   });
 
@@ -216,6 +221,7 @@ describe('versioned sortie links', () => {
     ['?rules=1.34.0', '1.20.0', '1.34.0', 'standard'],
     ['?rules=1.35.0', '1.20.0', '1.35.0', 'standard'],
     ['?rules=1.36.0', '1.20.0', '1.36.0', 'standard'],
+    ['?rules=1.37.0', '1.20.0', '1.37.0', 'standard'],
     ['?rules=1.23.0', '1.62.0', '1.23.0', 'standard'],
     ['?rules=1.24.0', '1.63.0', '1.24.0', 'standard'],
     ['?rules=1.25.0', '1.64.0', '1.25.0', 'standard'],

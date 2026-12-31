@@ -37,6 +37,7 @@ import {
   MISSILE_SORTIE_RULES_VERSION,
   INDEPENDENT_AMMO_SORTIE_RULES_VERSION,
   AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+  MODEL_HIT_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -946,6 +947,17 @@ describe('versioned sortie rules', () => {
       '1.72.0/1.36.0',
       '1.73.0/1.36.0',
       '1.74.0/1.36.0',
+      '1.20.0/1.37.0',
+      '1.21.0/1.37.0',
+      '1.22.0/1.37.0',
+      '1.23.0/1.37.0',
+      '1.60.0/1.37.0',
+      '1.63.0/1.37.0',
+      '1.64.0/1.37.0',
+      '1.66.0/1.37.0',
+      '1.72.0/1.37.0',
+      '1.73.0/1.37.0',
+      '1.74.0/1.37.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -984,6 +996,7 @@ describe('versioned sortie rules', () => {
       MISSILE_SORTIE_RULES_VERSION,
       INDEPENDENT_AMMO_SORTIE_RULES_VERSION,
       AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+      MODEL_HIT_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -1015,7 +1028,7 @@ describe('versioned sortie rules', () => {
     (generatorVersion) => {
       const historical = resolveSortieRules(latestSortieDescriptor(7, 'veteran', generatorVersion));
       const current = resolveSortieRules(currentSortieDescriptor(7, 'veteran', generatorVersion));
-      expect(current.descriptor.rulesVersion).toBe(AIRCRAFT_HIT_SORTIE_RULES_VERSION);
+      expect(current.descriptor.rulesVersion).toBe(LATEST_SORTIE_RULES_VERSION);
       const shared = resolveSortieRules({
         ...current.descriptor,
         rulesVersion: MISSILE_SORTIE_RULES_VERSION,
@@ -1028,13 +1041,27 @@ describe('versioned sortie rules', () => {
         cannonAmmo: 360,
       });
       expect(historical.combat.missileTargeting).toBeUndefined();
+      const previous = resolveSortieRules({
+        ...current.descriptor,
+        rulesVersion: AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+      });
+      expect(previous.combat).toEqual(shared.combat);
+      expect(previous.combat.threat.playerCollisionRadius).toBe(1.8);
+      expect(previous.combat.threat.playerTail).toBeUndefined();
+      expect(previous.groundHitVolumes).toBeUndefined();
+      expect(current.groundHitVolumes).toBeDefined();
       expect(current.combat).toEqual({
         ...historical.combat,
+        threat: {
+          ...historical.combat.threat,
+          playerCollisionRadius: 1.89,
+          playerTail: { behind: 2.6, height: 0.2, radius: 1.29 },
+        },
         missileTargeting: true,
         countermeasures: historical.combat.countermeasures ?? expect.objectContaining({ initialCharges: 3 }),
       });
       expect(current.resourceBudget).toEqual(historical.resourceBudget);
-      expect(current.combat).toEqual(shared.combat);
+      expect(current.missileAmmunition).toEqual(previous.missileAmmunition);
       expectRecursivelyFrozen(current);
     },
   );

@@ -18,7 +18,7 @@ import type {
   CombatEnvironment,
   DestructionCommit,
 } from '../src/combat/types.js';
-import { findWeaponImpact } from '../src/combat/weapons.js';
+import { findPlayerOrTerrainImpact, findWeaponImpact } from '../src/combat/weapons.js';
 
 const IDLE: FlightInput = {
   move: { x: 0, z: 0 },
@@ -98,6 +98,43 @@ function config(overrides: Partial<CombatConfig> = {}): CombatConfig {
 }
 
 describe('combat geometry', () => {
+  it('rotates a supplemental tail sphere with yaw, keeps broadside misses and resolves the nearest hit', () => {
+    const environment = new FakeEnvironment();
+    const position = { x: 10, y: 9, z: 10 };
+    const config = { playerCollisionRadius: 1.89, playerTail: { behind: 2.6, height: 0.2, radius: 1.29 } };
+    const start = { x: 6, y: 9.2, z: 7.4 };
+    const end = { x: 14, y: 9.2, z: 7.4 };
+    const north = { position, yawRadians: 0 };
+    const east = { position, yawRadians: Math.PI / 2 };
+    const tailHit = findPlayerOrTerrainImpact(environment, start, end, north, config);
+    expect(tailHit?.kind).toBe('player');
+    expect(tailHit?.distance).toBeCloseTo(4 - config.playerTail.radius);
+    expect(findPlayerOrTerrainImpact(environment, start, end, east, config)).toBeUndefined();
+    expect(
+      findPlayerOrTerrainImpact(environment, start, end, north, DEFAULT_COMBAT_CONFIG.threat),
+    ).toBeUndefined();
+    const aft = { x: 10, y: 9.2, z: 4 };
+    expect(findPlayerOrTerrainImpact(environment, aft, position, north, config)?.point.z).toBeLessThan(7);
+    expect(findPlayerOrTerrainImpact(environment, position, aft, north, config)?.distance).toBe(0);
+    environment.terrainTrace = () => ({
+      ...tailHit!,
+      voxel: { x: 8, y: 9, z: 7 },
+      materialId: 1,
+      startsInside: false,
+      fraction: tailHit!.distance / 8,
+    });
+    expect(findPlayerOrTerrainImpact(environment, start, end, north, config)?.kind).toBe('terrain');
+  });
+
+  it('rejects invalid secondary hit geometry', () => {
+    expect(() =>
+      createCombatSession(BASE_DEFINITION, new FakeEnvironment(), {
+        ...DEFAULT_COMBAT_CONFIG,
+        threat: { ...DEFAULT_COMBAT_CONFIG.threat, playerTail: { behind: 2, height: NaN, radius: 1 } },
+      }),
+    ).toThrow(/player tail sphere/);
+  });
+
   it('finds entry, tangency, start-inside, and misses for a finite segment sphere', () => {
     expect(
       intersectSegmentSphere({ x: 0, y: 0, z: 0 }, { x: 10, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }, 1)?.point.x,

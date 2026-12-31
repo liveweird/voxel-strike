@@ -25,7 +25,7 @@ Aircraft, ground actors and standalone mission props load from 26 editable GLBs.
 
 The [lineup](gameplay/miniature-results/roster/lineup.png) shows all 18 original models at one orthographic scale in their original paint. Each caption gives the length and height of the visible geometry in game units. The measurements include the weapons and stationary blades. The [before](gameplay/miniature-results/roster/flight-before.png) and [after](gameplay/miniature-results/roster/flight.png) views use the same staged airfield, desert lighting and standard flight camera, cropped from a 1920 × 1080 frame.
 
-The [factory scale factors](../apps/game/src/game/models/miniature-scale.ts) apply to the model and its attachments once during construction. The exported GLBs carry the revised dimensions. The game and Model Viewer both load them without another scale adjustment. [Rules 1.36.0](gameplay/combat.md#enemy-helicopter-hits) cover the resized Hind and Havoc airframes with separate hit spheres. Animated blades can extend outside those spheres.
+The [factory scale factors](../apps/game/src/game/models/miniature-scale.ts) apply to the model and its attachments once during construction. The exported GLBs carry the revised dimensions. The game and Model Viewer both load them without another scale adjustment. [Rules 1.36.0](gameplay/combat.md#enemy-helicopter-hits) cover the resized Hind and Havoc. [Rules 1.37.0](gameplay/combat.md#apache-and-ground-model-hits) extend this pass to the Ka-50, Apache and all 14 original ground models. Animated blades can extend outside the hit spheres.
 
 | Models | Change from the first individual rebuilds |
 | --- | --- |

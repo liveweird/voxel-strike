@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 
 import { replaySignature } from './replay-signature.test-helper';
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay';
-import { currentSortieDescriptor, resolveSortieRules } from './sortie-rules';
+import { LATEST_SORTIE_RULES_VERSION, currentSortieDescriptor, resolveSortieRules } from './sortie-rules';
 
 const IDLE: SortieCommand['input'] = {
   flight: {
@@ -51,7 +51,7 @@ it('restores rocket damage to snow and recreates the edited terrain collider', (
   expect(runtime.terrain.meshCollisionChunk(chunk).positions).not.toEqual(initialCollider.positions);
 
   const saved = runtime.getSave('2026-12-30T00:00:00Z');
-  expect(saved).toMatchObject({ generatorVersion: '1.73.0', rulesVersion: '1.36.0' });
+  expect(saved).toMatchObject({ generatorVersion: '1.73.0', rulesVersion: LATEST_SORTIE_RULES_VERSION });
   const restored = restoreSortie(saved);
   expect(restored.generated.mission.biome).toBe('arctic');
   expect(replaySignature(restored)).toEqual(replaySignature(runtime));

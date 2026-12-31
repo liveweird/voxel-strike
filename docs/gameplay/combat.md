@@ -22,13 +22,38 @@ The cockpit advisory highlights one low resource in priority order. Armor at or 
 
 ## Enemy helicopter hits
 
-New deployments use rules 1.36.0. The Mi-24 Hind has a 2.43-unit hit radius and the Mi-28 Havoc has a 2.42-unit radius. The Ka-50 keeps its 2.25-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. The sphere includes some empty space around each helicopter. The spinning rotor tips do not determine the radius.
+New deployments use rules 1.37.0. The Mi-24 Hind has a 2.43-unit hit radius, the Mi-28 Havoc a 2.42-unit radius and the Ka-50 a 2.41-unit radius. Pointer selection, cannon previews and projectile traces share the same sphere centered at the authoritative aircraft position. Each radius rounds the farthest rigid GLB vertex up to the next hundredth of a game unit. This includes some empty space around each helicopter. The spinning rotor tips do not determine the radius.
 
-The Hind and Havoc radii round the farthest rigid GLB vertex up to the nearest hundredth of a game unit. Rotation around the aircraft center preserves that distance. This change leaves flight clearance, launch pads, armor and damage tuning alone. Earlier rules keep the original 2.25-unit radius for all three variants when replaying commands.
+Rules 1.36.0 retain the same Hind and Havoc radii and a 2.25-unit Ka-50. Earlier rules keep the original 2.25-unit sphere for all three variants.
+
+## Apache and ground model hits
+
+The Apache uses two overlapping spheres for incoming direct hits. The 1.89-unit body sphere covers the gun through its full swivel. A 1.29-unit sphere sits 2.60 units behind and 0.20 above the flight center, following the aircraft's yaw. It covers the tail boom, fin and rear wheel throughout banking and pitching. Both spheres participate in the same nearest-impact test with terrain. Earlier rules use one 1.80-unit sphere.
+
+The [ground model radii](../../apps/game/src/game/model-hit-volumes.ts) include all rigid parts at the original aim height, including turned guns. The three convoy vehicles have a separate fixed radius to cover slopes up to 0.35 radians. The original placement radius still determines the model's height above the surface. The simulation publishes the weapon radius in each threat snapshot. Weapon hits can therefore change without altering terrain support, road clearance, firing origins or patrol paths.
+
+| Model | Previous radius | Rules 1.37 | In a road convoy |
+| --- | ---: | ---: | ---: |
+| UAZ-469 | 1.00 | 1.25 | 1.47 |
+| BTR-80 | 1.15 | 1.60 | 1.84 |
+| BMP-2 | 1.40 | 1.82 | 2.13 |
+| T-72 | 1.60 | 2.19 | — |
+| T-80 | 1.60 | 2.18 | — |
+| Igla | 0.55 | 0.68 | — |
+| Strela | 0.55 | 0.61 | — |
+| Shilka | 1.45 | 1.99 | — |
+| Tunguska-M | 1.45 | 1.99 | — |
+| Osa | 1.45 | 1.93 | — |
+| Buk | 1.55 | 2.05 | — |
+| S-300PS | 1.65 | 2.24 | — |
+| Scud-B | 1.65 | 2.24 | — |
+| BM-21 Grad | 1.45 | 2.02 | — |
+
+These are arcade hit volumes. Shots through gaps inside a sphere can register. Flight clearance, blast falloff, armor and damage values are unchanged. Existing saves use their recorded rules. The mortar team and relay raiders retain their original geometry.
 
 ## Helicopter missiles
 
-Rules 1.35.0 and 1.36.0 use independent ammunition stocks. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**.
+Rules 1.35.0 onward use independent ammunition stocks. Press **V** or **D-pad Up** to cycle missiles. Fire with **right click**, **left trigger** or the gamepad **east face button**.
 
 | Mode | Aim and launch |
 | --- | --- |

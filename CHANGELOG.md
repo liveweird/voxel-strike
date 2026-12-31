@@ -19,6 +19,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Fixed
 
 - Shots that graze the enlarged Mi-24 Hind and Mi-28 Havoc tail fins now register in new sorties. Existing saves retain their original hit detection.
+- The Apache tail, Ka-50 fin and exposed parts of the original 14 ground models now register weapon hits. Tanks account for turret rotation and convoy vehicles account for road slopes.
 
 ## [1.5.0] - 2026-12-31
 

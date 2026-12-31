@@ -242,6 +242,32 @@ describe('ground threat attack profiles', () => {
 });
 
 describe('authored ground support footprints', () => {
+  it('uses the deployed weapon sphere for grazing shots without changing ground support', () => {
+    for (const radius of [1, 1.5]) {
+      const environment = new GroundEnvironment();
+      const session = createCombatSession(
+        definitionWithThreat({ weaponHitRadius: radius, groundFootprintRadius: 1 }),
+        environment,
+        quietConfig(),
+      );
+      const frame = session.step(command(1, { firePrimary: true }, { x: 20, y: 1, z: 11.25 }));
+      const target = frame.snapshot.threats[0]!;
+      expect(target.radius).toBe(radius);
+      expect(target.position.y).toBe(1);
+      expect(target.armor < 40).toBe(radius > 1);
+      expect(target.armor).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([0, -1, NaN, Infinity, Number.MAX_VALUE])(
+    'rejects invalid weapon hit radius %s',
+    (weaponHitRadius) => {
+      expect(() =>
+        createCombatSession(definitionWithThreat({ weaponHitRadius }), new GroundEnvironment()),
+      ).toThrow(/weapon hit radius/);
+    },
+  );
+
   it('stops a patrol before raised terrain and destroys it after footprint support loss', () => {
     const environment = new GroundEnvironment();
     const session = createCombatSession(
