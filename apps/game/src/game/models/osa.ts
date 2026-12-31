@@ -1,4 +1,3 @@
-import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
@@ -6,16 +5,9 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
-import { airframe, airframeDetails } from './airframe.js';
+import { panelLoft as loft, airframeDetails } from './airframe.js';
 import type { BuildContext } from './ground-equipment.js';
 import { trackedAssembly, type Assembly } from './tracked-parts.js';
-
-// Match the UV attribute on Babylon primitives before merging solid-painted panels.
-function loft(...args: Parameters<typeof airframe>): Mesh {
-  const mesh = airframe(...args);
-  mesh.setVerticesData(VertexBuffer.UVKind, new Float32Array(mesh.getTotalVertices() * 2));
-  return mesh;
-}
 
 const axles = [-0.9, -0.08, 0.74] as const;
 const sides = [-1, 1] as const;

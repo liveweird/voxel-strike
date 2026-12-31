@@ -107,6 +107,14 @@ Both banks share one inclination and front plane. Each carries three rectangular
 
 The [runtime GLB](../apps/game/src/assets/models/9k33-osa.glb) grew from 49,132 bytes and 652 triangles to 1,042,048 bytes and 15,774 triangles. It uses 31 meshes and six materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
 
+## 9K37 Buk miniature
+
+The [Buk factory](../apps/game/src/game/models/buk.ts) follows the [concept art](gameplay/concept-art/9k37-buk.png) and projections of the supplied `buk.glb`. The source combines a tilted chassis and uneven missile rack in one 699,894-triangle mesh. The rebuilt hull sits level on mirrored tracks with six road wheels per side. The rounded radar cover sits on the centerline below four evenly spaced missiles that share a single incline.
+
+The cabin and rack turn together around the original pivot. The visual launch point retains its horizontal position and rises to meet the second missile's nose. The [front](gameplay/concept-art/9k37-buk-front.png), [overhead](gameplay/concept-art/9k37-buk-top.png) and [three-quarter](gameplay/concept-art/9k37-buk-before-after.png) comparisons show the previous model on the left and the rebuild on the right.
+
+The [runtime GLB](../apps/game/src/assets/models/9k37-buk.glb) grew from 59,648 bytes and 844 triangles to 812,608 bytes and 14,196 triangles. It uses 32 meshes and seven materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

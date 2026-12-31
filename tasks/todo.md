@@ -520,6 +520,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the amphibious hull and six wheels from the supplied model and concept. Center the two radars and mirror both three-canister banks while retaining the original swivel and firing point.
   - Two exports reproduced all 26 assets byte for byte. Tests cover upper assembly symmetry, clearance through a full turn, grounded tires and muzzle alignment. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified GLB reuse on restart, targeting, destruction and restored objective progress on seed 67 with generator 1.12.0. See the [model comparisons and provenance](../docs/assets.md#9k33-osa-miniature).
 
+- [x] **6.87 9K37 Buk refinement**
+  - Level the tracked chassis, center the radar cover and align the four missiles using the supplied model and concept. Preserve the swivel pivot and raise the visual launch point to the second missile tip.
+  - Two exports reproduced all 26 assets byte for byte. Tests cover mirrored geometry, clearance through a full turn and launch effects after rotation. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified asset loading, targeting, destruction and persistence after reload on seed 16 with generator 1.12.0. See the [model comparisons and provenance](../docs/assets.md#9k37-buk-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

@@ -1,3 +1,4 @@
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
@@ -40,6 +41,13 @@ export function airframe(name: string, scene: Scene, sections: Section[], bevel 
   data.normals = [];
   VertexData.ComputeNormals(data.positions, data.indices, data.normals);
   data.applyToMesh(mesh);
+  return mesh;
+}
+
+// Match the UV attribute on Babylon primitives before merging solid-painted panels.
+export function panelLoft(...args: Parameters<typeof airframe>): Mesh {
+  const mesh = airframe(...args);
+  mesh.setVerticesData(VertexBuffer.UVKind, new Float32Array(mesh.getTotalVertices() * 2));
   return mesh;
 }
 

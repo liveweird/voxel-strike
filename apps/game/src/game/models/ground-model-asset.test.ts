@@ -522,6 +522,110 @@ it('keeps the shipped Osa symmetric and aims its upper assembly independently of
   }
 });
 
+it('keeps the shipped Buk symmetric and aims its missile tips independently of the hull', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const asset = await loadGroundModelAsset(scene, '9k37-buk', await glbBytes('9k37-buk'));
+    try {
+      const model = asset.instantiate('buk');
+      const prefix = 'strategic-buk-9k37-buk-';
+      const leftTrack = part(model, `${prefix}track--1`);
+      const rightTrack = part(model, `${prefix}track-1`);
+      expectMirroredBounds(leftTrack, rightTrack);
+      expect(bounds(rightTrack).minimumWorld.y).toBeCloseTo(0, 4);
+      expect(
+        model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}road-wheel-`)),
+      ).toHaveLength(12);
+      const wheels = [1, 2, 3, 4, 5, 6].flatMap((axle) => {
+        const left = part(model, `${prefix}road-wheel--1-${axle}`);
+        const right = part(model, `${prefix}road-wheel-1-${axle}`);
+        expectMirroredBounds(left, right);
+        expect(bounds(right).minimumWorld.y, right.name).toBeGreaterThanOrEqual(-0.0001);
+        return [left, right];
+      });
+      const fixedParts = [part(model, `${prefix}tracked-hull`), leftTrack, rightTrack, ...wheels];
+      const fixedPoses = fixedParts.map((mesh) => mesh.computeWorldMatrix(true).clone());
+
+      const pivot = model.swivel.getAbsolutePosition().clone();
+      expect(pivot.asArray()).toEqual([
+        expect.closeTo(0, 4),
+        expect.closeTo(0.82, 4),
+        expect.closeTo(-0.1, 4),
+      ]);
+      const radome = part(model, `${prefix}compact-radar-dish`);
+      const rack = part(model, `${prefix}four-missile-rack`);
+      for (const mesh of [radome, rack]) {
+        expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
+        expect(bounds(mesh).centerWorld.x, mesh.name).toBeCloseTo(pivot.x, 4);
+      }
+      expect(bounds(radome).centerWorld.z).toBeGreaterThan(pivot.z);
+
+      const missiles = [-0.45, -0.15, 0.15, 0.45].map((x, index) => {
+        const body = part(model, `${prefix}missile-${index + 1}-body`);
+        const nose = part(model, `${prefix}missile-${index + 1}-nose`);
+        expect(body.isDescendantOf(model.swivel), body.name).toBe(true);
+        expect(nose.isDescendantOf(model.swivel), nose.name).toBe(true);
+        const bodyCenter = bounds(body).centerWorld.clone();
+        expect(bodyCenter.x, body.name).toBeCloseTo(x, 4);
+        const localTip = foremostVertex(nose);
+        const tip = Vector3.TransformCoordinates(localTip, nose.getWorldMatrix());
+        expect(tip.x, nose.name).toBeCloseTo(x, 4);
+        expect(tip.z, nose.name).toBeGreaterThan(bounds(body).maximumWorld.z);
+        return { bodyCenter, nose, localTip, tip };
+      });
+      const [first, primary] = missiles;
+      for (const { bodyCenter, tip, nose } of missiles.slice(1)) {
+        expect(bodyCenter.y, nose.name).toBeCloseTo(first!.bodyCenter.y, 4);
+        expect(bodyCenter.z, nose.name).toBeCloseTo(first!.bodyCenter.z, 4);
+        expect(tip.y, nose.name).toBeCloseTo(first!.tip.y, 4);
+        expect(tip.z, nose.name).toBeCloseTo(first!.tip.z, 4);
+      }
+      const muzzleAtRest = muzzle(model).clone();
+      expect(Vector3.Distance(muzzleAtRest, primary!.tip)).toBeLessThan(0.0001);
+
+      model.swivel.rotation.y = Math.PI / 2;
+      const aimedMuzzle = muzzle(model);
+      expect(aimedMuzzle.asArray()).toEqual([
+        expect.closeTo(pivot.x + muzzleAtRest.z - pivot.z, 4),
+        expect.closeTo(muzzleAtRest.y, 4),
+        expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
+      ]);
+      const aimedTip = Vector3.TransformCoordinates(
+        primary!.localTip,
+        primary!.nose.computeWorldMatrix(true),
+      );
+      expect(Vector3.Distance(aimedMuzzle, aimedTip)).toBeLessThan(0.0001);
+      for (const [index, mesh] of fixedParts.entries()) {
+        expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
+      }
+    } finally {
+      asset.dispose();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+function foremostVertex(mesh: GroundModel['recolorableParts'][number]): Vector3 {
+  const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
+  if (!positions?.length) throw new Error(`The ground GLB mesh ${mesh.name} has no positions.`);
+  const world = mesh.computeWorldMatrix(true);
+  let tip = Vector3.Zero();
+  let maximumZ = -Infinity;
+  for (let index = 0; index < positions.length; index += 3) {
+    const vertex = new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!);
+    const { z } = Vector3.TransformCoordinates(vertex, world);
+    if (z > maximumZ) {
+      maximumZ = z;
+      tip = vertex;
+    }
+  }
+  return tip;
+}
+
 function part(model: GroundModel, name: string) {
   const mesh = model.recolorableParts.find((mesh) => mesh.name === name);
   if (!mesh) throw new Error(`The ground GLB mesh ${name} is missing.`);

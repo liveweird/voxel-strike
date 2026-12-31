@@ -10,6 +10,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The Igla infantryman now holds a straight, banded launcher with both hands. The helmet, face, webbing, cargo pockets and boots are visible up close in Model Viewer.
 - The Strela infantryman now stands on both boots and holds a shorter khaki launcher with two open sights and a flared rear bell. A moustache and sleeve pocket distinguish him from the Igla soldier up close.
 - The 9K33 Osa now has a six-wheeled amphibious hull, a glazed cab and two matching banks of three canisters. A curved search radar sits above the circular tracking antenna. Both turn with the launcher.
+- The 9K37 Buk now carries four parallel, finned missiles on a raised rack above a rounded radar cover. Its tracked hull has six road wheels on each side, guarded headlights and tow rings.
 
 ## [1.5.0] - 2026-12-31
 

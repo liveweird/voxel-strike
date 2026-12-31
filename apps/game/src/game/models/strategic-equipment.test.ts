@@ -57,49 +57,63 @@ describe('strategic ground-equipment miniatures', () => {
     },
   );
 
-  it('mirrors the entire Osa upper assembly and clears the deck throughout a turn', () => {
-    const { engine, scene, materials } = createFixture();
-    const osa = createStrategicEquipment(scene, materials, 'osa', '9k33-osa');
-    try {
-      // Bounds alone miss skewed ribs, pitched banks and unequal reflector curvature.
-      const upper = osa.swivel.getChildMeshes();
-      const vertices: Vector3[] = [];
-      let radius = 0;
-      const pivot = osa.swivel.position;
-      for (const mesh of upper) {
-        const world = mesh.computeWorldMatrix(true);
-        const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
-        for (let i = 0; i < positions.length; i += 3) {
-          const { x, y, z } = Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world);
-          vertices.push(new Vector3(x, y, z));
-          radius = Math.max(radius, Math.hypot(x - pivot.x, z - pivot.z));
+  it.each(['9k33-osa', '9k37-buk'] as const)(
+    'mirrors the entire %s upper assembly and clears the deck throughout a turn',
+    (variant) => {
+      const { engine, scene, materials } = createFixture();
+      const model = createStrategicEquipment(scene, materials, 'check', variant);
+      try {
+        // Bounds alone miss skewed ribs, pitched banks and unequal reflector curvature.
+        const upper = model.swivel.getChildMeshes();
+        const vertices: Vector3[] = [];
+        const tolerance = 1e-5;
+        const slices = new Map<number, Vector3[]>();
+        let radius = 0;
+        const pivot = model.swivel.position;
+        for (const mesh of upper) {
+          const world = mesh.computeWorldMatrix(true);
+          const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+          for (let i = 0; i < positions.length; i += 3) {
+            const point = Vector3.TransformCoordinates(Vector3.FromArray(positions, i), world);
+            const { x, z } = point;
+            vertices.push(point);
+            const key = Math.floor(z / tolerance);
+            const slice = slices.get(key) ?? [];
+            slice.push(point);
+            slices.set(key, slice);
+            radius = Math.max(radius, Math.hypot(x - pivot.x, z - pivot.z));
+          }
         }
-      }
-      const unmatched = vertices.filter(({ x, y, z }) => {
-        const opposite = new Vector3(-x, y, z);
-        return !vertices.some((point) => Vector3.DistanceSquared(point, opposite) < 1e-10);
-      });
-      expect(unmatched).toHaveLength(0);
-      // Yaw preserves height and distance from the pivot, even between quarter turns.
-      expect(radius + Math.hypot(pivot.x, pivot.z)).toBeLessThan(1.75);
-      const deck = osa.root.getChildMeshes().filter((mesh) => !mesh.isDescendantOf(osa.swivel));
-      const top = Math.max(
-        ...deck.map((mesh) => {
-          mesh.computeWorldMatrix(true);
-          return mesh.getBoundingInfo().boundingBox.maximumWorld.y;
-        }),
-      );
-      for (const mesh of upper) {
-        expect(mesh.getBoundingInfo().boundingBox.minimumWorld.y, mesh.name).toBeGreaterThanOrEqual(
-          top - 1e-6,
+        const unmatched = vertices.filter(({ x, y, z }) => {
+          const opposite = new Vector3(-x, y, z);
+          // Include adjacent slices for vertices on a rounding boundary.
+          const key = Math.floor(z / tolerance);
+          return ![key - 1, key, key + 1].some((k) =>
+            slices.get(k)?.some((point) => Vector3.DistanceSquared(point, opposite) < tolerance * tolerance),
+          );
+        });
+        expect(unmatched).toHaveLength(0);
+        // Yaw preserves height and distance from the pivot, even between quarter turns.
+        expect(radius + Math.hypot(pivot.x, pivot.z)).toBeLessThan(1.75);
+        const deck = model.root.getChildMeshes().filter((mesh) => !mesh.isDescendantOf(model.swivel));
+        const top = Math.max(
+          ...deck.map((mesh) => {
+            mesh.computeWorldMatrix(true);
+            return mesh.getBoundingInfo().boundingBox.maximumWorld.y;
+          }),
         );
+        for (const mesh of upper) {
+          expect(mesh.getBoundingInfo().boundingBox.minimumWorld.y, mesh.name).toBeGreaterThanOrEqual(
+            top - 1e-6,
+          );
+        }
+      } finally {
+        model.dispose();
+        scene.dispose();
+        engine.dispose();
       }
-    } finally {
-      osa.dispose();
-      scene.dispose();
-      engine.dispose();
-    }
-  });
+    },
+  );
 
   it('distinguishes the six-wheel Osa boat hull from the tracked four-missile Buk', () => {
     const { engine, scene, materials } = createFixture();

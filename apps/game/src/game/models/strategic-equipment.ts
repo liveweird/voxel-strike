@@ -5,6 +5,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+import { buildBuk } from './buk.js';
 import type { BuildContext, GroundEquipmentMaterials, GroundEquipmentModel } from './ground-equipment.js';
 import { createModelPartRegistry } from './model-parts.js';
 import { buildOsa } from './osa.js';
@@ -64,29 +65,6 @@ export function createStrategicEquipment(
       root.dispose(false);
     },
   };
-}
-
-function buildBuk(context: BuildContext): readonly TransformNode[] {
-  const { scene, prefix, swivel, materials, part } = context;
-  addTrackedBase(context, 2.65);
-  swivel.position.set(0, 0.82, -0.1);
-  const pedestal = part(
-    CreateCylinder(`${prefix}-launcher-pedestal`, { height: 0.32, diameter: 0.8, tessellation: 8 }, scene),
-    materials.olive,
-    swivel,
-  );
-  pedestal.position.y = 0.16;
-  const rack = part(
-    CreateBox(`${prefix}-four-missile-rack`, { width: 1.15, height: 0.12, depth: 1.15 }, scene),
-    materials.sand,
-    swivel,
-  );
-  rack.position.set(0, 0.48, 0.02);
-  for (const [index, x] of [-0.45, -0.15, 0.15, 0.45].entries()) {
-    addMissile(context, `missile-${index + 1}`, x, 0.58, 0.12, 1.35, 0.13, Math.PI / 2 - 0.08);
-  }
-  addRadar(context, 'compact-radar', 0, 0.96, -0.43, 0.5);
-  return [anchorAlongCylinder(context, 'launcher-tip', -0.15, 0.58, 0.12, 1.35 + 0.48, Math.PI / 2 - 0.08)];
 }
 
 function buildS300(context: BuildContext): readonly TransformNode[] {
@@ -228,37 +206,6 @@ function addWheeledBase(context: BuildContext, length: number, axleCount: number
   }
 }
 
-function addTrackedBase(context: BuildContext, length: number): void {
-  const hull = context.part(
-    CreateBox(`${context.prefix}-tracked-hull`, { width: 1.38, height: 0.4, depth: length }, context.scene),
-    context.materials.olive,
-  );
-  hull.position.y = 0.52;
-  for (const side of [-1, 1] as const) {
-    const track = context.part(
-      CreateBox(
-        `${context.prefix}-track-${side}`,
-        { width: 0.2, height: 0.42, depth: length - 0.08 },
-        context.scene,
-      ),
-      context.materials.dark,
-    );
-    track.position.set(side * 0.78, 0.24, 0);
-    for (let wheelIndex = 0; wheelIndex < 5; wheelIndex += 1) {
-      const wheel = context.part(
-        CreateCylinder(
-          `${context.prefix}-road-wheel-${side}-${wheelIndex + 1}`,
-          { height: 0.2, diameter: 0.4, tessellation: 10 },
-          context.scene,
-        ),
-        context.materials.sand,
-      );
-      wheel.position.set(side * 0.79, 0.25, -length * 0.35 + wheelIndex * length * 0.175);
-      wheel.rotation.z = Math.PI / 2;
-    }
-  }
-}
-
 function addTruckCab(context: BuildContext, label: string, frontZ: number): void {
   const cab = context.part(
     CreateBox(`${context.prefix}-${label}`, { width: 1.15, height: 0.7, depth: 0.72 }, context.scene),
@@ -313,38 +260,6 @@ function addMissile(
   nose.position.set(x, y + axisY * noseDistance, z + axisZ * noseDistance);
   nose.rotation.x = rotationX;
   return body;
-}
-
-function addRadar(
-  context: BuildContext,
-  label: string,
-  x: number,
-  y: number,
-  z: number,
-  diameter: number,
-): void {
-  const mast = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-mast`,
-      { height: 0.4, diameter: 0.08, tessellation: 7 },
-      context.scene,
-    ),
-    context.materials.dark,
-    context.swivel,
-  );
-  mast.position.set(x, y - 0.18, z);
-  const dish = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-dish`,
-      { diameter, height: 0.06, tessellation: 12 },
-      context.scene,
-    ),
-    context.materials.sand,
-    context.swivel,
-  );
-  dish.position.set(x, y, z);
-  dish.rotation.x = Math.PI / 2 - 0.48;
-  dish.scaling.z = 0.66;
 }
 
 function anchorAlongCylinder(
