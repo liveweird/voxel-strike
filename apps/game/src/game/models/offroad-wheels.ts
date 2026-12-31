@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 
 import { airframeDetails } from './airframe.js';
 import type { BuildContext } from './ground-equipment.js';
@@ -28,24 +29,7 @@ export function addOffroadWheels(
     fittings.push(round(0.116, 1.02, 0, radius, z, 'x'));
     for (const side of sides) {
       const x = side * 0.536;
-      const tire = [round(0.539, 0.22, x, radius, z, 'x')];
-      for (let i = 0; i < 16; i++) {
-        const angle = (i * Math.PI) / 8;
-        // Avoid a tiny tilt from sin(pi) on the tread touching the ground.
-        const radial = i === 8 ? new Quaternion(1, 0, 0, 0) : Quaternion.RotationAxis(Vector3.Right(), angle);
-        for (const edge of sides) {
-          const block = box(
-            0.116,
-            0.03125,
-            0.065,
-            x + edge * 0.055,
-            radius + 0.265625 * Math.cos(angle),
-            z + 0.265625 * Math.sin(angle),
-          );
-          block.rotationQuaternion = radial.multiply(Quaternion.RotationAxis(Vector3.Up(), edge * 0.32));
-          tire.push(block);
-        }
-      }
+      const tire = offroadTire(scene, x, radius, z);
       assemble(`wheel-${side}-${index + 1}`, materials.dark, tire.map(resize));
       hubs.push(
         round(0.318, 0.038, side * 0.647, radius, z, 'x'),
@@ -69,4 +53,27 @@ export function addOffroadWheels(
   }
   assemble('hubs', materials.olive, hubs.map(resize));
   assemble('axles', materials.steel ?? materials.dark, fittings.map(resize));
+}
+
+export function offroadTire(scene: Scene, x: number, y: number, z: number): Mesh[] {
+  const { box, round } = airframeDetails(scene);
+  const tire = [round(0.539, 0.22, x, y, z, 'x')];
+  for (let i = 0; i < 16; i++) {
+    const angle = (i * Math.PI) / 8;
+    // Avoid a tiny tilt from sin(pi) on the tread touching the ground.
+    const radial = i === 8 ? new Quaternion(1, 0, 0, 0) : Quaternion.RotationAxis(Vector3.Right(), angle);
+    for (const edge of sides) {
+      const block = box(
+        0.116,
+        0.03125,
+        0.065,
+        x + edge * 0.055,
+        y + 0.265625 * Math.cos(angle),
+        z + 0.265625 * Math.sin(angle),
+      );
+      block.rotationQuaternion = radial.multiply(Quaternion.RotationAxis(Vector3.Up(), edge * 0.32));
+      tire.push(block);
+    }
+  }
+  return tire;
 }

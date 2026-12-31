@@ -131,6 +131,14 @@ The rocket and open cradle share one incline along the truck's centerline. The o
 
 The [runtime GLB](../apps/game/src/assets/models/scud-b.glb) grew from 38,136 bytes and 528 triangles to 752,128 bytes and 12,190 triangles. It uses 28 meshes and six materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
 
+## BM-21 Grad miniature
+
+The [Grad factory](../apps/game/src/game/models/bm-21-grad.ts) uses the [concept art](gameplay/concept-art/bm-21-grad.png) and projections of the supplied `grad.glb` as references. The download combines the tilted rack and uneven wheels in one 699,968-triangle mesh. The rebuilt truck has three level axles, a long hood and a split windshield. A single upright spare sits beside a locker behind the cab.
+
+The centered rack holds four rows of ten parallel tubes with recessed openings at both ends. The bottom row clears the cab roof. The upper pivot stays in place and the visual tip anchor sits in the fifth opening of the top row. The Grad remains a passive objective. The [front](gameplay/concept-art/bm-21-grad-front.png), [side](gameplay/concept-art/bm-21-grad-side.png) and [three-quarter](gameplay/concept-art/bm-21-grad-before-after.png) comparisons show the previous model on the left and the rebuild on the right.
+
+The [runtime GLB](../apps/game/src/assets/models/bm-21-grad.glb) grew from 52,788 bytes and 732 triangles to 828,028 bytes and 17,680 triangles. It uses 25 meshes and six materials. The export uses only repository sources and includes none of the downloaded geometry or textures.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

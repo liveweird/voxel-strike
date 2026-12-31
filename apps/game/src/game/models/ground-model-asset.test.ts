@@ -736,6 +736,101 @@ it('keeps the shipped Scud-B tires grounded and its raised rocket aligned over t
   }
 });
 
+it('keeps the shipped Grad tires grounded and its forty launcher openings aligned', async () => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const asset = await loadGroundModelAsset(scene, 'bm-21-grad', await glbBytes('bm-21-grad'));
+    try {
+      const model = asset.instantiate('grad');
+      const prefix = 'strategic-grad-bm-21-grad-';
+      expect(model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}wheel-`))).toHaveLength(6);
+      const [rear, middle, front] = [1, 2, 3].map((axle) => {
+        const left = part(model, `${prefix}wheel--1-${axle}`);
+        const right = part(model, `${prefix}wheel-1-${axle}`);
+        expectMirroredBounds(left, right);
+        const box = bounds(right);
+        expect(box.minimumWorld.y, right.name).toBeCloseTo(0, 4);
+        return box;
+      });
+      const tandemGap = middle!.minimumWorld.z - rear!.maximumWorld.z;
+      expect(tandemGap).toBeGreaterThan(0);
+      expect(front!.minimumWorld.z - middle!.maximumWorld.z).toBeGreaterThan(tandemGap);
+
+      const spare = bounds(part(model, `${prefix}spare-tire`));
+      const cab = bounds(part(model, `${prefix}cab`));
+      expect(spare.minimumWorld.y).toBeGreaterThan(0);
+      expect(spare.centerWorld.z).toBeLessThan(cab.minimumWorld.z);
+
+      expect(part(model, `${prefix}multi-tube-rack`).isDescendantOf(model.swivel)).toBe(true);
+      const rows = [1, 2, 3, 4].map((row) => {
+        const ports = part(model, `${prefix}ports-${row}`);
+        expect(ports.isDescendantOf(model.swivel), ports.name).toBe(true);
+        const centers = gradPortCenters(ports);
+        expect(centers, ports.name).toHaveLength(10);
+        expect(bounds(ports).minimumWorld.y, ports.name).toBeGreaterThan(cab.maximumWorld.y);
+        for (const center of centers) expect(center.y, ports.name).toBeCloseTo(centers[0]!.y, 4);
+        return centers;
+      });
+      for (const [index, row] of rows.slice(1).entries()) {
+        expect(row[0]!.y).toBeGreaterThan(rows[index]![0]!.y);
+        expect(row.map(({ x }) => x)).toEqual(rows[0]!.map(({ x }) => expect.closeTo(x, 4)));
+      }
+      expect(Vector3.Distance(muzzle(model), rows[3]![4]!)).toBeLessThan(0.0001);
+    } finally {
+      asset.dispose();
+    }
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
+
+function gradPortCenters(mesh: GroundModel['recolorableParts'][number]): Vector3[] {
+  const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
+  const indices = mesh.getIndices();
+  if (!positions?.length || !indices?.length) throw new Error(`The ground GLB mesh ${mesh.name} is empty.`);
+  const world = mesh.computeWorldMatrix(true);
+  // The whole pack inclines together. Its front faces share Z in rack space only.
+  const vertices = Array.from({ length: positions.length / 3 }, (_, index) =>
+    Vector3.FromArray(positions, index * 3),
+  );
+  const z = Math.max(...vertices.map((vertex) => vertex.z));
+  const faceRanges: { minX: number; maxX: number; minY: number; maxY: number }[] = [];
+  for (let index = 0; index < indices.length; index += 3) {
+    const triangle = [
+      vertices[indices[index]!]!,
+      vertices[indices[index + 1]!]!,
+      vertices[indices[index + 2]!]!,
+    ];
+    if (triangle.every((vertex) => Math.abs(vertex.z - z) < 0.0001)) {
+      const x = triangle.map((vertex) => vertex.x);
+      const y = triangle.map((vertex) => vertex.y);
+      faceRanges.push({
+        minX: Math.min(...x),
+        maxX: Math.max(...x),
+        minY: Math.min(...y),
+        maxY: Math.max(...y),
+      });
+    }
+  }
+
+  // Triangles from a single front disk overlap on X, while neighboring disks leave gaps.
+  const openings: typeof faceRanges = [];
+  for (const range of faceRanges.sort((a, b) => a.minX - b.minX)) {
+    const previous = openings.at(-1);
+    if (previous && range.minX <= previous.maxX + 0.0001) {
+      previous.maxX = Math.max(previous.maxX, range.maxX);
+      previous.minY = Math.min(previous.minY, range.minY);
+      previous.maxY = Math.max(previous.maxY, range.maxY);
+    } else openings.push(range);
+  }
+  return openings.map(({ minX, maxX, minY, maxY }) =>
+    Vector3.TransformCoordinates(new Vector3((minX + maxX) / 2, (minY + maxY) / 2, z), world),
+  );
+}
+
 function expectFourAxleTires(model: GroundModel, prefix: string) {
   expect(model.recolorableParts.filter(({ name }) => name.startsWith(`${prefix}wheel-`))).toHaveLength(8);
   const wheelPairs = [1, 2, 3, 4].map((axle) => {

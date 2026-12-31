@@ -154,7 +154,7 @@ describe('strategic ground-equipment miniatures', () => {
     }
   });
 
-  it('distinguishes the single raised Scud rocket from the grouped Grad rack', () => {
+  it('distinguishes the single raised Scud rocket from the four rows of Grad tubes', () => {
     const { engine, scene, materials } = createFixture();
     const scud = createStrategicEquipment(scene, materials, 'scud', 'scud-b');
     const grad = createStrategicEquipment(scene, materials, 'grad', 'bm-21-grad');
@@ -172,10 +172,11 @@ describe('strategic ground-equipment miniatures', () => {
       );
 
       expect(scene.getMeshByName('strategic-grad-bm-21-grad-multi-tube-rack')).not.toBeNull();
-      expect(grad.recolorableParts.filter(({ name }) => name.includes('-tube-group-'))).toHaveLength(6);
+      expectMirroredVertices(worldVertices(grad.swivel.getChildMeshes()));
+      expect(grad.recolorableParts.filter(({ name }) => name.includes('-ports-'))).toHaveLength(4);
       expect(grad.recolorableParts.filter(({ name }) => name.includes('-wheel-'))).toHaveLength(6);
       expect(grad.weaponAnchors).toHaveLength(1);
-      const port = scene.getMeshByName('strategic-grad-bm-21-grad-port-0-0.42')! as Mesh;
+      const port = scene.getMeshByName('strategic-grad-bm-21-grad-ports-4')! as Mesh;
       grad.primaryWeaponAnchor.computeWorldMatrix(true);
       expect(minimumVertexDistance(grad.primaryWeaponAnchor.getAbsolutePosition(), port)).toBeLessThan(
         0.0001,

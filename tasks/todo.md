@@ -532,6 +532,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Rebuild the split cab and eight-wheel truck using the supplied model and concept. Center the raised rocket and its cradle over the deck while retaining the passive objective and wreck behavior.
   - Two exports reproduced all 26 assets byte for byte. Tests cover mirrored geometry, grounded tires, separate cab halves and alignment of the anchor with the nose tip. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium disabled the Scud-B and Osa and restored objective progress after reload on seed 67 with generator 1.12.0. See the [model comparisons and provenance](../docs/assets.md#scud-b-miniature).
 
+- [x] **6.90 BM-21 Grad refinement**
+  - Rebuild the six-wheel truck from the supplied model and concept. Center the forty-tube rack above the rear axles and keep all four rows visible above the cab.
+  - Two exports reproduced all 26 assets byte for byte. Tests cover axle spacing, mirrored wheels, the upright spare, rack symmetry and all forty openings. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium completed and restored the S-300PS and Grad sortie on seed 10 with generator 1.13.0. Both targets remained disabled after reload. See the [model comparisons and provenance](../docs/assets.md#bm-21-grad-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

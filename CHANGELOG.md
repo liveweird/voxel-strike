@@ -13,6 +13,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - The 9K37 Buk now carries four parallel, finned missiles on a raised rack above a rounded radar cover. Its tracked hull has six road wheels on each side, guarded headlights and tow rings.
 - The S-300PS now has four banded canisters in a compact square over the rear axles, an offset cab beside a vented engine cover and eight treaded tires.
 - The Scud-B now carries a single finned rocket on an open cradle above a split cab. Its eight treaded tires, side lockers and sloped windshields are visible in Model Viewer.
+- The BM-21 Grad now has four straight rows of ten tubes above a long-hood truck with six treaded wheels, a split windshield and an upright spare behind the cab.
 
 ## [1.5.0] - 2026-12-31
 
