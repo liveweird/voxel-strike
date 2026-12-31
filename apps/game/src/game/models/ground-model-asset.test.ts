@@ -178,6 +178,21 @@ it.each([
     pivotDepth: -0.04,
     muzzleReach: 1.22,
   },
+  {
+    variant: '2k22-tunguska-m',
+    id: 'tunguska',
+    barrels: [
+      { name: 'autocannon--1-0.13-barrel', x: -0.43, y: 0.95 },
+      { name: 'autocannon--1-0.27-barrel', x: -0.43, y: 1.09 },
+      { name: 'autocannon-1-0.13-barrel', x: 0.43, y: 0.95 },
+      { name: 'autocannon-1-0.27-barrel', x: 0.43, y: 1.09 },
+    ],
+    turretName: 'central-turret',
+    fittingName: 'search-radar-dish',
+    pivotHeight: 0.82,
+    pivotDepth: -0.04,
+    muzzleReach: 1.25,
+  },
 ] as const)(
   'grounds the shipped $variant tracks and aims its turret independently of its chassis',
   async ({ variant, id, barrels, turretName, fittingName, pivotHeight, pivotDepth, muzzleReach }) => {
@@ -198,19 +213,7 @@ it.each([
           [-1, 1].map((side) => part(model, `${prefix}road-wheel-${side}-${index + 1}`)),
         );
         for (const [left, right] of [tracks, ...wheelPairs]) {
-          const leftBounds = bounds(left!);
-          const rightBounds = bounds(right!);
-          expect(leftBounds.maximumWorld.x).toBeLessThan(0);
-          expect(leftBounds.minimumWorld.asArray()).toEqual([
-            expect.closeTo(-rightBounds.maximumWorld.x, 4),
-            expect.closeTo(rightBounds.minimumWorld.y, 4),
-            expect.closeTo(rightBounds.minimumWorld.z, 4),
-          ]);
-          expect(leftBounds.maximumWorld.asArray()).toEqual([
-            expect.closeTo(-rightBounds.minimumWorld.x, 4),
-            expect.closeTo(rightBounds.maximumWorld.y, 4),
-            expect.closeTo(rightBounds.maximumWorld.z, 4),
-          ]);
+          expectMirroredBounds(left!, right!);
         }
 
         const track = bounds(tracks[1]!);
@@ -253,7 +256,7 @@ it.each([
           expect.closeTo(primary.y, 4),
           expect.closeTo(muzzleReach, 4),
         ]);
-        if (variant === 'zsu-23-4') {
+        if (variant === 'zsu-23-4' || variant === '2k22-tunguska-m') {
           expect(
             model.recolorableParts.filter(
               ({ name }) => name.startsWith(`${prefix}autocannon-`) && name.endsWith('-barrel'),
@@ -267,15 +270,30 @@ it.each([
           expect(atRest.centerWorld.x, mesh.name).toBeCloseTo(index === 0 ? muzzleAtRest.x : x, 4);
           expect(atRest.centerWorld.y, mesh.name).toBeCloseTo(index === 0 ? muzzleAtRest.y : y, 4);
           expect(atRest.maximumWorld.z, mesh.name).toBeCloseTo(muzzleAtRest.z, 4);
-          if (variant === 'zsu-23-4') {
-            expect(atRest.minimumWorld.z, mesh.name).toBeCloseTo(0.2, 4);
-            expect(atRest.maximumWorld.x - atRest.minimumWorld.x, mesh.name).toBeCloseTo(0.055, 4);
-            expect(atRest.maximumWorld.y - atRest.minimumWorld.y, mesh.name).toBeCloseTo(0.055, 4);
+          if (variant === 'zsu-23-4' || variant === '2k22-tunguska-m') {
+            const diameter = variant === 'zsu-23-4' ? 0.055 : 0.05;
+            const rear = variant === 'zsu-23-4' ? 0.2 : 0.07;
+            expect(atRest.minimumWorld.z, mesh.name).toBeCloseTo(rear, 4);
+            expect(atRest.maximumWorld.x - atRest.minimumWorld.x, mesh.name).toBeCloseTo(diameter, 4);
+            expect(atRest.maximumWorld.y - atRest.minimumWorld.y, mesh.name).toBeCloseTo(diameter, 4);
           }
           return { mesh, x, y, rear: atRest.minimumWorld.z };
         });
         const fittingAtRest = bounds(fitting).centerWorld.clone();
         if (variant === 't-80') expect(fittingAtRest.z).toBeGreaterThan(pivot.z);
+        const aimedFittings = [fitting];
+        if (variant === '2k22-tunguska-m') {
+          expect(fittingAtRest.x).toBeCloseTo(pivot.x, 4);
+          expect(fittingAtRest.y).toBeGreaterThan(bounds(turret).maximumWorld.y);
+          expect(fittingAtRest.z).toBeLessThan(pivot.z);
+          const leftPod = part(model, `${prefix}missile-pod--1`);
+          const rightPod = part(model, `${prefix}missile-pod-1`);
+          expectMirroredBounds(leftPod, rightPod);
+          expect(leftPod.isDescendantOf(model.swivel)).toBe(true);
+          expect(rightPod.isDescendantOf(model.swivel)).toBe(true);
+          aimedFittings.push(leftPod, rightPod);
+        }
+        const fittingsAtRest = aimedFittings.map((mesh) => bounds(mesh).centerWorld.clone());
 
         model.swivel.rotation.y = Math.PI / 2;
         const aimedMuzzle = muzzle(model);
@@ -295,11 +313,14 @@ it.each([
           );
         }
         expect(turret.computeWorldMatrix(true).equals(turretAtRest)).toBe(false);
-        expect(bounds(fitting).centerWorld.asArray()).toEqual([
-          expect.closeTo(pivot.x + fittingAtRest.z - pivot.z, 4),
-          expect.closeTo(fittingAtRest.y, 4),
-          expect.closeTo(pivot.z - fittingAtRest.x + pivot.x, 4),
-        ]);
+        for (const [index, mesh] of aimedFittings.entries()) {
+          const atRest = fittingsAtRest[index]!;
+          expect(bounds(mesh).centerWorld.asArray(), mesh.name).toEqual([
+            expect.closeTo(pivot.x + atRest.z - pivot.z, 4),
+            expect.closeTo(atRest.y, 4),
+            expect.closeTo(pivot.z - atRest.x + pivot.x, 4),
+          ]);
+        }
         for (const [index, mesh] of fixedParts.entries()) {
           expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
         }
@@ -322,6 +343,25 @@ function part(model: GroundModel, name: string) {
 function bounds(mesh: GroundModel['recolorableParts'][number]) {
   mesh.computeWorldMatrix(true);
   return mesh.getBoundingInfo().boundingBox;
+}
+
+function expectMirroredBounds(
+  left: GroundModel['recolorableParts'][number],
+  right: GroundModel['recolorableParts'][number],
+) {
+  const leftBounds = bounds(left);
+  const rightBounds = bounds(right);
+  expect(leftBounds.maximumWorld.x, left.name).toBeLessThan(0);
+  expect(leftBounds.minimumWorld.asArray(), left.name).toEqual([
+    expect.closeTo(-rightBounds.maximumWorld.x, 4),
+    expect.closeTo(rightBounds.minimumWorld.y, 4),
+    expect.closeTo(rightBounds.minimumWorld.z, 4),
+  ]);
+  expect(leftBounds.maximumWorld.asArray(), left.name).toEqual([
+    expect.closeTo(-rightBounds.minimumWorld.x, 4),
+    expect.closeTo(rightBounds.maximumWorld.y, 4),
+    expect.closeTo(rightBounds.maximumWorld.z, 4),
+  ]);
 }
 
 function muzzle(model: GroundModel) {

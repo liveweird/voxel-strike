@@ -81,6 +81,12 @@ The [Shilka concept](gameplay/concept-art/zsu-23-4-shilka.png) and overhead, sid
 
 The [three-quarter comparison](gameplay/concept-art/zsu-23-4-before-after.png) and [side view](gameplay/concept-art/zsu-23-4-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 53,080 bytes and 756 triangles to 685,800 bytes and 12,144 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
+## 2K22 Tunguska-M miniature
+
+The [Tunguska-M concept](gameplay/concept-art/2k22-tunguska-m.png) and overhead, side and end views of the supplied ComfyUI model `tunguska.glb` guided the [Tunguska-M factory](../apps/game/src/game/models/tunguska.ts). The supplied model has a single 699,960-triangle mesh. Its launcher banks differ in length, angle and fore-aft position. The [runtime GLB](../apps/game/src/assets/models/2k22-tunguska-m.glb) has four parallel canisters on each side of the turret. The front tracking dome and curved rear search radar turn with the guns. The original turret pivot and all four muzzle positions are unchanged.
+
+The [three-quarter comparison](gameplay/concept-art/2k22-tunguska-m-before-after.png) and [side view](gameplay/concept-art/2k22-tunguska-m-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 65,420 bytes and 908 triangles to 837,000 bytes and 15,338 triangles. It uses 32 meshes and five materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
+
 ## Editing models in Blender
 
 The game reads the tracked files in `apps/game/src/assets/models/`. The Apache appears in sorties and the flight range. Each enemy aircraft appears in the sorties that select its variant.

@@ -504,6 +504,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - GLB and sortie presentation tests cover all three palettes, paint restoration in the viewer, and repainting cached models across biome changes without fetching them again.
   - Desktop Chrome displayed the Longbow in the Desert, Forest and Arctic Tundra sorties with the matching paint in flight.
 
+- [x] **6.83 2K22 Tunguska-M miniature refinement**
+  - Rebuild the tracked hull and swiveling turret from the concept and supplied GLB reference. Align both four-tube launchers and retain the original autocannon firing positions.
+  - Two exports reproduced all 26 assets byte for byte. Tests cover tube geometry, mirrored running gear, radar and launcher rotation and all four barrels. Desktop Chrome displayed Original and Arctic paint in Model Viewer. Chromium verified movement, targeting, destruction and wreck restoration on seed 3 with generator 1.10.0 and rules 1.6.0 in the production build. See the [model comparisons and provenance](../docs/assets.md#2k22-tunguska-m-miniature).
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

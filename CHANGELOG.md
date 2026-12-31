@@ -4,6 +4,10 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- The Tunguska-M now has two matched banks of four missile tubes, twin guns on each side of the tracking dome, a curved search radar and six road wheels per track.
+
 ## [1.5.0] - 2026-12-31
 
 ### Added

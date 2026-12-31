@@ -1,6 +1,4 @@
 import type { Material } from '@babylonjs/core/Materials/material.js';
-import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
-import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import type { Scene } from '@babylonjs/core/scene.js';
@@ -9,7 +7,7 @@ import { buildBmp2 } from './bmp-2.js';
 import { createModelPartRegistry } from './model-parts.js';
 import { buildT72 } from './t-72.js';
 import { buildT80 } from './t-80.js';
-import { addForwardBarrel } from './tracked-parts.js';
+import { buildTunguska } from './tunguska.js';
 import { buildShilka } from './zsu-23-4.js';
 
 export type GroundEquipmentVariant = 'bmp-2' | 't-72' | 't-80' | 'zsu-23-4' | '2k22-tunguska-m';
@@ -105,118 +103,4 @@ export function createGroundEquipment(
       root.dispose(false);
     },
   };
-}
-
-function createTrackedChassis(context: BuildContext, width: number, length: number): void {
-  const { scene, prefix, materials, part } = context;
-  const belly = part(
-    CreateBox(`${prefix}-chassis-belly`, { width, height: 0.24, depth: length * 0.88 }, scene),
-    materials.dark,
-  );
-  belly.position.y = 0.3;
-
-  const hull = part(
-    CreateBox(`${prefix}-hull`, { width: width + 0.54, height: 0.38, depth: length }, scene),
-    materials.olive,
-  );
-  hull.position.y = 0.55;
-
-  const glacis = part(
-    CreateBox(`${prefix}-glacis`, { width: width + 0.46, height: 0.25, depth: 0.48 }, scene),
-    materials.sand,
-  );
-  glacis.position.set(0, 0.7, length / 2 - 0.17);
-  glacis.rotation.x = -0.3;
-
-  for (const side of [-1, 1] as const) {
-    const track = part(
-      CreateBox(`${prefix}-track-${side}`, { width: 0.2, height: 0.42, depth: length - 0.08 }, scene),
-      materials.dark,
-    );
-    track.position.set(side * (width / 2 + 0.22), 0.24, 0);
-
-    for (let index = 0; index < 5; index += 1) {
-      const wheel = part(
-        CreateCylinder(
-          `${prefix}-road-wheel-${side}-${index + 1}`,
-          { height: 0.22, diameter: 0.42, tessellation: 12 },
-          scene,
-        ),
-        materials.sand,
-      );
-      wheel.position.set(side * (width / 2 + 0.23), 0.25, -length * 0.36 + index * length * 0.18);
-      wheel.rotation.z = Math.PI / 2;
-    }
-  }
-}
-
-function buildTunguska(context: BuildContext): readonly TransformNode[] {
-  createTrackedChassis(context, 0.94, 2.65);
-  const { scene, prefix, swivel, materials, part } = context;
-  swivel.position.set(0, 0.82, -0.04);
-  const turret = part(
-    CreateBox(`${prefix}-central-turret`, { width: 0.72, height: 0.54, depth: 0.92 }, scene),
-    materials.olive,
-    swivel,
-  );
-  turret.position.y = 0.27;
-  const anchors: TransformNode[] = [];
-  for (const side of [-1, 1] as const) {
-    const pod = part(
-      CreateBox(`${prefix}-missile-pod-${side}`, { width: 0.34, height: 0.48, depth: 0.68 }, scene),
-      materials.sand,
-      swivel,
-    );
-    pod.position.set(side * 0.65, 0.24, 0);
-    for (const row of [-1, 1] as const) {
-      const tube = part(
-        CreateCylinder(
-          `${prefix}-missile-tube-${side}-${row}`,
-          { height: 0.72, diameter: 0.12, tessellation: 8 },
-          scene,
-        ),
-        materials.dark,
-        swivel,
-      );
-      tube.position.set(side * 0.65, 0.24 + row * 0.12, 0.08);
-      tube.rotation.x = Math.PI / 2;
-    }
-    for (const y of [0.13, 0.27]) {
-      anchors.push(addForwardBarrel(context, `autocannon-${side}-${y}`, side * 0.43, y, 0.7, 1.18, 0.05));
-    }
-  }
-  addRadar(context, 'search-radar', 0, 0.79, -0.18, 0.68);
-  return anchors;
-}
-
-function addRadar(
-  context: BuildContext,
-  label: string,
-  x: number,
-  y: number,
-  z: number,
-  diameter: number,
-): void {
-  const mast = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-mast`,
-      { height: 0.42, diameter: 0.08, tessellation: 7 },
-      context.scene,
-    ),
-    context.materials.dark,
-    context.swivel,
-  );
-  mast.position.set(x, y - 0.18, z);
-  const dish = context.part(
-    CreateCylinder(
-      `${context.prefix}-${label}-dish`,
-      { diameter, height: 0.06, tessellation: 12 },
-      context.scene,
-    ),
-    context.materials.sand,
-    context.swivel,
-  );
-  dish.position.set(x, y, z);
-  dish.rotation.x = Math.PI / 2 - 0.48;
-  dish.scaling.z = 0.66;
 }

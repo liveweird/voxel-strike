@@ -1,6 +1,8 @@
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import type { Material } from '@babylonjs/core/Materials/material.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { describe, expect, it } from 'vitest';
@@ -110,11 +112,47 @@ describe('tracked ground-equipment miniatures', () => {
       expect(shilka.weaponAnchors).toHaveLength(4);
 
       expect(scene.getMeshByName('ground-tunguska-2k22-tunguska-m-central-turret')).not.toBeNull();
-      expect(scene.getMeshByName('ground-tunguska-2k22-tunguska-m-missile-pod--1')).not.toBeNull();
-      expect(scene.getMeshByName('ground-tunguska-2k22-tunguska-m-missile-pod-1')).not.toBeNull();
       expect(scene.getMeshByName('ground-tunguska-2k22-tunguska-m-search-radar-dish')).not.toBeNull();
       expect(tunguska.weaponAnchors).toHaveLength(4);
-      expect(tunguska.recolorableParts.filter(({ name }) => name.includes('-missile-tube-'))).toHaveLength(4);
+
+      const worldToSwivel = tunguska.swivel.computeWorldMatrix(true).clone().invert();
+      for (const side of [-1, 1]) {
+        const name = `ground-tunguska-2k22-tunguska-m-missile-pod-${side}`;
+        const pod = tunguska.recolorableParts.find((mesh) => mesh.name === name);
+        if (!pod) throw new Error(`The Tunguska missile pod ${name} is missing.`);
+        expect(pod.isDescendantOf(tunguska.swivel)).toBe(true);
+        expect(pod.material).toBe(materials.olive);
+        const podToSwivel = pod.computeWorldMatrix(true).multiply(worldToSwivel);
+        const positions = pod.getVerticesData(VertexBuffer.PositionKind) ?? [];
+        const vertices: Vector3[] = [];
+        for (let index = 0; index < positions.length; index += 3) {
+          vertices.push(
+            Vector3.TransformCoordinates(
+              new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!),
+              podToSwivel,
+            ),
+          );
+        }
+
+        // A merged pod retains four separate circular cross-sections at each end.
+        for (const x of [side * 0.727, side * 0.903]) {
+          for (const y of [0.204, 0.38]) {
+            for (const z of [-0.58, 0.56]) {
+              const radius = 0.083;
+              const rim = vertices.filter(
+                (point) =>
+                  Math.abs(point.z - z) < 0.001 &&
+                  Math.abs(Math.hypot(point.x - x, point.y - y) - radius) < 0.001,
+              );
+              expect(rim.length, `${name} tube end at [${x}, ${y}, ${z}]`).toBeGreaterThanOrEqual(8);
+              expect(Math.min(...rim.map((point) => point.x))).toBeCloseTo(x - radius, 2);
+              expect(Math.max(...rim.map((point) => point.x))).toBeCloseTo(x + radius, 2);
+              expect(Math.min(...rim.map((point) => point.y))).toBeCloseTo(y - radius, 2);
+              expect(Math.max(...rim.map((point) => point.y))).toBeCloseTo(y + radius, 2);
+            }
+          }
+        }
+      }
     } finally {
       shilka.dispose();
       tunguska.dispose();
