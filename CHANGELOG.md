@@ -4,35 +4,23 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-01
+
 ### Added
 
-- Turn on **Hit volumes** in Model Viewer to inspect the weapon hit boxes on all 19 miniatures. The overlay stays on as you switch models, paints and camera angles.
-- Turn on **Muzzles** in Model Viewer to inspect all 184 muzzle and launch markers, with or without hit boxes.
-- Preview weapon fire on all 19 models. Step through individual barrels, tubes and rails with **Fire once**, or watch **Auto fire** cycle through them. A white ring marks the last shot.
+- Inspect hit volumes and muzzle markers on all 19 models in Model Viewer. Both overlays stay on as you switch models, paints and camera angles.
+- Choose a weapon and use **Fire once** or **Auto fire** to see how its barrels, tubes or rails alternate. A white ring marks the last shot. The viewer covers 31 weapon groups and 184 firing points, including all 40 Grad tubes.
 
 ### Changed
 
-- In new sorties, cannon traces and projectiles start at the modeled weapon tip. Shilka and Tunguska alternate barrels, and helicopters and SAM systems cycle through tubes and rails. Resuming a sortie keeps the firing order.
-
-- The Tunguska-M now has two matched banks of four missile tubes, twin guns on each side of the tracking dome, a curved search radar and six road wheels per track.
-- The Igla infantryman now holds a straight, banded launcher with both hands. The helmet, face, webbing, cargo pockets and boots are visible up close in Model Viewer.
-- The Strela infantryman now stands on both boots and holds a shorter khaki launcher with two open sights and a flared rear bell. A moustache and sleeve pocket distinguish him from the Igla soldier up close.
-- The 9K33 Osa now has a six-wheeled amphibious hull, a glazed cab and two matching banks of three canisters. A curved search radar sits above the circular tracking antenna. Both turn with the launcher.
-- The 9K37 Buk now carries four parallel, finned missiles on a raised rack above a rounded radar cover. Its tracked hull has six road wheels on each side, guarded headlights and tow rings.
-- The S-300PS now has four banded canisters in a compact square over the rear axles, an offset cab beside a vented engine cover and eight treaded tires.
-- The Scud-B now carries a single finned rocket on an open cradle above a split cab. Its eight treaded tires, side lockers and sloped windshields are visible in Model Viewer.
-- The BM-21 Grad now has four straight rows of ten tubes above a long-hood truck with six treaded wheels, a split windshield and an upright spare behind the cab.
-- The original 18 miniatures now share more consistent proportions and detail. The Hind and Apache are closer in size, the UAZ crew match the infantry, and the T-80 has a more distinct segmented turret. The S-300PS and Scud-B stand taller beside the Grad.
+- New sorties fire from the modeled gun tips and launch points. Shilka and Tunguska-M alternate barrels, and helicopters and missile systems cycle through tubes and rails. Saving and resuming preserves the firing order.
+- The original 18 miniatures now share more consistent scale and detail. The Hind and Apache are closer in size, the UAZ crew match the infantry, and the T-80 has a more distinct turret.
+- Rebuilt the Tunguska-M, Osa, Buk, S-300PS, Scud-B and Grad with aligned launchers and more distinctive chassis. The Igla and Strela infantrymen now have separate poses, equipment and launcher details.
 
 ### Fixed
 
-- Shots that graze the enlarged Mi-24 Hind and Mi-28 Havoc tail fins now register in new sorties. Existing saves retain their original hit detection.
-- The Apache tail, Ka-50 fin and exposed parts of the original 14 ground models now register weapon hits. Tanks account for turret rotation and convoy vehicles account for road slopes.
-- Shots over the 12 original vehicles now clear their roofs. Separate hit boxes follow the hull and weapons through turns and slopes. Pointer fire can hit exposed turrets over cover, and guided missiles track the hull.
-- Shots can now pass beside the tails and above the wings of all four helicopters. Hit boxes follow each aircraft as it turns and banks, including the Apache's swiveling gun. Earlier saves keep their original hit volumes.
-- Igla and Strela infantry now turn with their launchers and hit boxes. Shots can pass between their boots and below the launcher. Hits on the tube, sights or grip still damage the soldier.
-- The mortar tube now sits on the baseplate and meets its muzzle marker. The bipod and hit boxes follow the corrected tube. Earlier saves keep their original hit geometry.
-- The Apache’s launch marker, both tank muzzle markers and the Grad’s rack marker now sit flush with their openings. In older sorties, the UAZ and BTR aiming beams and shots now start at the visible gun tips.
+- Hit boxes now follow the shapes and movement of all four helicopters, ground vehicles, launcher infantry and the mortar team. Shots can clear wings, pass between boots and hit exposed turrets over cover. Earlier saves keep their original hit geometry.
+- The mortar tube, baseplate, bipod and muzzle now line up. Corrected the Apache, T-72, T-80 and Grad firing points and the UAZ and BTR aiming beams in older sorties.
 
 ## [1.5.0] - 2026-12-31
 
@@ -849,7 +837,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 
 This is the initial technical prototype. The benchmark report records the measured workload and the remaining production-scale validation work.
 
-[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v1.1.0...master
+[Unreleased]: https://github.com/liveweird/voxel-strike/compare/v1.6.0...master
+[1.6.0]: https://github.com/liveweird/voxel-strike/releases/tag/v1.6.0
 [1.1.0]: https://github.com/liveweird/voxel-strike/releases/tag/v1.1.0
 [1.0.0]: https://github.com/liveweird/voxel-strike/releases/tag/v1.0.0
 [0.63.0]: https://github.com/liveweird/voxel-strike/releases/tag/v0.63.0
