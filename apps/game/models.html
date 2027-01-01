@@ -52,6 +52,36 @@
               <button id="viewer-retry" type="button" hidden>Retry model</button>
             </div>
           </div>
+          <fieldset id="viewer-firing" disabled>
+            <legend>Firing preview</legend>
+            <div class="viewer-fire-controls">
+              <div class="viewer-weapon">
+                <select id="viewer-weapon" aria-label="Weapon" aria-controls="viewer-canvas" hidden></select>
+                <span id="viewer-weapon-name"></span>
+                <output id="viewer-shot" aria-live="off"></output>
+              </div>
+              <div class="viewer-triggers">
+                <button id="viewer-fire" type="button" aria-controls="viewer-canvas">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    aria-hidden="true"
+                  >
+                    <circle cx="10" cy="10" r="6.8" />
+                    <path d="M10 0v6m0 8v6M0 10h6m8 0h6" />
+                  </svg>
+                  Fire once
+                </button>
+                <button id="viewer-auto" type="button" data-firing="false" aria-controls="viewer-canvas">
+                  <span>Auto fire</span>
+                </button>
+              </div>
+            </div>
+          </fieldset>
           <div class="viewer-controls">
             <fieldset id="viewer-paint" disabled>
               <legend>Paint</legend>
@@ -76,7 +106,9 @@
                 <button type="button" data-view="front">Front</button>
                 <button type="button" data-view="side">Side</button>
                 <button type="button" data-view="top">Top</button>
-                <button type="button" data-view="reset">Reset view</button>
+                <button type="button" data-view="reset" title="Reset camera and firing preview">
+                  Reset view
+                </button>
               </div>
               <div class="viewer-zoom">
                 <label for="viewer-zoom">Zoom</label>

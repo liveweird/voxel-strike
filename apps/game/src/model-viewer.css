@@ -191,7 +191,8 @@ body {
   font-size: 0.875rem;
 }
 
-.viewer-picker select {
+.viewer-picker select,
+#viewer-weapon {
   box-sizing: border-box;
   inline-size: 100%;
   min-block-size: 2.75rem;
@@ -243,6 +244,116 @@ body {
 
 .viewer-feedback p {
   margin: 0;
+}
+
+#viewer-firing {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-block-end: 1px solid var(--viewer-line);
+  background: #20231b;
+}
+
+#viewer-firing legend {
+  float: inline-start;
+  margin-inline-end: 1rem;
+  padding: 0;
+  line-height: 2.75rem;
+  font-size: 0.875rem;
+  color: var(--viewer-muted);
+  font-weight: 650;
+}
+
+.viewer-fire-controls,
+.viewer-weapon,
+.viewer-triggers,
+.viewer-triggers button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.viewer-fire-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.viewer-weapon {
+  gap: 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+#viewer-weapon {
+  inline-size: 9.25rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+#viewer-shot {
+  font-variant-numeric: tabular-nums;
+  color: var(--viewer-amber);
+}
+
+.viewer-triggers button {
+  justify-content: center;
+  min-inline-size: 7rem;
+}
+
+#viewer-fire:enabled {
+  color: var(--viewer-background);
+  background: var(--viewer-amber);
+  border-color: var(--viewer-amber);
+}
+
+#viewer-fire:enabled:hover {
+  background: #ffda92;
+}
+
+#viewer-auto::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.8rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+#viewer-auto[data-firing='true'] {
+  border-color: var(--viewer-amber);
+  background: var(--viewer-highlight);
+  color: var(--viewer-amber);
+}
+
+#viewer-auto[data-firing='true']::before {
+  height: 0.7rem;
+  clip-path: none;
+}
+
+@media (width < 64rem) {
+  #viewer-firing legend {
+    float: none;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .viewer-weapon,
+  .viewer-triggers {
+    flex: 1 1 15rem;
+    justify-content: space-between;
+  }
+  .viewer-triggers button {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}
+
+@media (width < 46rem) {
+  .viewer-viewport {
+    block-size: clamp(15rem, 42svh, 28rem);
+  }
 }
 
 .viewer-controls {

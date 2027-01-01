@@ -5,6 +5,7 @@ import type { GroundEquipmentId } from '@voxel-strike/generation';
 import { GROUND_EQUIPMENT_PRESENTATION } from './game/equipment-presentation';
 import type { EnemyHelicopterVariant } from './game/models/enemy-helicopters';
 import type { ModelPaint } from './game/models/model-paint';
+import { groundViewerWeapons } from './model-viewer-weapons';
 
 export type ViewerModelId = 'apache' | EnemyHelicopterVariant | GroundEquipmentId;
 
@@ -29,8 +30,22 @@ export const VIEWER_MODELS: readonly ViewerModelEntry[] = [
   }),
 ];
 
+export interface ViewerWeapon {
+  readonly label: string;
+  readonly kind: 'gun' | 'shell' | 'rocket' | 'missile' | 'mortar';
+  readonly muzzles: readonly TransformNode[];
+  /** Radians upward from the model's local +Z axis. */
+  readonly elevation: number;
+}
+
+interface ViewerModel {
+  root: TransformNode;
+  muzzles: readonly TransformNode[];
+  weapons: readonly ViewerWeapon[];
+}
+
 export interface ViewerAsset {
-  instantiate(): { root: TransformNode; muzzles: readonly TransformNode[] };
+  instantiate(): ViewerModel;
   applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
@@ -53,7 +68,7 @@ export async function loadViewerAsset(
               mesh.setEnabled(false);
             }
           }
-          return { root, muzzles: [cannonMuzzle, ...rocketLaunches, ...missileLaunches] };
+          return viewerModel(root, aircraftWeapons(cannonMuzzle, rocketLaunches, missileLaunches));
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -69,7 +84,7 @@ export async function loadViewerAsset(
           const { root, rotorBlurMeshes, weaponAnchor, rocketLaunches, missileLaunches } =
             asset.instantiate('viewer');
           for (const mesh of rotorBlurMeshes) mesh.setEnabled(false);
-          return { root, muzzles: [weaponAnchor, ...rocketLaunches, ...missileLaunches] };
+          return viewerModel(root, aircraftWeapons(weaponAnchor, rocketLaunches, missileLaunches));
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -80,12 +95,28 @@ export async function loadViewerAsset(
       const asset = await loadGroundModelAsset(scene, id, source);
       return {
         instantiate: () => {
-          const { root, weaponAnchors } = asset.instantiate('viewer');
-          return { root, muzzles: weaponAnchors };
+          const { root, swivel, weaponAnchors } = asset.instantiate('viewer');
+          return viewerModel(root, groundViewerWeapons(id, swivel, weaponAnchors));
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
       };
     }
   }
+}
+
+function aircraftWeapons(
+  cannon: TransformNode,
+  rockets: readonly TransformNode[],
+  missiles: readonly TransformNode[],
+): readonly ViewerWeapon[] {
+  return [
+    { label: 'Cannon', kind: 'gun', muzzles: [cannon], elevation: 0 },
+    { label: 'Rockets', kind: 'rocket', muzzles: rockets, elevation: 0 },
+    { label: 'Missiles', kind: 'missile', muzzles: missiles, elevation: 0 },
+  ];
+}
+
+function viewerModel(root: TransformNode, weapons: readonly ViewerWeapon[]): ViewerModel {
+  return { root, weapons, muzzles: weapons.flatMap(({ muzzles }) => muzzles) };
 }

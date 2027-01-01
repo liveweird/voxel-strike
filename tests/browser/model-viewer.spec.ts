@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pauseFlightClock } from './flight-driver';
 
 test('opens the viewer while the sortie is preparing and inspects a model', async ({ page }) => {
   test.setTimeout(120_000);
@@ -85,8 +86,54 @@ test('opens the viewer while the sortie is preparing and inspects a model', asyn
   expect(errors).toEqual([]);
 });
 
+test('previews the Apache weapons in independent firing sequences', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/models.html');
+
+  const fire = page.getByRole('button', { name: 'Fire once', exact: true });
+  const weapon = page.getByRole('combobox', { name: 'Weapon', exact: true });
+  const shot = page.locator('#viewer-shot');
+  await expect(fire).toBeEnabled({ timeout: 45_000 });
+  await expect(weapon.getByRole('option')).toHaveText(['Cannon', 'Rockets', 'Missiles']);
+  await expect(weapon.getByRole('option', { name: 'Cannon', selected: true })).toHaveCount(1);
+
+  const canvas = page.locator('#viewer-canvas');
+  const muzzles = page.getByRole('checkbox', { name: 'Muzzles', exact: true });
+  const hitVolumes = page.getByRole('checkbox', { name: 'Hit volumes', exact: true });
+  await weapon.selectOption({ label: 'Rockets' });
+  const before = await canvas.screenshot();
+  await fire.click();
+  await expect(shot).toHaveText('Tube 1 / 16');
+  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  await expect(muzzles).not.toBeChecked();
+  await expect(hitVolumes).not.toBeChecked();
+
+  await weapon.selectOption({ label: 'Missiles' });
+  await fire.click();
+  await expect(shot).toHaveText('Rail 1 / 8');
+  await muzzles.check();
+  await hitVolumes.check();
+  await page.getByRole('button', { name: 'Side', exact: true }).click();
+  await expect(shot).toHaveText('Rail 1 / 8');
+
+  await weapon.selectOption({ label: 'Rockets' });
+  await fire.click();
+  await expect(shot).toHaveText('Tube 2 / 16');
+  await expect(muzzles).toBeChecked();
+  await expect(hitVolumes).toBeChecked();
+
+  await weapon.selectOption({ label: 'Missiles' });
+  await fire.click();
+  await expect(shot).toHaveText('Rail 2 / 8');
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await expect(shot).toHaveText('8 rails');
+  await fire.click();
+  await expect(shot).toHaveText('Rail 1 / 8');
+});
+
 test('loads roster assets on demand and retries a failed model on a narrow screen', async ({ page }) => {
   test.setTimeout(120_000);
+  await page.clock.install();
   await page.setViewportSize({ width: 375, height: 812 });
   const requests: string[] = [];
   page.on('request', (request) => {
@@ -105,6 +152,8 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
 
   await page.goto('/models.html');
   await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled({ timeout: 45_000 });
+  const fire = page.getByRole('button', { name: 'Fire once', exact: true });
+  await expect(fire).toBeEnabled();
   expect(requests).toEqual([expect.stringMatching(/\/assets\/apache-[^/]+\.glb$/)]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
@@ -124,6 +173,7 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
   await expect.poll(async () => (await canvas.screenshot()).equals(mortarOverlay)).toBe(true);
   await roster.selectOption('zsu-23-4');
   await expect(page.getByRole('alert')).toHaveText('Could not load ZSU-23-4 Shilka.');
+  await expect(fire).toBeDisabled();
   await expect(hitVolumes).toBeChecked();
   await page.getByRole('radio', { name: 'Desert' }).check();
   await page.getByRole('button', { name: 'Retry model' }).click();
@@ -146,6 +196,39 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
     await page.setViewportSize({ width, height: 812 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByRole('combobox', { name: 'Weapon', exact: true })).toBeHidden();
+  const shot = page.locator('#viewer-shot');
+  for (const barrel of [1, 2, 3, 4, 1]) {
+    await fire.click();
+    await expect(shot).toHaveText(`Barrel ${barrel} / 4`);
+  }
+
+  const autoFire = page.locator('#viewer-auto');
+  await expect(autoFire).toHaveAccessibleName('Auto fire');
+  await pauseFlightClock(page);
+  await autoFire.press('Enter');
+  await expect(fire).toBeDisabled();
+  await expect(autoFire).toHaveAccessibleName('Stop');
+  await expect(shot).toHaveText('Barrel 2 / 4');
+  await page.clock.runFor(600);
+  await expect(shot).toHaveText('Barrel 3 / 4');
+
+  await autoFire.press('Enter');
+  await expect(autoFire).toHaveAccessibleName('Auto fire');
+  const stoppedShot = await shot.innerText();
+  await page.clock.runFor(600);
+  await expect(shot).toHaveText(stoppedShot);
+
+  await autoFire.press('Enter');
+  await page.clock.resume();
+  await roster.selectOption('apache');
+  await expect(fire).toBeEnabled({ timeout: 45_000 });
+  await expect(autoFire).toHaveAccessibleName('Auto fire');
+  await roster.selectOption('zsu-23-4');
+  await fire.click({ timeout: 45_000 });
+  await expect(shot).toHaveText('Barrel 1 / 4');
 });
 
 test.describe('mobile touch controls', () => {

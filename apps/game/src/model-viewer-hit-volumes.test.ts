@@ -8,7 +8,7 @@ import { createHitVolumeOverlay, createMuzzleMarkers, hitVolumeCorners } from '.
 import { loadViewerAsset, VIEWER_MODELS } from './model-viewer-models';
 
 it.each(VIEWER_MODELS)(
-  'marks every exported firing point on $id independently of hit boxes',
+  'marks every viewer firing point on $id independently of hit boxes',
   async ({ id }) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
@@ -22,7 +22,11 @@ it.each(VIEWER_MODELS)(
         'mi-28': 27,
         'ka-50': 27,
         'zsu-23-4': 4,
-        '2k22-tunguska-m': 4,
+        '2k22-tunguska-m': 12,
+        'bm-21-grad': 40,
+        'bmp-2': 2,
+        't-72': 2,
+        't-80': 2,
         's-300ps': 4,
         '9k33-osa': 6,
         '9k37-buk': 4,

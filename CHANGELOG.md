@@ -7,7 +7,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Turn on **Hit volumes** in Model Viewer to inspect the weapon hit boxes on all 19 miniatures. The overlay stays on as you switch models, paints and camera angles.
-- Turn on **Muzzles** in Model Viewer to inspect all 134 muzzle and launch markers, with or without hit boxes.
+- Turn on **Muzzles** in Model Viewer to inspect all 184 muzzle and launch markers, with or without hit boxes.
+- Preview weapon fire on all 19 models. Step through individual barrels, tubes and rails with **Fire once**, or watch **Auto fire** cycle through them. A white ring marks the last shot.
 
 ### Changed
 

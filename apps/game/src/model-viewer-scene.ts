@@ -10,6 +10,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Scene } from '@babylonjs/core/scene.js';
 
 import type { ModelPaint } from './game/models/model-paint';
+import { FiringPreview } from './model-viewer-firing';
 import { createHitVolumeOverlay, createMuzzleMarkers, hitVolumeCorners } from './model-viewer-hit-volumes';
 import { loadViewerAsset, type ViewerAsset, type ViewerModelId } from './model-viewer-models';
 
@@ -29,6 +30,7 @@ const VIEW_ANGLES: Readonly<Record<ViewerView, readonly [alpha: number, beta: nu
 };
 
 interface ModelViewer {
+  readonly preview: FiringPreview | undefined;
   selectModel(id: ViewerModelId): Promise<boolean>;
   setPaint(paint: ModelPaint): void;
   setHitVolumes(visible: boolean): void;
@@ -39,6 +41,7 @@ interface ModelViewer {
 }
 
 interface DisplayedModel {
+  preview: FiringPreview;
   hitBoxes: readonly Vector3[][];
   overlay?: TransformNode;
   muzzles: readonly TransformNode[];
@@ -51,6 +54,7 @@ interface DisplayedModel {
 export function createModelViewer(
   canvas: HTMLCanvasElement,
   onZoomChange: (zoom: number) => void,
+  onFiringChange: (preview: FiringPreview) => void,
 ): ModelViewer {
   const engine = new Engine(canvas, true, { alpha: true });
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
@@ -169,13 +173,16 @@ export function createModelViewer(
   const pinchEvents = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
   for (const event of pinchEvents) canvas.addEventListener(event, onPinch, { passive: false });
   engine.runRenderLoop(() => {
+    const unitsPerPixel = (2 * Math.tan(camera.fov / 2)) / Math.max(1, canvas.clientHeight);
+    active?.preview.update(engine.getDeltaTime() / 1000, camera.position, unitsPerPixel);
     // Keep the crosshairs readable across the roster and throughout zoom.
     if (active?.markers && active.markers[0]?.isEnabled()) {
-      const unitsPerPixel = (2 * Math.tan(camera.fov / 2)) / Math.max(1, canvas.clientHeight);
+      const primary = active.preview.weapons[0]!;
       for (const [index, marker] of active.markers.entries()) {
         const pixel = unitsPerPixel * Vector3.Distance(camera.position, marker.position);
         // A full-size crosshair would cover the adjacent mouths on a rocket pod.
-        const pod = active.markers.length > 6 && index > 0;
+        const pod =
+          active.markers.length > 6 && (primary.kind === 'rocket' || index >= primary.muzzles.length);
         marker.scaling.setAll(pod ? Math.max(2 * pixel, Math.min(7 * pixel, 0.028)) : 9 * pixel);
       }
     }
@@ -184,8 +191,12 @@ export function createModelViewer(
   });
 
   return {
+    get preview() {
+      return active?.preview;
+    },
     async selectModel(id) {
       const request = ++currentRequest;
+      active?.preview.dispose();
       let asset: ViewerAsset | undefined;
       let root: TransformNode | undefined;
       try {
@@ -207,7 +218,8 @@ export function createModelViewer(
         asset.applyPaint(paint);
 
         disposeModel(active);
-        active = { asset, ...model, corners, hitBoxes };
+        const preview = new FiringPreview(model.weapons, onFiringChange);
+        active = { asset, ...model, corners, hitBoxes, preview };
         camera.setTarget(target);
         setView('reset');
         return true;
@@ -304,6 +316,7 @@ function addStudioLights(scene: Scene): void {
 }
 
 function disposeModel(model: DisplayedModel | undefined): void {
+  model?.preview.dispose();
   model?.root.dispose();
   model?.asset.dispose();
 }

@@ -45,7 +45,7 @@ With one of each model and rotor blur disabled, the 18 models use 199,664 triang
 
 ## Muzzle and launch markers
 
-The [Model Viewer comparison](gameplay/miniature-results/roster/muzzles.png) shows all 134 markers on the 19 shipped models. Enable **Muzzles** to draw amber crosshairs at the GLB attachment points. Enable **Hit volumes** separately to compare them with the direct-hit boxes. Markers stay visible through the model, so orbit to check depth or to separate points that overlap in projection.
+The [Model Viewer comparison](gameplay/miniature-results/roster/muzzles.png) shows all 184 markers on the 19 shipped models. Enable **Muzzles** to draw amber crosshairs at the firing points. Enable **Hit volumes** separately to compare them with the direct-hit boxes. Markers stay visible through the model, so orbit to check depth or to separate points that overlap in projection.
 
 The initial audit compared 28 points on the original 18 models with the ends of the loaded meshes, after scaling and pivot conversion. Four points were recessed. The Apache launch point moved forward 0.0119 game units to the center rocket tube face. The T-72 and T-80 points moved forward 0.0015 each to meet the dark bore faces. The Grad point moved 0.01 along the tilted tube from the recessed disk to the lip. The other 24 points matched their geometry. The mortar team retains its [tube alignment](gameplay/combat.md#mortar-team-hit-boxes).
 
@@ -54,17 +54,23 @@ The initial audit compared 28 points on the original 18 models with the ends of 
 | AH-64D | 25 | Chin gun, 16 rocket tubes and eight guided missile rails |
 | Mi-24 | 23 | Chin gun, 18 rocket tubes and four missile rails |
 | Mi-28, Ka-50 | 27 | Chin or side gun, 18 rocket tubes and eight missile rails |
-| UAZ-469, BTR-80, BMP-2, T-72, T-80 | 1 | Main barrel tip |
-| Shilka, Tunguska-M | 4 | Four individual gun barrels |
+| UAZ-469, BTR-80 | 1 | Main barrel tip |
+| BMP-2 | 2 | Autocannon and roof missile launcher |
+| T-72, T-80 | 2 | Tank gun and roof machine gun |
+| Shilka | 4 | Four individual gun barrels |
+| Tunguska-M | 12 | Four gun barrels and eight missile tubes |
 | Igla, Strela, mortar team | 1 | Launcher or tube opening |
 | Osa | 6 | Three cap centers on each side |
 | Buk | 4 | Four missile noses |
 | S-300PS | 4 | Center of each vertical lid |
-| Scud-B, Grad | 1 | Rocket nose or fifth tube in the top row |
+| Scud-B | 1 | Rocket nose |
+| Grad | 40 | Four rows of ten tubes |
 
 Rules 1.43.0 use the [aircraft](../apps/game/src/game/models/helicopter-launches.ts) and [ground](../apps/game/src/game/models/ground-muzzle-layout.ts) layouts in the same order as the loaded rig markers. Aircraft alternate left and right before moving to the next pair. Shilka and Tunguska-M fire the lower pair then the upper pair. Osa cycles through center, outer and inner pairs. Buk starts with the inner missiles. S-300PS alternates across each row. Single-barrel weapons reuse one point.
 
-The viewer shows every modeled marker. The active loadout determines which ones fire. For example, Tunguska-M uses its guns, and Scud-B and Grad remain passive targets. Inspect the [firing rules](gameplay/combat.md#weapons-and-resources) for cooldown and replay behavior.
+In the firing preview, select a weapon and use **Fire once** to advance one position or **Auto fire** to repeat the sequence. **Stop** leaves a white ring at the last firing point, even when **Muzzles** is off. Switching weapons preserves each sequence. **Reset view** or changing the model clears them all. Try Apache rockets to compare [the first tube](gameplay/miniature-results/roster/firing-preview.png) with [the next tube on the opposite pod](gameplay/miniature-results/roster/firing-preview-next.png).
+
+The viewer groups 134 GLB markers and 50 additional points into 31 weapon groups. It places the additional points on the modeled openings of the BMP-2 launcher, both tank roof guns, eight Tunguska-M missile tubes and the other 39 Grad tubes. Grad alternates left and right from the center outward. The preview slows the effects for inspection and ignores ammunition limits. Sorties still use the [active loadout and firing rules](gameplay/combat.md#weapons-and-resources). Tunguska-M uses its guns, and Scud-B and Grad remain passive targets.
 
 ## Apache miniature
 
