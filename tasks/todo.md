@@ -587,6 +587,8 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - The [184 firing points](../docs/gameplay/miniature-results/roster/muzzles.png) include 50 viewer-only points on the BMP-2, T-72, T-80, Tunguska-M and Grad. Tests compare them with the loaded mesh rims and check shot origins, sequence order, wraparound and disposal across the roster. Scud-B and Grad remain passive in sorties.
   - Desktop Chrome showed Apache rockets and alternating Shilka barrels. Seven production Chromium checks passed, including narrow-screen controls, the full marker roster and two consecutive rocket launches from opposite Apache pods.
   - The combined run passed 2,112 of 2,114 tests. Two replay tests timed out. Both suites passed all 27 tests with one worker and unchanged time limits, and the workspace production build passed.
+- [x] **6.103 Restore browser test discovery for the release**
+  - The collision replay imported a terrain worker module through CommonJS, stopping Chromium discovery with zero tests. The browser test package now uses ES modules. The rebuilt browser image listed 126 Chromium tests across 57 files with generated traversal excluded, plus all four Firefox smoke tests.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 

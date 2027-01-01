@@ -71,6 +71,8 @@ Current resource guidance has deterministic selection tests and ordinary-control
 
 ## CI and release
 
+Keep the browser tests in ES module scope via [their package manifest](../tests/browser/package.json). The warehouse collision scenario imports the game replay code, including terrain workers that use `import.meta.url`. Loading those modules as CommonJS stops Playwright before it can list either Chromium shard. To check discovery without launching the browsers, run `docker compose run --rm game pnpm exec playwright test --grep-invert @generated-traversal --list`.
+
 The [Quality workflow](../.github/workflows/quality.yml) runs clean container checks, production dependency audit, two Chromium production shards and the focused Firefox production smoke on pull requests and pushes to `master`. All jobs must succeed. Browser artifacts use separate names, and a failure in one Chromium shard does not cancel the other. The first sharded hosted run had 11 cases per shard and all three jobs passed. Browser jobs completed in 7m27s and 6m01s, compared with the earlier single-browser job of 15m18s. These are observed hosted job durations, subject to runner variability. [Sharded run](https://github.com/liveweird/voxel-strike/actions/runs/50445300936), [earlier run](https://github.com/liveweird/voxel-strike/actions/runs/50443640394). Follow the [repository instructions](../AGENTS.md) for verified, incremental commits and versioned releases. The `release:check` command verifies all workspace package versions and the curated changelog release heading before a tag is published.
 
 The current compiler is pinned to TypeScript 6.0.3 to stay inside the supported peer range of typescript-eslint 8.76.0. Review compiler and lint-tool compatibility together when upgrading.
