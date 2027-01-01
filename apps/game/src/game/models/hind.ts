@@ -7,6 +7,7 @@ import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
 import { helicopterDetails } from './helicopter-details.js';
+import { enemyMissileRacks, enemyRocketPods, rocketTubeCenters } from './helicopter-launches.js';
 
 /** Rebuild the Hind around one centerline, with the tail rotor offset on its fin. */
 export function addHindAirframe(
@@ -149,21 +150,24 @@ export function addHindAirframe(
     );
     wing.position.set(side * 0.996, 0.035, -0.305);
     wing.rotation.z = -side * 0.22;
-    const podX = side * 1.038;
+    const rocketPod = enemyRocketPods['mi-24'];
+    const podX = side * rocketPod.x;
+    const podY = rocketPod.y;
     olive.push(box(0.123, 0.202, 0.28, podX, -0.099, -0.275));
-    const pod = solid(round(0.317, 0.816, podX, -0.319, -0.24), materials.rotor);
+    const pod = solid(round(0.317, 0.816, podX, podY, -0.24), materials.rotor);
     pod.name = `${prefix}-weapon-pod-${side}`;
-    olive.push(round(0.321, 0.056, podX, -0.319, 0.131), round(0.321, 0.056, podX, -0.319, -0.59));
-    dark.push(round(0.074, 0.022, podX, -0.319, 0.172));
-    for (let tube = 0; tube < 8; tube++) {
-      const angle = (tube * Math.PI) / 4;
-      dark.push(round(0.057, 0.022, podX + Math.cos(angle) * 0.103, -0.319 + Math.sin(angle) * 0.103, 0.172));
+    olive.push(round(0.321, 0.056, podX, podY, 0.131), round(0.321, 0.056, podX, podY, -0.59));
+    for (const [tube, { x, y, z }] of rocketTubeCenters(rocketPod, side).entries()) {
+      dark.push(round(tube === 0 ? 0.074 : 0.057, rocketPod.tubeDepth, x, y, z));
     }
     olive.push(box(0.168, 0.224, 0.353, side * 1.493, -0.163, -0.287));
     accents.push(box(0.092, 0.047, 0.052, side * 1.493, -0.066, -0.045));
-    for (const offset of [1.423, 1.565]) {
-      dark.push(round(0.123, 0.72, side * offset, -0.304, -0.23));
-      accents.push(round(0.1, 0.066, side * offset, -0.304, 0.14));
+    const { columns, rows, tipZ, tipDepth } = enemyMissileRacks['mi-24'];
+    for (const offset of columns) {
+      for (const y of rows) {
+        dark.push(round(0.123, 0.72, side * offset, y, -0.23));
+        accents.push(round(0.1, tipDepth, side * offset, y, tipZ));
+      }
     }
 
     const strut = round(0.082, 0.47, side * 0.521, -0.454, -0.083, 'y');

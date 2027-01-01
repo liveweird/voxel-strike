@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { createStrategicEquipment } from './strategic-equipment.js';
 
 const EXPECTED_ANCHORS = {
-  '9k33-osa': 1,
-  '9k37-buk': 1,
+  '9k33-osa': 6,
+  '9k37-buk': 4,
   's-300ps': 4,
   'scud-b': 1,
   'bm-21-grad': 1,

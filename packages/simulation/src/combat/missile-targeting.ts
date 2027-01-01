@@ -9,7 +9,8 @@ import {
 import { addScaled, directionBetween, distanceBetween } from './intersections.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MissileTarget } from './types.js';
 import { weaponAimPoint } from './vehicle-hits.js';
-import { hasExplosionLineOfSight, weaponMuzzlePosition } from './weapons.js';
+import { hasExplosionLineOfSight } from './weapons.js';
+import { launchOrigin } from './muzzles.js';
 
 export const MISSILE_LOCK_TICKS = SIMULATION_TICKS_PER_SECOND;
 export const RELAY_HIT_RADIUS = 1.25;
@@ -50,7 +51,7 @@ export function updateMissileTargeting(
   const input = command.input;
   const aim = input.missileAimPoint !== undefined ? input.missileAimPoint : input.aimPoint;
   if (!aim) return;
-  const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
+  const origin = launchOrigin(state, config, true);
   const maxRange = Math.min(MISSILE_MAX_LOCK_RANGE, config.rocket.speedPerTick * config.rocket.lifetimeTicks);
   const candidates: MissileTarget[] = state.threats
     .filter((threat) => threat.armor > 0 && Boolean(threat.aerial) === (mode === 'guided-a2a'))

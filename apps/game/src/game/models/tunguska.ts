@@ -190,7 +190,7 @@ function addTurret(context: BuildContext, assemble: Assembly): readonly Transfor
   assemble('turret-trim', olive, panels, swivel);
   assemble('fittings', steel, fittings, swivel);
   assemble('optics', glass, optics, swivel);
-  return anchors;
+  return [anchors[0]!, anchors[2]!, anchors[1]!, anchors[3]!];
 }
 
 function addSearchRadar(

@@ -12,6 +12,16 @@ import type { Scene } from '@babylonjs/core/scene.js';
 
 import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe, airframeDetails } from './airframe.js';
+import {
+  apacheCannon,
+  apacheMissileLaunchNames,
+  apacheMissileLaunchPoints,
+  apacheMissileRack,
+  apacheRocketLaunchNames,
+  apacheRocketLaunchPoints,
+  apacheRocketPod,
+  rocketTubeCenters,
+} from './helicopter-launches.js';
 import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts.js';
 
@@ -38,6 +48,8 @@ export interface ApacheModel {
   turret: TransformNode;
   cannonMuzzle: TransformNode;
   missileLaunch: TransformNode;
+  readonly rocketLaunches: readonly TransformNode[];
+  readonly missileLaunches: readonly TransformNode[];
   shadowMeshes: readonly AbstractMesh[];
   dispose(): void;
 }
@@ -157,11 +169,23 @@ export function createApacheModel(scene: Scene): ApacheModel {
   metal.push(round(0.108, 0.02, -0.086, -0.085, 1.932), round(0.09, 0.02, 0.083, -0.16, 1.932));
   amber.push(box(0.075, 0.04, 0.02, 0.08, -0.036, 1.91));
 
-  const missileLaunch = new TransformNode('helicopter-missile-launch', scene);
+  const rocketLaunches = apacheRocketLaunchPoints.map(({ x, y, z }, index) => {
+    const launch = new TransformNode(apacheRocketLaunchNames[index]!, scene);
+    launch.parent = attitude;
+    launch.position.set(x, y, z);
+    return launch;
+  });
+  const missileLaunches = apacheMissileLaunchPoints.map(({ x, y, z }, index) => {
+    const launch = new TransformNode(apacheMissileLaunchNames[index]!, scene);
+    launch.parent = attitude;
+    launch.position.set(x, y, z);
+    return launch;
+  });
+  const missileLaunch = rocketLaunches[0]!;
   const podLength = 1.18;
   const podZ = 0.12;
-  const tubeZ = 0.717;
-  const tubeDepth = 0.014;
+  const { y: podY, tubeDepth } = apacheRocketPod;
+  const { columns, rows, tipZ, tipDepth } = apacheMissileRack;
   for (const side of [-1, 1]) {
     const frame = box(0.048, 0.05, 0.49, side * 0.27, 0.63, 0.765);
     frame.rotation.x = 0.62;
@@ -231,36 +255,26 @@ export function createApacheModel(scene: Scene): ApacheModel {
       box(0.18, 0.16, 0.41, side * 0.96, -0.14, 0.02),
     );
 
-    const podX = side * 1.46;
+    const podX = side * apacheRocketPod.x;
     const weaponPod = solid(
       CreateCylinder(`weapon-pod-${side}`, { height: podLength, diameter: 0.33, tessellation: 16 }, scene),
       materials.trim,
     );
-    weaponPod.position.set(podX, -0.42, podZ);
+    weaponPod.position.set(podX, podY, podZ);
     weaponPod.rotation.x = Math.PI / 2;
     if (side === 1) {
       missileLaunch.parent = weaponPod;
-      missileLaunch.position.y = tubeZ + tubeDepth / 2 - podZ;
+      missileLaunch.position.set(0, apacheRocketLaunchPoints[0]!.z - podZ, 0);
     }
-    graphite.push(round(0.339, 0.049, podX, -0.42, 0.57), round(0.339, 0.049, podX, -0.42, -0.348));
-    metal.push(round(0.304, 0.012, podX, -0.42, 0.71));
-    graphite.push(round(0.074, tubeDepth, podX, -0.42, tubeZ));
-    for (let tube = 0; tube < 7; tube++) {
-      const angle = (tube * 2 * Math.PI) / 7;
-      graphite.push(
-        round(
-          0.067,
-          tubeDepth,
-          podX + side * Math.cos(angle) * 0.103,
-          -0.42 + Math.sin(angle) * 0.103,
-          tubeZ,
-        ),
-      );
+    graphite.push(round(0.339, 0.049, podX, podY, 0.57), round(0.339, 0.049, podX, podY, -0.348));
+    metal.push(round(0.304, 0.012, podX, podY, 0.71));
+    for (const [tube, { x, y, z }] of rocketTubeCenters(apacheRocketPod, side).entries()) {
+      graphite.push(round(tube === 0 ? 0.074 : 0.067, tubeDepth, x, y, z));
     }
     // A compact four-round rack inboard of each rocket pod.
     graphite.push(box(0.42, 0.052, 0.62, side * 0.96, -0.397, 0.06));
-    for (const offset of [0.85, 1.07]) {
-      for (const y of [-0.29, -0.51]) {
+    for (const offset of columns) {
+      for (const y of rows) {
         const x = side * offset;
         graphite.push(round(0.167, 1.03, x, y, 0.11));
         const nose = CreateCylinder(
@@ -271,7 +285,7 @@ export function createApacheModel(scene: Scene): ApacheModel {
         nose.rotation.x = Math.PI / 2;
         nose.position.set(x, y, 0.705);
         trim.push(nose);
-        amber.push(round(0.084, 0.047, x, y, 0.782));
+        amber.push(round(0.084, tipDepth, x, y, tipZ));
       }
     }
 
@@ -449,7 +463,8 @@ export function createApacheModel(scene: Scene): ApacheModel {
 
   const turret = new TransformNode('nose-turret', scene);
   turret.parent = attitude;
-  turret.position.set(0, -0.55, 1.13);
+  const { pivotY, pivotZ, barrelLength, barrelZ } = apacheCannon;
+  turret.position.set(0, pivotY, pivotZ);
   const turretPod = solid(
     CreateSphere('nose-turret-pod', { diameter: 0.42, segments: 6 }, scene),
     materials.dark,
@@ -462,13 +477,12 @@ export function createApacheModel(scene: Scene): ApacheModel {
     turret,
   );
   gunCradle.position.z = 0.18;
-  const barrelLength = 0.85;
   const turretBarrel = solid(
     CreateCylinder('nose-turret-barrel', { height: barrelLength, diameter: 0.075, tessellation: 8 }, scene),
     materials.dark,
     turret,
   );
-  turretBarrel.position.z = 0.58;
+  turretBarrel.position.z = barrelZ;
   turretBarrel.rotation.x = Math.PI / 2;
   const cannonMuzzle = new TransformNode('helicopter-cannon-muzzle', scene);
   cannonMuzzle.parent = turretBarrel;
@@ -484,6 +498,8 @@ export function createApacheModel(scene: Scene): ApacheModel {
     turret,
     cannonMuzzle,
     missileLaunch,
+    rocketLaunches,
+    missileLaunches,
     shadowMeshes: parts.opaqueShadowMeshes,
     dispose(): void {
       if (disposed) return;

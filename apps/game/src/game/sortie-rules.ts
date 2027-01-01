@@ -94,6 +94,7 @@ import { helicopterHitBoxes } from './helicopter-hit-boxes.js';
 import { GROUND_HIT_VOLUMES, type GroundHitVolumes } from './model-hit-volumes.js';
 import { hostileWeaponProfiles, recalibratedHostileWeaponProfiles } from './hostile-weapon-tuning.js';
 import type { MissileAmmunition, SortieResourceBudget } from './sortie-resource-budget.js';
+import { APACHE_MUZZLES } from './weapon-muzzles.js';
 
 export { LEGACY_SAVE_FORMAT_VERSION, CURRENT_SAVE_FORMAT_VERSION };
 export const LEGACY_SORTIE_RULES_VERSION = '1.0.0';
@@ -139,7 +140,8 @@ export const COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION = '1.39.0';
 export const COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION = '1.40.0';
 export const COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION = '1.41.0';
 export const ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION = '1.42.0';
-export const LATEST_SORTIE_RULES_VERSION = ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION;
+export const MUZZLE_SORTIE_RULES_VERSION = '1.43.0';
+export const LATEST_SORTIE_RULES_VERSION = MUZZLE_SORTIE_RULES_VERSION;
 export const DEFAULT_DIFFICULTY: Difficulty = 'standard';
 export const DIFFICULTIES = ['relaxed', 'standard', 'veteran'] as const satisfies readonly Difficulty[];
 
@@ -187,7 +189,8 @@ export type SortieRulesVersion =
   | typeof COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION
   | typeof COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION
   | typeof COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION
-  | typeof ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION;
+  | typeof ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION
+  | typeof MUZZLE_SORTIE_RULES_VERSION;
 
 const MISSILE_GENERATORS: ReadonlySet<SortieGeneratorVersion> = new Set([
   LATEST_GENERATOR_VERSION,
@@ -607,6 +610,10 @@ export function currentSortieDescriptor(
   return freezeDescriptor({ ...descriptor, rulesVersion: LATEST_SORTIE_RULES_VERSION });
 }
 
+export function isMuzzleRules(version: string): boolean {
+  return version === MUZZLE_SORTIE_RULES_VERSION;
+}
+
 /** Validate a descriptor completely before callers generate a voxel world. */
 export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieRules {
   assertUint32(descriptor.seed);
@@ -619,8 +626,9 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
   if (!isDifficulty(descriptor.difficulty)) {
     throw new RangeError(`Unsupported sortie difficulty ${String(descriptor.difficulty)}.`);
   }
+  const muzzleRules = isMuzzleRules(descriptor.rulesVersion);
   const mortarHitProfile =
-    descriptor.rulesVersion === ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION
+    descriptor.rulesVersion === ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION || muzzleRules
       ? 'aligned'
       : descriptor.rulesVersion === COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION
         ? 'original'
@@ -663,6 +671,7 @@ export function resolveSortieRules(descriptor: SortieRuntimeDescriptor): SortieR
           : {}),
         missileTargeting: true,
         countermeasures: base.combat.countermeasures ?? { ...COUNTERMEASURE_TUNING, supplyCharges: {} },
+        ...(muzzleRules ? { playerMuzzles: APACHE_MUZZLES } : {}),
       },
       ...(modelHits ? { groundHitVolumes: GROUND_HIT_VOLUMES } : {}),
       ...(compoundGroundHits ? { compoundGroundHits } : {}),
@@ -901,7 +910,8 @@ export function isSortieRulesVersion(value: string): value is SortieRulesVersion
     value === COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION ||
     value === COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION ||
     value === COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION ||
-    value === ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION
+    value === ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION ||
+    value === MUZZLE_SORTIE_RULES_VERSION
   );
 }
 

@@ -44,6 +44,7 @@ import {
   COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
   COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
   ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION,
+  MUZZLE_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -55,6 +56,7 @@ import {
   resolveSortieRules,
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
+import { APACHE_MUZZLES } from './weapon-muzzles.js';
 
 describe('versioned sortie rules', () => {
   it('pins the complete published v0.5 effective tuning without depending on mutable defaults', () => {
@@ -1019,6 +1021,17 @@ describe('versioned sortie rules', () => {
       '1.72.0/1.42.0',
       '1.73.0/1.42.0',
       '1.74.0/1.42.0',
+      '1.20.0/1.43.0',
+      '1.21.0/1.43.0',
+      '1.22.0/1.43.0',
+      '1.23.0/1.43.0',
+      '1.60.0/1.43.0',
+      '1.63.0/1.43.0',
+      '1.64.0/1.43.0',
+      '1.66.0/1.43.0',
+      '1.72.0/1.43.0',
+      '1.73.0/1.43.0',
+      '1.74.0/1.43.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -1063,6 +1076,7 @@ describe('versioned sortie rules', () => {
       COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
       COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
       ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION,
+      MUZZLE_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -1089,100 +1103,106 @@ describe('versioned sortie rules', () => {
     '1.72.0',
     '1.73.0',
     '1.74.0',
-  ] as const)(
-    'adds the missile loadout to new deployments of %s without changing its base tuning',
-    (generatorVersion) => {
-      const historical = resolveSortieRules(latestSortieDescriptor(7, 'veteran', generatorVersion));
-      const current = resolveSortieRules(currentSortieDescriptor(7, 'veteran', generatorVersion));
-      expect(current.descriptor.rulesVersion).toBe(LATEST_SORTIE_RULES_VERSION);
-      const sphereRules = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: MODEL_HIT_SORTIE_RULES_VERSION,
-      });
-      const groundRules = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
-      });
-      const aircraftRules = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
-      });
-      const infantryRules = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
-      });
-      const originalMortarRules = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
-      });
-      expect(sphereRules.compoundGroundHits).toBeUndefined();
-      expect(groundRules).toEqual({
-        ...sphereRules,
-        descriptor: groundRules.descriptor,
-        compoundGroundHits: true,
-      });
-      const { playerTail, ...groundThreat } = groundRules.combat.threat;
-      expect(playerTail).toEqual({ behind: 2.6, height: 0.2, radius: 1.29 });
-      expect(aircraftRules).toEqual({
-        ...groundRules,
-        descriptor: aircraftRules.descriptor,
-        aircraftHitBoxes: helicopterHitBoxes('mi-28'),
-        combat: {
-          ...groundRules.combat,
-          threat: { ...groundThreat, playerHitBoxes: helicopterHitBoxes('apache') },
-        },
-      });
-      expect(infantryRules).toEqual({
-        ...aircraftRules,
-        descriptor: infantryRules.descriptor,
-        compoundInfantryHits: true,
-      });
-      expect(originalMortarRules).toEqual({
-        ...infantryRules,
-        descriptor: originalMortarRules.descriptor,
-        mortarHitProfile: 'original',
-      });
-      expect(current).toEqual({
-        ...originalMortarRules,
-        descriptor: current.descriptor,
-        mortarHitProfile: 'aligned',
-      });
-      const shared = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: MISSILE_SORTIE_RULES_VERSION,
-      });
-      expect(shared.missileAmmunition).toBeUndefined();
-      expect(current.missileAmmunition).toEqual({
-        airToAirMissiles: 6,
-        airToGroundMissiles: 8,
-        rockets: 24,
-        cannonAmmo: 360,
-      });
-      expect(historical.combat.missileTargeting).toBeUndefined();
-      const previous = resolveSortieRules({
-        ...current.descriptor,
-        rulesVersion: AIRCRAFT_HIT_SORTIE_RULES_VERSION,
-      });
-      expect(previous.combat).toEqual(shared.combat);
-      expect(previous.combat.threat.playerCollisionRadius).toBe(1.8);
-      expect(previous.combat.threat.playerTail).toBeUndefined();
-      expect(previous.groundHitVolumes).toBeUndefined();
-      expect(current.groundHitVolumes).toBeDefined();
-      expect(groundRules.combat).toEqual({
-        ...historical.combat,
-        threat: {
-          ...historical.combat.threat,
-          playerCollisionRadius: 1.89,
-          playerTail: { behind: 2.6, height: 0.2, radius: 1.29 },
-        },
-        missileTargeting: true,
-        countermeasures: historical.combat.countermeasures ?? expect.objectContaining({ initialCharges: 3 }),
-      });
-      expect(current.resourceBudget).toEqual(historical.resourceBudget);
-      expect(current.missileAmmunition).toEqual(previous.missileAmmunition);
-      expectRecursivelyFrozen(current);
-    },
-  );
+  ] as const)('adds the current weapon loadout and muzzles to new deployments of %s', (generatorVersion) => {
+    const historical = resolveSortieRules(latestSortieDescriptor(7, 'veteran', generatorVersion));
+    const current = resolveSortieRules(currentSortieDescriptor(7, 'veteran', generatorVersion));
+    expect(current.descriptor.rulesVersion).toBe(LATEST_SORTIE_RULES_VERSION);
+    const sphereRules = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: MODEL_HIT_SORTIE_RULES_VERSION,
+    });
+    const groundRules = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
+    });
+    const aircraftRules = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+    });
+    const infantryRules = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
+    });
+    const originalMortarRules = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
+    });
+    const alignedMortarRules = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION,
+    });
+    expect(sphereRules.compoundGroundHits).toBeUndefined();
+    expect(groundRules).toEqual({
+      ...sphereRules,
+      descriptor: groundRules.descriptor,
+      compoundGroundHits: true,
+    });
+    const { playerTail, ...groundThreat } = groundRules.combat.threat;
+    expect(playerTail).toEqual({ behind: 2.6, height: 0.2, radius: 1.29 });
+    expect(aircraftRules).toEqual({
+      ...groundRules,
+      descriptor: aircraftRules.descriptor,
+      aircraftHitBoxes: helicopterHitBoxes('mi-28'),
+      combat: {
+        ...groundRules.combat,
+        threat: { ...groundThreat, playerHitBoxes: helicopterHitBoxes('apache') },
+      },
+    });
+    expect(infantryRules).toEqual({
+      ...aircraftRules,
+      descriptor: infantryRules.descriptor,
+      compoundInfantryHits: true,
+    });
+    expect(originalMortarRules).toEqual({
+      ...infantryRules,
+      descriptor: originalMortarRules.descriptor,
+      mortarHitProfile: 'original',
+    });
+    expect(alignedMortarRules).toEqual({
+      ...originalMortarRules,
+      descriptor: alignedMortarRules.descriptor,
+      mortarHitProfile: 'aligned',
+    });
+    expect(current).toEqual({
+      ...alignedMortarRules,
+      descriptor: current.descriptor,
+      combat: { ...alignedMortarRules.combat, playerMuzzles: APACHE_MUZZLES },
+    });
+    const shared = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: MISSILE_SORTIE_RULES_VERSION,
+    });
+    expect(shared.missileAmmunition).toBeUndefined();
+    expect(current.missileAmmunition).toEqual({
+      airToAirMissiles: 6,
+      airToGroundMissiles: 8,
+      rockets: 24,
+      cannonAmmo: 360,
+    });
+    expect(historical.combat.missileTargeting).toBeUndefined();
+    const previous = resolveSortieRules({
+      ...current.descriptor,
+      rulesVersion: AIRCRAFT_HIT_SORTIE_RULES_VERSION,
+    });
+    expect(previous.combat).toEqual(shared.combat);
+    expect(previous.combat.threat.playerCollisionRadius).toBe(1.8);
+    expect(previous.combat.threat.playerTail).toBeUndefined();
+    expect(previous.groundHitVolumes).toBeUndefined();
+    expect(current.groundHitVolumes).toBeDefined();
+    expect(groundRules.combat).toEqual({
+      ...historical.combat,
+      threat: {
+        ...historical.combat.threat,
+        playerCollisionRadius: 1.89,
+        playerTail: { behind: 2.6, height: 0.2, radius: 1.29 },
+      },
+      missileTargeting: true,
+      countermeasures: historical.combat.countermeasures ?? expect.objectContaining({ initialCharges: 3 }),
+    });
+    expect(current.resourceBudget).toEqual(historical.resourceBudget);
+    expect(current.missileAmmunition).toEqual(previous.missileAmmunition);
+    expectRecursivelyFrozen(current);
+  });
 
   it.each(['1.6.0', '1.7.0'] as const)(
     'adds collision response only to new rules for %s',

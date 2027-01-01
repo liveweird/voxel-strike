@@ -172,8 +172,11 @@ export function createModelViewer(
     // Keep the crosshairs readable across the roster and throughout zoom.
     if (active?.markers && active.markers[0]?.isEnabled()) {
       const unitsPerPixel = (2 * Math.tan(camera.fov / 2)) / Math.max(1, canvas.clientHeight);
-      for (const marker of active.markers) {
-        marker.scaling.setAll(9 * unitsPerPixel * Vector3.Distance(camera.position, marker.position));
+      for (const [index, marker] of active.markers.entries()) {
+        const pixel = unitsPerPixel * Vector3.Distance(camera.position, marker.position);
+        // A full-size crosshair would cover the adjacent mouths on a rocket pod.
+        const pod = active.markers.length > 6 && index > 0;
+        marker.scaling.setAll(pod ? Math.max(2 * pixel, Math.min(7 * pixel, 0.028)) : 9 * pixel);
       }
     }
     scene.render();

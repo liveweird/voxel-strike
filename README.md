@@ -47,7 +47,7 @@ New Desert and Forest deployments select rules 1.11, with the calibrated resourc
 
 Open **Model Viewer** from the main navigation to inspect the aircraft and ground equipment used in sorties. Drag to orbit and scroll or pinch to zoom. With the viewport focused, use the arrow keys to orbit and **+** or **−** to zoom. Choose a front, side or top view for a closer look. Switch between the original paint and Desert, Forest or Arctic palettes under the same lighting. Each sortie applies its biome’s palette automatically, including when you restart or load a save.
 
-Turn on **Hit volumes** beside the model name to see where direct shots register. Bright lines mark visible edges and faint lines continue behind the model. Turn on **Muzzles** to see [amber crosses at the model’s gun and launch points](docs/assets.md#muzzle-and-launch-markers). Both controls work independently and keep their settings across all 19 models. Try **Front** on the Shilka to see all four barrels or **Top** on the S-300PS to inspect the canister lids.
+Turn on **Hit volumes** beside the model name to see where direct shots register. Bright lines mark visible edges and faint lines continue behind the model. Turn on **Muzzles** to see [amber crosses at the model’s gun and launch points](docs/assets.md#muzzle-and-launch-markers). Both controls work independently and keep their settings across all 19 models. Try **Front** on the Shilka to see all four barrels or **Top** on the S-300PS to inspect the canister lids. In new sorties, the game uses these points to fire. Watch the Apache alternate pods as you launch rockets or switch to guided missiles to use the rails.
 
 ## Gameplay diagnostics
 

@@ -5,6 +5,7 @@ import {
   type GuidedMissileMode,
   type HostileWeaponKind,
   type SortieCommand,
+  type VehicleHitBoxes,
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import type { VoxelHit } from '@voxel-strike/voxels';
@@ -21,6 +22,16 @@ import type {
   HostileWeaponConfig,
   ThreatDefinition,
 } from '../src/combat/types.js';
+import { modelPointToWorld } from '../src/combat/vehicle-hits.js';
+
+const MODEL_POSE: VehicleHitBoxes = {
+  height: 0,
+  yaw: 0,
+  pitch: 0,
+  swivelYaw: 0,
+  pivot: { x: 0, y: 0, z: 0 },
+  boxes: [{ center: { x: 0, y: 0, z: 0 }, halfExtents: { x: 0.5, y: 0.5, z: 0.5 } }],
+};
 
 const WEAPONS: readonly HostileWeaponKind[] = [
   'machine-gun',
@@ -566,13 +577,27 @@ describe('helicopter missile modes', () => {
     expect(targeting(session)?.hostileLockCount).toBe(0);
   });
 
-  it('uses guided and unguided CPU strikes against the active relay, without warning the player of a lock', () => {
+  it.each([false, true])('uses relay strike origins with model markers=%s', (useMarkers) => {
     const relay = { x: 48, y: 0, z: 48 };
+    const weaponMuzzles = {
+      points: [
+        { x: -0.6, y: -0.2, z: 1 },
+        { x: 0.6, y: -0.2, z: 1 },
+      ],
+      rockets: [
+        { x: -0.8, y: 0, z: 0.5 },
+        { x: 0.8, y: 0, z: 0.5 },
+      ],
+    };
     const session = createCombatSession(
       {
         ...BASE_DEFINITION,
         threats: [
-          { ...attackHelicopter, hostileWeapon: 'air-to-air-missile' },
+          {
+            ...attackHelicopter,
+            hostileWeapon: 'air-to-air-missile',
+            ...(useMarkers ? { weaponHitBoxes: MODEL_POSE, weaponMuzzles } : {}),
+          },
           {
             id: 'slow-raider',
             armor: 20,
@@ -595,11 +620,29 @@ describe('helicopter missile modes', () => {
       config,
     );
     const impacts = [];
+    const firedWeapons = [];
     for (let tick = 1; tick <= 112; tick += 1) {
       const frame = session.step(command(tick));
       impacts.push(...frame.events.filter(({ type }) => type === 'impact'));
       if (tick < 91) expect(targeting(session)?.hostileLockCount).toBe(0);
+      for (const shot of frame.events.filter((event) => event.type === 'weapon-fired')) {
+        if (shot.weapon !== 'air-to-ground-missile' && shot.weapon !== 'air-to-ground-rocket') continue;
+        firedWeapons.push(shot.weapon);
+        const helicopter = frame.snapshot.threats.find(({ id }) => id === attackHelicopter.id)!;
+        const marker =
+          shot.weapon === 'air-to-ground-missile' ? weaponMuzzles.points[0]! : weaponMuzzles.rockets[0]!;
+        const origin = useMarkers
+          ? modelPointToWorld(helicopter.position, helicopter.weaponHitBoxes!, marker)
+          : helicopter.position;
+        expect(shot.origin).toEqual(origin);
+        expect(helicopter.nextMuzzleIndex).toBe(useMarkers ? 1 : undefined);
+        expect(frame.snapshot.projectiles.find(({ id }) => id === shot.projectileId)).toMatchObject({
+          kind: shot.weapon,
+          position: origin,
+        });
+      }
     }
+    expect(firedWeapons).toEqual(['air-to-ground-missile', 'air-to-ground-rocket']);
     expect(impacts).toEqual([
       expect.objectContaining({
         weapon: 'air-to-ground-missile',
@@ -707,6 +750,76 @@ describe('typed hostile weapons', () => {
 
     expect(projectileIds).toEqual(['machine-gun-1', 'machine-gun-2', 'machine-gun-3']);
     expect(frames.every(({ snapshot }) => snapshot.projectiles.length <= 1)).toBe(true);
+  });
+
+  it('keeps individual muzzle cycles across typed bursts deferred by the projectile cap', () => {
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        threats: [
+          {
+            ...threat('gunner-b', 'machine-gun', { x: 76, y: 1, z: 48 }),
+            weaponHitBoxes: { ...MODEL_POSE, height: 1 },
+            weaponMuzzles: {
+              points: [
+                { x: -1, y: 1, z: 2 },
+                { x: 0, y: 1, z: 2 },
+                { x: 1, y: 1, z: 2 },
+              ],
+            },
+          },
+          {
+            ...threat('gunner-a', 'machine-gun', { x: 20, y: 1, z: 48 }),
+            weaponHitBoxes: { ...MODEL_POSE, height: 1 },
+            weaponMuzzles: {
+              points: [
+                { x: -1, y: 1, z: 2 },
+                { x: 1, y: 1, z: 2 },
+              ],
+            },
+          },
+        ],
+      },
+      new WeaponEnvironment(),
+      modernConfig(
+        {
+          'machine-gun': {
+            detectionRange: 35,
+            projectileSpeedPerTick: 20,
+            projectileLifetimeTicks: 2,
+            burstCount: 3,
+            burstIntervalTicks: 1,
+          },
+        },
+        2,
+      ),
+    );
+
+    for (let tick = 1; tick <= 6; tick += 1) {
+      const { events, snapshot } = session.step(command(tick));
+      expect(validateContract('CombatSnapshot', snapshot)).toBe(true);
+      const shots = events.filter((event) => event.type === 'weapon-fired');
+      if (tick % 2 !== 0) {
+        expect(shots).toEqual([]);
+        continue;
+      }
+
+      const burstIndex = tick / 2 - 1;
+      const aOrigin = { x: 22, y: 1, z: burstIndex === 1 ? 47 : 49 };
+      const bOrigin = { x: 74, y: 1, z: 47 + burstIndex };
+      expect(shots).toEqual([
+        expect.objectContaining({ shooterId: 'gunner-a', weapon: 'machine-gun', origin: aOrigin }),
+        expect.objectContaining({ shooterId: 'gunner-b', weapon: 'machine-gun', origin: bOrigin }),
+      ]);
+      expect(snapshot.threats.map(({ nextMuzzleIndex }) => nextMuzzleIndex)).toEqual([
+        (burstIndex + 1) % 2,
+        (burstIndex + 1) % 3,
+      ]);
+      expect(snapshot.projectiles).toEqual([
+        expect.objectContaining({ id: shots[0]!.projectileId, position: aOrigin }),
+        expect.objectContaining({ id: shots[1]!.projectileId, position: bOrigin }),
+      ]);
+    }
   });
 
   it('lets an aerial threat carry and launch a typed air-to-air weapon', () => {

@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import apacheAssetUrl from '../../assets/models/apache.glb?url';
 import type { ApacheModel } from './apache.js';
 import { wrapAssetPivot } from './glb-pivot.js';
+import { apacheMissileLaunchNames, apacheRocketLaunchNames } from './helicopter-launches.js';
 import { createModelPaint, type ModelPaint } from './model-paint.js';
 
 const ROOT = 'helicopter-root';
@@ -15,7 +16,6 @@ const MAIN_ROTOR = 'main-rotor';
 const TAIL_ROTOR = 'tail-rotor';
 const TURRET = 'nose-turret';
 const CANNON_MUZZLE = 'helicopter-cannon-muzzle';
-const MISSILE_LAUNCH = 'helicopter-missile-launch';
 
 export interface ApacheAsset {
   instantiate(): ApacheModel;
@@ -41,13 +41,15 @@ export async function loadApacheAsset(
       attitude.parent !== root ||
       [MAIN_ROTOR, TAIL_ROTOR, TURRET].some((name) => namedNode(nodes, name).parent !== attitude) ||
       !namedNode(nodes, CANNON_MUZZLE).isDescendantOf(turret) ||
-      !namedNode(nodes, MISSILE_LAUNCH).isDescendantOf(attitude) ||
+      [...apacheRocketLaunchNames, ...apacheMissileLaunchNames].some(
+        (name) => !namedNode(nodes, name).isDescendantOf(attitude),
+      ) ||
       !container.meshes.some((mesh) => mesh.getTotalVertices() > 0 && mesh.isDescendantOf(root)) ||
       container.animationGroups.length > 0 ||
       container.skeletons.length > 0
     ) {
       throw new Error(
-        'The Apache GLB requires rigid geometry, rotor and turret pivots, and both weapon anchors.',
+        'The Apache GLB requires rigid geometry, rotor and turret pivots, and its weapon launch anchors.',
       );
     }
     return {
@@ -85,7 +87,8 @@ function instantiateApache(container: AssetContainer, scene: Scene): ApacheModel
   const tailRotor = wrapAssetPivot(namedNode(nodes, TAIL_ROTOR), attitude);
   const turret = wrapAssetPivot(namedNode(nodes, TURRET), attitude);
   const cannonMuzzle = namedNode(nodes, CANNON_MUZZLE);
-  const missileLaunch = namedNode(nodes, MISSILE_LAUNCH);
+  const rocketLaunches = apacheRocketLaunchNames.map((name) => namedNode(nodes, name));
+  const missileLaunches = apacheMissileLaunchNames.map((name) => namedNode(nodes, name));
   return {
     root,
     attitude,
@@ -93,7 +96,9 @@ function instantiateApache(container: AssetContainer, scene: Scene): ApacheModel
     tailRotor,
     turret,
     cannonMuzzle,
-    missileLaunch,
+    missileLaunch: rocketLaunches[0]!,
+    rocketLaunches,
+    missileLaunches,
     shadowMeshes,
     dispose: () => root.dispose(false),
   };

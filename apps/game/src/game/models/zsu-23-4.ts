@@ -188,7 +188,7 @@ function addTurret(context: BuildContext, assemble: Assembly): readonly Transfor
   assemble('cradle-and-vents', dark, recesses, swivel);
   assemble('fittings', steel, fittings, swivel);
   assemble('optics', glass, optics, swivel);
-  return anchors;
+  return [anchors[0]!, anchors[2]!, anchors[1]!, anchors[3]!];
 }
 
 // Revolve a solid cross-section so the dish reads as a bowl from both the front and back.

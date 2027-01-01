@@ -2,6 +2,8 @@ import type { ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
 import { AERIAL_THREAT_CONFIG, DEFAULT_COMBAT_CONFIG } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 import { selectAirAimTarget } from './air-targeting';
+import { helicopterHitBoxes } from './helicopter-hit-boxes';
+import { APACHE_MUZZLES } from './weapon-muzzles';
 
 const config = { ...DEFAULT_COMBAT_CONFIG, aerial: AERIAL_THREAT_CONFIG };
 const flight = { position: { x: 0, y: 10, z: 0 }, aimRadians: 0 };
@@ -21,6 +23,32 @@ const ground = threat('ground', { x: 0, y: 1, z: 14 });
 const aerialIds = new Set([centered.id, closer.id, outsideCone.id, far.id, dead.id]);
 
 describe('gamepad aerial aim selection', () => {
+  it('tests cover from the proposed chin gun bearing without moving the current turret', () => {
+    const angle = (17 * Math.PI) / 180;
+    const pose = { ...helicopterHitBoxes('apache'), swivelYaw: angle };
+    const starts: number[] = [];
+    const terrain = {
+      ...openTerrain,
+      traceTerrain: (origin: WorldVector3) => {
+        starts.push(origin.x);
+        return undefined;
+      },
+    };
+    expect(
+      selectAirAimTarget(
+        terrain,
+        flight,
+        [centered],
+        aerialIds,
+        { x: Math.sin(angle), z: Math.cos(angle) },
+        { ...config, playerMuzzles: APACHE_MUZZLES },
+        pose,
+      ),
+    ).toBe(centered);
+    expect(starts).toEqual([0]);
+    expect(pose.swivelYaw).toBe(angle);
+  });
+
   it('prefers heading alignment to proximity and excludes ground, far, off-axis and destroyed actors', () => {
     expect(
       selectAirAimTarget(

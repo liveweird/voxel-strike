@@ -4,13 +4,14 @@ import { aircraftFittings } from './aircraft-fittings.js';
 import { airframe } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
 import { helicopterDetails } from './helicopter-details.js';
+import { blackSharkMuzzle } from './helicopter-launches.js';
 
 /** The Ka-50 has a single armored cockpit, a fixed side gun and two rotors on one shaft. */
 export function addBlackSharkAirframe(
   context: BuildContext,
   lower: TransformNode,
   upper: TransformNode,
-): readonly [number, number, number] {
+): void {
   const { scene, materials, solid, transparent } = context;
   const prefix = `${context.prefix}-ka50`;
   const { box, round, batch, wingStores, olive, dark, accents, metal } = helicopterDetails(context, prefix);
@@ -226,9 +227,8 @@ export function addBlackSharkAirframe(
   }
 
   // This is the one asymmetric fitting. Its muzzle also defines the gameplay anchor.
-  const muzzle = [0.54, -0.25, 0.95] as const;
   const length = 0.556;
-  const [gunX, gunY, gunZ] = muzzle;
+  const { x: gunX, y: gunY, z: gunZ } = blackSharkMuzzle;
   const gun = solid(round(0.066, length, gunX, gunY, gunZ - length / 2), materials.dark);
   gun.name = `${prefix}-side-cannon`;
   olive.push(box(0.196, 0.186, 0.548, 0.443, -0.209, 0.278));
@@ -269,5 +269,4 @@ export function addBlackSharkAirframe(
     batch(`main-rotor-${layer}-links`, hub, materials.dark, pivot);
     batch(`main-rotor-${layer}-tips`, tips, materials.sand, pivot);
   }
-  return muzzle;
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://voxel-strike.dev/schemas/contracts/1.12.0",
+  "$id": "https://voxel-strike.dev/schemas/contracts/1.13.0",
   "title": "VoxelStrikeContracts",
-  "description": "Schema revision 1.12.0 adds banked aircraft hit boxes and an optional player pose to combat snapshots.",
+  "description": "Schema revision 1.13.0 adds the next firing point index to equipped threat snapshots.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -584,6 +584,7 @@
         "position": { "$ref": "#/$defs/WorldVector3" },
         "radius": { "$ref": "#/$defs/PositiveRadius" },
         "weaponHitBoxes": { "$ref": "#/$defs/VehicleHitBoxes" },
+        "nextMuzzleIndex": { "type": "integer", "minimum": 0, "maximum": 63 },
         "armor": { "$ref": "#/$defs/NonnegativeSafeInteger" },
         "aimingAt": { "$ref": "#/$defs/NullableWorldVector3" },
         "windupTicksRemaining": { "$ref": "#/$defs/NonnegativeSafeInteger" }

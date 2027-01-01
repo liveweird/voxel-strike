@@ -10,7 +10,11 @@ Each simulation tick advances flight and debits one fuel tick. Drain one pending
 
 ## Weapons and resources
 
-The cannon traces a segment from the aircraft to the aim point at its configured range. The first solid voxel or actor hit volume wins. Terrain wins equal-distance ties. Cannon impacts on terrain use a small localized blast. A rocket advances a swept segment each tick and explodes at the first hit. A finite lifetime and a cap on active projectiles bound the workload. Held fire respects integer-tick cooldowns. Consume ammo only when a shot or launch occurs.
+New deployments use rules 1.43.0. On each shot the simulation transforms the selected [muzzle or launch marker](../assets.md#muzzle-and-launch-markers) using the vehicle’s position, heading, pitch, bank and turret angle. Cannon traces, projectile motion, flashes and positional enemy sounds share that starting point. The mortar’s arc starts at the tube opening. Rules through 1.42.0 preserve the original trajectories for saved commands and shared links.
+
+Each shooter advances to the next barrel, tube or rail only on firing. A cooldown, incomplete lock or full projectile pool leaves the same point ready. Rockets and guided missiles cycle independently. Both guided modes share the missile rails. A save restores the sequence by replaying the recorded commands.
+
+The cannon traces a segment from the chin gun to the aim point at its configured range. The first solid voxel or actor hit volume wins. Terrain wins equal-distance ties. Cannon impacts on terrain use a small localized blast. A rocket advances a swept segment each tick and explodes at the first hit. A finite lifetime and a cap on active projectiles bound the workload. Held fire respects integer-tick cooldowns. Consume ammo only when a shot or launch occurs.
 
 When a pointer selects a live hostile, the reticle displays `CANNON CLEAR`, `CANNON BLOCKED` or `CANNON OUT OF RANGE`. The read-only cue uses the latest committed aircraft position, current terrain and actor geometry, and the deployed rules' muzzle offset and cannon range. It samples the target again after the camera moves so a turn cannot leave the preview aiming at an old wing or tail position. Weapon input remains independent of the cue.
 
@@ -22,7 +26,7 @@ The cockpit advisory highlights one low resource in priority order. Armor at or 
 
 ## Mortar team hit boxes
 
-New deployments use rules 1.42.0. The [mortar team](miniature-results/roster/mortar-hit-volumes.png) has 16 boxes. Eight cover the two crew members, six follow the sloping bipod legs, one follows the tilted tube and one covers the baseplate. The team turns as a unit and keeps its last heading after firing. The tube center is the default aim point. A shot through overlapping boxes damages the team once.
+Since rules 1.42.0, the [mortar team](miniature-results/roster/mortar-hit-volumes.png) has 16 boxes. Eight cover the two crew members, six follow the sloping bipod legs, one follows the tilted tube and one covers the baseplate. The team turns as a unit and keeps its last heading after firing. The tube center is the default aim point. A shot through overlapping boxes damages the team once.
 
 The [side view](miniature-results/roster/mortar-alignment-side.png) shows the tube running from the plate center to the amber cross. The cross marks the muzzle node loaded from the GLB. The [shared layout](../../apps/game/src/game/models/mortar-layout.ts) determines the tube length, tilt and bipod position for both the exporter and the hit boxes. Rules 1.41.0 retain the previous tilt and bipod boxes for replay compatibility.
 

@@ -9,6 +9,7 @@ import { activeRelayTarget, MISSILE_LOCK_TICKS } from './missile-targeting.js';
 import { evaluateRoadConvoySupport, roadConvoySweepIsSupported } from './road-convoy.js';
 import type { CombatConfig, CombatEnvironment, CombatState, MissileTarget, MutableThreat } from './types.js';
 import { hasExplosionLineOfSight } from './weapons.js';
+import { advanceThreatMuzzle, threatOrigin } from './muzzles.js';
 
 type WithoutEventEnvelope<Event> = Event extends CombatEvent
   ? Omit<Event, 'formatVersion' | 'tick' | 'sequence' | 'eventId'>
@@ -72,8 +73,11 @@ export function updateThreats(
       }
     }
 
+    // Commit the firing pose before sampling an aircraft's rails. Older rules
+    // settled the pose after the attack and retain that tick order on replay.
+    if (threat.aerial && threat.weaponMuzzles) updateAerialHitPose(threat, previousPosition);
     updateThreatAttack(threat, state, tick, aerialMissileLoadout, relay, environment, config, emit);
-    if (threat.aerial) updateAerialHitPose(threat, previousPosition);
+    if (threat.aerial && !threat.weaponMuzzles) updateAerialHitPose(threat, previousPosition);
   }
   resolveAirfieldResponse(state, tick, environment, config, emit);
 }
@@ -146,24 +150,26 @@ function updateThreatAttack(
     return;
   }
 
-  const direction = directionBetween(threat.position, playerPosition);
+  const origin = threatOrigin(threat);
+  const direction = directionBetween(origin, playerPosition);
   if (!direction) return;
   const projectileId = `enemy-round-${state.nextProjectileSequence++}`;
   state.projectiles.push({
     id: projectileId,
     ownerId: threat.id,
     kind: 'enemy-round',
-    position: { ...threat.position },
+    position: origin,
     velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, attack.projectileSpeedPerTick),
     ticksRemaining: attack.projectileLifetimeTicks,
   });
   threat.readyAtTick = tick + attack.cooldownTicks;
+  advanceThreatMuzzle(threat);
   threat.aimingAt = null;
   emit({
     type: 'weapon-fired',
     shooterId: threat.id,
     weapon: 'enemy-round',
-    origin: { ...threat.position },
+    origin,
     direction,
     projectileId,
   });
@@ -219,7 +225,8 @@ function updateAerialMissileAttack(
   const targetId = relay?.id ?? state.flight.playerId;
   const target = relay?.position ?? state.flight.position;
   const unguided = relay !== undefined && aerial.relayMissilesLaunched === 1;
-  const direction = directionBetween(threat.position, target);
+  const origin = threatOrigin(threat, unguided);
+  const direction = directionBetween(origin, target);
   const heading = aerial.flight.yawRadians;
   const hold = aerial.missileTargetId === targetId;
   const horizontal = direction ? Math.hypot(direction.x, direction.z) : 0;
@@ -233,7 +240,7 @@ function updateAerialMissileAttack(
     !direction ||
     !inReticle ||
     distanceBetween(threat.position, target) > tuning.detectionRange ||
-    !hasExplosionLineOfSight(environment, threat.position, target)
+    !hasExplosionLineOfSight(environment, origin, target)
   ) {
     aerial.missileTargetId = undefined;
     threat.aimingAt = null;
@@ -260,7 +267,7 @@ function updateAerialMissileAttack(
       id: projectileId,
       ownerId: threat.id,
       kind: weapon,
-      position: { ...threat.position },
+      position: origin,
       velocity: addScaled({ x: 0, y: 0, z: 0 }, direction, tuning.projectileSpeedPerTick),
       ticksRemaining: tuning.projectileLifetimeTicks,
       damage: unguided ? 8 : 12,
@@ -269,12 +276,13 @@ function updateAerialMissileAttack(
       guidanceTarget: relay,
     });
     aerial.relayMissilesLaunched = (aerial.relayMissilesLaunched ?? 0) + 1;
+    advanceThreatMuzzle(threat, unguided);
     emit(
       {
         type: 'weapon-fired',
         shooterId: threat.id,
         weapon,
-        origin: { ...threat.position },
+        origin,
         direction,
         projectileId,
       },
@@ -308,18 +316,19 @@ function launchTypedHostileProjectile(
           z: state.flight.position.z,
         }
       : { ...state.flight.position };
-  const direction = directionBetween(threat.position, target);
+  const origin = threatOrigin(threat);
+  const direction = directionBetween(origin, target);
   if (!direction) return;
   const projectileId = `${weapon}-${state.nextProjectileSequence++}`;
   const velocity =
     tuning.trajectory === 'ballistic'
-      ? ballisticVelocity(threat.position, target, tuning.projectileSpeedPerTick, tuning.gravityPerTick)
+      ? ballisticVelocity(origin, target, tuning.projectileSpeedPerTick, tuning.gravityPerTick)
       : addScaled({ x: 0, y: 0, z: 0 }, direction, tuning.projectileSpeedPerTick);
   state.projectiles.push({
     id: projectileId,
     ownerId: threat.id,
     kind: weapon,
-    position: { ...threat.position },
+    position: origin,
     velocity,
     ticksRemaining: tuning.projectileLifetimeTicks,
     damage: tuning.projectileDamage,
@@ -329,13 +338,14 @@ function launchTypedHostileProjectile(
     blastRadius: tuning.blastRadius,
   });
   threat.aimingAt = null;
+  advanceThreatMuzzle(threat);
   // The session envelope upgrades only typed hostile launch and impact events.
   emit(
     {
       type: 'weapon-fired',
       shooterId: threat.id,
       weapon,
-      origin: { ...threat.position },
+      origin,
       direction: directionBetween({ x: 0, y: 0, z: 0 }, velocity) ?? direction,
       projectileId,
     },

@@ -11,6 +11,14 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import type { EnemyHelicopterVariant } from '../enemy-aircraft.js';
 import { addBlackSharkAirframe } from './black-shark.js';
 import { addHavocAirframe } from './havoc.js';
+import {
+  chinGunBarrelCenter,
+  enemyCannonPoints,
+  enemyChinGuns,
+  enemyLaunchName,
+  enemyMissileLaunchPoints,
+  enemyRocketLaunchPoints,
+} from './helicopter-launches.js';
 import { addHindAirframe } from './hind.js';
 import { sizeMiniature } from './miniature-scale.js';
 import { createModelPartRegistry } from './model-parts.js';
@@ -27,6 +35,8 @@ export interface EnemyHelicopterModel {
   readonly tailRotor: TransformNode | null;
   /** Child of body; query its absolute position after updating world matrices. */
   readonly weaponAnchor: TransformNode;
+  readonly rocketLaunches: readonly TransformNode[];
+  readonly missileLaunches: readonly TransformNode[];
   /** Opaque casters only. Glass and rotor blur are deliberately excluded. */
   readonly opaqueShadowMeshes: readonly Mesh[];
   readonly rotorBlurMeshes: readonly Mesh[];
@@ -58,7 +68,6 @@ export interface BuildContext {
 interface BuiltVariant {
   mainRotors: readonly TransformNode[];
   tailRotor: TransformNode | null;
-  weaponPosition: readonly [number, number, number];
 }
 
 /** Creates an original stylized miniature inspired by the selected recognizable silhouette. */
@@ -101,7 +110,20 @@ export function createEnemyHelicopterModel(
     variant === 'mi-24' ? buildMi24(context) : variant === 'mi-28' ? buildMi28(context) : buildKa50(context);
   const weaponAnchor = new TransformNode(`${prefix}-weapon-anchor`, scene);
   weaponAnchor.parent = body;
-  weaponAnchor.position.set(...built.weaponPosition);
+  const { x, y, z } = enemyCannonPoints[variant];
+  weaponAnchor.position.set(x, y, z);
+  const rocketLaunches = enemyRocketLaunchPoints[variant].map(({ x, y, z }, index) => {
+    const launch = new TransformNode(`${prefix}-${enemyLaunchName('rocket', index)}`, scene);
+    launch.parent = body;
+    launch.position.set(x, y, z);
+    return launch;
+  });
+  const missileLaunches = enemyMissileLaunchPoints[variant].map(({ x, y, z }, index) => {
+    const launch = new TransformNode(`${prefix}-${enemyLaunchName('missile', index)}`, scene);
+    launch.parent = body;
+    launch.position.set(x, y, z);
+    return launch;
+  });
 
   const animateRotors = createEnemyRotorAnimation(built.mainRotors, built.tailRotor);
   sizeMiniature(root, variant);
@@ -113,6 +135,8 @@ export function createEnemyHelicopterModel(
     mainRotors: built.mainRotors,
     tailRotor: built.tailRotor,
     weaponAnchor,
+    rocketLaunches,
+    missileLaunches,
     opaqueShadowMeshes: parts.opaqueShadowMeshes,
     rotorBlurMeshes,
     animateRotors(deltaSeconds: number): void {
@@ -152,24 +176,24 @@ function buildMi24(context: BuildContext): BuiltVariant {
   const tailRotor = addTailRotor(context, 'mi24-tail-rotor', 0.17, 0.61, -1.83, 0.39, 3);
   addHindAirframe(context, mainRotor, tailRotor);
   // Keep the muzzle at +1.90 while making room for the twin nose wheels aft of the turret.
-  const weaponPosition = addChinGun(context, 'mi24', -0.52, 1.4, 0.4);
-  return { mainRotors: [mainRotor], tailRotor, weaponPosition };
+  addChinGun(context, 'mi-24', 'mi24');
+  return { mainRotors: [mainRotor], tailRotor };
 }
 
 function buildMi28(context: BuildContext): BuiltVariant {
   const mainRotor = addMainRotor(context, 'mi28-main-rotor', 5, 2.05, 1.14, -0.035);
   const tailRotor = addTailRotor(context, 'mi28-tail-rotor', 0.17, 0.64, -1.835, 0.39, 4);
   addHavocAirframe(context, mainRotor, tailRotor);
-  const weaponPosition = addChinGun(context, 'mi28', -0.5, 1.16, 0.58);
-  return { mainRotors: [mainRotor], tailRotor, weaponPosition };
+  addChinGun(context, 'mi-28', 'mi28');
+  return { mainRotors: [mainRotor], tailRotor };
 }
 
 function buildKa50(context: BuildContext): BuiltVariant {
   const hub = context.materials.rotor;
   const lower = addMainRotor(context, 'ka50-main-rotor-lower', 3, 2, 0.965, 0.055, hub);
   const upper = addMainRotor(context, 'ka50-main-rotor-upper', 3, 2, 1.375, 0.055, hub, Math.PI / 3);
-  const weaponPosition = addBlackSharkAirframe(context, lower, upper);
-  return { mainRotors: [lower, upper], tailRotor: null, weaponPosition };
+  addBlackSharkAirframe(context, lower, upper);
+  return { mainRotors: [lower, upper], tailRotor: null };
 }
 
 function addMainRotor(
@@ -262,32 +286,25 @@ function addTailRotor(
   return rotor;
 }
 
-function addChinGun(
-  context: BuildContext,
-  label: string,
-  y: number,
-  z: number,
-  barrelLength = 0.72,
-): readonly [number, number, number] {
+function addChinGun(context: BuildContext, variant: keyof typeof enemyChinGuns, label: string): void {
+  const dimensions = enemyChinGuns[variant];
   const pod = context.solid(
     CreateSphere(`${context.prefix}-${label}-chin-gun`, { diameter: 0.35, segments: 6 }, context.scene),
     context.materials.dark,
   );
-  pod.position.set(0, y, z);
+  pod.position.set(0, dimensions.turretY, dimensions.turretZ);
   pod.convertToFlatShadedMesh();
   const barrel = context.solid(
     CreateCylinder(
       `${context.prefix}-${label}-gun-barrel`,
-      { height: barrelLength, diameter: 0.065, tessellation: 8 },
+      { height: dimensions.barrelLength, diameter: 0.065, tessellation: 8 },
       context.scene,
     ),
     context.materials.dark,
   );
-  const barrelCenterY = y - 0.02;
-  const barrelCenterZ = z + (0.1 + barrelLength / 2);
-  barrel.position.set(0, barrelCenterY, barrelCenterZ);
+  const { x, y, z } = chinGunBarrelCenter(dimensions);
+  barrel.position.set(x, y, z);
   barrel.rotation.x = Math.PI / 2;
-  return [0, barrelCenterY, barrelCenterZ + barrelLength / 2];
 }
 
 function createMaterials(scene: Scene, prefix: string, variant: EnemyHelicopterVariant): ModelMaterials {

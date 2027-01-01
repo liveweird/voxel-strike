@@ -7,9 +7,11 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Turn on **Hit volumes** in Model Viewer to inspect the weapon hit boxes on all 19 miniatures. The overlay stays on as you switch models, paints and camera angles.
-- Turn on **Muzzles** in Model Viewer to inspect all 29 muzzle and launch markers, with or without hit boxes.
+- Turn on **Muzzles** in Model Viewer to inspect all 134 muzzle and launch markers, with or without hit boxes.
 
 ### Changed
+
+- In new sorties, cannon traces and projectiles start at the modeled weapon tip. Shilka and Tunguska alternate barrels, and helicopters and SAM systems cycle through tubes and rails. Resuming a sortie keeps the firing order.
 
 - The Tunguska-M now has two matched banks of four missile tubes, twin guns on each side of the tracking dome, a curved search radar and six road wheels per track.
 - The Igla infantryman now holds a straight, banded launcher with both hands. The helmet, face, webbing, cargo pockets and boots are visible up close in Model Viewer.

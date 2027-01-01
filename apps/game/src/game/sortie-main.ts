@@ -737,7 +737,17 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     );
     const airTarget =
       controls.aimSource === 'gamepad'
-        ? selectAirAimTarget(terrain, flight, current.combat.threats, aerialIds, input.aim, combatConfig)
+        ? selectAirAimTarget(
+            terrain,
+            flight,
+            current.combat.threats,
+            aerialIds,
+            input.aim,
+            combatConfig,
+            current.combat.formatVersion === EXPLOSIVE_COMBAT_FORMAT_VERSION
+              ? current.combat.playerHitBoxes
+              : undefined,
+          )
         : undefined;
     lockedAirThreatId = guided ? undefined : airTarget?.id;
     const scanTarget = generated.mission.objectives.find(
@@ -813,7 +823,9 @@ function advanceSimulation(frameSeconds: number, measure: boolean): SimulationWo
     const presentationEvents =
       visuals?.consumeEvents(
         frame.events,
-        (weapon) => helicopter.weaponOriginAt(weapon, frame.snapshot.combat.flight),
+        combatConfig.playerMuzzles
+          ? undefined
+          : (weapon) => helicopter.weaponOriginAt(weapon, frame.snapshot.combat.flight),
         frame.snapshot.combat.threats,
       ) ?? frame.events;
     combatEffects?.consumeFrame(current, presentationEvents);

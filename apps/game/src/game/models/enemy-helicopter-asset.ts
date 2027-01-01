@@ -10,6 +10,7 @@ import {
   type EnemyHelicopterVariant,
 } from './enemy-helicopters.js';
 import { wrapAssetPivot } from './glb-pivot.js';
+import { enemyLaunchName, enemyMissileLaunchPoints, enemyRocketLaunchPoints } from './helicopter-launches.js';
 import { createModelPaint, type ModelPaint } from './model-paint.js';
 
 const BODY = 'body';
@@ -71,6 +72,8 @@ export async function loadEnemyHelicopterAsset(
     if (
       body.parent !== root ||
       !namedNode(nodes, prefix, WEAPON).isDescendantOf(body) ||
+      !launchNodes(nodes, prefix, variant, 'rocket').every((launch) => launch.isDescendantOf(body)) ||
+      !launchNodes(nodes, prefix, variant, 'missile').every((launch) => launch.isDescendantOf(body)) ||
       !rotorNames(rig).every((name) => {
         const pivot = namedNode(nodes, prefix, name);
         return pivot.parent === body && namedNode(geometry, prefix, `${name}-blur`).isDescendantOf(pivot);
@@ -80,7 +83,7 @@ export async function loadEnemyHelicopterAsset(
       container.skeletons.length > 0
     ) {
       throw new Error(
-        `The ${variant} GLB requires rigid geometry, rotor pivots and blur, and a weapon anchor under its body.`,
+        `The ${variant} GLB requires rigid geometry, rotor pivots and blur, and weapon anchors under its body.`,
       );
     }
     return {
@@ -125,6 +128,8 @@ function instantiateEnemyHelicopter(
   const mainRotors = rig.mainRotors.map((name) => wrapAssetPivot(namedNode(nodes, prefix, name), body));
   const tailRotor = rig.tailRotor ? wrapAssetPivot(namedNode(nodes, prefix, rig.tailRotor), body) : null;
   const weaponAnchor = namedNode(nodes, prefix, WEAPON);
+  const rocketLaunches = launchNodes(nodes, prefix, variant, 'rocket');
+  const missileLaunches = launchNodes(nodes, prefix, variant, 'missile');
   const animateRotors = createEnemyRotorAnimation(mainRotors, tailRotor);
   return {
     variant,
@@ -133,6 +138,8 @@ function instantiateEnemyHelicopter(
     mainRotors,
     tailRotor,
     weaponAnchor,
+    rocketLaunches,
+    missileLaunches,
     opaqueShadowMeshes,
     rotorBlurMeshes,
     animateRotors: (deltaSeconds) => {
@@ -140,6 +147,16 @@ function instantiateEnemyHelicopter(
     },
     dispose: () => root.dispose(false),
   };
+}
+
+function launchNodes(
+  nodes: readonly TransformNode[],
+  prefix: string,
+  variant: EnemyHelicopterVariant,
+  weapon: 'rocket' | 'missile',
+): readonly TransformNode[] {
+  const points = weapon === 'rocket' ? enemyRocketLaunchPoints[variant] : enemyMissileLaunchPoints[variant];
+  return points.map((_, index) => namedNode(nodes, prefix, enemyLaunchName(weapon, index)));
 }
 
 function rotorNames(rig: EnemyHelicopterRig): readonly string[] {

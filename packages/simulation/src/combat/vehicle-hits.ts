@@ -25,9 +25,17 @@ export function weaponAimPoint(threat: {
   const first = geometry?.boxes[0];
   if (!geometry || !first) return { ...position };
 
-  const center = first.swivel
-    ? rotateAroundY(first.center, geometry.pivot, rotation(geometry.swivelYaw))
-    : first.center;
+  return modelPointToWorld(position, geometry, first.center, first.swivel);
+}
+
+/** Project a neutral model point using the same pose and rotation order as weapon collision. */
+export function modelPointToWorld(
+  position: Readonly<WorldVector3>,
+  geometry: Readonly<VehicleHitBoxes>,
+  point: Readonly<WorldVector3>,
+  swivel = false,
+): WorldVector3 {
+  const center = swivel ? rotateAroundY(point, geometry.pivot, rotation(geometry.swivelYaw)) : point;
   const bank = geometry.bank ? rotation(geometry.bank) : undefined;
   const modelCenter = rotateY(
     rotateX(rotateZ(center, bank), rotation(geometry.pitch)),

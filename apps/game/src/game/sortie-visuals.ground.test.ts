@@ -4,14 +4,71 @@ import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { CONTRACT_FORMAT_VERSION, type SortieEvent, type SortieSnapshot } from '@voxel-strike/contracts';
+import { modelPointToWorld } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 import { createCombatEffects } from './combat-effects';
 import { infantryHitBoxes } from './infantry-hit-boxes';
 import { createSortieRuntimeFromDescriptor } from './sortie-replay';
-import { latestSortieDescriptor } from './sortie-rules';
+import { currentSortieDescriptor, latestSortieDescriptor } from './sortie-rules';
 import { createTestSortieVisuals } from './sortie-model-test-helpers';
 
 describe('authored ground equipment in sortie visuals', () => {
+  it('warns from the next Osa tube and renders the committed shot without a second offset', async () => {
+    const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(67, 'relaxed'));
+    const definition = runtime.generated.combat.threats!.find(
+      (t) => runtime.generated.equipment?.[t.id] === '9k33-osa',
+    )!;
+    const { id } = definition;
+    const state = structuredClone(runtime.snapshot);
+    const threat = state.combat.threats.find((t) => t.id === id)!;
+    if (state.combat.formatVersion !== '3.0.0') throw new Error('Missing current combat state');
+    threat.nextMuzzleIndex = 1;
+    threat.aimingAt = state.combat.flight.position;
+    threat.windupTicksRemaining = 1;
+    const pose = threat.weaponHitBoxes!;
+    pose.swivelYaw = 1.2;
+    const origin = modelPointToWorld(threat.position, pose, definition.weaponMuzzles!.points[1]!, true);
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const shadows = new ShadowGenerator(32, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
+    const visuals = await createTestSortieVisuals(scene, shadows, runtime.generated);
+    try {
+      visuals.update(state, 1 / 60, 1);
+      const coil = scene.getMeshByName(`ground-windup-${id}`)!;
+      coil.computeWorldMatrix(true);
+      const point = coil.getAbsolutePosition();
+      for (const axis of ['x', 'y', 'z'] as const) expect(point[axis]).toBeCloseTo(origin[axis], 4);
+      const fired: SortieEvent = {
+        formatVersion: '2.0.0',
+        eventId: 'osa-fired',
+        sequence: 0,
+        tick: 1,
+        type: 'weapon-fired',
+        shooterId: id,
+        weapon: 'sam',
+        origin,
+        direction: { x: 1, y: 0, z: 0 },
+        projectileId: 'osa-round',
+      };
+      threat.nextMuzzleIndex = 2;
+      expect(visuals.consumeEvents([fired], undefined, state.combat.threats)).toEqual([fired]);
+      state.combat.projectiles.push({
+        id: 'osa-round',
+        ownerId: id,
+        kind: 'sam',
+        position: { ...origin, x: origin.x + 1 },
+        velocity: { x: 0.5, y: 0, z: 0 },
+        ticksRemaining: 90,
+      });
+      visuals.update(state, 1 / 60, 1.1);
+      expect(visuals.rocketPositions.get('osa-round')).toMatchObject(origin);
+    } finally {
+      visuals.dispose();
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('presents every typed hostile projectile distinctly and removes stale views on reset', async () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);

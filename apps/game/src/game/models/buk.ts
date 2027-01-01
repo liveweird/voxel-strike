@@ -19,7 +19,7 @@ export function buildBuk(context: BuildContext): readonly TransformNode[] {
   addHull(context, assemble);
   context.swivel.position.set(0, 0.82, -0.1);
   addCabin(context, assemble);
-  return [addRack(context, assemble)];
+  return addRack(context, assemble);
 }
 
 function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
@@ -188,7 +188,10 @@ function addCabin({ scene, swivel, materials }: BuildContext, assemble: Assembly
 }
 
 // Build the rack and its four parallel loads in a single frame, with Z = 0 at the nose tips.
-function addRack({ scene, swivel, prefix, materials }: BuildContext, assemble: Assembly): TransformNode {
+function addRack(
+  { scene, swivel, prefix, materials }: BuildContext,
+  assemble: Assembly,
+): readonly TransformNode[] {
   const { box, round } = airframeDetails(scene);
   const { olive, lamp = materials.sand } = materials;
   const pitch = 0.405;
@@ -196,9 +199,7 @@ function addRack({ scene, swivel, prefix, materials }: BuildContext, assemble: A
   // Retain the previous horizontal launch position as the rack rises.
   const tipZ = 0.12 + 0.915 * Math.cos(0.08);
   const lanes = [-0.45, -0.15, 0.15, 0.45] as const;
-  const anchor = new TransformNode(`${prefix}-launcher-tip`, scene);
-  anchor.parent = swivel;
-  anchor.position.set(lanes[1], tipY, tipZ);
+  const anchors: TransformNode[] = [];
 
   function incline(mesh: Mesh, x: number): Mesh {
     mesh.rotation.x = -pitch;
@@ -255,6 +256,11 @@ function addRack({ scene, swivel, prefix, materials }: BuildContext, assemble: A
     incline(nose, x);
     nose.rotation.x += Math.PI / 2;
     assemble(name + '-nose', lamp, [nose], swivel);
+    const label = index === 1 ? 'launcher-tip' : `${name}-tip`;
+    const anchor = new TransformNode(`${prefix}-${label}`, scene);
+    anchor.parent = swivel;
+    anchor.position.set(x, tipY, tipZ);
+    anchors.push(anchor);
     rack.push(box(0.087, 0.063, 0.954, x, -0.109, -1.308));
     for (const at of [-0.922, -1.596]) {
       rack.push(box(0.142, 0.072, 0.114, x, -0.103, at), round(0.039, 0.033, x, -0.152, at + 0.07));
@@ -274,5 +280,6 @@ function addRack({ scene, swivel, prefix, materials }: BuildContext, assemble: A
     supports.push(box(0.138, 0.154, 0.134, side * 0.361, 0.468, -0.511));
   }
   assemble('four-missile-rack', olive, supports, swivel);
-  return anchor;
+  // Alternate across the rack, keeping the original inner-left primary.
+  return [anchors[1]!, anchors[2]!, anchors[0]!, anchors[3]!];
 }

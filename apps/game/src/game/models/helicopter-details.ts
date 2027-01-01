@@ -4,6 +4,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
 import { airframeDetails } from './airframe.js';
 import type { BuildContext } from './enemy-helicopters.js';
+import { enemyMissileRacks, enemyRocketPods, rocketTubeCenters } from './helicopter-launches.js';
 
 /** Group fixed fittings by finish, keeping the moving parts on their own pivots. */
 export function helicopterDetails(context: BuildContext, prefix: string) {
@@ -23,24 +24,25 @@ export function helicopterDetails(context: BuildContext, prefix: string) {
 
   // Common rocket pods and four-tube racks carried by the Havoc and Black Shark.
   function wingStores(side: number): void {
-    const podX = side * 0.971;
+    const rocketPod = enemyRocketPods['mi-28'];
+    const podX = side * rocketPod.x;
+    const podY = rocketPod.y;
     olive.push(box(0.158, 0.17, 0.313, podX, -0.014, -0.149));
-    const pod = solid(round(0.32, 0.827, podX, -0.233, -0.146), materials.rotor);
+    const pod = solid(round(0.32, 0.827, podX, podY, -0.146), materials.rotor);
     pod.name = `${prefix}-weapon-pod-${side}`;
-    olive.push(round(0.333, 0.047, podX, -0.233, 0.26), round(0.333, 0.043, podX, -0.233, -0.527));
-    dark.push(round(0.067, 0.022, podX, -0.233, 0.291));
-    for (let tube = 0; tube < 8; tube++) {
-      const angle = (Math.PI * tube) / 4;
-      dark.push(round(0.057, 0.022, podX + Math.cos(angle) * 0.103, -0.233 + Math.sin(angle) * 0.103, 0.291));
+    olive.push(round(0.333, 0.047, podX, podY, 0.26), round(0.333, 0.043, podX, podY, -0.527));
+    for (const [tube, { x, y, z }] of rocketTubeCenters(rocketPod, side).entries()) {
+      dark.push(round(tube === 0 ? 0.067 : 0.057, rocketPod.tubeDepth, x, y, z));
     }
     olive.push(box(0.204, 0.141, 0.297, side * 1.371, -0.035, -0.165));
     // Each saddle wraps both rows of tubes and connects them to the pylon.
     for (const z of [-0.268, -0.04]) metal.push(box(0.246, 0.218, 0.044, side * 1.374, -0.202, z));
-    for (const offset of [1.307, 1.44]) {
-      for (const y of [-0.156, -0.278]) {
+    const { columns, rows, tipZ, tipDepth } = enemyMissileRacks['mi-28'];
+    for (const offset of columns) {
+      for (const y of rows) {
         dark.push(round(0.117, 0.82, side * offset, y, -0.115));
         olive.push(round(0.119, 0.055, side * offset, y, 0.241));
-        accents.push(round(0.082, 0.047, side * offset, y, 0.304));
+        accents.push(round(0.082, tipDepth, side * offset, y, tipZ));
       }
     }
   }

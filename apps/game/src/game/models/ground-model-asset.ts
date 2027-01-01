@@ -21,6 +21,7 @@ import s300Url from '../../assets/models/s-300ps.glb?url&no-inline';
 import scudUrl from '../../assets/models/scud-b.glb?url&no-inline';
 import gradUrl from '../../assets/models/bm-21-grad.glb?url&no-inline';
 import { wrapAssetPivot } from './glb-pivot';
+import { GROUND_MUZZLE_LAYOUTS } from './ground-muzzle-layout';
 import { createModelPaint, type ModelPaint } from './model-paint';
 import { loadUazAsset } from './uaz-asset';
 
@@ -45,6 +46,8 @@ export interface GroundModel {
   readonly root: TransformNode;
   readonly swivel: TransformNode;
   readonly weaponAnchor: TransformNode;
+  /** Firing order, starting at weaponAnchor, with every node under the swivel. */
+  readonly weaponAnchors: readonly TransformNode[];
   readonly recolorableParts: readonly Mesh[];
   readonly opaqueShadowMeshes: readonly Mesh[];
   readonly windupPosition?: Vector3;
@@ -67,7 +70,7 @@ export async function loadGroundModelAsset(
     return {
       instantiate(id) {
         const model = asset.instantiate(id);
-        return { ...model, recolorableParts: model.armoredParts };
+        return { ...model, weaponAnchors: [model.weaponAnchor], recolorableParts: model.armoredParts };
       },
       applyPaint: asset.applyPaint,
       dispose: asset.dispose,
@@ -85,14 +88,15 @@ export async function loadGroundModelAsset(
     const root = rigNode(nodes, 'root');
     const aimsAtRoot = variant === 'igla' || variant === 'strela' || variant === 'mortar-team';
     const swivel = aimsAtRoot ? root : rigNode(nodes, 'swivel');
-    const muzzle = rigNode(nodes, 'muzzle');
+    const muzzleCount = GROUND_MUZZLE_LAYOUTS[variant].points.length;
+    const muzzles = muzzleNodes(nodes, muzzleCount);
     const windup =
       variant === 'btr-80'
         ? uniqueNode(nodes, (node) => node.name === 'ground-windup', 'ground-windup')
         : undefined;
     if (
       (!aimsAtRoot && !swivel.isDescendantOf(root)) ||
-      !muzzle.isDescendantOf(swivel) ||
+      !muzzles.every((muzzle) => muzzle.isDescendantOf(swivel)) ||
       (windup && !windup.isDescendantOf(swivel)) ||
       !container.meshes.some(
         (mesh) => mesh.getTotalVertices() > 0 && mesh.isDescendantOf(root) && mesh.name.startsWith('wreck-'),
@@ -104,7 +108,7 @@ export async function loadGroundModelAsset(
     }
 
     return {
-      instantiate: (id) => instantiateGroundModel(container, scene, id, aimsAtRoot),
+      instantiate: (id) => instantiateGroundModel(container, scene, id, aimsAtRoot, muzzleCount),
       applyPaint: createModelPaint(container.meshes),
       dispose: () => container.dispose(),
     };
@@ -119,6 +123,7 @@ function instantiateGroundModel(
   scene: Scene,
   id: string,
   aimsAtRoot: boolean,
+  muzzleCount: number,
 ): GroundModel {
   const { rootNodes } = container.instantiateModelsToScene(
     (name) => name.replace(/-model(?=[-:]|$)/, () => `-${id}`),
@@ -130,12 +135,12 @@ function instantiateGroundModel(
     .filter((node) => node instanceof TransformNode);
   const assetRoot = rigNode(nodes, 'root');
   const assetSwivel = aimsAtRoot ? assetRoot : rigNode(nodes, 'swivel');
-  const weaponAnchor = rigNode(nodes, 'muzzle');
+  const weaponAnchors = muzzleNodes(nodes, muzzleCount);
   const windup = nodes.find(({ name }) => name === 'ground-windup');
   const parts = nodes.filter((node): node is Mesh => node instanceof Mesh && node.getTotalVertices() > 0);
   const recolorableParts = parts.filter(({ name }) => name.startsWith('wreck-'));
 
-  for (const node of [assetRoot, assetSwivel, weaponAnchor]) node.name = node.name.split(':')[0]!;
+  for (const node of [assetRoot, assetSwivel, ...weaponAnchors]) node.name = node.name.split(':')[0]!;
   for (const mesh of recolorableParts) mesh.name = mesh.name.slice('wreck-'.length);
   const root = new TransformNode(assetRoot.name, scene);
   assetRoot.name += '-asset';
@@ -145,14 +150,24 @@ function instantiateGroundModel(
   return {
     root,
     swivel,
-    weaponAnchor,
+    weaponAnchor: weaponAnchors[0]!,
+    weaponAnchors,
     recolorableParts,
     opaqueShadowMeshes: parts.filter((mesh) => !mesh.material?.needAlphaBlendingForMesh(mesh)),
     ...(windupPosition ? { windupPosition } : {}),
   };
 }
 
-function rigNode(nodes: readonly TransformNode[], role: 'root' | 'swivel' | 'muzzle'): TransformNode {
+function muzzleNodes(nodes: readonly TransformNode[], count: number): readonly TransformNode[] {
+  return Array.from({ length: count }, (_, index) =>
+    rigNode(nodes, index === 0 ? 'muzzle' : `muzzle-${index + 1}`),
+  );
+}
+
+function rigNode(
+  nodes: readonly TransformNode[],
+  role: 'root' | 'swivel' | 'muzzle' | `muzzle-${number}`,
+): TransformNode {
   const tag = `ground-${role}`;
   return uniqueNode(nodes, (node) => node.name.endsWith(`:${tag}`), tag);
 }

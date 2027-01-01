@@ -47,13 +47,13 @@ export async function loadViewerAsset(
       const asset = await loadApacheAsset(scene, source);
       return {
         instantiate: () => {
-          const { root, cannonMuzzle, missileLaunch } = asset.instantiate();
+          const { root, cannonMuzzle, rocketLaunches, missileLaunches } = asset.instantiate();
           for (const mesh of root.getChildMeshes()) {
             if (/^helicopter-rotor-(blur|edge|sweep)$/.test(mesh.material?.name ?? '')) {
               mesh.setEnabled(false);
             }
           }
-          return { root, muzzles: [cannonMuzzle, missileLaunch] };
+          return { root, muzzles: [cannonMuzzle, ...rocketLaunches, ...missileLaunches] };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -66,9 +66,10 @@ export async function loadViewerAsset(
       const asset = await loadEnemyHelicopterAsset(scene, id, source);
       return {
         instantiate: () => {
-          const { root, rotorBlurMeshes, weaponAnchor } = asset.instantiate('viewer');
+          const { root, rotorBlurMeshes, weaponAnchor, rocketLaunches, missileLaunches } =
+            asset.instantiate('viewer');
           for (const mesh of rotorBlurMeshes) mesh.setEnabled(false);
-          return { root, muzzles: [weaponAnchor] };
+          return { root, muzzles: [weaponAnchor, ...rocketLaunches, ...missileLaunches] };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -79,16 +80,8 @@ export async function loadViewerAsset(
       const asset = await loadGroundModelAsset(scene, id, source);
       return {
         instantiate: () => {
-          const { root, swivel, weaponAnchor } = asset.instantiate('viewer');
-          // Only the primary node carries the ground-muzzle tag. The other barrels
-          // and vertical canisters retain their original rig names in the GLB.
-          const secondary = swivel.getChildTransformNodes(
-            false,
-            (node) =>
-              node !== weaponAnchor &&
-              (node.name.endsWith('-muzzle') || node.name.includes('-canister-tip-')),
-          );
-          return { root, muzzles: [weaponAnchor, ...secondary] };
+          const { root, weaponAnchors } = asset.instantiate('viewer');
+          return { root, muzzles: weaponAnchors };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,

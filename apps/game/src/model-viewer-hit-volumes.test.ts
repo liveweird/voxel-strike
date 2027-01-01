@@ -16,7 +16,18 @@ it.each(VIEWER_MODELS)(
     try {
       const asset = await loadViewerAsset(scene, id, await glbBytes(id));
       const { root, muzzles } = asset.instantiate();
-      const expected = id === 'apache' ? 2 : ['zsu-23-4', '2k22-tunguska-m', 's-300ps'].includes(id) ? 4 : 1;
+      const counts: Partial<Record<typeof id, number>> = {
+        apache: 25,
+        'mi-24': 23,
+        'mi-28': 27,
+        'ka-50': 27,
+        'zsu-23-4': 4,
+        '2k22-tunguska-m': 4,
+        's-300ps': 4,
+        '9k33-osa': 6,
+        '9k37-buk': 4,
+      };
+      const expected = counts[id] ?? 1;
       expect(new Set(muzzles).size).toBe(expected);
       const overlay = createHitVolumeOverlay(root, hitVolumeCorners(id));
       overlay.setEnabled(false);

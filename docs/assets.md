@@ -45,22 +45,26 @@ With one of each model and rotor blur disabled, the 18 models use 199,664 triang
 
 ## Muzzle and launch markers
 
-The [Model Viewer comparison](gameplay/miniature-results/roster/muzzles.png) shows all 29 markers on the 19 shipped models. Enable **Muzzles** to draw amber crosshairs at the GLB attachment points. Enable **Hit volumes** separately to compare them with the direct-hit boxes. Markers stay visible through the model, so orbit to check depth or to separate points that overlap in projection.
+The [Model Viewer comparison](gameplay/miniature-results/roster/muzzles.png) shows all 134 markers on the 19 shipped models. Enable **Muzzles** to draw amber crosshairs at the GLB attachment points. Enable **Hit volumes** separately to compare them with the direct-hit boxes. Markers stay visible through the model, so orbit to check depth or to separate points that overlap in projection.
 
-The audit compared 28 points on the original 18 models with the ends of the loaded meshes, after scaling and pivot conversion. Four points were recessed. The Apache launch point moved forward 0.0119 game units to the center rocket tube face. The T-72 and T-80 points moved forward 0.0015 each to meet the dark bore faces. The Grad point moved 0.01 along the tilted tube from the recessed disk to the lip. The other 24 points matched their geometry. The mortar team retains its [tube alignment](gameplay/combat.md#mortar-team-hit-boxes).
+The initial audit compared 28 points on the original 18 models with the ends of the loaded meshes, after scaling and pivot conversion. Four points were recessed. The Apache launch point moved forward 0.0119 game units to the center rocket tube face. The T-72 and T-80 points moved forward 0.0015 each to meet the dark bore faces. The Grad point moved 0.01 along the tilted tube from the recessed disk to the lip. The other 24 points matched their geometry. The mortar team retains its [tube alignment](gameplay/combat.md#mortar-team-hit-boxes).
 
 | Model | Markers per model | Where to look |
 | --- | ---: | --- |
-| AH-64D | 2 | Chin gun and center tube of the pod on the right in Front view |
-| Mi-24, Mi-28, Ka-50 | 1 | Chin guns on the Hind and Havoc, side gun on the Black Shark |
+| AH-64D | 25 | Chin gun, 16 rocket tubes and eight guided missile rails |
+| Mi-24 | 23 | Chin gun, 18 rocket tubes and four missile rails |
+| Mi-28, Ka-50 | 27 | Chin or side gun, 18 rocket tubes and eight missile rails |
 | UAZ-469, BTR-80, BMP-2, T-72, T-80 | 1 | Main barrel tip |
 | Shilka, Tunguska-M | 4 | Four individual gun barrels |
 | Igla, Strela, mortar team | 1 | Launcher or tube opening |
-| Osa, Buk | 1 | Center cap of one bank or the nose of the second missile |
+| Osa | 6 | Three cap centers on each side |
+| Buk | 4 | Four missile noses |
 | S-300PS | 4 | Center of each vertical lid |
 | Scud-B, Grad | 1 | Rocket nose or fifth tube in the top row |
 
-The viewer shows the points stored in each rig. Several models share a single effect origin across a bank of weapons. The extra barrels and canister markers on multi-point rigs let artists check each opening while the game continues to use the primary ground anchor. The Scud-B and Grad remain passive targets. These presentation points do not change simulation trajectories, damage or hit geometry.
+Rules 1.43.0 use the [aircraft](../apps/game/src/game/models/helicopter-launches.ts) and [ground](../apps/game/src/game/models/ground-muzzle-layout.ts) layouts in the same order as the loaded rig markers. Aircraft alternate left and right before moving to the next pair. Shilka and Tunguska-M fire the lower pair then the upper pair. Osa cycles through center, outer and inner pairs. Buk starts with the inner missiles. S-300PS alternates across each row. Single-barrel weapons reuse one point.
+
+The viewer shows every modeled marker. The active loadout determines which ones fire. For example, Tunguska-M uses its guns, and Scud-B and Grad remain passive targets. Inspect the [firing rules](gameplay/combat.md#weapons-and-resources) for cooldown and replay behavior.
 
 ## Apache miniature
 
@@ -189,12 +193,12 @@ The game reads the tracked files in `apps/game/src/assets/models/`. The Apache a
 3. Export **glTF Binary (.glb)** with the meshes, materials and empty nodes. Embed any images and leave animations, skins and compression off for these rigid models. Replace the corresponding file in `apps/game/src/assets/models/` and reload the game.
 
 - **UAZ** — keep the ground-level root `scout-uaz-469` and its swivel `scout-swivel-uaz-469`. Put `scout-weapon-anchor-uaz-469`, `scout-windup-anchor-uaz-469` and all gunner meshes under the swivel. Keep the driver under the vehicle root.
-- **Apache** — keep `helicopter-root` above `helicopter-attitude`. The two rotor pivots `main-rotor` and `tail-rotor`, and the turret `nose-turret`, are direct children of the attitude node. Keep `helicopter-cannon-muzzle` below the turret and `helicopter-missile-launch` below the attitude node.
+- **Apache** — keep `helicopter-root` above `helicopter-attitude`. The two rotor pivots `main-rotor` and `tail-rotor`, and the turret `nose-turret`, are direct children of the attitude node. Keep `helicopter-cannon-muzzle` below the turret and all tube and rail markers below the attitude node. The first rocket retains the legacy name `helicopter-missile-launch`. Use `helicopter-rocket-launch-2` through `-16` and `helicopter-missile-rail-1` through `-8` for the rest. On each enemy helicopter keep the numbered `rocket-launch-` and `missile-launch-` markers under the body.
 - **Hind** — keep `enemy-mi24-root` above `enemy-mi24-body`. The rotor pivots `enemy-mi24-mi24-main-rotor` and `enemy-mi24-mi24-tail-rotor` are direct children of the body. Keep `enemy-mi24-mi24-main-rotor-blur` and `enemy-mi24-mi24-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi24-weapon-anchor` below the body.
 - **Havoc** — keep `enemy-mi28-root` above `enemy-mi28-body`. The rotor pivots `enemy-mi28-mi28-main-rotor` and `enemy-mi28-mi28-tail-rotor` are direct children of the body. Keep `enemy-mi28-mi28-main-rotor-blur` and `enemy-mi28-mi28-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi28-weapon-anchor` below the body.
 - **Ka-50** — keep `enemy-ka50-root` above `enemy-ka50-body`. The coaxial pivots `enemy-ka50-ka50-main-rotor-lower` and `enemy-ka50-ka50-main-rotor-upper` are direct children of the body. Keep `enemy-ka50-ka50-main-rotor-lower-blur` and `enemy-ka50-ka50-main-rotor-upper-blur` below their corresponding pivots, and keep the muzzle `enemy-ka50-weapon-anchor` below the body.
 
-- **Other ground equipment** — preserve the node names ending in `:ground-root`, `:ground-swivel` for vehicles with a turret, and `:ground-muzzle`. The muzzle belongs below the swivel, or below the root for infantry. Keep the extra `-muzzle` nodes on Shilka and Tunguska and the `-canister-tip-` nodes on S-300PS for Model Viewer. Keep `ground-windup` under the BTR-80 swivel. The `wreck-` mesh-name prefix identifies parts to recolor on destruction.
+- **Other ground equipment** — preserve the node names ending in `:ground-root`, `:ground-swivel` for vehicles with a turret, and `:ground-muzzle`. The muzzle belongs below the swivel, or below the root for infantry. Preserve the numbered `:ground-muzzle-N` suffixes on all additional barrels and launchers in firing order. Keep `ground-windup` under the BTR-80 swivel. The `wreck-` mesh-name prefix identifies parts to recolor on destruction.
 - **Legacy actors and standalone mission props** — keep the `asset-root` node and its meshes. Preserve `turret-swivel-model-instance` on the legacy turret and `allied-relay-panel` on the relay.
 
 The renderer requests the models required by the selected sortie, including supplies and reinforcements that can appear later. Restarts and later sorties in the same scene reuse loaded templates. A missing or invalid required model blocks deployment and shows the asset name. Load failures during a new deployment leave the active sortie available and can be retried. The named anchors position visible weapon effects. Collision, damage and replay use simulation state.

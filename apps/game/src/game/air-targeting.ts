@@ -1,4 +1,4 @@
-import type { FlightSnapshot, ThreatSnapshot, WorldVector2 } from '@voxel-strike/contracts';
+import type { FlightSnapshot, ThreatSnapshot, VehicleHitBoxes, WorldVector2 } from '@voxel-strike/contracts';
 import type { CombatConfig, CombatEnvironment } from '@voxel-strike/simulation';
 import { previewCannonAim } from './aim-feedback';
 
@@ -17,6 +17,7 @@ export function selectAirAimTarget(
   aerialIds: ReadonlySet<string>,
   aim: Readonly<WorldVector2>,
   config: Readonly<CombatConfig>,
+  playerHitBoxes?: VehicleHitBoxes,
 ): ThreatSnapshot | undefined {
   const aimLength = Math.hypot(aim.x, aim.z);
   if (!config.aerial || !Number.isFinite(aimLength) || aimLength === 0) return undefined;
@@ -35,7 +36,15 @@ export function selectAirAimTarget(
   candidates.sort(
     (a, b) => b.alignment - a.alignment || a.distance - b.distance || a.threat.id.localeCompare(b.threat.id),
   );
-  return candidates.find(
-    ({ threat }) => previewCannonAim(environment, { flight, threats }, threat.id, config) === 'clear',
-  )?.threat;
+  return candidates.find(({ threat }) => {
+    // Accepting the candidate also turns the chin gun toward its horizontal bearing.
+    const heading = Math.atan2(threat.position.x - flight.position.x, threat.position.z - flight.position.z);
+    const pose =
+      playerHitBoxes && config.playerMuzzles
+        ? { ...playerHitBoxes, swivelYaw: heading - playerHitBoxes.yaw }
+        : playerHitBoxes;
+    return (
+      previewCannonAim(environment, { flight, threats, playerHitBoxes: pose }, threat.id, config) === 'clear'
+    );
+  })?.threat;
 }

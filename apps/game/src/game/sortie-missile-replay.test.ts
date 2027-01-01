@@ -1,3 +1,5 @@
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
+import { Scene } from '@babylonjs/core/scene.js';
 import {
   CONTRACT_FORMAT_VERSION,
   assertContract,
@@ -5,10 +7,14 @@ import {
   type WorldVector3,
 } from '@voxel-strike/contracts';
 import { generateSortie } from '@voxel-strike/generation';
-import { findWeaponImpact, weaponAimPoint } from '@voxel-strike/simulation';
+import { findWeaponImpact, modelPointToWorld, weaponAimPoint } from '@voxel-strike/simulation';
 import { describe, expect, it } from 'vitest';
 
+import { enemyHelicopterVariant } from './enemy-aircraft.js';
 import { applyModelHitVolumes } from './model-hit-volumes.js';
+import { loadApacheAsset } from './models/apache-asset.js';
+import { enemyMissileLaunchOffsets, enemyRocketLaunchOffsets } from './models/helicopter-launches.js';
+import { glbBytes } from './sortie-model-test-helpers.js';
 import { createSortieRuntimeFromDescriptor, restoreSortie, type SortieRuntime } from './sortie-replay.js';
 import {
   COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
@@ -60,6 +66,63 @@ function targeting(runtime: SortieRuntime) {
 }
 
 describe('seeded missile replays', () => {
+  it('resumes at the opposite Apache pod and fires from the moving GLB while slewing the gun', async () => {
+    const runtime = createSortieRuntimeFromDescriptor(currentSortieDescriptor(42, 'relaxed'));
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadApacheAsset(scene, await glbBytes('apache'));
+      const model = asset.instantiate();
+      const input = {
+        ...IDLE,
+        flight: {
+          ...IDLE.flight,
+          firePrimary: true,
+          fireSecondary: true,
+          move: { x: 0.4, z: 0.7 },
+          aim: { x: 1, z: 0 },
+        },
+      };
+      let restored: SortieRuntime | undefined;
+      let rockets = 0;
+      let cannon = 0;
+      for (let tick = 0; tick < 120 && rockets < 3; tick++) {
+        const frame = step(runtime, input);
+        if (restored) expect(step(restored, input)).toEqual(frame);
+        const { combat } = frame.snapshot;
+        if (combat.formatVersion !== '3.0.0' || !combat.playerHitBoxes)
+          throw new Error('Missing Apache pose');
+        const { position } = combat.flight;
+        const pose = combat.playerHitBoxes;
+        model.root.position.set(position.x, position.y, position.z);
+        model.root.rotation.y = pose.yaw;
+        model.attitude.rotation.set(pose.pitch, 0, pose.bank!);
+        model.turret.rotation.y = pose.swivelYaw;
+        for (const event of frame.events) {
+          if (event.type !== 'weapon-fired' || event.shooterId !== combat.flight.playerId) continue;
+          const marker = event.weapon === 'cannon' ? model.cannonMuzzle : model.rocketLaunches[rockets++]!;
+          marker.computeWorldMatrix(true);
+          const point = marker.getAbsolutePosition();
+          for (const axis of ['x', 'y', 'z'] as const) expect(event.origin[axis]).toBeCloseTo(point[axis], 4);
+          if (event.weapon === 'cannon') cannon++;
+          else
+            expect(combat.projectiles.find((p) => p.id === event.projectileId)?.position).toEqual(
+              event.origin,
+            );
+        }
+        if (!restored && rockets === 1) restored = restoreSortie(runtime.getSave(SAVE_TIME));
+      }
+      expect(rockets).toBe(3);
+      expect(cannon).toBeGreaterThan(1);
+      model.dispose();
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it.each([
     { seed: 42, aircraft: 'Hind', radius: 2.43 },
     { seed: 43, aircraft: 'Havoc', radius: 2.42 },
@@ -405,6 +468,7 @@ describe('seeded missile replays', () => {
     ['1.40.0', 'airToGroundMissiles'],
     ['1.41.0', 'airToGroundMissiles'],
     ['1.42.0', 'airToGroundMissiles'],
+    ['1.43.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {
@@ -498,8 +562,22 @@ describe('seeded missile replays', () => {
       for (const event of frame.events) {
         if (event.type !== 'weapon-fired' && event.type !== 'impact') continue;
         if (event.weapon !== 'air-to-ground-missile' && event.weapon !== 'air-to-ground-rocket') continue;
-        if (event.type === 'weapon-fired') launches.add(event.weapon);
-        else if (event.targetId === relay.targetId) impacts.add(event.weapon);
+        if (event.type === 'weapon-fired') {
+          launches.add(event.weapon);
+          const { combat } = frame.snapshot;
+          const shooter = combat.threats.find((t) => t.id === event.shooterId)!;
+          const offsets =
+            event.weapon === 'air-to-ground-rocket' ? enemyRocketLaunchOffsets : enemyMissileLaunchOffsets;
+          expect(event.origin).toEqual(
+            modelPointToWorld(
+              shooter.position,
+              shooter.weaponHitBoxes!,
+              offsets[enemyHelicopterVariant(41)][0]!,
+            ),
+          );
+          expect(combat.projectiles.find((p) => p.id === event.projectileId)?.position).toEqual(event.origin);
+          expect(shooter.nextMuzzleIndex).toBe(1);
+        } else if (event.targetId === relay.targetId) impacts.add(event.weapon);
       }
     }
     expect([...launches]).toEqual(['air-to-ground-missile', 'air-to-ground-rocket']);

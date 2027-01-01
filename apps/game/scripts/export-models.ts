@@ -126,7 +126,8 @@ await exportSortieModels(exportModel);
 type GroundExportRig = Pick<
   GroundEquipmentModel,
   'root' | 'swivel' | 'primaryWeaponAnchor' | 'recolorableParts'
->;
+> &
+  Partial<Pick<GroundEquipmentModel, 'weaponAnchors'>>;
 
 async function exportGroundModel(
   name: string,
@@ -136,10 +137,16 @@ async function exportGroundModel(
     name,
     (scene) => {
       scene.useRightHandedSystem = true;
-      const { root, swivel, primaryWeaponAnchor, recolorableParts } = create(scene, groundPaint(scene));
+      const { root, swivel, primaryWeaponAnchor, weaponAnchors, recolorableParts } = create(
+        scene,
+        groundPaint(scene),
+      );
       root.name += ':ground-root';
       if (swivel !== root) swivel.name += ':ground-swivel';
       primaryWeaponAnchor.name += ':ground-muzzle';
+      for (const [index, node] of (weaponAnchors ?? []).entries()) {
+        if (index > 0) node.name += `:ground-muzzle-${index + 1}`;
+      }
       for (const part of recolorableParts) part.name = `wreck-${part.name}`;
     },
     { removeNoopRootNodes: false },

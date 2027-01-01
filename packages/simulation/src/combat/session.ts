@@ -17,6 +17,7 @@ import { createFlightSnapshot, getFlightClearance, stepFlightWithImpact } from '
 import { normalizeAngle } from '../math.js';
 import { initializeAerialHitPose, updatePlayerHitPose } from './aircraft-pose.js';
 import { DEFAULT_COMBAT_CONFIG } from './config.js';
+import { cannonOrigin, launchOrigin, validateMuzzles } from './muzzles.js';
 import {
   createAirfieldResponse,
   observeAirfieldTerrainRemoval,
@@ -82,7 +83,6 @@ import {
   findWeaponImpact,
   hasExplosionLineOfSight,
   resolveAimDirection,
-  weaponMuzzlePosition,
 } from './weapons.js';
 
 const RESOURCE_KEYS = ['armor', 'fuelTicks', 'cannonAmmo', 'rockets'] as const;
@@ -169,6 +169,9 @@ export function createCombatSession(
     threats: [...(definition.threats ?? [])]
       .map((threat) => ({
         ...threat,
+        ...(threat.weaponMuzzles
+          ? { weaponMuzzles: structuredClone(threat.weaponMuzzles), nextMuzzleIndex: 0 }
+          : {}),
         ...(threat.weaponHitBoxes ? { weaponHitBoxes: structuredClone(threat.weaponHitBoxes) } : {}),
         position: { ...threat.position },
         aimingAt: null,
@@ -414,7 +417,7 @@ function processCannon(
     command.tick < state.cannonReadyAtTick
   )
     return;
-  const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
+  const origin = cannonOrigin(state.flight.position, state.playerHitBoxes, config);
   const direction = resolveAimDirection(
     environment,
     origin,
@@ -484,10 +487,10 @@ function processRocketLaunch(
   ) {
     return;
   }
-  const origin = weaponMuzzlePosition(state.flight.position, config.muzzleOffsetY);
   const guided = targeting !== undefined && targeting.mode !== 'rocket';
   const target = guided ? targeting.target : null;
   if (guided && (!target || targeting.acquiredTicks < MISSILE_LOCK_TICKS)) return;
+  const origin = launchOrigin(state, config, guided);
   const direction = target
     ? directionBetween(origin, target.position)
     : resolveAimDirection(
@@ -521,6 +524,11 @@ function processRocketLaunch(
       : {}),
   });
   state.resources[ammoResource] = ammo - 1;
+  if (config.playerMuzzles) {
+    if (guided)
+      state.nextMissileIndex = ((state.nextMissileIndex ?? 0) + 1) % config.playerMuzzles.missiles.length;
+    else state.nextRocketIndex = ((state.nextRocketIndex ?? 0) + 1) % config.playerMuzzles.rockets.length;
+  }
   state.rocketReadyAtTick = command.tick + config.rocket.cooldownTicks;
   emit(
     {
@@ -1043,6 +1051,7 @@ function snapshotOf(
         position: threat.position,
         radius: threat.weaponHitRadius ?? threat.radius,
         ...(threat.weaponHitBoxes ? { weaponHitBoxes: threat.weaponHitBoxes } : {}),
+        ...(threat.nextMuzzleIndex === undefined ? {} : { nextMuzzleIndex: threat.nextMuzzleIndex }),
         armor: threat.armor,
         aimingAt: threat.aimingAt,
         windupTicksRemaining: threat.windupTicksRemaining,
@@ -1212,6 +1221,11 @@ function validateDefinition(definition: CombatDefinition, config: Readonly<Comba
       throw new RangeError(
         `Threat ${actor.id} must have a finite positive weapon hit radius within combat bounds.`,
       );
+    }
+    if ('weaponMuzzles' in actor && actor.weaponMuzzles !== undefined) {
+      if (!actor.weaponHitBoxes) throw new RangeError('Threat muzzles require a model pose.');
+      validateMuzzles(actor.weaponMuzzles.points);
+      if (actor.weaponMuzzles.rockets) validateMuzzles(actor.weaponMuzzles.rockets);
     }
     if ('weaponHitBoxes' in actor && actor.weaponHitBoxes !== undefined) {
       const { id, position, radius, armor, weaponHitBoxes } = actor;
@@ -1412,6 +1426,12 @@ function validateConfig(config: Readonly<CombatConfig>): void {
     throw new RangeError('Invalid player tail sphere.');
   }
   const playerHitBoxes = config.threat.playerHitBoxes;
+  if (config.playerMuzzles) {
+    if (!playerHitBoxes) throw new RangeError('Player muzzles require a model pose.');
+    validateMuzzles([config.playerMuzzles.cannon]);
+    validateMuzzles(config.playerMuzzles.rockets);
+    validateMuzzles(config.playerMuzzles.missiles);
+  }
   if (
     playerHitBoxes !== undefined &&
     (!validateContract('VehicleHitBoxes', playerHitBoxes) ||
@@ -2180,6 +2200,7 @@ function cloneCombatConfig(config: Readonly<CombatConfig>): CombatConfig {
     },
     defaultAimDistance: config.defaultAimDistance,
     muzzleOffsetY: config.muzzleOffsetY,
+    ...(config.playerMuzzles ? { playerMuzzles: structuredClone(config.playerMuzzles) } : {}),
     supplyMaximumSpeed: config.supplyMaximumSpeed,
     supplyMaximumClearance: config.supplyMaximumClearance,
     ...(config.missileTargeting ? { missileTargeting: true } : {}),

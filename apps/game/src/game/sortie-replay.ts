@@ -43,18 +43,21 @@ import {
   DEFAULT_DIFFICULTY,
   LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
+  isMuzzleRules,
   latestSortieDescriptor,
   legacySortieDescriptor,
   resolveSortieRules,
   type SortieRulesVersion,
   type SortieRuntimeDescriptor,
 } from './sortie-rules.js';
+import { enemyHelicopterVariant } from './enemy-aircraft.js';
 import { applyMissileAmmunition, applySortieResourceBudget } from './sortie-resource-budget.js';
 import { applyModelHitVolumes } from './model-hit-volumes.js';
 import { battlefieldSizeForGenerator } from './sortie-selection.js';
 import { prepareLargeTerrain } from './large-terrain.js';
 import { TerrainPrefetch } from './terrain-prefetch.js';
 import { SortieTerrain } from './sortie-terrain.js';
+import { withWeaponMuzzles } from './weapon-muzzles.js';
 
 /** Compatibility alias for published legacy consumers. */
 export const SORTIE_RULES_VERSION = LEGACY_SORTIE_RULES_VERSION;
@@ -248,7 +251,7 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
     const budgetedCombat = rules.missileAmmunition
       ? applyMissileAmmunition(baseCombat, rules.missileAmmunition)
       : baseCombat;
-    const combatDefinition = rules.combat.missileTargeting
+    const targetingCombat = rules.combat.missileTargeting
       ? {
           ...budgetedCombat,
           missileGroundTargets: generated.mission.objectives.flatMap((objective) =>
@@ -258,6 +261,9 @@ class AuthoritativeSortieRuntime implements SortieRuntime {
           ),
         }
       : budgetedCombat;
+    const combatDefinition = isMuzzleRules(rules.descriptor.rulesVersion)
+      ? withWeaponMuzzles(targetingCombat, generated.equipment, enemyHelicopterVariant(rules.descriptor.seed))
+      : targetingCombat;
     const effectiveGenerated =
       combatDefinition === generated.combat ? generated : { ...generated, combat: combatDefinition };
     const destructibleStructureIds = [

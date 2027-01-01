@@ -142,8 +142,10 @@ export function createGroundThreatView(
           const heading = Math.atan2(target.x - root.position.x, target.z - root.position.z);
           swivel.rotation.y = swivel === root ? heading : heading - root.rotation.y;
         }
-        weaponAnchor.computeWorldMatrix(true);
-        setSegment(beam, weaponAnchor.getAbsolutePosition(), target);
+        const next = model.weaponAnchors[snapshot.nextMuzzleIndex ?? 0] ?? weaponAnchor;
+        coil.parent = next;
+        next.computeWorldMatrix(true);
+        setSegment(beam, next.getAbsolutePosition(), target);
       }
       beam.setEnabled(windingUp);
       coil.setEnabled(windingUp || damageFlash > 0);

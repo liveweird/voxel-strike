@@ -15,7 +15,8 @@ export {
   roadConvoyPointAtDistance,
   roadConvoySweepIsSupported,
 } from './road-convoy.js';
-export { intersectVehicle, weaponAimPoint } from './vehicle-hits.js';
+export { intersectVehicle, modelPointToWorld, weaponAimPoint } from './vehicle-hits.js';
+export { cannonOrigin } from './muzzles.js';
 export { findWeaponImpact, resolveAimDirection, weaponMuzzlePosition, type WeaponImpact } from './weapons.js';
 export type {
   AmmoDropConfig,

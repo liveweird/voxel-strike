@@ -124,6 +124,8 @@ export interface ThreatDefinition {
   readonly weaponHitRadius?: number;
   /** Local hull and attachments. When present these replace the sphere for direct hits. */
   readonly weaponHitBoxes?: VehicleHitBoxes;
+  /** Model-space launch points in firing order. Aircraft can also carry separate rocket pods. */
+  readonly weaponMuzzles?: ThreatMuzzles;
   /** Rotate the whole ground model to aim when it has no separate weapon pivot. */
   readonly aimsAtRoot?: boolean;
   readonly armor: number;
@@ -324,7 +326,19 @@ export interface AerialThreatConfig {
   readonly returnArrivalDistance: number;
 }
 
+export interface ThreatMuzzles {
+  readonly points: readonly Readonly<WorldVector3>[];
+  readonly rockets?: readonly Readonly<WorldVector3>[];
+}
+
+export interface PlayerMuzzles {
+  readonly cannon: Readonly<WorldVector3>;
+  readonly rockets: readonly Readonly<WorldVector3>[];
+  readonly missiles: readonly Readonly<WorldVector3>[];
+}
+
 export interface CombatConfig {
+  readonly playerMuzzles?: PlayerMuzzles;
   readonly flight: Readonly<FlightConfig>;
   readonly cannon: Readonly<CannonConfig>;
   readonly rocket: Readonly<RocketConfig>;
@@ -397,6 +411,9 @@ export interface MutableThreat {
   radius: number;
   weaponHitRadius?: number;
   weaponHitBoxes?: VehicleHitBoxes;
+  weaponMuzzles?: ThreatMuzzles;
+  nextMuzzleIndex?: number;
+  nextRocketIndex?: number;
   aimsAtRoot?: boolean;
   armor: number;
   protectionClass?: ThreatProtectionClass;
@@ -499,6 +516,8 @@ export type MutableExplosive = ExplosiveSnapshot;
 export interface CombatState {
   flight: FlightSnapshot;
   playerHitBoxes?: VehicleHitBoxes;
+  nextRocketIndex?: number;
+  nextMissileIndex?: number;
   resources: PlayerResources;
   threats: MutableThreat[];
   roadRoutes: PreparedRoadConvoyRoute[];

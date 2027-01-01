@@ -1,10 +1,10 @@
-import type { FlightSnapshot, ThreatSnapshot, WorldVector3 } from '@voxel-strike/contracts';
+import type { FlightSnapshot, ThreatSnapshot, VehicleHitBoxes, WorldVector3 } from '@voxel-strike/contracts';
 import {
   addScaled,
   findWeaponImpact,
   resolveAimDirection,
   weaponAimPoint,
-  weaponMuzzlePosition,
+  cannonOrigin,
   type CombatConfig,
   type CombatEnvironment,
 } from '@voxel-strike/simulation';
@@ -13,6 +13,7 @@ export type CannonAimFeedback = 'clear' | 'cover' | 'out-of-range';
 
 type CannonPreviewSnapshot = Readonly<{
   flight: Pick<FlightSnapshot, 'position' | 'aimRadians'>;
+  playerHitBoxes?: VehicleHitBoxes;
   threats: readonly Pick<ThreatSnapshot, 'id' | 'position' | 'radius' | 'armor' | 'weaponHitBoxes'>[];
 }>;
 
@@ -20,6 +21,7 @@ type CannonPreviewConfig = Readonly<{
   cannon: Pick<CombatConfig['cannon'], 'range'>;
   defaultAimDistance: CombatConfig['defaultAimDistance'];
   muzzleOffsetY: CombatConfig['muzzleOffsetY'];
+  playerMuzzles?: CombatConfig['playerMuzzles'];
 }>;
 
 /** Current cannon line geometry. Movement and later terrain edits can change the next shot. */
@@ -33,7 +35,7 @@ export function previewCannonAim(
   const selected = snapshot.threats.find(({ id, armor }) => id === selectedThreatId && armor > 0);
   if (!selected) return undefined;
 
-  const origin = weaponMuzzlePosition(snapshot.flight.position, config.muzzleOffsetY);
+  const origin = cannonOrigin(snapshot.flight.position, snapshot.playerHitBoxes, config);
   const direction = resolveAimDirection(
     environment,
     origin,

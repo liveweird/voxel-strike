@@ -44,7 +44,7 @@ export interface AerialThreatView {
 export function createAerialThreatView(
   scene: Scene,
   materials: AerialMaterials,
-  threat: Pick<ThreatDefinition, 'id' | 'position' | 'aerial'>,
+  threat: Pick<ThreatDefinition, 'id' | 'position' | 'aerial' | 'hostileWeapon'>,
   seed: number,
   surfaceHeight: (x: number, z: number) => number | undefined,
   asset: Pick<EnemyHelicopterAsset, 'variant' | 'instantiate'>,
@@ -184,8 +184,13 @@ export function createAerialThreatView(
       damageFlash = Math.max(0, damageFlash - delta);
       const windingUp = snapshot.aimingAt !== null && snapshot.windupTicksRemaining > 0;
       if (snapshot.aimingAt && windingUp) {
-        weaponAnchor.computeWorldMatrix(true);
-        setSegment(beam, weaponAnchor.getAbsolutePosition(), snapshot.aimingAt);
+        const next =
+          snapshot.nextMuzzleIndex === undefined || threat.hostileWeapon !== 'air-to-air-missile'
+            ? weaponAnchor
+            : (model.missileLaunches[snapshot.nextMuzzleIndex] ?? weaponAnchor);
+        coil.parent = next;
+        next.computeWorldMatrix(true);
+        setSegment(beam, next.getAbsolutePosition(), snapshot.aimingAt);
       }
       beam.setEnabled(windingUp);
       coil.setEnabled(windingUp || damageFlash > 0);

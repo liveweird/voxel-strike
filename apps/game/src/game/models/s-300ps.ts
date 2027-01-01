@@ -223,5 +223,5 @@ function addCanisters(
       anchors.push(tip);
     }
   assemble('band-trim', steel, seams, swivel);
-  return anchors;
+  return [anchors[0]!, anchors[2]!, anchors[1]!, anchors[3]!];
 }

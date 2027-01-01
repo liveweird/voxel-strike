@@ -1,12 +1,11 @@
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 
+import { helicopterMiniatureScale } from './helicopter-launches.js';
+
 // Author in each model's original coordinates. Apply once, before exporting the GLB.
 const scale = {
-  apache: 0.85,
-  'mi-24': 1.15,
-  'mi-28': 1.075,
-  'ka-50': 1.05,
+  ...helicopterMiniatureScale,
   'uaz-469': 0.85,
   igla: 0.82,
   strela: 0.82,

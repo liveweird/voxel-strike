@@ -151,6 +151,9 @@ export function createSortieVisuals(
   const projectiles = new Map<string, ProjectileView>();
   const rocketPositions = new Map<string, Readonly<WorldVector3>>();
   const pendingProjectileOrigins = new Map<string, Readonly<WorldVector3>>();
+  const posedShooters = new Set(
+    (generated.combat.threats ?? []).filter((threat) => threat.weaponMuzzles).map(({ id }) => id),
+  );
   const completedObjectives = new Set<string>();
   const destroyedActors = new Set<string>();
   const collectedSupplies = new Set<string>();
@@ -530,8 +533,16 @@ export function createSortieVisuals(
             break;
         }
         if (event.type !== 'weapon-fired') return event;
-        if (event.shooterId === generated.combat.playerId && playerWeaponOrigin) {
-          const origin = playerWeaponOrigin(event.weapon === 'cannon' ? 'cannon' : 'missile');
+        // Current rules already emitted the exact launch point. Applying a second
+        // model offset would move the flash and first projectile frame past the tip.
+        if (posedShooters.has(event.shooterId)) {
+          if (event.projectileId)
+            setBoundedOrigin(pendingProjectileOrigins, event.projectileId, event.origin);
+          return event;
+        }
+        if (event.shooterId === generated.combat.playerId) {
+          const origin =
+            playerWeaponOrigin?.(event.weapon === 'cannon' ? 'cannon' : 'missile') ?? event.origin;
           if (event.projectileId) setBoundedOrigin(pendingProjectileOrigins, event.projectileId, origin);
           return { ...event, origin };
         }

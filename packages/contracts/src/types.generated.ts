@@ -110,7 +110,7 @@ export type UtcTimestamp = string;
 export type Difficulty = 'relaxed' | 'standard' | 'veteran';
 
 /**
- * Schema revision 1.12.0 adds banked aircraft hit boxes and an optional player pose to combat snapshots.
+ * Schema revision 1.13.0 adds the next firing point index to equipped threat snapshots.
  */
 export interface VoxelStrikeContracts {
   materialDefinition: MaterialDefinition;
@@ -552,6 +552,7 @@ export interface ThreatSnapshot {
   position: WorldVector3;
   radius: PositiveRadius;
   weaponHitBoxes?: VehicleHitBoxes;
+  nextMuzzleIndex?: number;
   armor: NonnegativeSafeInteger;
   aimingAt: NullableWorldVector3;
   windupTicksRemaining: NonnegativeSafeInteger;

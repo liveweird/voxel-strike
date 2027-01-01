@@ -5,6 +5,7 @@ import {
   validateContract,
   type CombatEvent,
   type FlightInput,
+  type MissileMode,
   type SortieCommand,
   type VehicleHitBoxes,
   type WorldVector3,
@@ -20,6 +21,7 @@ import type {
   CombatDefinition,
   CombatEnvironment,
   DestructionCommit,
+  PlayerMuzzles,
 } from '../src/combat/types.js';
 import { findPlayerOrTerrainImpact, findWeaponImpact } from '../src/combat/weapons.js';
 
@@ -188,6 +190,117 @@ describe('combat geometry', () => {
 });
 
 describe('combat session', () => {
+  const playerMuzzles: PlayerMuzzles = {
+    cannon: { x: 0, y: -0.5, z: 3 },
+    rockets: [
+      { x: -1, y: 0, z: 1 },
+      { x: 1, y: 0, z: 1 },
+    ],
+    missiles: [
+      { x: -2, y: 0, z: 2 },
+      { x: 2, y: 0, z: 2 },
+    ],
+  };
+
+  it('rejects a hole in a player launch marker array before combat starts', () => {
+    const tuning = config({
+      playerMuzzles: { ...playerMuzzles, rockets: new Array<WorldVector3>(1) },
+      threat: { ...DEFAULT_COMBAT_CONFIG.threat, playerHitBoxes: PLAYER_BOXES },
+    });
+    expect(() => createCombatSession(BASE_DEFINITION, new FakeEnvironment(), tuning)).toThrow(
+      'Weapon muzzles require 1 to 64 finite points within the model bounds.',
+    );
+  });
+
+  it('fires the cannon from its swiveling mount and retains the center-offset origin without markers', () => {
+    const tuning = config({
+      flight: { ...DEFAULT_FLIGHT_CONFIG, normalClearance: 10 },
+      cannon: { ...DEFAULT_COMBAT_CONFIG.cannon, cooldownTicks: 1 },
+      threat: { ...DEFAULT_COMBAT_CONFIG.threat, playerHitBoxes: PLAYER_BOXES },
+    });
+    const mounted = createCombatSession(BASE_DEFINITION, new FakeEnvironment(), { ...tuning, playerMuzzles });
+    const legacy = createCombatSession(BASE_DEFINITION, new FakeEnvironment(), tuning);
+    const forward = command(1, { firePrimary: true, aim: { x: 0, z: 1 } }, { x: 10, y: 9.5, z: 40 });
+    const sideways = command(2, { firePrimary: true, aim: { x: 1, z: 0 } }, { x: 40, y: 9.5, z: 11 });
+
+    expect(mounted.step(forward).events[0]).toMatchObject({
+      type: 'weapon-fired',
+      weapon: 'cannon',
+      origin: { x: 10, y: 9.5, z: 13 },
+      direction: { x: 0, y: 0, z: 1 },
+    });
+    const turned = mounted.step(sideways);
+    const { yawRadians } = turned.snapshot.flight;
+    expect(turned.events[0]).toMatchObject({
+      type: 'weapon-fired',
+      weapon: 'cannon',
+      origin: { x: 12 + Math.sin(yawRadians), y: 9.5, z: 10 + Math.cos(yawRadians) },
+      direction: { x: expect.closeTo(1, 4), y: 0, z: expect.closeTo(0, 3) },
+    });
+    for (const input of [forward, sideways]) {
+      expect(legacy.step(input).events[0]).toMatchObject({
+        type: 'weapon-fired',
+        weapon: 'cannon',
+        origin: { x: 10, y: 9, z: 10 },
+      });
+    }
+  });
+
+  it('advances separate rocket pods and missile rails only after a projectile launches', () => {
+    const aimPoint = { x: 10, y: 1, z: 54 };
+    const resources = { ...BASE_DEFINITION.resources, airToAirMissiles: 0, airToGroundMissiles: 2 };
+    const session = createCombatSession(
+      {
+        ...BASE_DEFINITION,
+        resources,
+        resourceCapacities: resources,
+        threats: [{ id: 'target', position: aimPoint, radius: 1, armor: 100, attackProfile: 'passive' }],
+      },
+      new FakeEnvironment(),
+      config({
+        flight: { ...DEFAULT_FLIGHT_CONFIG, normalClearance: 10 },
+        missileTargeting: true,
+        playerMuzzles,
+        rocket: { ...DEFAULT_COMBAT_CONFIG.rocket, cooldownTicks: 2 },
+        threat: { ...DEFAULT_COMBAT_CONFIG.threat, playerHitBoxes: PLAYER_BOXES },
+      }),
+    );
+    function fire(tick: number, missileMode: MissileMode) {
+      const input = command(tick, { fireSecondary: true, aim: { x: 1, z: 0 } }, aimPoint);
+      return session.step(
+        missileMode === 'rocket' ? input : { ...input, input: { ...input.input, missileMode } },
+      );
+    }
+    function expectLaunch(tick: number, mode: MissileMode, weapon: string, marker: WorldVector3) {
+      const frame = fire(tick, mode);
+      const shot = frame.events.find((event) => event.type === 'weapon-fired');
+      const { yawRadians: yaw } = frame.snapshot.flight;
+      const origin = {
+        x: expect.closeTo(10 + marker.x * Math.cos(yaw) + marker.z * Math.sin(yaw), 10),
+        y: 10,
+        z: expect.closeTo(10 + marker.z * Math.cos(yaw) - marker.x * Math.sin(yaw), 10),
+      };
+      expect(shot).toMatchObject({ weapon, origin, shooterId: 'player-one' });
+      expect(frame.snapshot.projectiles.find(({ id }) => id === shot?.projectileId)).toMatchObject({
+        kind: weapon,
+        position: origin,
+      });
+    }
+
+    expectLaunch(1, 'rocket', 'rocket', playerMuzzles.rockets[0]!);
+    expect(fire(2, 'rocket').events).toEqual([]);
+    for (let tick = 3; tick < SIMULATION_TICKS_PER_SECOND + 2; tick += 1) {
+      expect(fire(tick, 'guided-a2g').events.some(({ type }) => type === 'weapon-fired')).toBe(false);
+    }
+    const lockedAt = SIMULATION_TICKS_PER_SECOND + 2;
+    expectLaunch(lockedAt, 'guided-a2g', 'air-to-ground-missile', playerMuzzles.missiles[0]!);
+    expect(fire(lockedAt + 1, 'guided-a2g').events).toEqual([]);
+    expectLaunch(lockedAt + 2, 'guided-a2g', 'air-to-ground-missile', playerMuzzles.missiles[1]!);
+    expect(fire(lockedAt + 3, 'rocket').events).toEqual([]);
+    expectLaunch(lockedAt + 4, 'rocket', 'rocket', playerMuzzles.rockets[1]!);
+    expect(session.getSnapshot().resources).toMatchObject({ rockets: 8, airToGroundMissiles: 0 });
+  });
+
   it('turns the whole soldier to aim and retains that heading after firing', () => {
     const soldier = {
       id: 'soldier',

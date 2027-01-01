@@ -578,6 +578,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
 - [x] **6.100 Roster muzzle and launch markers**
   - Check all 28 firing points on the other 18 models, align the Apache, T-72, T-80 and Grad markers and expose all 29 [rig points](../docs/assets.md#muzzle-and-launch-markers) independently of hit volumes in Model Viewer.
   - Two exports matched across all 26 assets. The combined checks passed with 2,055 tests. GLB tests check the attachment points and marker disposal. Chromium verified all four presets across the roster, independent controls, mobile layout and retry. Desktop Chrome showed both Apache points at 126% zoom. Both legacy scout variants use the loaded muzzle for the beam and firing effects.
+- [x] **6.101 Fire from the modeled weapon mounts**
+  - Rules 1.43.0 use the firing tick’s pose and [ordered rig markers](../docs/assets.md#muzzle-and-launch-markers) for cannon traces, launched rounds, warnings and effects. Each shooter advances only after firing. Historical rules retain their original trajectories.
+  - The sortie version preflight passed 403 tests. Combined checks passed 2,070 tests and the production build. Two exports matched across all 26 assets. Controlled firing through one cycle and back to the first point matched all 66 hostile and 28 Apache shots to the loaded GLBs within 0.000004 game units. This covered all 16 active enemy models and the Apache. Scud-B and Grad stayed passive.
+  - Regression tests check the Apache mid-cycle save, separate pod and rail sequences, delayed bursts, relay strikes, gamepad clearance, and the Osa warning and first missile frame. Desktop Chrome showed all 25 Apache markers in Front view at 116% zoom. Chromium passed eight production checks, including all four views across the [19-model roster](../docs/gameplay/miniature-results/roster/muzzles.png), guided lock reacquisition, a completed and restored sortie, and a loss to enemy fire.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 

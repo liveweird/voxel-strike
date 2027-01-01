@@ -1,7 +1,7 @@
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import type { GroundEquipmentId } from '@voxel-strike/generation';
 import { expect, it } from 'vitest';
@@ -10,6 +10,7 @@ import { GROUND_EQUIPMENT_PRESENTATION } from '../equipment-presentation';
 import { glbBytes } from '../sortie-model-test-helpers';
 import { loadGroundModelAsset } from './ground-model-asset';
 import type { GroundModel } from './ground-model-asset';
+import { GROUND_MUZZLE_LAYOUTS } from './ground-muzzle-layout';
 
 it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
   'loads %s from the shipped GLB and clones its rigid geometry independently',
@@ -25,8 +26,10 @@ it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
         expect(first.recolorableParts.length).toBeGreaterThan(0);
         expect(first.opaqueShadowMeshes).toHaveLength(second.opaqueShadowMeshes.length);
         expect(first.opaqueShadowMeshes.every(({ material }) => material instanceof PBRMaterial)).toBe(true);
-        expect(first.weaponAnchor.isDescendantOf(first.swivel)).toBe(true);
-        expect(second.weaponAnchor.isDescendantOf(second.swivel)).toBe(true);
+        for (const model of [first, second]) {
+          expect(model.weaponAnchor).toBe(model.weaponAnchors[0]);
+          expect(model.weaponAnchors.every((anchor) => anchor.isDescendantOf(model.swivel))).toBe(true);
+        }
 
         first.root.position.x = 5;
         scene.incrementRenderId();
@@ -37,6 +40,7 @@ it.each(Object.keys(GROUND_EQUIPMENT_PRESENTATION) as GroundEquipmentId[])(
         first.root.dispose();
         expect(first.opaqueShadowMeshes.every((mesh) => mesh.isDisposed())).toBe(true);
         expect(second.opaqueShadowMeshes.every((mesh) => !mesh.isDisposed())).toBe(true);
+        expectMuzzleLayout(second, id);
         second.root.dispose();
       } finally {
         asset.dispose();
@@ -499,21 +503,26 @@ it('keeps the shipped Osa symmetric and aims its upper assembly independently of
         expect.closeTo(pivot.y + localMuzzle.y, 4),
         expect.closeTo(pivot.z - localMuzzle.x, 4),
       ]);
-      const frontCap = capPairs[1]![0];
-      const capSpaceMuzzle = Vector3.TransformCoordinates(
-        aimedMuzzle,
-        frontCap.computeWorldMatrix(true).clone().invert(),
-      );
-      const positions = frontCap.getVerticesData(VertexBuffer.PositionKind) ?? [];
-      let closestDistanceSquared = Infinity;
-      for (let index = 0; index < positions.length; index += 3) {
-        const vertex = new Vector3(positions[index]!, positions[index + 1]!, positions[index + 2]!);
-        closestDistanceSquared = Math.min(
-          closestDistanceSquared,
-          Vector3.DistanceSquared(vertex, capSpaceMuzzle),
+      const firingCaps = [capPairs[1]!, capPairs[0]!, capPairs[2]!].flat();
+      expect(model.weaponAnchors).toHaveLength(firingCaps.length);
+      for (const [index, frontCap] of firingCaps.entries()) {
+        const anchor = model.weaponAnchors[index]!;
+        anchor.computeWorldMatrix(true);
+        const capSpaceMuzzle = Vector3.TransformCoordinates(
+          anchor.getAbsolutePosition(),
+          frontCap.computeWorldMatrix(true).clone().invert(),
         );
+        const positions = frontCap.getVerticesData(VertexBuffer.PositionKind) ?? [];
+        let closestDistanceSquared = Infinity;
+        for (let vertexIndex = 0; vertexIndex < positions.length; vertexIndex += 3) {
+          const vertex = Vector3.FromArray(positions, vertexIndex);
+          closestDistanceSquared = Math.min(
+            closestDistanceSquared,
+            Vector3.DistanceSquared(vertex, capSpaceMuzzle),
+          );
+        }
+        expect(closestDistanceSquared, frontCap.name).toBeLessThan(1e-8);
       }
-      expect(closestDistanceSquared).toBeLessThan(1e-8);
 
       for (const [index, mesh] of upperParts.entries()) {
         const atRest = restCenters[index]!;
@@ -605,11 +614,14 @@ it('keeps the shipped Buk symmetric and aims its missile tips independently of t
         expect.closeTo(muzzleAtRest.y, 4),
         expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
       ]);
-      const aimedTip = Vector3.TransformCoordinates(
-        primary!.localTip,
-        primary!.nose.computeWorldMatrix(true),
-      );
-      expect(Vector3.Distance(aimedMuzzle, aimedTip)).toBeLessThan(0.0001);
+      const firingMissiles = [missiles[1]!, missiles[2]!, missiles[0]!, missiles[3]!];
+      expect(model.weaponAnchors).toHaveLength(firingMissiles.length);
+      for (const [index, { nose, localTip }] of firingMissiles.entries()) {
+        const anchor = model.weaponAnchors[index]!;
+        anchor.computeWorldMatrix(true);
+        const aimedTip = Vector3.TransformCoordinates(localTip, nose.computeWorldMatrix(true));
+        expect(Vector3.Distance(anchor.getAbsolutePosition(), aimedTip), nose.name).toBeLessThan(0.0001);
+      }
       for (const [index, mesh] of fixedParts.entries()) {
         expect(mesh.computeWorldMatrix(true).equals(fixedPoses[index]!), mesh.name).toBe(true);
       }
@@ -925,4 +937,34 @@ function expectMirroredBounds(
 function muzzle(model: GroundModel) {
   model.weaponAnchor.computeWorldMatrix(true);
   return model.weaponAnchor.getAbsolutePosition();
+}
+
+function expectMuzzleLayout(model: GroundModel, variant: GroundEquipmentId): void {
+  const { root, swivel, weaponAnchors } = model;
+  const layout = GROUND_MUZZLE_LAYOUTS[variant];
+  const pivot = new Vector3(layout.pivot.x, layout.pivot.y, layout.pivot.z);
+  swivel.computeWorldMatrix(true);
+  expect(Vector3.Distance(swivel.getAbsolutePosition(), pivot)).toBeLessThan(0.0001);
+  expect(weaponAnchors).toHaveLength(layout.points.length);
+  const neutral = Vector3.Zero();
+  for (const { position, yaw, pitch, swivelYaw } of [
+    { position: neutral, yaw: 0, pitch: 0, swivelYaw: 0 },
+    { position: new Vector3(15, 2, -11), yaw: 0.6, pitch: 0.25, swivelYaw: Math.PI / 2 },
+    { position: new Vector3(-3, 5, 27), yaw: -1.2, pitch: -0.15, swivelYaw: -0.9 },
+  ]) {
+    root.position.copyFrom(position);
+    root.rotation.set(pitch, yaw, 0);
+    const aim = swivel === root ? 0 : swivelYaw;
+    if (swivel !== root) swivel.rotation.y = aim;
+    const aimRotation = Matrix.RotationY(aim);
+    const rootRotation = Matrix.RotationX(pitch).multiply(Matrix.RotationY(yaw));
+    for (const [index, point] of layout.points.entries()) {
+      const muzzleAtRest = new Vector3(point.x, point.y, point.z);
+      const aimed = Vector3.TransformCoordinates(muzzleAtRest.subtract(pivot), aimRotation).add(pivot);
+      const worldMuzzle = Vector3.TransformCoordinates(aimed, rootRotation).add(position);
+      const anchor = weaponAnchors[index]!;
+      anchor.computeWorldMatrix(true);
+      expect(Vector3.Distance(anchor.getAbsolutePosition(), worldMuzzle), anchor.name).toBeLessThan(0.0001);
+    }
+  }
 }

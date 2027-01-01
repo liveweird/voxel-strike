@@ -19,7 +19,7 @@ export function buildOsa(context: BuildContext): readonly TransformNode[] {
   addOffroadWheels(context, assemble, axles);
   context.swivel.position.set(0, 1.12, -0.45);
   addRadars(context, assemble);
-  return [addLaunchers(context, assemble)];
+  return addLaunchers(context, assemble);
 }
 
 function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
@@ -186,24 +186,22 @@ function addHull({ scene, materials }: BuildContext, assemble: Assembly): void {
   assemble('markers', amber, markers);
 }
 
-function addLaunchers({ scene, prefix, swivel, materials }: BuildContext, assemble: Assembly): TransformNode {
+function addLaunchers(
+  { scene, prefix, swivel, materials }: BuildContext,
+  assemble: Assembly,
+): readonly TransformNode[] {
   const { round, box } = airframeDetails(scene);
   const { olive, dark, steel = dark } = materials;
-  const tip = new TransformNode(`${prefix}-launcher-tip`, scene);
-  tip.parent = swivel;
-  tip.position.set(-0.43, 0.31, 0.63);
+  const tip = { x: 0.43, y: 0.31, z: 0.63 };
   const pitch = 0.105;
+  const anchors: TransformNode[] = [];
   const straps: Mesh[] = [],
     trim: Mesh[] = [],
     mounts: Mesh[] = [];
   // Place every box and end lid in the same inclined frame, measured back from the muzzle.
   function place(mesh: Mesh, x: number, distance: number): Mesh {
     mesh.rotation.x = -pitch;
-    mesh.position.set(
-      x,
-      tip.position.y - distance * Math.sin(pitch),
-      tip.position.z - distance * Math.cos(pitch),
-    );
+    mesh.position.set(x, tip.y - distance * Math.sin(pitch), tip.z - distance * Math.cos(pitch));
     return mesh;
   }
   function casing(width: number, height: number, depth: number): Mesh {
@@ -218,7 +216,7 @@ function addLaunchers({ scene, prefix, swivel, materials }: BuildContext, assemb
     );
   }
   for (const side of sides) {
-    const center = side * Math.abs(tip.position.x);
+    const center = side * tip.x;
     const bank: Mesh[] = [];
     mounts.push(
       box(0.309, 0.105, 0.599, center, 0.072, 0.005),
@@ -235,6 +233,11 @@ function addLaunchers({ scene, prefix, swivel, materials }: BuildContext, assemb
         for (const dy of sides) lid.push(round(0.013, 0.005, dx * 0.044, dy * 0.052, 0.011));
       const cap = place(Mesh.MergeMeshes(lid, true)!, x, 0.014);
       assemble(`canister-cap-${side}-${offset}`, olive, [cap], swivel);
+      const label = side < 0 && offset === 0 ? 'launcher-tip' : `canister-tip-${side}-${offset}`;
+      const anchor = new TransformNode(`${prefix}-${label}`, scene);
+      anchor.parent = swivel;
+      anchor.position.set(x, tip.y, tip.z);
+      anchors.push(anchor);
     }
     for (const distance of [0.277, 0.841]) {
       straps.push(place(casing(0.425, 0.166, 0.046), center, distance));
@@ -244,7 +247,8 @@ function addLaunchers({ scene, prefix, swivel, materials }: BuildContext, assemb
   assemble('canister-launcher', olive, mounts, swivel);
   assemble('clamps', steel, straps, swivel);
   assemble('seals', dark, trim, swivel);
-  return tip;
+  // Alternate mirrored caps, starting with the center pair.
+  return [anchors[1]!, anchors[4]!, anchors[0]!, anchors[5]!, anchors[2]!, anchors[3]!];
 }
 
 function addRadars({ scene, swivel, materials }: BuildContext, assemble: Assembly): void {
