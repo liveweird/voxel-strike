@@ -64,6 +64,61 @@ describe('mobile scout presentation', () => {
         expect(shadows.getShadowMap()?.renderList).toContain(signatureMesh);
         expect(hull?.material).toBeInstanceOf(PBRMaterial);
 
+        const target = generated.combat.flightSpawn.position;
+        visuals.update(createSnapshot(generated, movedPosition, scoutDefinition.armor, target, 8), 0, 1);
+        const anchor = scene.getTransformNodeByName('scout-weapon-anchor-patrol-scout')!;
+        anchor.computeWorldMatrix(true);
+        const muzzle = anchor.getAbsolutePosition().clone();
+        const beam = scene.getMeshByName('scout-aim-patrol-scout')!;
+        const beamStart = Vector3.TransformCoordinates(
+          new Vector3(0, 0, -0.5),
+          beam.computeWorldMatrix(true),
+        );
+        expect(Vector3.Distance(beamStart, muzzle)).toBeLessThan(0.0001);
+        const direction = new Vector3(
+          target.x - movedPosition.x,
+          target.y - movedPosition.y,
+          target.z - movedPosition.z,
+        ).normalize();
+        const fired: SortieEvent = {
+          formatVersion: CONTRACT_FORMAT_VERSION,
+          tick: 1,
+          sequence: 0,
+          eventId: 'scout-shot',
+          type: 'weapon-fired',
+          weapon: 'enemy-round',
+          shooterId: scoutDefinition.id,
+          origin: { ...movedPosition },
+          direction,
+          projectileId: 'scout-round',
+        };
+        const [shot] = visuals.consumeEvents([fired]);
+        if (shot?.type !== 'weapon-fired') throw new Error('Missing scout fire presentation');
+        expect(
+          Vector3.Distance(muzzle, new Vector3(shot.origin.x, shot.origin.y, shot.origin.z)),
+        ).toBeLessThan(0.0001);
+        expect(fired.origin).toEqual(movedPosition);
+
+        const position = new Vector3(movedPosition.x, movedPosition.y, movedPosition.z);
+        const velocity = direction.scale(0.65);
+        snapshot.combat.projectiles.push({
+          id: 'scout-round',
+          ownerId: scoutDefinition.id,
+          kind: 'enemy-round',
+          position,
+          velocity,
+          ticksRemaining: 120,
+        });
+        visuals.update(snapshot, 1 / 120, 1);
+        const round = scene.getTransformNodeByName('projectile-scout-round')!;
+        expect(Vector3.Distance(round.position, muzzle)).toBeLessThan(0.0001);
+        // A second frame in the same tick must not pull the round back into the gun.
+        visuals.update(snapshot, 1 / 120, 1.01);
+        expect(Vector3.Distance(round.position, muzzle)).toBeLessThan(0.0001);
+        position.addInPlace(velocity.scale(3));
+        visuals.update(snapshot, 1 / 60, 1.05);
+        expect(Vector3.Dot(round.position.subtract(muzzle), direction)).toBeGreaterThan(0);
+
         visuals.update(createSnapshot(generated, movedPosition, 0), 1 / 60, 2);
         expect(hull?.material?.name).toBe('sortie-burned');
         expect(signatureMesh?.material?.name).toBe('sortie-burned');

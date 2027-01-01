@@ -178,8 +178,9 @@ describe('strategic ground-equipment miniatures', () => {
       expect(grad.weaponAnchors).toHaveLength(1);
       const port = scene.getMeshByName('strategic-grad-bm-21-grad-ports-4')! as Mesh;
       grad.primaryWeaponAnchor.computeWorldMatrix(true);
-      expect(minimumVertexDistance(grad.primaryWeaponAnchor.getAbsolutePosition(), port)).toBeLessThan(
-        0.0001,
+      expect(minimumVertexDistance(grad.primaryWeaponAnchor.getAbsolutePosition(), port)).toBeCloseTo(
+        0.01,
+        5,
       );
     } finally {
       scud.dispose();

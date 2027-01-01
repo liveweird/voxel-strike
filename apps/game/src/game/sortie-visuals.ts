@@ -22,10 +22,10 @@ import type { SortiePresentation } from './sortie-replay';
 import { setSegment } from './mesh-segment';
 import { isMissileProjectile } from './missile-targeting';
 import { surfaceHeight } from '@voxel-strike/voxels';
-import type { GroundModelAsset } from './models/ground-model-asset';
+import type { GroundModel, GroundModelAsset } from './models/ground-model-asset';
 import { legacyScoutVariant, type SortieModelLibrary } from './sortie-model-library';
 import { createAerialThreatView, type AerialThreatView } from './aerial-threat-view';
-import { createGroundThreatView, type GroundThreatView } from './ground-threat-view';
+import { createGroundThreatView, groundMuzzlePoint, type GroundThreatView } from './ground-threat-view';
 import { GROUND_EQUIPMENT_PRESENTATION, type EquipmentPresentation } from './equipment-presentation';
 import type { GroundEquipmentId } from '@voxel-strike/generation';
 
@@ -49,21 +49,19 @@ export interface SortieVisuals {
 
 const MAX_PENDING_PROJECTILE_ORIGINS = 32;
 
-interface ThreatView {
-  kind: 'turret' | 'scout';
+type ThreatView = ({ kind: 'turret' } | { kind: 'scout'; model: GroundModel; radius: number }) & {
   id: string;
   root: TransformNode;
   swivel: TransformNode;
   beam: Mesh;
   coil: Mesh;
   armoredParts: readonly Mesh[];
-  weaponHeight: number;
   x: number;
   z: number;
   groundY: number;
   destroyed: boolean;
   damageFlashSeconds: number;
-}
+};
 
 interface WaveRaiderView {
   readonly root: TransformNode;
@@ -221,6 +219,7 @@ export function createSortieVisuals(
         materials,
         threat.id,
         models.groundModel(legacyScoutVariant(generated.mission.seed)),
+        threat.radius,
         threat.position.x,
         groundY,
         threat.position.z,
@@ -537,6 +536,14 @@ export function createSortieVisuals(
           return { ...event, origin };
         }
         if (event.weapon === 'cannon' || event.weapon === 'rocket' || !event.projectileId) return event;
+        const legacy = threats.get(event.shooterId);
+        if (legacy?.kind === 'scout') {
+          legacy.swivel.rotation.y =
+            Math.atan2(event.direction.x, event.direction.z) - legacy.root.rotation.y;
+          const origin = groundMuzzlePoint(legacy.model, legacy.radius, event.origin);
+          setBoundedOrigin(pendingProjectileOrigins, event.projectileId, origin);
+          return { ...event, origin };
+        }
         const view = aerialThreats.get(event.shooterId) ?? authoredGroundThreats.get(event.shooterId);
         if (!view) return event;
         // Several firing ticks can elapse before the next rendered frame.
@@ -612,7 +619,6 @@ function createTurret(
     beam,
     coil,
     armoredParts,
-    weaponHeight: 1.05,
     x,
     z,
     groundY,
@@ -626,15 +632,15 @@ function createScout(
   materials: VisualMaterials,
   id: string,
   asset: GroundModelAsset,
+  radius: number,
   x: number,
   groundY: number,
   z: number,
   heading: number,
 ): ThreatView & { opaqueShadowMeshes: readonly Mesh[] } {
   const model = asset.instantiate(id);
-  const { root, swivel, weaponAnchor, windupPosition, recolorableParts: armoredParts } = model;
+  const { root, swivel, windupPosition, recolorableParts: armoredParts } = model;
   if (!windupPosition) throw new Error('The scout model requires a windup anchor.');
-  const weaponHeight = weaponAnchor.getAbsolutePosition().y;
   root.position.set(x, groundY, z);
   root.rotation.y = heading;
 
@@ -659,7 +665,8 @@ function createScout(
     coil,
     armoredParts,
     opaqueShadowMeshes: model.opaqueShadowMeshes,
-    weaponHeight,
+    model,
+    radius,
     x,
     z,
     groundY,
@@ -700,7 +707,12 @@ function updateThreat(
     const deltaX = target.x - view.x;
     const deltaZ = target.z - view.z;
     view.swivel.rotation.y = Math.atan2(deltaX, deltaZ) - (view.kind === 'scout' ? view.root.rotation.y : 0);
-    setSegment(view.beam, { x: view.x, y: view.groundY + view.weaponHeight, z: view.z }, target);
+    if (view.kind === 'scout') {
+      view.model.weaponAnchor.computeWorldMatrix(true);
+      setSegment(view.beam, view.model.weaponAnchor.getAbsolutePosition(), target);
+    } else {
+      setSegment(view.beam, { x: view.x, y: view.groundY + 1.05, z: view.z }, target);
+    }
   }
   const windingUp = Boolean(target && snapshot && snapshot.windupTicksRemaining > 0);
   view.beam.setEnabled(windingUp);
@@ -1002,10 +1014,17 @@ function syncProjectiles(
       }
     }
     if (!created) {
+      const dx = projectile.position.x - view.root.position.x;
+      const dy = projectile.position.y - view.root.position.y;
+      const dz = projectile.position.z - view.root.position.z;
+      // Legacy rounds travel in a straight line from the actor center. Hold the
+      // visible round at the muzzle until the fixed tick catches up to it.
+      if (projectile.kind === 'enemy-round') {
+        const { x, y, z } = projectile.velocity;
+        if (dx * x + dy * y + dz * z < 0) continue;
+      }
       const easing = 1 - Math.exp(-delta * 28);
-      view.root.position.x += (projectile.position.x - view.root.position.x) * easing;
-      view.root.position.y += (projectile.position.y - view.root.position.y) * easing;
-      view.root.position.z += (projectile.position.z - view.root.position.z) * easing;
+      view.root.position.addInPlaceFromFloats(dx * easing, dy * easing, dz * easing);
     }
     orientAlongVelocity(view.root, projectile.velocity);
   }

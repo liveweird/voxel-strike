@@ -90,6 +90,9 @@ export function addTankRunningGear(
   assemble('running-gear', materials.dark, runningGear);
 }
 
+const MUZZLE_BORE_LENGTH = 0.011;
+const MUZZLE_BORE_CENTER_BACKSET = 0.004;
+
 export function tankGunTrim(
   { scene }: BuildContext,
   armor: Mesh[],
@@ -101,7 +104,7 @@ export function tankGunTrim(
   // Retaining bands and the fume extractor follow the same straight axis as the muzzle.
   for (const z of [0.715, 0.977, 1.283, 1.689]) armor.push(round(0.116, 0.038, 0, bore, z));
   armor.push(round(0.16, 0.244, 0, bore, 1.49), round(0.121, 0.11, 0, bore, reach - 0.06));
-  recesses.push(round(0.073, 0.011, 0, bore, reach - 0.004));
+  recesses.push(round(0.073, MUZZLE_BORE_LENGTH, 0, bore, reach - MUZZLE_BORE_CENTER_BACKSET));
 }
 
 export function addTankGun(
@@ -120,6 +123,6 @@ export function addTankGun(
   );
   const anchor = new TransformNode(`${prefix}-main-gun-muzzle`, scene);
   anchor.parent = swivel;
-  anchor.position.set(0, bore, reach);
+  anchor.position.set(0, bore, reach - MUZZLE_BORE_CENTER_BACKSET + MUZZLE_BORE_LENGTH / 2);
   return anchor;
 }

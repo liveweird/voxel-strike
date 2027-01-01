@@ -7,6 +7,7 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 ### Added
 
 - Turn on **Hit volumes** in Model Viewer to inspect the weapon hit boxes on all 19 miniatures. The overlay stays on as you switch models, paints and camera angles.
+- Turn on **Muzzles** in Model Viewer to inspect all 29 muzzle and launch markers, with or without hit boxes.
 
 ### Changed
 
@@ -27,7 +28,8 @@ Notable changes to Voxel Strike are documented here. Releases follow [Semantic V
 - Shots over the 12 original vehicles now clear their roofs. Separate hit boxes follow the hull and weapons through turns and slopes. Pointer fire can hit exposed turrets over cover, and guided missiles track the hull.
 - Shots can now pass beside the tails and above the wings of all four helicopters. Hit boxes follow each aircraft as it turns and banks, including the Apache's swiveling gun. Earlier saves keep their original hit volumes.
 - Igla and Strela infantry now turn with their launchers and hit boxes. Shots can pass between their boots and below the launcher. Hits on the tube, sights or grip still damage the soldier.
-- The mortar tube now sits on the baseplate and meets its muzzle marker. The bipod and hit boxes follow the corrected tube. In Model Viewer, **Hit volumes** shows an amber cross at the muzzle. Earlier saves keep their original hit geometry.
+- The mortar tube now sits on the baseplate and meets its muzzle marker. The bipod and hit boxes follow the corrected tube. Earlier saves keep their original hit geometry.
+- The Apache’s launch marker, both tank muzzle markers and the Grad’s rack marker now sit flush with their openings. In older sorties, the UAZ and BTR aiming beams and shots now start at the visible gun tips.
 
 ## [1.5.0] - 2026-12-31
 

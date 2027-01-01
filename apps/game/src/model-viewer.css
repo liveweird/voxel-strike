@@ -71,7 +71,7 @@ body {
 }
 
 .viewer-back,
-.viewer-hit-toggle,
+.viewer-overlay-toggle,
 .model-viewer button {
   box-sizing: border-box;
   min-block-size: 2.75rem;
@@ -87,7 +87,7 @@ body {
 }
 
 .viewer-back,
-.viewer-hit-toggle {
+.viewer-overlay-toggle {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -146,22 +146,33 @@ body {
   gap: 0.5rem;
 }
 
-.viewer-hit-toggle {
+.viewer-overlays {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.viewer-hit-toggle input {
+.viewer-overlay-toggle {
+  --overlay-color: var(--viewer-hit);
+  gap: 0.5rem;
+}
+
+.viewer-muzzles {
+  --overlay-color: #ffbd48;
+}
+
+.viewer-overlay-toggle input {
   margin: 0;
   inline-size: 1rem;
   block-size: 1rem;
-  accent-color: var(--viewer-hit);
+  accent-color: var(--overlay-color);
   cursor: pointer;
 }
 
-.viewer-hit-toggle:hover,
-.viewer-hit-toggle:has(:checked) {
-  border-color: var(--viewer-hit);
-  color: var(--viewer-hit);
+.viewer-overlay-toggle:hover,
+.viewer-overlay-toggle:has(:checked) {
+  border-color: var(--overlay-color);
+  color: var(--overlay-color);
 }
 
 .viewer-inspection-header h2 {

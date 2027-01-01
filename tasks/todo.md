@@ -575,6 +575,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Seat the tube in the baseplate, align the bipod and tube with the exported muzzle, and update the [Model Viewer overlay](../docs/gameplay/miniature-results/roster/mortar-alignment-side.png). Preserve the earlier hit geometry in saved sorties.
   - Two exports matched across all 26 assets. The new boxes covered all 920 triangles. Tests confirmed both tube ends through four headings at both placement heights and restored rules 1.40, 1.41 and 1.42. All 401 version checks passed. Chromium verified all four presets and pointer targeting on seed 42. Desktop Chrome showed the marker at the tube tip.
 
+- [x] **6.100 Roster muzzle and launch markers**
+  - Check all 28 firing points on the other 18 models, align the Apache, T-72, T-80 and Grad markers and expose all 29 [rig points](../docs/assets.md#muzzle-and-launch-markers) independently of hit volumes in Model Viewer.
+  - Two exports matched across all 26 assets. The combined checks passed with 2,055 tests. GLB tests check the attachment points and marker disposal. Chromium verified all four presets across the roster, independent controls, mobile layout and retry. Desktop Chrome showed both Apache points at 126% zoom. Both legacy scout variants use the loaded muzzle for the beam and firing effects.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

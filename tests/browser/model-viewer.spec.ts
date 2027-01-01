@@ -41,6 +41,13 @@ test('opens the viewer while the sortie is preparing and inspects a model', asyn
   await page.getByRole('button', { name: 'Reset view' }).click();
   await expect(zoom).toHaveValue('100');
   const reset = await canvas.screenshot();
+  const muzzles = page.getByRole('checkbox', { name: 'Muzzles', exact: true });
+  await expect(muzzles).not.toBeChecked();
+  await muzzles.press('Space');
+  await expect.poll(async () => (await canvas.screenshot()).equals(reset)).toBe(false);
+  await expect(hitVolumes).not.toBeChecked();
+  await muzzles.uncheck();
+  await expect.poll(async () => (await canvas.screenshot()).equals(reset)).toBe(true);
   const bounds = (await canvas.boundingBox())!;
   const centerX = bounds.x + bounds.width / 2;
   const centerY = bounds.y + bounds.height / 2;
@@ -102,6 +109,8 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 
   const hitVolumes = page.getByRole('checkbox', { name: 'Hit volumes', exact: true });
+  const muzzles = page.getByRole('checkbox', { name: 'Muzzles', exact: true });
+  await muzzles.check();
   await hitVolumes.check();
   const roster = page.getByRole('combobox', { name: 'Model roster', exact: true });
   await roster.selectOption('mortar-team');
@@ -121,8 +130,13 @@ test('loads roster assets on demand and retries a failed model on a narrow scree
   await expect(page.getByRole('heading', { name: 'ZSU-23-4 Shilka', exact: true })).toBeVisible();
   await expect(page.getByRole('slider', { name: 'Zoom' })).toBeEnabled({ timeout: 45_000 });
   await expect(page.getByRole('radio', { name: 'Desert' })).toBeChecked();
+  await expect(muzzles).toBeChecked();
   await expect(hitVolumes).toBeChecked();
   const withHitVolumes = await canvas.screenshot();
+  await muzzles.uncheck();
+  await expect.poll(async () => (await canvas.screenshot()).equals(withHitVolumes)).toBe(false);
+  await muzzles.check();
+  await expect.poll(async () => (await canvas.screenshot()).equals(withHitVolumes)).toBe(true);
   await hitVolumes.uncheck();
   await expect.poll(async () => (await canvas.screenshot()).equals(withHitVolumes)).toBe(false);
   await hitVolumes.check();

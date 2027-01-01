@@ -10,7 +10,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Scene } from '@babylonjs/core/scene.js';
 
 import type { ModelPaint } from './game/models/model-paint';
-import { createHitVolumeOverlay, hitVolumeCorners } from './model-viewer-hit-volumes';
+import { createHitVolumeOverlay, createMuzzleMarkers, hitVolumeCorners } from './model-viewer-hit-volumes';
 import { loadViewerAsset, type ViewerAsset, type ViewerModelId } from './model-viewer-models';
 
 export { VIEWER_MODELS, type ViewerModelId } from './model-viewer-models';
@@ -32,6 +32,7 @@ interface ModelViewer {
   selectModel(id: ViewerModelId): Promise<boolean>;
   setPaint(paint: ModelPaint): void;
   setHitVolumes(visible: boolean): void;
+  setMuzzles(visible: boolean): void;
   setView(view: ViewerView): void;
   setZoom(percent: number): void;
   dispose(): void;
@@ -40,7 +41,8 @@ interface ModelViewer {
 interface DisplayedModel {
   hitBoxes: readonly Vector3[][];
   overlay?: TransformNode;
-  muzzle?: TransformNode;
+  muzzles: readonly TransformNode[];
+  markers?: readonly TransformNode[];
   asset: ViewerAsset;
   root: TransformNode;
   corners: readonly Vector3[];
@@ -167,6 +169,13 @@ export function createModelViewer(
   const pinchEvents = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
   for (const event of pinchEvents) canvas.addEventListener(event, onPinch, { passive: false });
   engine.runRenderLoop(() => {
+    // Keep the crosshairs readable across the roster and throughout zoom.
+    if (active?.markers && active.markers[0]?.isEnabled()) {
+      const unitsPerPixel = (2 * Math.tan(camera.fov / 2)) / Math.max(1, canvas.clientHeight);
+      for (const marker of active.markers) {
+        marker.scaling.setAll(9 * unitsPerPixel * Vector3.Distance(camera.position, marker.position));
+      }
+    }
     scene.render();
     reportZoom();
   });
@@ -212,8 +221,13 @@ export function createModelViewer(
     },
     setHitVolumes(visible) {
       if (!active) return;
-      if (visible) active.overlay ??= createHitVolumeOverlay(active.root, active.hitBoxes, active.muzzle);
+      if (visible) active.overlay ??= createHitVolumeOverlay(active.root, active.hitBoxes);
       active.overlay?.setEnabled(visible);
+    },
+    setMuzzles(visible) {
+      if (!active) return;
+      if (visible) active.markers ??= createMuzzleMarkers(active.root, active.muzzles);
+      for (const marker of active.markers ?? []) marker.setEnabled(visible);
     },
     setView,
     setZoom,

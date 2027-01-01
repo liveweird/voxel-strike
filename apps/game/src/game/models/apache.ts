@@ -159,6 +159,9 @@ export function createApacheModel(scene: Scene): ApacheModel {
 
   const missileLaunch = new TransformNode('helicopter-missile-launch', scene);
   const podLength = 1.18;
+  const podZ = 0.12;
+  const tubeZ = 0.717;
+  const tubeDepth = 0.014;
   for (const side of [-1, 1]) {
     const frame = box(0.048, 0.05, 0.49, side * 0.27, 0.63, 0.765);
     frame.rotation.x = 0.62;
@@ -233,19 +236,25 @@ export function createApacheModel(scene: Scene): ApacheModel {
       CreateCylinder(`weapon-pod-${side}`, { height: podLength, diameter: 0.33, tessellation: 16 }, scene),
       materials.trim,
     );
-    weaponPod.position.set(podX, -0.42, 0.12);
+    weaponPod.position.set(podX, -0.42, podZ);
     weaponPod.rotation.x = Math.PI / 2;
     if (side === 1) {
       missileLaunch.parent = weaponPod;
-      missileLaunch.position.y = podLength / 2;
+      missileLaunch.position.y = tubeZ + tubeDepth / 2 - podZ;
     }
     graphite.push(round(0.339, 0.049, podX, -0.42, 0.57), round(0.339, 0.049, podX, -0.42, -0.348));
     metal.push(round(0.304, 0.012, podX, -0.42, 0.71));
-    graphite.push(round(0.074, 0.014, podX, -0.42, 0.717));
+    graphite.push(round(0.074, tubeDepth, podX, -0.42, tubeZ));
     for (let tube = 0; tube < 7; tube++) {
       const angle = (tube * 2 * Math.PI) / 7;
       graphite.push(
-        round(0.067, 0.014, podX + side * Math.cos(angle) * 0.103, -0.42 + Math.sin(angle) * 0.103, 0.717),
+        round(
+          0.067,
+          tubeDepth,
+          podX + side * Math.cos(angle) * 0.103,
+          -0.42 + Math.sin(angle) * 0.103,
+          tubeZ,
+        ),
       );
     }
     // A compact four-round rack inboard of each rocket pod.

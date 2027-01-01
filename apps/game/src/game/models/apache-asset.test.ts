@@ -3,7 +3,7 @@ import type { BoundingBox } from '@babylonjs/core/Culling/boundingBox.js';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
-import type { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { CONTRACT_FORMAT_VERSION, type FlightSnapshot } from '@voxel-strike/contracts';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +26,49 @@ const flight: FlightSnapshot = {
 };
 
 describe('Apache GLB', () => {
+  it('places the cannon and launch anchors at the visible barrel and center rocket tube faces', async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadApacheAsset(scene, await bytes());
+      const model = asset.instantiate();
+      const barrel = boundsOf(scene, 'nose-turret-barrel');
+      const muzzle = positionOf(scene, model.cannonMuzzle.name);
+      expect(muzzle.asArray()).toEqual([
+        expect.closeTo(barrel.centerWorld.x, 5),
+        expect.closeTo(barrel.centerWorld.y, 5),
+        expect.closeTo(barrel.maximumWorld.z, 5),
+      ]);
+
+      const pod = boundsOf(scene, 'weapon-pod-1');
+      const launch = positionOf(scene, model.missileLaunch.name);
+      const hardware = scene.getMeshByName('airframe-hardware')!;
+      const positions = hardware.getVerticesData('position')!;
+      const matrix = hardware.computeWorldMatrix(true);
+      let front = -Infinity;
+      for (let index = 0; index < positions.length; index += 3) {
+        const vertex = Vector3.TransformCoordinates(Vector3.FromArray(positions, index), matrix);
+        // The circular center tube fits within this radius, with the surrounding tubes outside it.
+        if (Math.hypot(vertex.x - pod.centerWorld.x, vertex.y - pod.centerWorld.y) < 0.04) {
+          front = Math.max(front, vertex.z);
+        }
+      }
+      expect(front).toBeGreaterThan(pod.maximumWorld.z);
+      expect(launch.asArray()).toEqual([
+        expect.closeTo(pod.centerWorld.x, 5),
+        expect.closeTo(pod.centerWorld.y, 5),
+        expect.closeTo(front, 5),
+      ]);
+
+      model.dispose();
+      asset.dispose();
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  });
+
   it('matches the procedural rotor, turret and weapon poses in the right-handed flight scene', async () => {
     const engine = new NullEngine();
     const source = new Scene(engine);

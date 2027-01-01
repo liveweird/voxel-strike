@@ -15,6 +15,7 @@ const error = document.querySelector<HTMLParagraphElement>('#viewer-error')!;
 const retry = document.querySelector<HTMLButtonElement>('#viewer-retry')!;
 const paints = document.querySelector<HTMLFieldSetElement>('#viewer-paint')!;
 const hitVolumes = document.querySelector<HTMLInputElement>('#viewer-hit-volumes')!;
+const muzzles = document.querySelector<HTMLInputElement>('#viewer-muzzles')!;
 const camera = document.querySelector<HTMLFieldSetElement>('#viewer-camera')!;
 const zoom = document.querySelector<HTMLInputElement>('#viewer-zoom')!;
 const zoomValue = document.querySelector<HTMLOutputElement>('#viewer-zoom-value')!;
@@ -77,6 +78,7 @@ async function selectModel(model: (typeof VIEWER_MODELS)[number]): Promise<void>
   try {
     if (!(await viewer.selectModel(model.id)) || currentRequest !== request) return;
     viewer.setHitVolumes(hitVolumes.checked);
+    viewer.setMuzzles(muzzles.checked);
     canvas.inert = false;
     camera.disabled = false;
     feedback.hidden = true;
@@ -117,6 +119,7 @@ camera.addEventListener('click', (event) => {
   if (view) viewer.setView(view);
 });
 hitVolumes.addEventListener('change', () => viewer.setHitVolumes(hitVolumes.checked));
+muzzles.addEventListener('change', () => viewer.setMuzzles(muzzles.checked));
 zoom.addEventListener('input', () => viewer.setZoom(zoom.valueAsNumber));
 retry.addEventListener('click', () => {
   heading.focus();
@@ -130,4 +133,5 @@ search.disabled = false;
 picker.disabled = false;
 paints.disabled = false;
 hitVolumes.disabled = false;
+muzzles.disabled = false;
 void selectModel(defaultModel);

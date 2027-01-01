@@ -3,32 +3,45 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { Scene } from '@babylonjs/core/scene.js';
 import { expect, it } from 'vitest';
 
-import { createHitVolumeOverlay, hitVolumeCorners } from './model-viewer-hit-volumes';
-import { VIEWER_MODELS } from './model-viewer-models';
+import { glbBytes } from './game/sortie-model-test-helpers';
+import { createHitVolumeOverlay, createMuzzleMarkers, hitVolumeCorners } from './model-viewer-hit-volumes';
+import { loadViewerAsset, VIEWER_MODELS } from './model-viewer-models';
 
-it('marks the loaded muzzle anchor and hides the marker with the mortar overlay', () => {
-  const engine = new NullEngine();
-  const scene = new Scene(engine);
-  try {
-    const root = new TransformNode('mortar', scene);
-    const muzzle = new TransformNode('anchor', scene);
-    muzzle.parent = root;
-    // Deliberately offset the marker from the nominal geometry to detect a hard-coded position.
-    muzzle.position.set(0.01, 0.92, 0.44);
-    const overlay = createHitVolumeOverlay(root, hitVolumeCorners('mortar-team'), muzzle);
-    const marker = scene.getMeshByName('muzzle-marker')!;
-    marker.computeWorldMatrix(true);
-    expect(marker.getAbsolutePosition().equalsWithEpsilon(muzzle.getAbsolutePosition())).toBe(true);
-    overlay.setEnabled(false);
-    expect(marker.isEnabled()).toBe(false);
-    root.dispose();
-    expect(scene.meshes).toHaveLength(0);
-    expect(scene.materials).toHaveLength(0);
-  } finally {
-    scene.dispose();
-    engine.dispose();
-  }
-});
+it.each(VIEWER_MODELS)(
+  'marks every exported firing point on $id independently of hit boxes',
+  async ({ id }) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const asset = await loadViewerAsset(scene, id, await glbBytes(id));
+      const { root, muzzles } = asset.instantiate();
+      const expected = id === 'apache' ? 2 : ['zsu-23-4', '2k22-tunguska-m', 's-300ps'].includes(id) ? 4 : 1;
+      expect(new Set(muzzles).size).toBe(expected);
+      const overlay = createHitVolumeOverlay(root, hitVolumeCorners(id));
+      overlay.setEnabled(false);
+      const markers = createMuzzleMarkers(root, muzzles);
+      expect(markers).toHaveLength(expected);
+      for (const [index, marker] of markers.entries()) {
+        marker.computeWorldMatrix(true);
+        expect(marker.getAbsolutePosition().equalsWithEpsilon(muzzles[index]!.getAbsolutePosition())).toBe(
+          true,
+        );
+        expect(marker.isEnabled()).toBe(true);
+        marker.setEnabled(false);
+      }
+      overlay.setEnabled(true);
+      expect(markers.every((marker) => !marker.isEnabled())).toBe(true);
+      root.dispose();
+      asset.dispose();
+      expect(scene.meshes).toHaveLength(0);
+      expect(markers.every((marker) => marker.isDisposed())).toBe(true);
+    } finally {
+      scene.dispose();
+      engine.dispose();
+    }
+  },
+);
 
 it('draws the 164 compound boxes in the neutral pose and releases both passes with each model', () => {
   const engine = new NullEngine();

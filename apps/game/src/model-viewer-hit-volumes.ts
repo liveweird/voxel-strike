@@ -1,5 +1,5 @@
 import { Constants } from '@babylonjs/core/Engines/constants.js';
-import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
@@ -57,11 +57,7 @@ function boxEdges(corners: readonly Vector3[]): Vector3[][] {
   return lines;
 }
 
-export function createHitVolumeOverlay(
-  root: TransformNode,
-  boxes: readonly Vector3[][],
-  muzzle?: TransformNode,
-): TransformNode {
+export function createHitVolumeOverlay(root: TransformNode, boxes: readonly Vector3[][]): TransformNode {
   const lines = boxes.flatMap(boxEdges);
   const scene = root.getScene();
   const overlay = new TransformNode('hit-volumes', scene);
@@ -80,26 +76,46 @@ export function createHitVolumeOverlay(
     mesh.material!.disableDepthWrite = true;
     mesh.material!.depthFunction = hidden ? Constants.GREATER : Constants.LEQUAL;
   }
-  if (muzzle) {
-    // Read the exported effect anchor independently of the hit box being inspected.
-    const ring = Array.from({ length: 25 }, (_, i) => {
-      const angle = (i * Math.PI) / 12;
-      return new Vector3(Math.cos(angle) * 0.026, Math.sin(angle) * 0.026, 0);
+  return overlay;
+}
+
+export function createMuzzleMarkers(root: TransformNode, muzzles: readonly TransformNode[]): TransformNode[] {
+  // Outline the amber strokes on pale paint and canister lids in the same draw call.
+  const lines: Vector3[][] = [];
+  const colors: Color4[][] = [];
+  const outline = Color4.FromHexString('#201b10ff');
+  const amber = Color4.FromHexString('#ffbd48ff');
+  for (const offset of [-0.15, 0.15, -0.05, 0.05, 0]) {
+    const color = Math.abs(offset) > 0.1 ? outline : amber;
+    const ring = Array.from({ length: 33 }, (_, i) => {
+      const angle = (i * Math.PI) / 16;
+      return new Vector3(Math.cos(angle), Math.sin(angle), 0).scaleInPlace(1 + offset);
     });
-    const lines = [
+    for (const line of [
       ring,
-      [new Vector3(-0.013, 0, 0), new Vector3(0.013, 0, 0)],
-      [new Vector3(0, -0.013, 0), new Vector3(0, 0.013, 0)],
-    ];
-    const marker = CreateLineSystem('muzzle-marker', { lines }, scene);
-    marker.parent = overlay;
+      [new Vector3(-0.55, offset, 0), new Vector3(0.55, offset, 0)],
+      [new Vector3(offset, -0.55, 0), new Vector3(offset, 0.55, 0)],
+    ]) {
+      lines.push(line);
+      colors.push(line.map(() => color));
+    }
+  }
+  return muzzles.map((muzzle) => {
+    const marker = CreateLineSystem(
+      'muzzle-marker',
+      { lines, colors, useVertexAlpha: true },
+      root.getScene(),
+    );
+    // Sample the neutral pose once. Keeping the billboard under the viewer root
+    // avoids inheriting a barrel's pitch or non-uniform mesh scale.
+    marker.parent = root;
     muzzle.computeWorldMatrix(true);
     marker.setAbsolutePosition(muzzle.getAbsolutePosition());
     marker.billboardMode = TransformNode.BILLBOARDMODE_ALL;
-    marker.color = Color3.FromHexString('#ffbd48');
     marker.isPickable = false;
+    marker.alphaIndex = 1;
     marker.material!.depthFunction = Constants.ALWAYS;
     marker.material!.disableDepthWrite = true;
-  }
-  return overlay;
+    return marker;
+  });
 }

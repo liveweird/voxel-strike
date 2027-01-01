@@ -20,10 +20,16 @@
         <section class="viewer-inspection" aria-labelledby="viewer-model-name">
           <div class="viewer-inspection-header">
             <h2 id="viewer-model-name" tabindex="-1">AH-64D Longbow</h2>
-            <label class="viewer-hit-toggle">
-              <input id="viewer-hit-volumes" type="checkbox" aria-controls="viewer-canvas" disabled />
-              Hit volumes
-            </label>
+            <div class="viewer-overlays">
+              <label class="viewer-overlay-toggle">
+                <input id="viewer-hit-volumes" type="checkbox" aria-controls="viewer-canvas" disabled />
+                Hit volumes
+              </label>
+              <label class="viewer-overlay-toggle viewer-muzzles">
+                <input id="viewer-muzzles" type="checkbox" aria-controls="viewer-canvas" disabled />
+                Muzzles
+              </label>
+            </div>
           </div>
           <div class="viewer-picker">
             <label for="viewer-model-select">Model roster</label>

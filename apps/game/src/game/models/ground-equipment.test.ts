@@ -43,15 +43,19 @@ describe('tracked ground-equipment miniatures', () => {
         expect(hullBounds.minimumWorld.z).toBeGreaterThanOrEqual(-1.6);
         expect(hullBounds.maximumWorld.z).toBeLessThanOrEqual(1.6);
 
+        const tankFace = variant === 't-72' ? 'bores' : variant === 't-80' ? 'flaps' : undefined;
         for (const anchor of model.weaponAnchors) {
           const barrelName = `${anchor.name.slice(0, -'-muzzle'.length)}-barrel`;
           const barrel = scene.getMeshByName(barrelName)!;
+          const face = tankFace ? scene.getMeshByName(`ground-${variant}-${variant}-${tankFace}`)! : barrel;
           barrel.computeWorldMatrix(true);
+          face.computeWorldMatrix(true);
           anchor.computeWorldMatrix(true);
           expect(anchor.getAbsolutePosition().x).toBeCloseTo(barrel.getAbsolutePosition().x);
           expect(anchor.getAbsolutePosition().y).toBeCloseTo(barrel.getAbsolutePosition().y);
           expect(anchor.getAbsolutePosition().z).toBeCloseTo(
-            barrel.getBoundingInfo().boundingBox.maximumWorld.z,
+            face.getBoundingInfo().boundingBox.maximumWorld.z,
+            4,
           );
         }
 

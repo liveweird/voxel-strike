@@ -234,7 +234,7 @@ it.each([
     fittingName: 'launcher',
     pivotHeight: 0.82,
     pivotDepth: -0.08,
-    muzzleReach: 1.25,
+    barrelReach: 1.25,
   },
   {
     variant: 't-72',
@@ -244,7 +244,7 @@ it.each([
     fittingName: 'round-mantlet',
     pivotHeight: 0.8,
     pivotDepth: -0.08,
-    muzzleReach: 1.915,
+    barrelReach: 1.915,
   },
   {
     variant: 't-80',
@@ -254,7 +254,7 @@ it.each([
     fittingName: 'front-armor-1',
     pivotHeight: 0.81,
     pivotDepth: -0.1,
-    muzzleReach: 1.87,
+    barrelReach: 1.87,
   },
   {
     variant: 'zsu-23-4',
@@ -269,7 +269,7 @@ it.each([
     fittingName: 'folding-radar-dish',
     pivotHeight: 0.8,
     pivotDepth: -0.04,
-    muzzleReach: 1.22,
+    barrelReach: 1.22,
   },
   {
     variant: '2k22-tunguska-m',
@@ -284,11 +284,11 @@ it.each([
     fittingName: 'search-radar-dish',
     pivotHeight: 0.82,
     pivotDepth: -0.04,
-    muzzleReach: 1.25,
+    barrelReach: 1.25,
   },
 ] as const)(
   'grounds the shipped $variant tracks and aims its turret independently of its chassis',
-  async ({ variant, id, barrels, turretName, fittingName, pivotHeight, pivotDepth, muzzleReach }) => {
+  async ({ variant, id, barrels, turretName, fittingName, pivotHeight, pivotDepth, barrelReach }) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     scene.useRightHandedSystem = true;
@@ -343,12 +343,11 @@ it.each([
           expect.closeTo(pivotDepth, 4),
         ]);
         const muzzleAtRest = muzzle(model).clone();
-        const [primary] = barrels;
-        expect(muzzleAtRest.asArray()).toEqual([
-          expect.closeTo(primary.x, 4),
-          expect.closeTo(primary.y, 4),
-          expect.closeTo(muzzleReach, 4),
-        ]);
+        const muzzleNodes = model.swivel.getChildTransformNodes(false, ({ name }) =>
+          name.endsWith('-muzzle'),
+        );
+        expect(muzzleNodes).toHaveLength(barrels.length);
+        const tankFace = variant === 't-72' ? 'bores' : variant === 't-80' ? 'flaps' : undefined;
         if (variant === 'zsu-23-4' || variant === '2k22-tunguska-m') {
           expect(
             model.recolorableParts.filter(
@@ -358,11 +357,23 @@ it.each([
         }
         const barrelPoses = barrels.map(({ name, x, y }, index) => {
           const mesh = part(model, prefix + name);
+          const anchor = muzzleNodes.find(({ name }) => name === mesh.name.replace(/-barrel$/, '-muzzle'));
+          if (!anchor) throw new Error(`The ground GLB muzzle for ${mesh.name} is missing.`);
+          if (index === 0) expect(anchor).toBe(model.weaponAnchor);
           expect(mesh.isDescendantOf(model.swivel), mesh.name).toBe(true);
           const atRest = bounds(mesh);
-          expect(atRest.centerWorld.x, mesh.name).toBeCloseTo(index === 0 ? muzzleAtRest.x : x, 4);
-          expect(atRest.centerWorld.y, mesh.name).toBeCloseTo(index === 0 ? muzzleAtRest.y : y, 4);
-          expect(atRest.maximumWorld.z, mesh.name).toBeCloseTo(muzzleAtRest.z, 4);
+          expect(atRest.centerWorld.x, mesh.name).toBeCloseTo(x, 4);
+          expect(atRest.centerWorld.y, mesh.name).toBeCloseTo(y, 4);
+          expect(atRest.maximumWorld.z, mesh.name).toBeCloseTo(barrelReach, 4);
+          const face = tankFace ? part(model, prefix + tankFace) : mesh;
+          const tipVertex = foremostVertex(face);
+          const tip = Vector3.TransformCoordinates(tipVertex, face.getWorldMatrix());
+          anchor.computeWorldMatrix(true);
+          expect(anchor.getAbsolutePosition().asArray(), anchor.name).toEqual([
+            expect.closeTo(atRest.centerWorld.x, 4),
+            expect.closeTo(atRest.centerWorld.y, 4),
+            expect.closeTo(tip.z, 4),
+          ]);
           if (variant === 'zsu-23-4' || variant === '2k22-tunguska-m') {
             const diameter = variant === 'zsu-23-4' ? 0.055 : 0.05;
             const rear = variant === 'zsu-23-4' ? 0.2 : 0.07;
@@ -370,7 +381,7 @@ it.each([
             expect(atRest.maximumWorld.x - atRest.minimumWorld.x, mesh.name).toBeCloseTo(diameter, 4);
             expect(atRest.maximumWorld.y - atRest.minimumWorld.y, mesh.name).toBeCloseTo(diameter, 4);
           }
-          return { mesh, x, y, rear: atRest.minimumWorld.z };
+          return { mesh, anchor, face, tipVertex, rear: atRest.minimumWorld.z };
         });
         const fittingAtRest = bounds(fitting).centerWorld.clone();
         if (variant === 't-80') expect(fittingAtRest.z).toBeGreaterThan(pivot.z);
@@ -395,15 +406,17 @@ it.each([
           expect.closeTo(muzzleAtRest.y, 4),
           expect.closeTo(pivot.z - muzzleAtRest.x + pivot.x, 4),
         ]);
-        for (const [index, { mesh, x, y, rear }] of barrelPoses.entries()) {
+        for (const { mesh, anchor, face, tipVertex, rear } of barrelPoses) {
           const aimedBarrel = bounds(mesh);
-          expect(aimedBarrel.maximumWorld.x, mesh.name).toBeCloseTo(aimedMuzzle.x, 4);
+          expect(aimedBarrel.maximumWorld.x, mesh.name).toBeCloseTo(pivot.x + barrelReach - pivot.z, 4);
           expect(aimedBarrel.minimumWorld.x, mesh.name).toBeCloseTo(pivot.x + rear - pivot.z, 4);
-          expect(aimedBarrel.centerWorld.y, mesh.name).toBeCloseTo(index === 0 ? aimedMuzzle.y : y, 4);
-          expect(aimedBarrel.centerWorld.z, mesh.name).toBeCloseTo(
-            index === 0 ? aimedMuzzle.z : pivot.z - x + pivot.x,
-            4,
-          );
+          const tip = Vector3.TransformCoordinates(tipVertex, face.computeWorldMatrix(true));
+          anchor.computeWorldMatrix(true);
+          expect(anchor.getAbsolutePosition().asArray(), anchor.name).toEqual([
+            expect.closeTo(tip.x, 4),
+            expect.closeTo(aimedBarrel.centerWorld.y, 4),
+            expect.closeTo(aimedBarrel.centerWorld.z, 4),
+          ]);
         }
         expect(turret.computeWorldMatrix(true).equals(turretAtRest)).toBe(false);
         for (const [index, mesh] of aimedFittings.entries()) {
@@ -763,7 +776,8 @@ it('keeps the shipped Grad tires grounded and its forty launcher openings aligne
       expect(spare.minimumWorld.y).toBeGreaterThan(0);
       expect(spare.centerWorld.z).toBeLessThan(cab.minimumWorld.z);
 
-      expect(part(model, `${prefix}multi-tube-rack`).isDescendantOf(model.swivel)).toBe(true);
+      const rack = part(model, `${prefix}multi-tube-rack`);
+      expect(rack.isDescendantOf(model.swivel)).toBe(true);
       const rows = [1, 2, 3, 4].map((row) => {
         const ports = part(model, `${prefix}ports-${row}`);
         expect(ports.isDescendantOf(model.swivel), ports.name).toBe(true);
@@ -777,7 +791,13 @@ it('keeps the shipped Grad tires grounded and its forty launcher openings aligne
         expect(row[0]!.y).toBeGreaterThan(rows[index]![0]!.y);
         expect(row.map(({ x }) => x)).toEqual(rows[0]!.map(({ x }) => expect.closeTo(x, 4)));
       }
-      expect(Vector3.Distance(muzzle(model), rows[3]![4]!)).toBeLessThan(0.0001);
+      // The upper fifth opening is recessed. Follow its axis out to the plane of the lips.
+      const rackWorld = rack.computeWorldMatrix(true);
+      const tip = Vector3.TransformCoordinates(rows[3]![4]!, rackWorld.clone().invert());
+      tip.z = rack.getBoundingInfo().boundingBox.maximum.z;
+      expect(Vector3.Distance(muzzle(model), Vector3.TransformCoordinates(tip, rackWorld))).toBeLessThan(
+        0.0001,
+      );
     } finally {
       asset.dispose();
     }

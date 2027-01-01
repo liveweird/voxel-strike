@@ -30,26 +30,30 @@ export const VIEWER_MODELS: readonly ViewerModelEntry[] = [
 ];
 
 export interface ViewerAsset {
-  instantiate(): { root: TransformNode; muzzle?: TransformNode };
+  instantiate(): { root: TransformNode; muzzles: readonly TransformNode[] };
   applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
 
 /** Reuse the game's loaders so the viewer follows the same GLB assets and rig conventions. */
-export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<ViewerAsset> {
+export async function loadViewerAsset(
+  scene: Scene,
+  id: ViewerModelId,
+  source?: ArrayBufferView,
+): Promise<ViewerAsset> {
   switch (id) {
     case 'apache': {
       const { loadApacheAsset } = await import('./game/models/apache-asset');
-      const asset = await loadApacheAsset(scene);
+      const asset = await loadApacheAsset(scene, source);
       return {
         instantiate: () => {
-          const { root } = asset.instantiate();
+          const { root, cannonMuzzle, missileLaunch } = asset.instantiate();
           for (const mesh of root.getChildMeshes()) {
             if (/^helicopter-rotor-(blur|edge|sweep)$/.test(mesh.material?.name ?? '')) {
               mesh.setEnabled(false);
             }
           }
-          return { root };
+          return { root, muzzles: [cannonMuzzle, missileLaunch] };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -59,12 +63,12 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
     case 'mi-28':
     case 'ka-50': {
       const { loadEnemyHelicopterAsset } = await import('./game/models/enemy-helicopter-asset');
-      const asset = await loadEnemyHelicopterAsset(scene, id);
+      const asset = await loadEnemyHelicopterAsset(scene, id, source);
       return {
         instantiate: () => {
-          const { root, rotorBlurMeshes } = asset.instantiate('viewer');
+          const { root, rotorBlurMeshes, weaponAnchor } = asset.instantiate('viewer');
           for (const mesh of rotorBlurMeshes) mesh.setEnabled(false);
-          return { root };
+          return { root, muzzles: [weaponAnchor] };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -72,11 +76,19 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
     }
     default: {
       const { loadGroundModelAsset } = await import('./game/models/ground-model-asset');
-      const asset = await loadGroundModelAsset(scene, id);
+      const asset = await loadGroundModelAsset(scene, id, source);
       return {
         instantiate: () => {
-          const { root, weaponAnchor } = asset.instantiate('viewer');
-          return id === 'mortar-team' ? { root, muzzle: weaponAnchor } : { root };
+          const { root, swivel, weaponAnchor } = asset.instantiate('viewer');
+          // Only the primary node carries the ground-muzzle tag. The other barrels
+          // and vertical canisters retain their original rig names in the GLB.
+          const secondary = swivel.getChildTransformNodes(
+            false,
+            (node) =>
+              node !== weaponAnchor &&
+              (node.name.endsWith('-muzzle') || node.name.includes('-canister-tip-')),
+          );
+          return { root, muzzles: [weaponAnchor, ...secondary] };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,

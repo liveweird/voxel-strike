@@ -214,7 +214,10 @@ it.each([
         expect(gear.maximumWorld.z).toBeLessThan(partBounds('chin-gun').minimumWorld.z);
         expect(gear.maximumWorld.z).toBeLessThan(partBounds('gun-barrel').minimumWorld.z);
       }
-      expectVector(absolute(model.weaponAnchor), Vector3.FromArray(muzzle));
+      const anchor = absolute(model.weaponAnchor);
+      const barrel = partBounds('gun-barrel');
+      expectVector(anchor, Vector3.FromArray(muzzle));
+      expectVector(anchor, new Vector3(barrel.centerWorld.x, barrel.centerWorld.y, barrel.maximumWorld.z));
 
       const [mainRotor] = model.mainRotors;
       expect(model.mainRotors).toHaveLength(1);

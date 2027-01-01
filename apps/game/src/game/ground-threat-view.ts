@@ -10,7 +10,7 @@ import {
   type ThreatDefinition,
 } from '@voxel-strike/simulation';
 import { setSegment } from './mesh-segment';
-import type { GroundModelAsset } from './models/ground-model-asset';
+import type { GroundModel, GroundModelAsset } from './models/ground-model-asset';
 
 interface GroundThreatMaterials {
   readonly burned: Material;
@@ -30,6 +30,24 @@ export interface GroundThreatView {
   markDestroyed(): void;
   update(snapshot: ThreatSnapshot, delta: number, timeSeconds: number): void;
   dispose(): void;
+}
+
+/** Apply the rig offset at the firing tick, even when its movement hasn't been rendered yet. */
+export function groundMuzzlePoint(
+  { root, swivel, weaponAnchor }: GroundModel,
+  radius: number,
+  center: Readonly<WorldVector3>,
+): WorldVector3 {
+  root.computeWorldMatrix(true);
+  swivel.computeWorldMatrix(true);
+  weaponAnchor.computeWorldMatrix(true);
+  const ground = root.getAbsolutePosition();
+  const muzzle = weaponAnchor.getAbsolutePosition();
+  return {
+    x: center.x + muzzle.x - ground.x,
+    y: center.y + muzzle.y - (ground.y + radius),
+    z: center.z + muzzle.z - ground.z,
+  };
 }
 
 /** Compound targets share the simulation's pose. Legacy rules derive the pose from rendered motion. */
@@ -86,16 +104,7 @@ export function createGroundThreatView(
     muzzlePointAt(authoritativeCenter, pose): WorldVector3 {
       if (disposed) return { ...authoritativeCenter };
       if (pose) applyPose(pose);
-      root.computeWorldMatrix(true);
-      swivel.computeWorldMatrix(true);
-      weaponAnchor.computeWorldMatrix(true);
-      const ground = root.getAbsolutePosition();
-      const muzzle = weaponAnchor.getAbsolutePosition();
-      return {
-        x: authoritativeCenter.x + muzzle.x - ground.x,
-        y: authoritativeCenter.y + muzzle.y - (ground.y + radius),
-        z: authoritativeCenter.z + muzzle.z - ground.z,
-      };
+      return groundMuzzlePoint(model, radius, authoritativeCenter);
     },
     flashDamage(): void {
       damageFlash = 0.18;

@@ -244,8 +244,13 @@ function addRack({ scene, swivel, prefix, materials }: BuildContext, assemble: A
       ports.push(round(0.091, 0.014, x, y, face - 0.007));
       backs.push(round(0.091, 0.014, x, y, -face + 0.007));
       if (row === 3 && column === 4) {
+        // The muzzle is at the tube lip, just beyond the recessed dark disk.
         tip.position
-          .set(x, y * Math.cos(pitch) + face * Math.sin(pitch), face * Math.cos(pitch) - y * Math.sin(pitch))
+          .set(
+            x,
+            y * Math.cos(pitch) + halfLength * Math.sin(pitch),
+            halfLength * Math.cos(pitch) - y * Math.sin(pitch),
+          )
           .addInPlace(center);
       }
     }

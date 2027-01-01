@@ -43,11 +43,30 @@ Rules 1.40.0 complete the original roster with [Igla and Strela hit boxes](gamep
 
 With one of each model and rotor blur disabled, the 18 models use 199,664 triangles across 550 meshes, down from 202,204 triangles across 550 meshes. The individual comparisons and file sizes below document the earlier rebuilds before this shared pass.
 
+## Muzzle and launch markers
+
+The [Model Viewer comparison](gameplay/miniature-results/roster/muzzles.png) shows all 29 markers on the 19 shipped models. Enable **Muzzles** to draw amber crosshairs at the GLB attachment points. Enable **Hit volumes** separately to compare them with the direct-hit boxes. Markers stay visible through the model, so orbit to check depth or to separate points that overlap in projection.
+
+The audit compared 28 points on the original 18 models with the ends of the loaded meshes, after scaling and pivot conversion. Four points were recessed. The Apache launch point moved forward 0.0119 game units to the center rocket tube face. The T-72 and T-80 points moved forward 0.0015 each to meet the dark bore faces. The Grad point moved 0.01 along the tilted tube from the recessed disk to the lip. The other 24 points matched their geometry. The mortar team retains its [tube alignment](gameplay/combat.md#mortar-team-hit-boxes).
+
+| Model | Markers per model | Where to look |
+| --- | ---: | --- |
+| AH-64D | 2 | Chin gun and center tube of the pod on the right in Front view |
+| Mi-24, Mi-28, Ka-50 | 1 | Chin guns on the Hind and Havoc, side gun on the Black Shark |
+| UAZ-469, BTR-80, BMP-2, T-72, T-80 | 1 | Main barrel tip |
+| Shilka, Tunguska-M | 4 | Four individual gun barrels |
+| Igla, Strela, mortar team | 1 | Launcher or tube opening |
+| Osa, Buk | 1 | Center cap of one bank or the nose of the second missile |
+| S-300PS | 4 | Center of each vertical lid |
+| Scud-B, Grad | 1 | Rocket nose or fifth tube in the top row |
+
+The viewer shows the points stored in each rig. Several models share a single effect origin across a bank of weapons. The extra barrels and canister markers on multi-point rigs let artists check each opening while the game continues to use the primary ground anchor. The Scud-B and Grad remain passive targets. These presentation points do not change simulation trajectories, damage or hit geometry.
+
 ## Apache miniature
 
 The [Longbow concept](gameplay/concept-art/ah-64d-longbow.png) and the supplied ComfyUI model `ah64longbow.glb` informed the proportions of the cockpit, engines, radar and weapon stations. Viewed along the leveled rotor axes, the reference's tail veers off center and the wing stores sit at different longitudinal positions. The [Apache factory](../apps/game/src/game/models/apache.ts) builds the body from [chamfered cross sections](../apps/game/src/game/models/airframe.ts) and uses the same dimensions for both sides. The tail rotor remains offset on the fin. The downloaded mesh and textures are not bundled or required for export.
 
-The [three-quarter comparison](gameplay/concept-art/ah-64d-before-after.png) and [front view](gameplay/concept-art/ah-64d-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. The exported asset grew from 322,532 to 445,624 bytes and from 6,970 to 10,490 triangles including rotor effects. Small fixed details share meshes by material. The cannon and missile anchors retain their original positions.
+The [three-quarter comparison](gameplay/concept-art/ah-64d-before-after.png) and [front view](gameplay/concept-art/ah-64d-front.png) show the previous model on the left and the revised model on the right, with rotor blur hidden. The exported asset grew from 322,532 to 445,624 bytes and from 6,970 to 10,490 triangles including rotor effects. Small fixed details share meshes by material. The cannon anchor stays at the barrel tip. The launch anchor now meets the center tube face.
 
 ## Hind miniature
 
@@ -87,13 +106,13 @@ The [three-quarter comparison](gameplay/concept-art/bmp-2-before-after.png) and 
 
 ## T-72 miniature
 
-The [T-72A concept](gameplay/concept-art/t-72.png) and leveled views of the supplied ComfyUI model `t72.glb` guided the [T-72 factory](../apps/game/src/game/models/t-72.ts). The supplied model joins the hull and turret in a single 699,922-triangle mesh. Its gun points off the hull centerline, and its wheel sizes vary along the tracks. The rebuilt [runtime GLB](../apps/game/src/assets/models/t-72.glb) pairs six equal spoked wheels on each side between raised front idlers and toothed rear sprockets. The straight main gun retains the original muzzle position. The searchlight, roof machine gun and rear stowage turn with the rounded turret.
+The [T-72A concept](gameplay/concept-art/t-72.png) and leveled views of the supplied ComfyUI model `t72.glb` guided the [T-72 factory](../apps/game/src/game/models/t-72.ts). The supplied model joins the hull and turret in a single 699,922-triangle mesh. Its gun points off the hull centerline, and its wheel sizes vary along the tracks. The rebuilt [runtime GLB](../apps/game/src/assets/models/t-72.glb) pairs six equal spoked wheels on each side between raised front idlers and toothed rear sprockets. The marker on the straight main gun now meets the dark bore face. The searchlight, roof machine gun and rear stowage turn with the rounded turret.
 
 The [three-quarter comparison](gameplay/concept-art/t-72-before-after.png) and [side view](gameplay/concept-art/t-72-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 91,744 bytes and 1,072 triangles to 667,832 bytes and 12,304 triangles. It uses 31 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
 ## T-80 miniature
 
-The [T-80U concept](gameplay/concept-art/t-80.png) and overhead, side and end views of the supplied ComfyUI model `t80.glb` guided the [T-80 factory](../apps/game/src/game/models/t-80.ts). The supplied model has a single 699,920-triangle mesh. Its tracks diverge toward the rear and the gun points off the hull centerline. The [runtime GLB](../apps/game/src/assets/models/t-80.glb) has parallel tracks, six evenly spaced solid-faced wheels per side and a straight gun. Five armor wedges and short rubber flaps on each cheek turn with the turret. The original pivot and muzzle positions are unchanged.
+The [T-80U concept](gameplay/concept-art/t-80.png) and overhead, side and end views of the supplied ComfyUI model `t80.glb` guided the [T-80 factory](../apps/game/src/game/models/t-80.ts). The supplied model has a single 699,920-triangle mesh. Its tracks diverge toward the rear and the gun points off the hull centerline. The [runtime GLB](../apps/game/src/assets/models/t-80.glb) has parallel tracks, six evenly spaced solid-faced wheels per side and a straight gun. Five armor wedges and short rubber flaps on each cheek turn with the turret. The original pivot stays in place. The muzzle marker now meets the dark bore face.
 
 The [three-quarter comparison](gameplay/concept-art/t-80-before-after.png) and [side view](gameplay/concept-art/t-80-side.png) show the previous model on the left and the revised model on the right. The GLB grew from 54,528 bytes and 700 triangles to 772,136 bytes and 13,900 triangles. It uses 32 meshes and six materials. Export requires only the repository sources. The supplied mesh and textures are excluded from the game.
 
@@ -175,7 +194,7 @@ The game reads the tracked files in `apps/game/src/assets/models/`. The Apache a
 - **Havoc** — keep `enemy-mi28-root` above `enemy-mi28-body`. The rotor pivots `enemy-mi28-mi28-main-rotor` and `enemy-mi28-mi28-tail-rotor` are direct children of the body. Keep `enemy-mi28-mi28-main-rotor-blur` and `enemy-mi28-mi28-tail-rotor-blur` below their corresponding pivots, and keep the muzzle `enemy-mi28-weapon-anchor` below the body.
 - **Ka-50** — keep `enemy-ka50-root` above `enemy-ka50-body`. The coaxial pivots `enemy-ka50-ka50-main-rotor-lower` and `enemy-ka50-ka50-main-rotor-upper` are direct children of the body. Keep `enemy-ka50-ka50-main-rotor-lower-blur` and `enemy-ka50-ka50-main-rotor-upper-blur` below their corresponding pivots, and keep the muzzle `enemy-ka50-weapon-anchor` below the body.
 
-- **Other ground equipment** — preserve the node names ending in `:ground-root`, `:ground-swivel` for vehicles with a turret, and `:ground-muzzle`. The muzzle belongs below the swivel, or below the root for infantry. Keep `ground-windup` under the BTR-80 swivel. The `wreck-` mesh-name prefix identifies parts to recolor on destruction.
+- **Other ground equipment** — preserve the node names ending in `:ground-root`, `:ground-swivel` for vehicles with a turret, and `:ground-muzzle`. The muzzle belongs below the swivel, or below the root for infantry. Keep the extra `-muzzle` nodes on Shilka and Tunguska and the `-canister-tip-` nodes on S-300PS for Model Viewer. Keep `ground-windup` under the BTR-80 swivel. The `wreck-` mesh-name prefix identifies parts to recolor on destruction.
 - **Legacy actors and standalone mission props** — keep the `asset-root` node and its meshes. Preserve `turret-swivel-model-instance` on the legacy turret and `allied-relay-panel` on the relay.
 
 The renderer requests the models required by the selected sortie, including supplies and reinforcements that can appear later. Restarts and later sorties in the same scene reuse loaded templates. A missing or invalid required model blocks deployment and shows the asset name. Load failures during a new deployment leave the active sortie available and can be retried. The named anchors position visible weapon effects. Collision, damage and replay use simulation state.
