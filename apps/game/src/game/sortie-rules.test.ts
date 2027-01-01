@@ -43,6 +43,7 @@ import {
   COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
   COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
   COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
+  ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION,
   DIFFICULTIES,
   type LEGACY_SAVE_FORMAT_VERSION,
   LEGACY_SORTIE_RULES_VERSION,
@@ -1007,6 +1008,17 @@ describe('versioned sortie rules', () => {
       '1.72.0/1.41.0',
       '1.73.0/1.41.0',
       '1.74.0/1.41.0',
+      '1.20.0/1.42.0',
+      '1.21.0/1.42.0',
+      '1.22.0/1.42.0',
+      '1.23.0/1.42.0',
+      '1.60.0/1.42.0',
+      '1.63.0/1.42.0',
+      '1.64.0/1.42.0',
+      '1.66.0/1.42.0',
+      '1.72.0/1.42.0',
+      '1.73.0/1.42.0',
+      '1.74.0/1.42.0',
     ]);
     const modernRules = [
       VARIED_SORTIE_RULES_VERSION,
@@ -1050,6 +1062,7 @@ describe('versioned sortie rules', () => {
       COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
       COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
       COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
+      ALIGNED_MORTAR_HIT_SORTIE_RULES_VERSION,
     ] as const;
     for (const generatorVersion of SUPPORTED_GENERATOR_VERSIONS) {
       for (const rulesVersion of modernRules) {
@@ -1098,6 +1111,10 @@ describe('versioned sortie rules', () => {
         ...current.descriptor,
         rulesVersion: COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
       });
+      const originalMortarRules = resolveSortieRules({
+        ...current.descriptor,
+        rulesVersion: COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
+      });
       expect(sphereRules.compoundGroundHits).toBeUndefined();
       expect(groundRules).toEqual({
         ...sphereRules,
@@ -1120,10 +1137,15 @@ describe('versioned sortie rules', () => {
         descriptor: infantryRules.descriptor,
         compoundInfantryHits: true,
       });
-      expect(current).toEqual({
+      expect(originalMortarRules).toEqual({
         ...infantryRules,
+        descriptor: originalMortarRules.descriptor,
+        mortarHitProfile: 'original',
+      });
+      expect(current).toEqual({
+        ...originalMortarRules,
         descriptor: current.descriptor,
-        compoundMortarHits: true,
+        mortarHitProfile: 'aligned',
       });
       const shared = resolveSortieRules({
         ...current.descriptor,

@@ -14,6 +14,7 @@ import {
   COMPOUND_AIRCRAFT_HIT_SORTIE_RULES_VERSION,
   COMPOUND_GROUND_HIT_SORTIE_RULES_VERSION,
   COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
+  COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
   MODEL_HIT_SORTIE_RULES_VERSION,
   currentSortieDescriptor,
   resolveSortieRules,
@@ -292,7 +293,11 @@ describe('seeded missile replays', () => {
     'restores versioned hit detection for $id',
     ({ seed, generator, id, radius }) => {
       const descriptor = currentSortieDescriptor(seed, 'relaxed', generator);
-      const compound = createSortieRuntimeFromDescriptor(descriptor);
+      const aligned = createSortieRuntimeFromDescriptor(descriptor);
+      const compound = createSortieRuntimeFromDescriptor({
+        ...descriptor,
+        rulesVersion: COMPOUND_MORTAR_HIT_SORTIE_RULES_VERSION,
+      });
       const sphere = createSortieRuntimeFromDescriptor({
         ...descriptor,
         rulesVersion: COMPOUND_INFANTRY_HIT_SORTIE_RULES_VERSION,
@@ -305,8 +310,9 @@ describe('seeded missile replays', () => {
       expect(weaponHitBoxes?.boxes).toHaveLength(16);
       expect(sphere.generated.combat.threats).toContainEqual(placement);
       expect(compound.generated.landmarks).toEqual(sphere.generated.landmarks);
+      expect(aligned.generated.landmarks).toEqual(sphere.generated.landmarks);
 
-      for (const runtime of [compound, sphere]) {
+      for (const runtime of [aligned, compound, sphere]) {
         step(runtime, IDLE);
         const save = runtime.getSave(SAVE_TIME);
         assertContract('SortieSave', save);
@@ -317,9 +323,6 @@ describe('seeded missile replays', () => {
         const target = restored.snapshot.combat.threats.find((threat) => threat.id === id)!;
         expect(target.radius).toBe(radius);
         expect(target.position).toEqual(placement.position);
-        expect(target.weaponHitBoxes?.boxes).toEqual(
-          runtime === compound ? weaponHitBoxes?.boxes : undefined,
-        );
         const trace = (point: WorldVector3) =>
           findWeaponImpact(
             { traceTerrain: () => undefined },
@@ -329,8 +332,36 @@ describe('seeded missile replays', () => {
           );
         expect(trace(weaponAimPoint(target))).toMatchObject({ kind: 'threat', threatId: id });
         const overhead = trace({ ...target.position, y: target.position.y + radius * 0.9 });
-        if (runtime === compound) expect(overhead).toBeUndefined();
-        else expect(overhead).toMatchObject({ kind: 'threat', threatId: id });
+        if (runtime === sphere) {
+          expect(target.weaponHitBoxes).toBeUndefined();
+          expect(overhead).toMatchObject({ kind: 'threat', threatId: id });
+        } else {
+          expect(overhead).toBeUndefined();
+          expect(target.weaponHitBoxes?.height).toBe(radius);
+          expect(target.weaponHitBoxes?.boxes).toHaveLength(16);
+          if (runtime === compound) expect(target.weaponHitBoxes?.boxes).toEqual(weaponHitBoxes?.boxes);
+          const yaw = target.weaponHitBoxes!.yaw;
+          const localPointOnCenterline = (height: number, forward: number): WorldVector3 => ({
+            x: target.position.x + Math.sin(yaw) * forward,
+            y: target.position.y - radius + height,
+            z: target.position.z + Math.cos(yaw) * forward,
+          });
+          const originalTubeTop = trace(localPointOnCenterline(0.9, 0));
+          const alignedTubeTop = trace(localPointOnCenterline(0.9, 0.445));
+          if (runtime === aligned) {
+            expect(originalTubeTop).toBeUndefined();
+            expect(alignedTubeTop).toMatchObject({ kind: 'threat', threatId: id });
+            const aimPoint = localPointOnCenterline(0.475, 0.25);
+            expect(weaponAimPoint(target)).toEqual({
+              x: expect.closeTo(aimPoint.x, 6),
+              y: expect.closeTo(aimPoint.y, 6),
+              z: expect.closeTo(aimPoint.z, 6),
+            });
+          } else {
+            expect(originalTubeTop).toMatchObject({ kind: 'threat', threatId: id });
+            expect(alignedTubeTop).toBeUndefined();
+          }
+        }
         expect(step(restored, IDLE)).toEqual(step(runtime, IDLE));
       }
 
@@ -373,6 +404,7 @@ describe('seeded missile replays', () => {
     ['1.39.0', 'airToGroundMissiles'],
     ['1.40.0', 'airToGroundMissiles'],
     ['1.41.0', 'airToGroundMissiles'],
+    ['1.42.0', 'airToGroundMissiles'],
   ] as const)(
     'resumes a partial ground lock and spends %s ammunition from %s',
     (rulesVersion, ammunition) => {

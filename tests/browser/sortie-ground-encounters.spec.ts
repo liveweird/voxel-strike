@@ -127,7 +127,7 @@ test('distinguishes and disables infantry and armored defenses through the norma
 for (const [seed, equipment, name, rules] of [
   [0, 'igla', 'Igla infantry', '1.40.0'],
   [1, 'strela', 'Strela infantry', '1.40.0'],
-  [42, 'mortar-team', 'Mortar team', '1.41.0'],
+  [42, 'mortar-team', 'Mortar team', '1.42.0'],
 ] as const) {
   test(`targets and disables ${name} with compound hits`, async ({ page }, testInfo) => {
     test.setTimeout(150_000);

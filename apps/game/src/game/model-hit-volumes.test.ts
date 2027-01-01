@@ -119,7 +119,9 @@ it.each([0.55, 0.65])('fits the rotating mortar crew and tube at placement heigh
   const engine = new NullEngine();
   const scene = new Scene(engine);
   try {
-    const { root } = (await loadTestGroundModel(scene, 'mortar-team')).instantiate('fit');
+    const { root, weaponAnchor } = (await loadTestGroundModel(scene, 'mortar-team')).instantiate('fit');
+    const tube = root.getChildMeshes().find((mesh) => mesh.name.endsWith('-tube'))!;
+    const plate = root.getChildMeshes().find((mesh) => mesh.name.endsWith('-baseplate'))!;
     root.position.set(6, 3, 10);
     const center = { x: 6, y: 3 + height, z: 10 };
     const pose = mortarHitBoxes(height);
@@ -130,6 +132,15 @@ it.each([0.55, 0.65])('fits the rotating mortar crew and tube at placement heigh
         Vector3.TransformCoordinates(new Vector3(x, y, z), matrix);
       const through = (x: number, y: number) =>
         intersectVehicle(world(x, y, -1), world(x, y, 1), center, pose);
+      const ends = tube.getBoundingInfo().boundingBox;
+      const axis = (y: number) =>
+        Vector3.TransformCoordinates(new Vector3(0, y, 0), tube.computeWorldMatrix(true));
+      weaponAnchor.computeWorldMatrix(true);
+      plate.computeWorldMatrix(true);
+      expect(Vector3.Distance(axis(ends.minimum.y), plate.getAbsolutePosition())).toBeLessThan(1e-5);
+      expect(Vector3.Distance(axis(ends.maximum.y), weaponAnchor.getAbsolutePosition())).toBeLessThan(1e-5);
+      expect(intersectVehicle(world(-0.1, 0.9, 0), world(0.1, 0.9, 0), center, pose)).toBeUndefined();
+      expect(intersectVehicle(world(-0.1, 0.9, 0.445), world(0.1, 0.9, 0.445), center, pose)).toBeDefined();
       for (const p of vertices(root)) expect(intersectVehicle(p, p, center, pose)).toBeDefined();
       for (const side of [-1, 1]) {
         expect(through(side * 0.48, 0.77)).toBeDefined();

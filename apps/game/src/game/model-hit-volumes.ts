@@ -36,7 +36,7 @@ export function applyModelHitVolumes(
   compoundGroundHits = false,
   aircraftHitBoxes?: Readonly<VehicleHitBoxes>,
   compoundInfantryHits = false,
-  compoundMortarHits = false,
+  mortarHitProfile?: 'original' | 'aligned',
 ): GeneratedSortie {
   const originalThreats = generated.combat.threats;
   if (!originalThreats || (aircraftRadius === undefined && !aircraftHitBoxes && !ground)) return generated;
@@ -51,8 +51,8 @@ export function applyModelHitVolumes(
     const equipment = generated.equipment?.[threat.id];
     if (!ground || !equipment) return threat;
     if (equipment === 'mortar-team') {
-      return compoundMortarHits
-        ? { ...threat, weaponHitBoxes: mortarHitBoxes(threat.radius), aimsAtRoot: true }
+      return mortarHitProfile
+        ? { ...threat, weaponHitBoxes: mortarHitBoxes(threat.radius, mortarHitProfile), aimsAtRoot: true }
         : threat;
     }
     const volume = ground[equipment];

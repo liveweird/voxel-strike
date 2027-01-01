@@ -571,6 +571,10 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - Fit [16 boxes](../docs/gameplay/combat.md#mortar-team-hit-boxes) to both crew members and the mortar in rules 1.41.0. Enable the Model Viewer overlay for the full roster of 19 models and retain earlier replay geometry.
   - All 920 GLB triangles were covered. Tests verified both placement heights, clear shots through gaps, rotation and save restoration. All 399 version checks passed. Chromium verified all four camera presets across the roster and targeted and disabled the mortar team on compact desert seed 42. The original tube alignment is tracked in [VS-047](../BACKLOG.md).
 
+- [x] **6.99 Mortar tube alignment and muzzle marker**
+  - Seat the tube in the baseplate, align the bipod and tube with the exported muzzle, and update the [Model Viewer overlay](../docs/gameplay/miniature-results/roster/mortar-alignment-side.png). Preserve the earlier hit geometry in saved sorties.
+  - Two exports matched across all 26 assets. The new boxes covered all 920 triangles. Tests confirmed both tube ends through four headings at both placement heights and restored rules 1.40, 1.41 and 1.42. All 401 version checks passed. Chromium verified all four presets and pointer targeting on seed 42. Desktop Chrome showed the marker at the tube tip.
+
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
 ## Milestone 7 — First release

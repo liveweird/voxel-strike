@@ -1,14 +1,15 @@
 import type { VehicleHitBoxes } from '@voxel-strike/contracts';
+import { MORTAR_LAYOUT } from './models/mortar-layout.js';
 import type { ShoulderFiredSoldierVariant } from './models/shoulder-fired-soldier.js';
 import { box } from './vehicle-hit-boxes.js';
 
 // The sloping bipod legs narrow toward the tube. Split them into
 // three height bands so a shot can pass through the opening below the joint.
-function mortarSide(side: -1 | 1) {
+function mortarSide(side: -1 | 1, bipodZ: number) {
   return [
-    box([side * 0.32, 0.095, 0.05], [0.105, 0.096, 0.03]),
-    box([side * 0.2, 0.28, 0.05], [0.11, 0.1, 0.03]),
-    box([side * 0.08, 0.47, 0.05], [0.105, 0.095, 0.03]),
+    box([side * 0.32, 0.095, bipodZ], [0.105, 0.096, 0.03]),
+    box([side * 0.2, 0.28, bipodZ], [0.11, 0.1, 0.03]),
+    box([side * 0.08, 0.47, bipodZ], [0.105, 0.095, 0.03]),
     box([side * 0.48, 0.77, -0.19], [0.112, 0.112, 0.112]),
     box([side * 0.48, 0.46, -0.22], [0.165, 0.202, 0.142]),
     box([side * 0.39, 0.14, -0.22], [0.081, 0.13, 0.047]),
@@ -17,7 +18,11 @@ function mortarSide(side: -1 | 1) {
 }
 
 // Both placements share the same ground-relative GLB. Aim at the tube first.
-export function mortarHitBoxes(height: number): VehicleHitBoxes {
+export function mortarHitBoxes(height: number, profile: 'original' | 'aligned' = 'aligned'): VehicleHitBoxes {
+  const { tube, bipod } = MORTAR_LAYOUT;
+  // Rules 1.41 recorded the rearward tilt and the original support positions.
+  const bipodZ = profile === 'original' ? 0.05 : bipod.z;
+  const radius = tube.radius + 0.002;
   return {
     height,
     yaw: 0,
@@ -25,10 +30,12 @@ export function mortarHitBoxes(height: number): VehicleHitBoxes {
     swivelYaw: 0,
     pivot: { x: 0, y: 0, z: 0 },
     boxes: [
-      box([0, 0.48, 0.22], [0.062, 0.478, 0.062], false, -0.5),
+      profile === 'original'
+        ? box([0, 0.48, 0.22], [0.062, 0.478, 0.062], false, -0.5)
+        : box([0, tube.y, tube.z], [radius, tube.length / 2 + 0.003, radius], false, tube.pitch),
       box([0, 0.04, 0.05], [0.292, 0.032, 0.278]),
-      ...mortarSide(-1),
-      ...mortarSide(1),
+      ...mortarSide(-1, bipodZ),
+      ...mortarSide(1, bipodZ),
     ],
   };
 }

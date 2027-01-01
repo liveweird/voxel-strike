@@ -22,7 +22,9 @@ The cockpit advisory highlights one low resource in priority order. Armor at or 
 
 ## Mortar team hit boxes
 
-New deployments use rules 1.41.0. The [mortar team](miniature-results/roster/mortar-hit-volumes.png) has 16 boxes. Eight cover the two crew members, six follow the sloping bipod legs, one follows the tilted tube and one covers the baseplate. The team turns as a unit and keeps its last heading after firing. The tube center is the default aim point. A shot through overlapping boxes damages the team once.
+New deployments use rules 1.42.0. The [mortar team](miniature-results/roster/mortar-hit-volumes.png) has 16 boxes. Eight cover the two crew members, six follow the sloping bipod legs, one follows the tilted tube and one covers the baseplate. The team turns as a unit and keeps its last heading after firing. The tube center is the default aim point. A shot through overlapping boxes damages the team once.
+
+The [side view](miniature-results/roster/mortar-alignment-side.png) shows the tube running from the plate center to the amber cross. The cross marks the muzzle node loaded from the GLB. The [shared layout](../../apps/game/src/game/models/mortar-layout.ts) determines the tube length, tilt and bipod position for both the exporter and the hit boxes. Rules 1.41.0 retain the previous tilt and bipod boxes for replay compatibility.
 
 The [profile](../../apps/game/src/game/infantry-hit-boxes.ts) is relative to the ground in both placements. The regular infantry slot keeps its center 0.55 units above the ground and the sector defender keeps its 0.65-unit offset. Even counting overlaps twice, the boxes occupy at least 76% less volume than the former regular sphere and 85% less than the sector sphere. Ground support and blast damage are unchanged. Rules 1.40.0 and earlier retain the original spheres.
 

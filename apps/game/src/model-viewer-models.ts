@@ -30,7 +30,7 @@ export const VIEWER_MODELS: readonly ViewerModelEntry[] = [
 ];
 
 export interface ViewerAsset {
-  instantiate(): TransformNode;
+  instantiate(): { root: TransformNode; muzzle?: TransformNode };
   applyPaint(paint: ModelPaint): void;
   dispose(): void;
 }
@@ -49,7 +49,7 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
               mesh.setEnabled(false);
             }
           }
-          return root;
+          return { root };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -64,7 +64,7 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
         instantiate: () => {
           const { root, rotorBlurMeshes } = asset.instantiate('viewer');
           for (const mesh of rotorBlurMeshes) mesh.setEnabled(false);
-          return root;
+          return { root };
         },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
@@ -74,7 +74,10 @@ export async function loadViewerAsset(scene: Scene, id: ViewerModelId): Promise<
       const { loadGroundModelAsset } = await import('./game/models/ground-model-asset');
       const asset = await loadGroundModelAsset(scene, id);
       return {
-        instantiate: () => asset.instantiate('viewer').root,
+        instantiate: () => {
+          const { root, weaponAnchor } = asset.instantiate('viewer');
+          return id === 'mortar-team' ? { root, muzzle: weaponAnchor } : { root };
+        },
         applyPaint: asset.applyPaint,
         dispose: asset.dispose,
       };

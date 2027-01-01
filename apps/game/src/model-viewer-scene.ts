@@ -40,6 +40,7 @@ interface ModelViewer {
 interface DisplayedModel {
   hitBoxes: readonly Vector3[][];
   overlay?: TransformNode;
+  muzzle?: TransformNode;
   asset: ViewerAsset;
   root: TransformNode;
   corners: readonly Vector3[];
@@ -182,7 +183,8 @@ export function createModelViewer(
           return false;
         }
 
-        root = asset.instantiate();
+        const model = asset.instantiate();
+        root = model.root;
         const meshes = root
           .getChildMeshes()
           .filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0);
@@ -193,7 +195,7 @@ export function createModelViewer(
         asset.applyPaint(paint);
 
         disposeModel(active);
-        active = { asset, root, corners, hitBoxes };
+        active = { asset, ...model, corners, hitBoxes };
         camera.setTarget(target);
         setView('reset');
         return true;
@@ -210,7 +212,7 @@ export function createModelViewer(
     },
     setHitVolumes(visible) {
       if (!active) return;
-      if (visible) active.overlay ??= createHitVolumeOverlay(active.root, active.hitBoxes);
+      if (visible) active.overlay ??= createHitVolumeOverlay(active.root, active.hitBoxes, active.muzzle);
       active.overlay?.setEnabled(visible);
     },
     setView,

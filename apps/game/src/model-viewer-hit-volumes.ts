@@ -57,7 +57,11 @@ function boxEdges(corners: readonly Vector3[]): Vector3[][] {
   return lines;
 }
 
-export function createHitVolumeOverlay(root: TransformNode, boxes: readonly Vector3[][]): TransformNode {
+export function createHitVolumeOverlay(
+  root: TransformNode,
+  boxes: readonly Vector3[][],
+  muzzle?: TransformNode,
+): TransformNode {
   const lines = boxes.flatMap(boxEdges);
   const scene = root.getScene();
   const overlay = new TransformNode('hit-volumes', scene);
@@ -75,6 +79,27 @@ export function createHitVolumeOverlay(root: TransformNode, boxes: readonly Vect
     mesh.alpha = hidden ? 0.26 : 1;
     mesh.material!.disableDepthWrite = true;
     mesh.material!.depthFunction = hidden ? Constants.GREATER : Constants.LEQUAL;
+  }
+  if (muzzle) {
+    // Read the exported effect anchor independently of the hit box being inspected.
+    const ring = Array.from({ length: 25 }, (_, i) => {
+      const angle = (i * Math.PI) / 12;
+      return new Vector3(Math.cos(angle) * 0.026, Math.sin(angle) * 0.026, 0);
+    });
+    const lines = [
+      ring,
+      [new Vector3(-0.013, 0, 0), new Vector3(0.013, 0, 0)],
+      [new Vector3(0, -0.013, 0), new Vector3(0, 0.013, 0)],
+    ];
+    const marker = CreateLineSystem('muzzle-marker', { lines }, scene);
+    marker.parent = overlay;
+    muzzle.computeWorldMatrix(true);
+    marker.setAbsolutePosition(muzzle.getAbsolutePosition());
+    marker.billboardMode = TransformNode.BILLBOARDMODE_ALL;
+    marker.color = Color3.FromHexString('#ffbd48');
+    marker.isPickable = false;
+    marker.material!.depthFunction = Constants.ALWAYS;
+    marker.material!.disableDepthWrite = true;
   }
   return overlay;
 }
