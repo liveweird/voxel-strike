@@ -4,19 +4,19 @@ const viewports = [
   {
     width: 1440,
     height: 900,
-    visible: ['.brand', '.mission-panel', '.resources', '.tactical-map', 'nav.actions', '.controls-hint'],
+    visible: ['.brand', '.mission-panel', '.resources', '.tactical-map', '.actions', '.controls-hint'],
     hidden: [],
   },
   {
     width: 1024,
     height: 600,
-    visible: ['.brand', '.mission-panel', '.resources', '.tactical-map', 'nav.actions'],
+    visible: ['.brand', '.mission-panel', '.resources', '.tactical-map', '.actions'],
     hidden: ['.controls-hint'],
   },
   {
     width: 760,
     height: 600,
-    visible: ['.brand', '.mission-panel', '.resources', 'nav.actions'],
+    visible: ['.brand', '.mission-panel', '.resources', '.actions'],
     hidden: ['.tactical-map', '.controls-hint'],
   },
 ] as const;
@@ -24,7 +24,8 @@ const viewports = [
 test('keeps the primary desktop HUD and pause controls usable at representative boundaries', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  // Allow the same three pause/resume cycles as the training check on the hosted software renderer.
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`page: ${error.message}`));
   page.on('console', (message) => {

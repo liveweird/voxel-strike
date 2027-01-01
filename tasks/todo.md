@@ -589,6 +589,7 @@ Source plan: [plan.md](plan.md). This checklist tracks the current implementatio
   - The combined run passed 2,112 of 2,114 tests. Two replay tests timed out. Both suites passed all 27 tests with one worker and unchanged time limits, and the workspace production build passed.
 - [x] **6.103 Restore browser test discovery for the release**
   - The collision replay imported a terrain worker module through CommonJS, stopping Chromium discovery with zero tests. The browser test package now uses ES modules. The rebuilt browser image listed 126 Chromium tests across 57 files with generated traversal excluded, plus all four Firefox smoke tests.
+  - The restored checks exposed a stale HUD selector. The sortie test now measures the wrapper around both navigation groups. The sortie and training scenarios passed against the packaged game at 1440×900, 1024×600 and 760×600.
 
 **Checkpoint:** One coherent desert biome, representative missions, and the final VFX/audio pipeline feel polished and satisfy real-GPU checks. Art preparation can overlap mission and generation work.
 
